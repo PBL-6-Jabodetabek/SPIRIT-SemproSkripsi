@@ -35,13 +35,13 @@ Open `http://localhost:5000`.
 This project ships with no resources at all (no Products/Categories/etc.) — it's empty, ready to generate whatever you need:
 
 ```bash
-composer makeMVC ResourceName
+php jabodetabek make:mvc ResourceName
 ```
 
 Example:
 
 ```bash
-composer makeMVC Categories
+php jabodetabek make:mvc Categories
 ```
 
 This creates:

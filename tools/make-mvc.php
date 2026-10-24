@@ -3,8 +3,9 @@
 $name = $argv[1] ?? null;
 
 if (!$name || !preg_match('/^[A-Za-z]+$/', $name)) {
-    fwrite(STDERR, "Usage: composer makeMVC <Name>\n");
-    fwrite(STDERR, "Example: composer makeMVC Categories\n");
+    fwrite(STDERR, "\n  [ERROR] Nama resource MVC harus disertakan.\n");
+    fwrite(STDERR, "\n  Usage: php jabodetabek make:mvc <Name>");
+    fwrite(STDERR, "\n  Contoh: php jabodetabek make:mvc Categories\n\n");
     exit(1);
 }
 
@@ -21,16 +22,16 @@ $indexViewPath  = "$viewDir/index.php";
 $formViewPath   = "$viewDir/form.php";
 
 $conflicts = [];
-if (is_file($modelPath))      $conflicts[] = $modelPath;
-if (is_file($controllerPath)) $conflicts[] = $controllerPath;
-if (is_dir($viewDir))         $conflicts[] = $viewDir;
+if (is_file($modelPath))      $conflicts[] = "models/{$name}Model.php";
+if (is_file($controllerPath)) $conflicts[] = "controllers/{$name}.php";
+if (is_dir($viewDir))         $conflicts[] = "views/{$lower}";
 
 if (!empty($conflicts)) {
-    fwrite(STDERR, "Stopped -- these already exist:\n");
+    fwrite(STDERR, "\n  [ERROR] File atau direktori berikut sudah ada:\n");
     foreach ($conflicts as $path) {
-        fwrite(STDERR, "  - $path\n");
+        fwrite(STDERR, "    - {$path}\n");
     }
-    fwrite(STDERR, "Delete them manually first if you want to regenerate.\n");
+    fwrite(STDERR, "\n  Hapus secara manual jika ingin membuat ulang.\n\n");
     exit(1);
 }
 
@@ -289,12 +290,10 @@ file_put_contents($controllerPath, render($controllerTemplate, $name, $lower, $s
 file_put_contents($indexViewPath, render($indexViewTemplate, $name, $lower, $slug));
 file_put_contents($formViewPath, render($formViewTemplate, $name, $lower, $slug));
 
-echo "Created:\n";
-echo "  - models/{$name}Model.php\n";
-echo "  - controllers/{$name}.php\n";
-echo "  - views/{$lower}/index.php\n";
-echo "  - views/{$lower}/form.php\n";
 echo "\n";
-echo "Next steps:\n";
-echo "  1. Create the '{$lower}' table: CREATE TABLE {$lower} (id VARCHAR(36) PRIMARY KEY, name VARCHAR(150) NOT NULL);\n";
-echo "  2. Add a nav link in views/layout/header.php if you want it in the sidebar.\n";
+echo "\tDONE | models/{$name}Model.php\n";
+echo "\tDONE | controllers/{$name}.php\n";
+echo "\tDONE | views/{$lower}/index.php\n";
+echo "\tDONE | views/{$lower}/form.php\n";
+echo "\n";
+echo "\t[INFO] Resource MVC {$name} berhasil dibuat.\n\n";
