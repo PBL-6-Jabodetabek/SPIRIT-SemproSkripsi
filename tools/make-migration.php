@@ -115,21 +115,17 @@ function runFresh(PDO $pdo, string $dir): void
 function createMigration(string $dir, ?string $name): void
 {
     if (!$name) {
-        fwrite(STDERR, "\n  [ERROR] Nama migration/tabel harus disertakan.\n");
-        fwrite(STDERR, "\n  Usage: php jabodetabek make:migration <nama_tabel>");
-        fwrite(STDERR, "\n  Contoh: php jabodetabek make:migration users\n\n");
+        fwrite(STDERR, "\n  [ERROR] Nama migration harus disertakan.\n");
+        fwrite(STDERR, "\n  Usage: php jabodetabek make:migration <nama_migration>");
+        fwrite(STDERR, "\n  Contoh:");
+        fwrite(STDERR, "\n    php jabodetabek make:migration create_users_table");
+        fwrite(STDERR, "\n    php jabodetabek make:migration alter_mahasiswa_add_fk_kelompok\n\n");
         exit(1);
     }
 
     $raw = strtolower(trim($name));
-    if (preg_match('/^create_(.+)_table$/', $raw, $matches)) {
-        $tableName = $matches[1];
-    } else {
-        $tableName = $raw;
-    }
-
-    $cleanTableName = preg_replace('/[^a-z0-9_]/', '_', $tableName);
-    $fileName = date('Y_m_d_His') . "_create_{$cleanTableName}_table.php";
+    $migrationName = preg_replace('/[^a-z0-9_]/', '_', $raw);
+    $fileName = date('Y_m_d_His') . "_{$migrationName}.php";
 
     if (!is_dir($dir)) {
         mkdir($dir, 0755, true);
@@ -137,24 +133,42 @@ function createMigration(string $dir, ?string $name): void
 
     $filePath = "{$dir}/{$fileName}";
 
+    // Template otomatis jika nama migration berupa create_{table}_table
+    if (preg_match('/^create_(.+)_table$/', $migrationName, $matches)) {
+        $tableName = $matches[1];
+        $upBody = <<<SQL
+        \$pdo->exec("
+            CREATE TABLE {$tableName} (
+                id INT PRIMARY KEY,
+                name VARCHAR(100) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ");
+SQL;
+        $downBody = <<<SQL
+        \$pdo->exec("DROP TABLE IF EXISTS {$tableName}");
+SQL;
+    } else {
+        $upBody = <<<SQL
+        // \$pdo->exec("ALTER TABLE ... ");
+SQL;
+        $downBody = <<<SQL
+        // \$pdo->exec("ALTER TABLE ... ");
+SQL;
+    }
+
     $migrationTemplate = <<<PHP
 <?php
 
 return new class {
     public function up(PDO \$pdo): void
     {
-        \$pdo->exec("
-            CREATE TABLE {$cleanTableName} (
-                id INT PRIMARY KEY,
-                name VARCHAR(100) NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        ");
+{$upBody}
     }
 
     public function down(PDO \$pdo): void
     {
-        \$pdo->exec("DROP TABLE IF EXISTS {$cleanTableName}");
+{$downBody}
     }
 };
 

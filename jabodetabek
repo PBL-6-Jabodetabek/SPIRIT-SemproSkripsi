@@ -9,12 +9,12 @@ $root = __DIR__;
 function showHelp(): void
 {
     echo "Penggunaan command jabodetabek:\n";
-    echo "  php jabodetabek make:migration <nama_tabel>\n";
+    echo "  php jabodetabek make:migration <nama_migration>\n";
     echo "  php jabodetabek migrate [up|rollback|fresh]\n";
     echo "  php jabodetabek make:mvc <Name>\n";
     echo "\nContoh:\n";
-    echo "  php jabodetabek make:migration users\n";
-    echo "  php jabodetabek make:migration create_products_table\n";
+    echo "  php jabodetabek make:migration create_users_table\n";
+    echo "  php jabodetabek make:migration alter_mahasiswa_add_fk_kelompok\n";
     echo "  php jabodetabek migrate:fresh\n";
 }
 
