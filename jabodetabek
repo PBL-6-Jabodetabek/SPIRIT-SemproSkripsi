@@ -1,0 +1,74 @@
+#!/usr/bin/env php
+<?php
+
+$action = $argv[1] ?? null;
+$param  = $argv[2] ?? null;
+
+$root = __DIR__;
+
+function showHelp(): void
+{
+    echo "Penggunaan command jabodetabek:\n";
+    echo "  php jabodetabek make:migration <nama_migration>\n";
+    echo "  php jabodetabek migrate [up|rollback|fresh]\n";
+    echo "  php jabodetabek make:mvc <Name>\n";
+    echo "\nContoh:\n";
+    echo "  php jabodetabek make:migration create_users_table\n";
+    echo "  php jabodetabek make:migration alter_mahasiswa_add_fk_kelompok\n";
+    echo "  php jabodetabek migrate:fresh\n";
+}
+
+if (!$action) {
+    showHelp();
+    exit(0);
+}
+
+switch ($action) {
+    case 'make:migration':
+        $argvMig = ['make-migration.php', 'make'];
+        if ($param !== null) {
+            $argvMig[] = $param;
+        }
+        $_SERVER['argv'] = $argvMig;
+        $argv = $argvMig;
+        require $root . '/tools/make-migration.php';
+        break;
+
+    case 'migrate':
+    case 'migrate:up':
+        $migrateCmd = ($action === 'migrate:up') ? 'up' : ($param ?? 'up');
+        $argvMigrate = ['make-migration.php', $migrateCmd];
+        $_SERVER['argv'] = $argvMigrate;
+        $argv = $argvMigrate;
+        require $root . '/tools/make-migration.php';
+        break;
+
+    case 'migrate:rollback':
+        $argvMigrate = ['make-migration.php', 'rollback'];
+        $_SERVER['argv'] = $argvMigrate;
+        $argv = $argvMigrate;
+        require $root . '/tools/make-migration.php';
+        break;
+
+    case 'migrate:fresh':
+        $argvMigrate = ['make-migration.php', 'fresh'];
+        $_SERVER['argv'] = $argvMigrate;
+        $argv = $argvMigrate;
+        require $root . '/tools/make-migration.php';
+        break;
+
+    case 'make:mvc':
+        $argvMvc = ['make-mvc.php'];
+        if ($param !== null) {
+            $argvMvc[] = $param;
+        }
+        $_SERVER['argv'] = $argvMvc;
+        $argv = $argvMvc;
+        require $root . '/tools/make-mvc.php';
+        break;
+
+    default:
+        fwrite(STDERR, "\n  [ERROR] Perintah tidak dikenal: {$action}\n\n");
+        showHelp();
+        exit(1);
+}

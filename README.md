@@ -35,13 +35,13 @@ Open `http://localhost:5000`.
 This project ships with no resources at all (no Products/Categories/etc.) — it's empty, ready to generate whatever you need:
 
 ```bash
-composer makeMVC ResourceName
+php jabodetabek make:mvc ResourceName
 ```
 
 Example:
 
 ```bash
-composer makeMVC Categories
+php jabodetabek make:mvc Categories
 ```
 
 This creates:
@@ -56,6 +56,19 @@ views/categories/form.php
 It's a minimal template (just an `id` + `name` field). The generator prints the `CREATE TABLE` query at the end — you still have to run that yourself. If the resource needs more fields, just edit the generated files directly.
 
 To add it to the sidebar, edit `views/layout/header.php`.
+
+## Authentication
+
+The login backend uses the `users` table and supports role-based sessions.
+The supported roles are `admin`, `mahasiswa`, and `dosen`:
+
+- `GET /login` displays the login page.
+- `POST /login/authenticate` authenticates an active user by `email` and `password`.
+- `GET|POST /logout` destroys the authenticated session.
+
+The authenticated user is available through `Auth::user()`, and role checks
+can use `Auth::hasRole('admin')`. Passwords must be stored as hashes created by
+`password_hash()`, never as plaintext.
 
 ## Folder structure
 

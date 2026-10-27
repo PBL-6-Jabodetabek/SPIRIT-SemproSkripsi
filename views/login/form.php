@@ -1,5 +1,5 @@
 <?php
-$values = $status ?? [];
+$values = $login ?? [];
 
 require_once __DIR__ . '/../layout/header.php';
 ?>
@@ -8,11 +8,11 @@ require_once __DIR__ . '/../layout/header.php';
     <div class="col-md-6">
         <div class="card">
             <div class="card-header">
-                <h4 class="mb-0">Form Status</h4>
+                <h4 class="mb-0">Form Login</h4>
             </div>
 
             <div class="card-body">
-                <form action="<?= $isEdit ? BASE_URL . '/status/' . $id . '/update' : BASE_URL . '/status/store' ?>" method="POST">
+                <form action="<?= $isEdit ? BASE_URL . '/login/' . $id . '/update' : BASE_URL . '/login/store' ?>" method="POST">
 
                     <div class="mb-3">
                         <label class="form-label">Name</label>
@@ -22,7 +22,7 @@ require_once __DIR__ . '/../layout/header.php';
 
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary"><?= $isEdit ? 'Update' : 'Save' ?></button>
-                        <a href="<?= BASE_URL ?>/status" class="btn btn-secondary">Cancel</a>
+                        <a href="<?= BASE_URL ?>/login" class="btn btn-secondary">Cancel</a>
                     </div>
 
                 </form>

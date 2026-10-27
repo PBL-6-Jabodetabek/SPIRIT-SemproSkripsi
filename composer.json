@@ -4,6 +4,6 @@
     },
     "scripts": {
         "serve": "php -S localhost:5000 index.php",
-        "makeMVC": "php tools/make-mvc.php"
+        "jabodetabek": "php jabodetabek"
     }
 }
