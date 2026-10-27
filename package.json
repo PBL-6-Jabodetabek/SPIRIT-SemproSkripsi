@@ -1,0 +1,27 @@
+{
+  "name": "spirit-semproskripsi",
+  "version": "1.0.0",
+  "description": "A minimal native PHP MVC skeleton — used for teaching Advanced Web Programming. No framework (Laravel, CodeIgniter, etc.) — routing, controllers, models, and views are all written by hand.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "tailwindcss -i ./assets/css/input.css -o ./assets/css/style.css --watch",
+    "build": "tailwindcss -i ./assets/css/input.css -o ./assets/css/style.css --minify"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PBL-6-Jabodetabek/SPIRIT-SemproSkripsi.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/PBL-6-Jabodetabek/SPIRIT-SemproSkripsi/issues"
+  },
+  "homepage": "https://github.com/PBL-6-Jabodetabek/SPIRIT-SemproSkripsi#readme",
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
+  }
+}
