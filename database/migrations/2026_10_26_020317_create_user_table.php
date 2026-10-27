@@ -24,5 +24,6 @@ return new class {
     public function down(PDO $pdo): void
     {
         $pdo->exec('DROP TABLE IF EXISTS users');
+        $pdo->exec('DROP TYPE IF EXISTS enum_role');
     }
 };

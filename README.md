@@ -81,7 +81,9 @@ models/                  one class per resource, talks to the database
 views/
   layout/                header.php & footer.php, shared by every page
   errors/                error page (unhandled exceptions)
-  <resource>/             index.php & form.php per resource
+database/
+  migrations/          database schema migration files
+  seeders/             database seeder files
 tools/make-mvc.php       generator behind composer makeMVC
 docs/                    learning material, numbered 01 - 08
 ```
