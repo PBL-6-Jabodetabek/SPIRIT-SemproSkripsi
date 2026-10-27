@@ -13,7 +13,7 @@ return new class {
                 deleted_at TIMESTAMP DEFAULT NULL,
                 
                 PRIMARY KEY (id),
-                FOREIGN KEY (user_id) REFERENCES "user" (id)
+                FOREIGN KEY (user_id) REFERENCES users (id)
             );
         ');
     }

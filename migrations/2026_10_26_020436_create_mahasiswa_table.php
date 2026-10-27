@@ -21,7 +21,7 @@ return new class {
                 kelompok_id UUID DEFAULT NULL,
                 
                 PRIMARY KEY (id),
-                FOREIGN KEY (user_id) REFERENCES "user" (id),
+                FOREIGN KEY (user_id) REFERENCES users (id),
                 FOREIGN KEY (prodi_id) REFERENCES prodi (id)
             );
         ');

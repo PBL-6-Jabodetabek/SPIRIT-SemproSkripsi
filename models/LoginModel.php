@@ -16,7 +16,7 @@ class LoginModel
     {
         $stmt = $this->db->prepare('
             SELECT id, email, password_hash, role
-            FROM "user"
+            FROM users
             WHERE LOWER(email) = LOWER(?)
               AND is_active = TRUE
               AND deleted_at IS NULL

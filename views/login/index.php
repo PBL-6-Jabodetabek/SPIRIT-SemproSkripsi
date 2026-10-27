@@ -1,53 +1,47 @@
-<?php require_once __DIR__ . '/../layout/header.php'; ?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | SPIRIT Academic</title>
+</head>
+<body>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="mb-0">Login</h4>
-    <a href="<?= BASE_URL ?>/login/create" class="btn btn-primary">
-        <i class="bi bi-plus-lg"></i> Add Login
-    </a>
-</div>
+<h1>Login SPIRIT Academic</h1>
+<p>Sistem Pengelolaan Tugas Akhir</p>
 
-<?php if (empty($login)): ?>
-    <div class="card text-center p-5">
-        <i class="bi bi-inbox text-muted" style="font-size: 2.5rem;"></i>
-        <p class="mt-3 mb-3 text-muted">No login found yet.</p>
-        <a href="<?= BASE_URL ?>/login/create" class="btn btn-primary btn-sm">
-            <i class="bi bi-plus-lg"></i> Add Login
-        </a>
-    </div>
-<?php else: ?>
-    <div class="card">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th class="text-end">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($login as $row): ?>
-                    <tr>
-                        <td><span class="badge bg-light text-dark font-monospace fw-normal"><?= substr($row['id'], 0, 8) ?></span></td>
-                        <td class="fw-semibold"><?= $row['name'] ?></td>
-                        <td class="text-end">
-                            <a href="<?= BASE_URL ?>/login/<?= $row['id'] ?>/edit" class="btn btn-outline-warning btn-sm">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                            <form action="<?= BASE_URL ?>/login/<?= $row['id'] ?>/delete" method="POST" class="d-inline"
-                                  onsubmit="return confirm('Are you sure?')">
-                                <button type="submit" class="btn btn-outline-danger btn-sm">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
+<?php if (!empty($error)): ?>
+    <div role="alert">
+        <?= htmlspecialchars($error) ?>
     </div>
 <?php endif; ?>
 
-<?php require_once __DIR__ . '/../layout/footer.php'; ?>
+<form action="<?= BASE_URL ?>/login/authenticate" method="POST" autocomplete="on">
+    <p>
+        <label for="email">Email</label><br>
+        <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="nama@email.com"
+            required
+            autofocus
+        >
+    </p>
+
+    <p>
+        <label for="password">Password</label><br>
+        <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Masukkan password"
+            required
+        >
+    </p>
+
+    <button type="submit">Masuk</button>
+</form>
+
+</body>
+</html>

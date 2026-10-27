@@ -14,7 +14,7 @@ return new class {
                 timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 
                 PRIMARY KEY (id),
-                FOREIGN KEY (user_id) REFERENCES "user" (id)
+                FOREIGN KEY (user_id) REFERENCES users (id)
             );
         ');
     }

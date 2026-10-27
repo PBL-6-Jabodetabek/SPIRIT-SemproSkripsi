@@ -28,7 +28,7 @@ class Login
         $password = (string) ($_POST['password'] ?? '');
 
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
-            $this->fail('Email dan password wajib diisi dengan format yang valid.', 422);
+            $this->fail('Email dan password wajib diisi dengan format yang valid.');
             return;
         }
 
@@ -39,7 +39,7 @@ class Login
             || !password_verify($password, $user['password_hash'])
             || !Auth::isSupportedRole((string) $user['role'])
         ) {
-            $this->fail('Email atau password salah.', 401);
+            $this->fail('Email atau password salah.');
             return;
         }
 
@@ -51,47 +51,14 @@ class Login
             'role'  => $user['role'],
         ]);
 
-        if ($this->wantsJson()) {
-            $this->json([
-                'message' => 'Login berhasil.',
-                'user'    => Auth::user(),
-            ]);
-            return;
-        }
-
         header('Location: ' . BASE_URL . '/');
         exit;
     }
 
-    public function logout(): void
+    private function fail(string $message): void
     {
-        Auth::logout();
-
-        header('Location: ' . BASE_URL . '/login');
-        exit;
-    }
-
-    private function fail(string $message, int $status): void
-    {
-        if ($this->wantsJson()) {
-            $this->json(['message' => $message], $status);
-            return;
-        }
-
         Auth::flash('login_error', $message);
         header('Location: ' . BASE_URL . '/login');
         exit;
-    }
-
-    private function wantsJson(): bool
-    {
-        return strpos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false;
-    }
-
-    private function json(array $payload, int $status = 200): void
-    {
-        http_response_code($status);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($payload, JSON_THROW_ON_ERROR);
     }
 }

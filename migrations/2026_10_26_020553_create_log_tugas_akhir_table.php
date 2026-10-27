@@ -17,7 +17,7 @@ return new class {
                 
                 PRIMARY KEY (id),
                 FOREIGN KEY (tugas_akhir_id) REFERENCES tugas_akhir (id),
-                FOREIGN KEY (user_id) REFERENCES "user" (id)
+                FOREIGN KEY (user_id) REFERENCES users (id)
             );
         ');
     }

@@ -59,26 +59,12 @@ To add it to the sidebar, edit `views/layout/header.php`.
 
 ## Authentication
 
-The login backend uses the `"user"` table and supports role-based sessions.
+The login backend uses the `users` table and supports role-based sessions.
 The supported roles are `admin`, `mahasiswa`, and `dosen`:
 
 - `GET /login` displays the login page.
 - `POST /login/authenticate` authenticates an active user by `email` and `password`.
-- `POST /login/logout` destroys the authenticated session.
-
-For frontend requests that send `Accept: application/json`, a successful
-authentication returns:
-
-```json
-{
-  "message": "Login berhasil.",
-  "user": {
-    "id": "user-uuid",
-    "email": "user@example.com",
-    "role": "mahasiswa"
-  }
-}
-```
+- `GET|POST /logout` destroys the authenticated session.
 
 The authenticated user is available through `Auth::user()`, and role checks
 can use `Auth::hasRole('admin')`. Passwords must be stored as hashes created by
