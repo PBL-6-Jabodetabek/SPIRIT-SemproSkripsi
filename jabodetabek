@@ -2,7 +2,7 @@
 <?php
 
 $action = $argv[1] ?? null;
-$param  = $argv[2] ?? null;
+$args   = array_slice($argv, 2);
 
 $root = __DIR__;
 
@@ -10,12 +10,21 @@ function showHelp(): void
 {
     echo "Penggunaan command jabodetabek:\n";
     echo "  php jabodetabek make:migration <nama_migration>\n";
-    echo "  php jabodetabek migrate [up|rollback|fresh]\n";
+    echo "  php jabodetabek migrate [up|rollback|fresh|refresh] [--seed]\n";
+    echo "  php jabodetabek migrate:fresh [--seed]\n";
+    echo "  php jabodetabek migrate:refresh [--seed]\n";
+    echo "  php jabodetabek migrate:rollback\n";
+    echo "  php jabodetabek make:seeder <NamaSeeder>\n";
+    echo "  php jabodetabek db:seed [--class=NamaSeeder]\n";
     echo "  php jabodetabek make:mvc <Name>\n";
     echo "\nContoh:\n";
     echo "  php jabodetabek make:migration create_users_table\n";
-    echo "  php jabodetabek make:migration alter_mahasiswa_add_fk_kelompok\n";
-    echo "  php jabodetabek migrate:fresh\n";
+    echo "  php jabodetabek migrate:fresh --seed\n";
+    echo "  php jabodetabek migrate:refresh --seed\n";
+    echo "  php jabodetabek migrate --seed\n";
+    echo "  php jabodetabek make:seeder UserSeeder\n";
+    echo "  php jabodetabek db:seed\n";
+    echo "  php jabodetabek db:seed --class=UserSeeder\n";
 }
 
 if (!$action) {
@@ -23,12 +32,25 @@ if (!$action) {
     exit(0);
 }
 
+// Cek apakah ada flag --seed dan argumen terkait seeder
+$hasSeed = false;
+$seedArgs = [];
+foreach ($args as $arg) {
+    if ($arg === '--seed') {
+        $hasSeed = true;
+    } elseif (str_starts_with($arg, '--class=')) {
+        $seedArgs[] = $arg;
+    }
+}
+
+// Filter argumen untuk migration (menghilangkan --seed dan --class)
+$migArgs = array_values(array_filter($args, function ($a) {
+    return $a !== '--seed' && !str_starts_with($a, '--class=');
+}));
+
 switch ($action) {
     case 'make:migration':
-        $argvMig = ['make-migration.php', 'make'];
-        if ($param !== null) {
-            $argvMig[] = $param;
-        }
+        $argvMig = array_merge(['make-migration.php', 'make'], $migArgs);
         $_SERVER['argv'] = $argvMig;
         $argv = $argvMig;
         require $root . '/tools/make-migration.php';
@@ -36,11 +58,58 @@ switch ($action) {
 
     case 'migrate':
     case 'migrate:up':
-        $migrateCmd = ($action === 'migrate:up') ? 'up' : ($param ?? 'up');
-        $argvMigrate = ['make-migration.php', $migrateCmd];
+        $sub = $migArgs[0] ?? null;
+        if ($sub === 'fresh') {
+            $action = 'migrate:fresh';
+        } elseif ($sub === 'refresh') {
+            $action = 'migrate:refresh';
+        } elseif ($sub === 'rollback') {
+            $action = 'migrate:rollback';
+        }
+
+        if ($action === 'migrate' || $action === 'migrate:up') {
+            $argvMigrate = ['make-migration.php', 'up'];
+            $_SERVER['argv'] = $argvMigrate;
+            $argv = $argvMigrate;
+            require $root . '/tools/make-migration.php';
+
+            if ($hasSeed) {
+                $argvSeed = array_merge(['make-seeder.php', 'seed'], $seedArgs);
+                $_SERVER['argv'] = $argvSeed;
+                $argv = $argvSeed;
+                require $root . '/tools/make-seeder.php';
+            }
+            break;
+        }
+
+    case 'migrate:fresh':
+        $argvMigrate = ['make-migration.php', 'fresh'];
         $_SERVER['argv'] = $argvMigrate;
         $argv = $argvMigrate;
         require $root . '/tools/make-migration.php';
+
+        if ($hasSeed) {
+            $argvSeed = array_merge(['make-seeder.php', 'seed'], $seedArgs);
+            $_SERVER['argv'] = $argvSeed;
+            $argv = $argvSeed;
+            require $root . '/tools/make-seeder.php';
+        }
+        break;
+
+    case 'migrate:refresh':
+        $argvMigrate = ['make-migration.php', 'rollback'];
+        $_SERVER['argv'] = $argvMigrate;
+        $argv = $argvMigrate;
+        require $root . '/tools/make-migration.php';
+
+        runUp($pdo, $dir);
+
+        if ($hasSeed) {
+            $argvSeed = array_merge(['make-seeder.php', 'seed'], $seedArgs);
+            $_SERVER['argv'] = $argvSeed;
+            $argv = $argvSeed;
+            require $root . '/tools/make-seeder.php';
+        }
         break;
 
     case 'migrate:rollback':
@@ -50,18 +119,22 @@ switch ($action) {
         require $root . '/tools/make-migration.php';
         break;
 
-    case 'migrate:fresh':
-        $argvMigrate = ['make-migration.php', 'fresh'];
-        $_SERVER['argv'] = $argvMigrate;
-        $argv = $argvMigrate;
-        require $root . '/tools/make-migration.php';
+    case 'make:seeder':
+        $argvSeeder = array_merge(['make-seeder.php', 'make'], $args);
+        $_SERVER['argv'] = $argvSeeder;
+        $argv = $argvSeeder;
+        require $root . '/tools/make-seeder.php';
+        break;
+
+    case 'db:seed':
+        $argvSeed = array_merge(['make-seeder.php', 'seed'], $args);
+        $_SERVER['argv'] = $argvSeed;
+        $argv = $argvSeed;
+        require $root . '/tools/make-seeder.php';
         break;
 
     case 'make:mvc':
-        $argvMvc = ['make-mvc.php'];
-        if ($param !== null) {
-            $argvMvc[] = $param;
-        }
+        $argvMvc = array_merge(['make-mvc.php'], $args);
         $_SERVER['argv'] = $argvMvc;
         $argv = $argvMvc;
         require $root . '/tools/make-mvc.php';
