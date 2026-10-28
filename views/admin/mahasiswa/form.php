@@ -1,7 +1,7 @@
 <?php
 $isEdit = isset($mahasiswa) && !empty($mahasiswa['id']);
 $values = $isEdit ? $mahasiswa : ($old ?? []);
-$title  = ($isEdit ? 'Edit' : 'Tambah') . ' Mahasiswa - SPIRIT Academic';
+$title  = ($isEdit ? 'Edit Data Mahasiswa' : 'Tambah Data Mahasiswa') . ' - SPIRIT Academic';
 $page   = 'mahasiswa';
 require_once __DIR__ . '/../../layout/header.php';
 ?>
@@ -42,7 +42,7 @@ require_once __DIR__ . '/../../layout/header.php';
   <form id="mahasiswa-form" action="<?= BASE_URL ?>/admin/mahasiswa/<?= $isEdit ? $mahasiswa['id'] . '/update' : 'store' ?>" method="POST" novalidate class="space-y-6">
 
     <!-- ─────────────────────────────────────── -->
-    <!-- A. INFORMASI AKUN -->
+    <!-- 1. INFORMASI AKUN -->
     <!-- ─────────────────────────────────────── -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
@@ -53,14 +53,14 @@ require_once __DIR__ . '/../../layout/header.php';
           </svg>
         </div>
         <div>
-          <h3 class="text-sm font-bold text-slate-800">A. Informasi Akun</h3>
+          <h3 class="text-sm font-bold text-slate-800">1. Informasi Akun</h3>
           <p class="text-xs text-slate-400 mt-0.5">Kredensial login ke sistem SPIRIT Academic</p>
         </div>
       </div>
       <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Email -->
         <div class="flex flex-col gap-1.5">
-          <label for="email" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <label for="email" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
             Email <span class="text-red-500">*</span>
           </label>
           <input type="email" id="email" name="email" required
@@ -71,18 +71,28 @@ require_once __DIR__ . '/../../layout/header.php';
 
         <!-- Password -->
         <div class="flex flex-col gap-1.5">
-          <label for="password" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <label for="password" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
             Password <?= $isEdit ? '<span class="text-slate-400 font-normal normal-case">(kosongkan jika tidak diubah)</span>' : '<span class="text-red-500">*</span>' ?>
           </label>
           <input type="password" id="password" name="password" <?= $isEdit ? '' : 'required' ?>
-                 placeholder="<?= $isEdit ? 'Biarkan kosong jika tidak ingin mengubah' : 'Minimal 8 karakter' ?>"
+                 minlength="8"
+                 placeholder="<?= $isEdit ? 'Biarkan kosong jika tidak ingin mengubah password' : 'Minimal 8 karakter' ?>"
                  class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
+        </div>
+        <div class="flex flex-col gap-1.5 md:col-span-2">
+          <label for="is_active" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Status Akun</label>
+          <label class="inline-flex items-center gap-3 min-h-11 text-sm font-medium text-slate-700 cursor-pointer">
+            <input type="checkbox" id="is_active" name="is_active" value="1"
+                   <?= !array_key_exists('is_active', $values) || !empty($values['is_active']) ? 'checked' : '' ?>
+                   class="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary focus:ring-2">
+            Akun Aktif (Mahasiswa dapat masuk ke dalam sistem)
+          </label>
         </div>
       </div>
     </div>
 
     <!-- ─────────────────────────────────────── -->
-    <!-- B. DATA AKADEMIK -->
+    <!-- 2. DATA UTAMA -->
     <!-- ─────────────────────────────────────── -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
@@ -93,14 +103,14 @@ require_once __DIR__ . '/../../layout/header.php';
           </svg>
         </div>
         <div>
-          <h3 class="text-sm font-bold text-slate-800">B. Data Akademik</h3>
+          <h3 class="text-sm font-bold text-slate-800">2. Data Utama</h3>
           <p class="text-xs text-slate-400 mt-0.5">Informasi studi mahasiswa di kampus</p>
         </div>
       </div>
       <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- NIM -->
         <div class="flex flex-col gap-1.5">
-          <label for="nim" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <label for="nim" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
             NIM <span class="text-red-500">*</span>
           </label>
           <input type="text" id="nim" name="nim" required
@@ -111,7 +121,7 @@ require_once __DIR__ . '/../../layout/header.php';
 
         <!-- Nama Lengkap -->
         <div class="flex flex-col gap-1.5">
-          <label for="nama_lengkap" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <label for="nama_lengkap" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
             Nama Lengkap <span class="text-red-500">*</span>
           </label>
           <input type="text" id="nama_lengkap" name="nama_lengkap" required
@@ -122,7 +132,7 @@ require_once __DIR__ . '/../../layout/header.php';
 
         <!-- Program Studi -->
         <div class="flex flex-col gap-1.5">
-          <label for="prodi_id" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <label for="prodi_id" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
             Program Studi <span class="text-red-500">*</span>
           </label>
           <select id="prodi_id" name="prodi_id" required
@@ -139,7 +149,7 @@ require_once __DIR__ . '/../../layout/header.php';
 
         <!-- Kelas -->
         <div class="flex flex-col gap-1.5">
-          <label for="kelas" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <label for="kelas" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
             Kelas <span class="text-red-500">*</span>
           </label>
           <input type="text" id="kelas" name="kelas" required
@@ -150,7 +160,7 @@ require_once __DIR__ . '/../../layout/header.php';
 
         <!-- Angkatan -->
         <div class="flex flex-col gap-1.5">
-          <label for="angkatan" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <label for="angkatan" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
             Angkatan <span class="text-red-500">*</span>
           </label>
           <input type="text" id="angkatan" name="angkatan" required
@@ -160,20 +170,11 @@ require_once __DIR__ . '/../../layout/header.php';
                  class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
         </div>
 
-        <!-- Status -->
-        <div class="flex flex-col gap-1.5">
-          <label for="status" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">Status Akun</label>
-          <select id="status" name="status"
-                  class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
-            <option value="aktif"   <?= ($values['status'] ?? 'aktif') === 'aktif'    ? 'selected' : '' ?>>Aktif</option>
-            <option value="nonaktif" <?= ($values['status'] ?? '') === 'nonaktif' ? 'selected' : '' ?>>Non-aktif</option>
-          </select>
-        </div>
       </div>
     </div>
 
     <!-- ─────────────────────────────────────── -->
-    <!-- C. DATA ORANG TUA / WALI -->
+    <!-- 3. DATA TAMBAHAN -->
     <!-- ─────────────────────────────────────── -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
@@ -185,14 +186,14 @@ require_once __DIR__ . '/../../layout/header.php';
           </svg>
         </div>
         <div>
-          <h3 class="text-sm font-bold text-slate-800">C. Data Orang Tua / Wali</h3>
+          <h3 class="text-sm font-bold text-slate-800">3. Data Tambahan</h3>
           <p class="text-xs text-slate-400 mt-0.5">Informasi kontak darurat mahasiswa</p>
         </div>
       </div>
       <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Nama Orang Tua -->
         <div class="flex flex-col gap-1.5">
-          <label for="nama_ortu" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <label for="nama_ortu" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
             Nama Orang Tua / Wali <span class="text-red-500">*</span>
           </label>
           <input type="text" id="nama_ortu" name="nama_ortu" required
@@ -203,7 +204,7 @@ require_once __DIR__ . '/../../layout/header.php';
 
         <!-- No. Telepon Orang Tua -->
         <div class="flex flex-col gap-1.5">
-          <label for="no_telp_ortu" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+          <label for="no_telp_ortu" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
             No. Telepon Orang Tua / Wali <span class="text-red-500">*</span>
           </label>
           <input type="tel" id="no_telp_ortu" name="no_telp_ortu" required

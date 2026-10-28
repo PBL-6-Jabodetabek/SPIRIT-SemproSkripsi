@@ -78,7 +78,7 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPageValue): string {
         type="text" 
         name="q" 
         value="<?= htmlspecialchars($search ?? '') ?>" 
-        placeholder="Cari dengan Nama/NIDN/NIP..." 
+        placeholder="Cari Nama/NIDN..."
         class="block w-full pl-10 pr-9 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm"
       >
       <?php if (!empty($search)): ?>
@@ -105,13 +105,14 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPageValue): string {
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm border-collapse">
         <!-- Header Tabel -->
-        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-bold border-b border-slate-200">
           <tr>
             <th scope="col" class="py-3.5 px-4 text-center font-semibold w-16">No</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Nama Dosen</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">NIDN / NIP</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Prodi</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Peminatan</th>
+            <th scope="col" class="py-3.5 px-6 font-semibold text-center">Status</th>
             <th scope="col" class="py-3.5 px-6 font-semibold text-right w-44">Aksi</th>
           </tr>
         </thead>
@@ -120,7 +121,7 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPageValue): string {
         <tbody class="divide-y divide-slate-100">
           <?php if (empty($dosenList)): ?>
             <tr>
-              <td colspan="6" class="py-12 px-6 text-center text-slate-400">
+              <td colspan="7" class="py-12 px-6 text-center text-slate-400">
                 <svg class="w-12 h-12 mx-auto text-slate-300 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                   <circle cx="9" cy="7" r="4"></circle>
@@ -173,12 +174,27 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPageValue): string {
                   <?= htmlspecialchars($peminatan) ?>
                 </td>
 
-                <!-- 4. Kolom Aksi (Minimalis & Bersih) -->
+                <td class="py-4 px-6 text-center whitespace-nowrap">
+                  <?php if (!empty($d['is_active'])): ?>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aktif
+                    </span>
+                  <?php else: ?>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Tidak Aktif
+                    </span>
+                  <?php endif; ?>
+                </td>
+
                 <td class="py-4 px-6 text-right whitespace-nowrap">
                   <div class="inline-flex items-center justify-end gap-3">
-                    <!-- Tombol Detail: Teks Kecil "Lihat Detail" -->
-                    <a href="<?= BASE_URL ?>/admin/dosen/<?= $d['id'] ?>/detail" class="text-xs font-semibold text-primary hover:underline transition-colors">
-                      Lihat Detail
+                    <a href="<?= BASE_URL ?>/admin/dosen/<?= $d['id'] ?>/detail"
+                       class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors"
+                       title="Lihat Detail">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
                     </a>
 
                     <!-- Tombol Edit: Icon Pensil -->

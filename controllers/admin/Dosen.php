@@ -130,8 +130,8 @@ class Dosen
         // Validasi Password
         if ($password === '') {
             $errors[] = 'Password akun wajib diisi.';
-        } elseif (strlen($password) < 6) {
-            $errors[] = 'Password minimal terdiri dari 6 karakter.';
+        } elseif (strlen($password) < 8) {
+            $errors[] = 'Password minimal terdiri dari 8 karakter.';
         }
 
         // Validasi NIP
@@ -261,8 +261,8 @@ class Dosen
         }
 
         // Validasi Password jika diisi
-        if ($password !== '' && strlen($password) < 6) {
-            $errors[] = 'Password baru minimal terdiri dari 6 karakter.';
+        if ($password !== '' && strlen($password) < 8) {
+            $errors[] = 'Password baru minimal terdiri dari 8 karakter.';
         }
 
         // Validasi NIP (exclude dosen id saat ini)

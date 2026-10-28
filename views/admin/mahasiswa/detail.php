@@ -32,7 +32,7 @@ $formatTanggal = function(?string $date): string {
       Kembali ke Daftar Mahasiswa
     </a>
     <div class="flex items-center gap-2">
-      <a href="<?= BASE_URL ?>/admin/mahasiswa/edit/<?= $mahasiswa['id'] ?>"
+      <a href="<?= BASE_URL ?>/admin/mahasiswa/<?= $mahasiswa['id'] ?>/edit"
          class="inline-flex items-center gap-2 bg-primary hover:bg-primaryhover text-white font-semibold text-sm px-4 py-2 rounded-lg shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
@@ -43,7 +43,7 @@ $formatTanggal = function(?string $date): string {
       <form action="<?= BASE_URL ?>/admin/mahasiswa/<?= $mahasiswa['id'] ?>/delete" method="POST" class="inline"
          onsubmit="return confirm('Yakin ingin menghapus akun mahasiswa ini? Tindakan ini tidak dapat diurungkan.')">
         <button type="submit"
-                class="inline-flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-semibold text-sm px-4 py-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-300">
+                class="inline-flex items-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-300 font-semibold text-sm px-4 py-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-300">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="3 6 5 6 21 6"></polyline>
           <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
@@ -60,23 +60,23 @@ $formatTanggal = function(?string $date): string {
   <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 lg:p-8">
     <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5">
       <!-- Avatar -->
-      <div class="w-20 h-20 rounded-full bg-primary/10 text-primary font-extrabold text-2xl flex items-center justify-center shrink-0 ring-4 ring-primary/10">
+      <div class="w-24 h-24 rounded-full bg-primary/10 text-primary font-bold text-2xl flex items-center justify-center border border-primary/20 shrink-0 shadow-sm">
         <?= $inisial ?: '?' ?>
       </div>
       <!-- Info Utama -->
       <div class="flex-1 min-w-0">
-        <h2 class="text-xl font-extrabold text-slate-800 leading-tight truncate">
+        <h2 class="text-2xl font-bold text-slate-800 leading-tight truncate">
           <?= htmlspecialchars($mahasiswa['nama_lengkap'] ?? '-') ?>
         </h2>
         <p class="text-sm text-slate-400 font-medium mt-1">NIM: <?= htmlspecialchars($mahasiswa['nim'] ?? '-') ?></p>
         <div class="flex flex-wrap items-center gap-2 mt-3">
-          <?php if (($mahasiswa['status'] ?? 'aktif') === 'aktif'): ?>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <?php if (!empty($mahasiswa['is_active'])): ?>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aktif
             </span>
           <?php else: ?>
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Non-aktif
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Tidak Aktif
             </span>
           <?php endif; ?>
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-50 text-primary border border-purple-200">
@@ -88,7 +88,7 @@ $formatTanggal = function(?string $date): string {
   </div>
 
   <!-- Detail Grid -->
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
     <!-- Card 1: Informasi Akademik -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
@@ -114,10 +114,10 @@ $formatTanggal = function(?string $date): string {
         foreach ($akademikFields as $field):
         ?>
         <div class="px-6 py-4 flex items-start justify-between gap-4">
-          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide shrink-0 w-36">
+          <span class="text-xs text-slate-500 font-semibold uppercase tracking-wider shrink-0 w-36">
             <?= $field['label'] ?>
           </span>
-          <span class="text-sm font-semibold text-slate-800 text-right">
+          <span class="text-sm font-medium text-slate-800 text-right">
             <?= htmlspecialchars($field['value']) ?>
           </span>
         </div>
@@ -146,10 +146,10 @@ $formatTanggal = function(?string $date): string {
         foreach ($ortuFields as $field):
         ?>
         <div class="px-6 py-4 flex items-start justify-between gap-4">
-          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide shrink-0 w-36">
+          <span class="text-xs text-slate-500 font-semibold uppercase tracking-wider shrink-0 w-36">
             <?= $field['label'] ?>
           </span>
-          <span class="text-sm font-semibold text-slate-800 text-right">
+          <span class="text-sm font-medium text-slate-800 text-right">
             <?= htmlspecialchars($field['value']) ?>
           </span>
         </div>
@@ -158,7 +158,7 @@ $formatTanggal = function(?string $date): string {
         <?php if (empty($mahasiswa['nama_ortu']) && empty($mahasiswa['no_telp_ortu'])): ?>
         <div class="px-6 py-10 text-center">
           <p class="text-sm text-slate-400">Data orang tua / wali belum diisi.</p>
-          <a href="<?= BASE_URL ?>/admin/mahasiswa/edit/<?= $mahasiswa['id'] ?>"
+          <a href="<?= BASE_URL ?>/admin/mahasiswa/<?= $mahasiswa['id'] ?>/edit"
              class="inline-block mt-2 text-xs font-semibold text-primary hover:text-primaryhover transition-colors">
             + Lengkapi Data
           </a>
