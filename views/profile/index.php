@@ -93,24 +93,15 @@ require_once __DIR__ . '/../layout/header.php';
 
 <div class="space-y-6 max-w-5xl mx-auto">
 
-  <!-- 1. TOP HEADER (Navigasi & Aksi) -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
-    <!-- Kiri: Tombol Back -->
+  <!-- 1. TOP HEADER (Navigasi) -->
+  <div class="flex items-center gap-4 pb-2">
+    <!-- Tombol Back -->
     <a href="<?= BASE_URL ?>/dashboard" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 rounded-lg">
       <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <line x1="19" y1="12" x2="5" y2="12"></line>
         <polyline points="12 19 5 12 12 5"></polyline>
       </svg>
       <span>Kembali ke Dashboard</span>
-    </a>
-
-    <!-- Kanan: Tombol Edit Profil -->
-    <a href="<?= BASE_URL ?>/profile/edit" class="inline-flex items-center gap-2 bg-primary hover:bg-primaryhover text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary/50">
-      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-      </svg>
-      <span>Edit Profil</span>
     </a>
   </div>
 
@@ -166,7 +157,7 @@ require_once __DIR__ . '/../layout/header.php';
     <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
 
       <!-- Avatar Besar Lingkaran -->
-      <div class="w-24 h-24 rounded-full bg-primary/10 text-primary font-bold text-2xl flex items-center justify-center border border-primary/20 shrink-0 shadow-sm">
+      <div class="w-24 h-24 rounded-full bg-primary/10 text-primary font-bold text-2xl flex items-center justify-center border-2 border-primary/20 ring-4 ring-primary/10 shrink-0 shadow-sm">
         <?= htmlspecialchars($inisial) ?>
       </div>
 
@@ -192,8 +183,27 @@ require_once __DIR__ . '/../layout/header.php';
     </div>
   </div>
 
-  <!-- 4. DETAIL INFORMASI (Grid 2 Kolom) -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+  <!-- 4. FORM PROFIL (Grid 2 Kolom + Aksi) -->
+  <form action="<?= BASE_URL ?>/profile/update" method="POST" class="space-y-6">
+    <!-- Data yang tidak diubah dikirim ulang agar validasi backend tetap lolos -->
+    <input type="hidden" name="email" value="<?= htmlspecialchars($profile['email'] ?? '') ?>">
+    <input type="hidden" name="nama_lengkap" value="<?= htmlspecialchars($profile['nama_lengkap'] ?? '') ?>">
+    <input type="hidden" name="from_page" value="profile">
+
+    <?php if ($role === 'dosen'): ?>
+      <input type="hidden" name="nip" value="<?= htmlspecialchars($profile['nip'] ?? '') ?>">
+      <input type="hidden" name="nidn" value="<?= htmlspecialchars($profile['nidn'] ?? '') ?>">
+      <input type="hidden" name="gelar_depan" value="<?= htmlspecialchars($gelarDepan) ?>">
+      <input type="hidden" name="gelar_belakang" value="<?= htmlspecialchars($gelarBelakang) ?>">
+    <?php elseif ($role === 'mahasiswa'): ?>
+      <input type="hidden" name="nim" value="<?= htmlspecialchars($profile['nim'] ?? '') ?>">
+      <input type="hidden" name="kelas" value="<?= htmlspecialchars($profile['kelas'] ?? '') ?>">
+      <input type="hidden" name="angkatan" value="<?= htmlspecialchars($profile['angkatan'] ?? '') ?>">
+      <input type="hidden" name="nama_ortu" value="<?= htmlspecialchars($profile['nama_ortu'] ?? '') ?>">
+      <input type="hidden" name="no_telp_ortu" value="<?= htmlspecialchars($profile['no_telp_ortu'] ?? '') ?>">
+    <?php endif; ?>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
     <!-- Card 1: Informasi Akun -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex flex-col justify-between">
@@ -258,109 +268,80 @@ require_once __DIR__ . '/../layout/header.php';
       </div>
     </div>
 
-    <!-- Card 2: Data Identitas Diri -->
+    <!-- Card 2: Keamanan Akun -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex flex-col justify-between">
       <div>
         <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-5">
           <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="16" rx="2"></rect>
-              <circle cx="9" cy="10" r="2"></circle>
-              <path d="M15 9h3M15 13h3M7 16h10"></path>
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
           </div>
-          <h2 class="text-base font-bold text-slate-800">Data Identitas Diri</h2>
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Keamanan Akun</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Ganti password akun Anda</p>
+          </div>
         </div>
 
-        <div class="space-y-3">
-          <!-- Nama Lengkap -->
-          <div class="border-b border-slate-100 pb-3">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nama Lengkap</p>
-            <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($namaLengkap) ?></p>
+        <div class="space-y-4">
+          <!-- Password Baru -->
+          <div>
+            <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Password Baru
+            </label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              required
+              minlength="6"
+              autocomplete="new-password"
+              aria-describedby="password-help"
+              placeholder="Minimal 6 karakter"
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+            >
           </div>
 
-          <?php if ($role === 'dosen'): ?>
-            <!-- NIP -->
-            <div class="border-b border-slate-100 pb-3">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">NIP</p>
-              <p class="text-sm font-medium text-slate-800 font-mono"><?= htmlspecialchars(($profile['nip'] ?? '') !== '' ? $profile['nip'] : '-') ?></p>
-            </div>
+          <!-- Konfirmasi Password -->
+          <div>
+            <label for="password_confirmation" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+              Konfirmasi Password
+            </label>
+            <input
+              type="password"
+              id="password_confirmation"
+              name="password_confirmation"
+              required
+              minlength="6"
+              autocomplete="new-password"
+              placeholder="Ulangi password baru"
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+            >
+          </div>
 
-            <!-- NIDN -->
-            <div class="border-b border-slate-100 pb-3">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">NIDN</p>
-              <p class="text-sm font-medium text-slate-800 font-mono"><?= htmlspecialchars(($profile['nidn'] ?? '') !== '' ? $profile['nidn'] : '-') ?></p>
-            </div>
-
-            <!-- Gelar -->
-            <div class="border-b border-slate-100 pb-3">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Gelar</p>
-              <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($gelarTampil) ?></p>
-            </div>
-
-            <!-- Program Studi -->
-            <div class="border-b border-slate-100 pb-3">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Program Studi</p>
-              <p class="text-sm font-medium text-slate-800">
-                <?= htmlspecialchars($labelProdi) ?>
-                <?php if ($kodeProdi !== ''): ?>
-                  <span class="text-xs font-normal text-slate-400">(Kode: <?= htmlspecialchars($kodeProdi) ?>)</span>
-                <?php endif; ?>
-              </p>
-            </div>
-          <?php elseif ($role === 'mahasiswa'): ?>
-            <!-- NIM -->
-            <div class="border-b border-slate-100 pb-3">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">NIM</p>
-              <p class="text-sm font-medium text-slate-800 font-mono"><?= htmlspecialchars(($profile['nim'] ?? '') !== '' ? $profile['nim'] : '-') ?></p>
-            </div>
-
-            <!-- Kelas -->
-            <div class="border-b border-slate-100 pb-3">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Kelas</p>
-              <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars(($profile['kelas'] ?? '') !== '' ? $profile['kelas'] : '-') ?></p>
-            </div>
-
-            <!-- Angkatan -->
-            <div class="border-b border-slate-100 pb-3">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Angkatan</p>
-              <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars(($profile['angkatan'] ?? '') !== '' ? $profile['angkatan'] : '-') ?></p>
-            </div>
-
-            <!-- Nama Orang Tua -->
-            <div class="border-b border-slate-100 pb-3">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nama Orang Tua</p>
-              <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars(($profile['nama_ortu'] ?? '') !== '' ? $profile['nama_ortu'] : '-') ?></p>
-            </div>
-
-            <!-- No. Telp Orang Tua -->
-            <div class="border-b border-slate-100 pb-3">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">No. Telp Orang Tua</p>
-              <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars(($profile['no_telp_ortu'] ?? '') !== '' ? $profile['no_telp_ortu'] : '-') ?></p>
-            </div>
-
-            <!-- Program Studi -->
-            <div class="border-b border-slate-100 pb-3">
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Program Studi</p>
-              <p class="text-sm font-medium text-slate-800">
-                <?= htmlspecialchars($labelProdi) ?>
-                <?php if ($kodeProdi !== ''): ?>
-                  <span class="text-xs font-normal text-slate-400">(Kode: <?= htmlspecialchars($kodeProdi) ?>)</span>
-                <?php endif; ?>
-              </p>
-            </div>
-          <?php endif; ?>
-        </div>
-
-        <?php if ($role === 'admin'): ?>
-          <p class="text-xs text-slate-400 leading-relaxed mt-4">
-            Data identitas tambahan seperti NIP/NIDN atau NIM akan tampil otomatis saat akun dosen atau mahasiswa mengakses halaman ini.
+          <p id="password-help" class="text-xs text-slate-400 leading-relaxed">
+            Gunakan minimal 6 karakter. Password baru akan langsung berlaku setelah disimpan.
           </p>
-        <?php endif; ?>
+        </div>
       </div>
     </div>
 
-  </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
+      <a href="<?= BASE_URL ?>/profile" class="inline-flex items-center justify-center w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 text-sm font-semibold hover:bg-slate-50 hover:text-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300">
+        Batal
+      </a>
+      <button type="submit" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary hover:bg-primaryhover text-white text-sm font-semibold shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary/50">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span>Simpan Perubahan</span>
+      </button>
+    </div>
+  </form>
 
 </div>
 
