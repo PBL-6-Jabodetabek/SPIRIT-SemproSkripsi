@@ -65,11 +65,10 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
     </div>
   <?php endif; ?>
 
-  <div class="space-y-6">
-    <form id="dosen-form" action="<?= $actionUrl ?>" method="POST" autocomplete="off" novalidate class="space-y-6 flex flex-col">
+  <form id="dosen-form" action="<?= $actionUrl ?>" method="POST" autocomplete="off" novalidate class="space-y-6 flex flex-col">
 
       <!-- Section: Data Pribadi & Akademik Dosen -->
-      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-6 order-2">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden order-2">
         <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
           <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -188,7 +187,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
       </div>
 
       <!-- Section: Data Tambahan -->
-      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-6 order-3">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden order-3">
         <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
           <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -215,7 +214,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
       </div>
 
       <!-- Section: Kredensial Login Akun -->
-      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-6 order-1">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden order-1">
         <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
           <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -283,11 +282,11 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
       </div>
 
       <!-- 5. Tombol Action di Bawah -->
-      <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-100 order-4">
+      <div class="flex items-center justify-end gap-3 pb-2 order-4">
         <!-- Tombol Batal -->
         <a 
           href="<?= BASE_URL ?>/admin/dosen" 
-          class="border border-slate-300 text-slate-600 hover:bg-slate-50 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors duration-150 inline-flex items-center justify-center"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:border-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300"
         >
           Batal
         </a>
@@ -295,7 +294,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
         <!-- Tombol Simpan Data -->
         <button 
           type="submit" 
-          class="bg-primary hover:bg-primaryhover text-white px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition-colors duration-150 inline-flex items-center justify-center gap-2"
+          class="inline-flex items-center gap-2 bg-primary hover:bg-primaryhover text-white font-semibold text-sm px-6 py-2.5 rounded-lg shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary/50"
         >
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
@@ -306,8 +305,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
         </button>
       </div>
 
-    </form>
-  </div>
+  </form>
 
 </div>
 
