@@ -67,6 +67,9 @@ if (!isset($actionSegments[0]) || $actionSegments[0] === '') {
 } elseif (in_array($actionSegments[0], ['edit', 'update', 'delete', 'detail'], true) && isset($actionSegments[1])) {
     $action = $actionSegments[0];
     $id     = $actionSegments[1];
+} elseif (in_array($actionSegments[0], ['edit', 'update'], true) && !isset($actionSegments[1])) {
+    $id     = null;
+    $action = $actionSegments[0];
 } else {
     $id     = $actionSegments[0];
     $action = $actionSegments[1] ?? 'detail';

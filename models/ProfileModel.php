@@ -1,0 +1,388 @@
+<?php
+
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../vendor/autoload.php';
+
+use Ramsey\Uuid\Uuid;
+
+class ProfileModel
+{
+    private PDO $db;
+
+    public function __construct()
+    {
+        global $conn;
+        $this->db = $conn;
+    }
+
+    /**
+     * Mengambil detail profil user berdasarkan user_id dan role.
+     */
+    public function getProfile(string $userId): ?array
+    {
+        $userStmt = $this->db->prepare('
+            SELECT id AS user_id, email, role, is_active, created_at, updated_at
+            FROM users
+            WHERE id = ? AND deleted_at IS NULL
+            LIMIT 1
+        ');
+        $userStmt->execute([$userId]);
+        $user = $userStmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$user) {
+            return null;
+        }
+
+        $role = strtolower((string)$user['role']);
+
+        if ($role === 'admin') {
+            $adminStmt = $this->db->prepare('
+                SELECT id AS admin_id, nama_lengkap
+                FROM admin
+                WHERE user_id = ? AND deleted_at IS NULL
+                LIMIT 1
+            ');
+            $adminStmt->execute([$userId]);
+            $admin = $adminStmt->fetch(PDO::FETCH_ASSOC);
+
+            $user['admin_id'] = $admin['admin_id'] ?? null;
+            $user['nama_lengkap'] = $admin['nama_lengkap'] ?? 'Administrator';
+        } elseif ($role === 'dosen') {
+            $dosenStmt = $this->db->prepare('
+                SELECT 
+                    d.id AS dosen_id,
+                    d.nip,
+                    d.nidn,
+                    d.nama_lengkap,
+                    d.gelar_depan,
+                    d.gelar_belakang,
+                    d.prodi_id,
+                    p.nama_prodi,
+                    p.kode_prodi,
+                    p.jenjang
+                FROM dosen d
+                LEFT JOIN prodi p ON d.prodi_id = p.id
+                WHERE d.user_id = ? AND d.deleted_at IS NULL
+                LIMIT 1
+            ');
+            $dosenStmt->execute([$userId]);
+            $dosen = $dosenStmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($dosen) {
+                $user = array_merge($user, $dosen);
+            } else {
+                $user['dosen_id'] = null;
+                $user['nama_lengkap'] = 'Dosen';
+                $user['nip'] = '';
+                $user['nidn'] = '';
+                $user['gelar_depan'] = '';
+                $user['gelar_belakang'] = '';
+                $user['prodi_id'] = null;
+                $user['nama_prodi'] = '-';
+            }
+        } elseif ($role === 'mahasiswa') {
+            $mhsStmt = $this->db->prepare('
+                SELECT 
+                    m.id AS mahasiswa_id,
+                    m.nim,
+                    m.nama_lengkap,
+                    m.kelas,
+                    m.angkatan,
+                    m.nama_ortu,
+                    m.no_telp_ortu,
+                    m.prodi_id,
+                    m.sertifikat,
+                    m.kelompok_id,
+                    p.nama_prodi,
+                    p.kode_prodi,
+                    p.jenjang
+                FROM mahasiswa m
+                LEFT JOIN prodi p ON m.prodi_id = p.id
+                WHERE m.user_id = ? AND m.deleted_at IS NULL
+                LIMIT 1
+            ');
+            $mhsStmt->execute([$userId]);
+            $mhs = $mhsStmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($mhs) {
+                $user = array_merge($user, $mhs);
+            } else {
+                $user['mahasiswa_id'] = null;
+                $user['nama_lengkap'] = 'Mahasiswa';
+                $user['nim'] = '';
+                $user['kelas'] = '';
+                $user['angkatan'] = '';
+                $user['nama_ortu'] = '';
+                $user['no_telp_ortu'] = '';
+                $user['prodi_id'] = null;
+                $user['nama_prodi'] = '-';
+            }
+        }
+
+        return $user;
+    }
+
+    /**
+     * Memeriksa apakah email sudah digunakan user lain.
+     */
+    public function isEmailExists(string $email, string $excludeUserId): bool
+    {
+        $stmt = $this->db->prepare('
+            SELECT 1 FROM users
+            WHERE LOWER(email) = LOWER(?)
+              AND id != ?
+              AND deleted_at IS NULL
+            LIMIT 1
+        ');
+        $stmt->execute([trim($email), $excludeUserId]);
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /**
+     * Memeriksa apakah NIP sudah digunakan dosen lain.
+     */
+    public function isNipExists(string $nip, ?string $excludeDosenId = null): bool
+    {
+        if ($excludeDosenId === null || $excludeDosenId === '') {
+            $stmt = $this->db->prepare('
+                SELECT 1 FROM dosen
+                WHERE nip = ? AND deleted_at IS NULL
+                LIMIT 1
+            ');
+            $stmt->execute([trim($nip)]);
+        } else {
+            $stmt = $this->db->prepare('
+                SELECT 1 FROM dosen
+                WHERE nip = ? AND id != ? AND deleted_at IS NULL
+                LIMIT 1
+            ');
+            $stmt->execute([trim($nip), $excludeDosenId]);
+        }
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /**
+     * Memeriksa apakah NIDN sudah digunakan dosen lain.
+     */
+    public function isNidnExists(string $nidn, ?string $excludeDosenId = null): bool
+    {
+        if ($excludeDosenId === null || $excludeDosenId === '') {
+            $stmt = $this->db->prepare('
+                SELECT 1 FROM dosen
+                WHERE nidn = ? AND deleted_at IS NULL
+                LIMIT 1
+            ');
+            $stmt->execute([trim($nidn)]);
+        } else {
+            $stmt = $this->db->prepare('
+                SELECT 1 FROM dosen
+                WHERE nidn = ? AND id != ? AND deleted_at IS NULL
+                LIMIT 1
+            ');
+            $stmt->execute([trim($nidn), $excludeDosenId]);
+        }
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /**
+     * Memeriksa apakah NIM sudah digunakan mahasiswa lain.
+     */
+    public function isNimExists(string $nim, ?string $excludeMahasiswaId = null): bool
+    {
+        if ($excludeMahasiswaId === null || $excludeMahasiswaId === '') {
+            $stmt = $this->db->prepare('
+                SELECT 1 FROM mahasiswa
+                WHERE nim = ? AND deleted_at IS NULL
+                LIMIT 1
+            ');
+            $stmt->execute([trim($nim)]);
+        } else {
+            $stmt = $this->db->prepare('
+                SELECT 1 FROM mahasiswa
+                WHERE nim = ? AND id != ? AND deleted_at IS NULL
+                LIMIT 1
+            ');
+            $stmt->execute([trim($nim), $excludeMahasiswaId]);
+        }
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /**
+     * Mengambil ID prodi default pertama (untuk fallback).
+     */
+    public function getDefaultProdiId(): ?string
+    {
+        $stmt = $this->db->query('SELECT id FROM prodi WHERE deleted_at IS NULL LIMIT 1');
+        $id = $stmt->fetchColumn();
+        return $id ?: null;
+    }
+
+    /**
+     * Memperbarui profil user beserta tabel detail yang sesuai (admin, dosen, mahasiswa).
+     */
+    public function updateProfile(string $userId, array $data): bool
+    {
+        $current = $this->getProfile($userId);
+        if ($current === null) {
+            return false;
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $email = strtolower(trim((string)$data['email']));
+            $password = (string)($data['password'] ?? '');
+
+            // 1. Update tabel users
+            if ($password !== '') {
+                $passwordHash = password_hash($password, PASSWORD_BCRYPT);
+                $stmtUser = $this->db->prepare('
+                    UPDATE users
+                    SET email = ?,
+                        password_hash = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                ');
+                $stmtUser->execute([$email, $passwordHash, $userId]);
+            } else {
+                $stmtUser = $this->db->prepare('
+                    UPDATE users
+                    SET email = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                ');
+                $stmtUser->execute([$email, $userId]);
+            }
+
+            $role = strtolower((string)$current['role']);
+
+            // 2. Update tabel detail sesuai role
+            if ($role === 'admin') {
+                $namaLengkap = trim((string)($data['nama_lengkap'] ?? ''));
+
+                $checkAdmin = $this->db->prepare('
+                    SELECT id FROM admin WHERE user_id = ? AND deleted_at IS NULL LIMIT 1
+                ');
+                $checkAdmin->execute([$userId]);
+                $existingAdminId = $checkAdmin->fetchColumn();
+
+                if ($existingAdminId) {
+                    $stmtAdmin = $this->db->prepare('
+                        UPDATE admin
+                        SET nama_lengkap = ?,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE user_id = ?
+                    ');
+                    $stmtAdmin->execute([$namaLengkap, $userId]);
+                } else {
+                    $stmtAdmin = $this->db->prepare('
+                        INSERT INTO admin (id, user_id, nama_lengkap, created_at)
+                        VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+                    ');
+                    $stmtAdmin->execute([Uuid::uuid4()->toString(), $userId, $namaLengkap]);
+                }
+            } elseif ($role === 'dosen') {
+                $nip = trim((string)($data['nip'] ?? $current['nip'] ?? ''));
+                $nidn = trim((string)($data['nidn'] ?? $current['nidn'] ?? ''));
+                $namaLengkap = trim((string)($data['nama_lengkap'] ?? $current['nama_lengkap'] ?? ''));
+                $gelarDepan = isset($data['gelar_depan']) && trim($data['gelar_depan']) !== '' ? trim($data['gelar_depan']) : null;
+                $gelarBelakang = isset($data['gelar_belakang']) && trim($data['gelar_belakang']) !== '' ? trim($data['gelar_belakang']) : null;
+
+                $checkDosen = $this->db->prepare('
+                    SELECT id FROM dosen WHERE user_id = ? AND deleted_at IS NULL LIMIT 1
+                ');
+                $checkDosen->execute([$userId]);
+                $existingDosenId = $checkDosen->fetchColumn();
+
+                if ($existingDosenId) {
+                    $stmtDosen = $this->db->prepare('
+                        UPDATE dosen
+                        SET nip = ?,
+                            nidn = ?,
+                            nama_lengkap = ?,
+                            gelar_depan = ?,
+                            gelar_belakang = ?,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE user_id = ?
+                    ');
+                    $stmtDosen->execute([$nip, $nidn, $namaLengkap, $gelarDepan, $gelarBelakang, $userId]);
+                } else {
+                    $prodiId = $current['prodi_id'] ?? $this->getDefaultProdiId();
+                    $stmtDosen = $this->db->prepare('
+                        INSERT INTO dosen (id, nip, nidn, nama_lengkap, gelar_depan, gelar_belakang, prodi_id, user_id, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    ');
+                    $stmtDosen->execute([
+                        Uuid::uuid4()->toString(),
+                        $nip,
+                        $nidn,
+                        $namaLengkap,
+                        $gelarDepan,
+                        $gelarBelakang,
+                        $prodiId,
+                        $userId
+                    ]);
+                }
+            } elseif ($role === 'mahasiswa') {
+                $nim = trim((string)($data['nim'] ?? $current['nim'] ?? ''));
+                $namaLengkap = trim((string)($data['nama_lengkap'] ?? $current['nama_lengkap'] ?? ''));
+                $kelas = trim((string)($data['kelas'] ?? $current['kelas'] ?? ''));
+                $angkatan = trim((string)($data['angkatan'] ?? $current['angkatan'] ?? ''));
+                $namaOrtu = trim((string)($data['nama_ortu'] ?? $current['nama_ortu'] ?? ''));
+                $noTelpOrtu = trim((string)($data['no_telp_ortu'] ?? $current['no_telp_ortu'] ?? ''));
+
+                $checkMhs = $this->db->prepare('
+                    SELECT id FROM mahasiswa WHERE user_id = ? AND deleted_at IS NULL LIMIT 1
+                ');
+                $checkMhs->execute([$userId]);
+                $existingMhsId = $checkMhs->fetchColumn();
+
+                if ($existingMhsId) {
+                    $stmtMhs = $this->db->prepare('
+                        UPDATE mahasiswa
+                        SET nim = ?,
+                            nama_lengkap = ?,
+                            kelas = ?,
+                            angkatan = ?,
+                            nama_ortu = ?,
+                            no_telp_ortu = ?,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE user_id = ?
+                    ');
+                    $stmtMhs->execute([$nim, $namaLengkap, $kelas, $angkatan, $namaOrtu, $noTelpOrtu, $userId]);
+                } else {
+                    $prodiId = $current['prodi_id'] ?? $this->getDefaultProdiId();
+                    $stmtMhs = $this->db->prepare('
+                        INSERT INTO mahasiswa (id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, nama_ortu, no_telp_ortu, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    ');
+                    $stmtMhs->execute([
+                        Uuid::uuid4()->toString(),
+                        $userId,
+                        $prodiId,
+                        $nim,
+                        $namaLengkap,
+                        $kelas,
+                        $angkatan,
+                        $namaOrtu,
+                        $noTelpOrtu
+                    ]);
+                }
+            }
+
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->commit();
+            }
+
+            return true;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+}
