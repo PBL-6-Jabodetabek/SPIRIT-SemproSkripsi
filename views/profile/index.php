@@ -103,8 +103,7 @@ require_once __DIR__ . '/../layout/header.php';
 <div class="space-y-6 max-w-5xl mx-auto">
 
     <!-- 1. TOP HEADER (Navigasi) -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
-        <!-- Kiri: Tombol Back -->
+    <div class="pb-2">
         <a href="<?= BASE_URL ?>/dashboard" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 rounded-lg">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
@@ -112,21 +111,21 @@ require_once __DIR__ . '/../layout/header.php';
             </svg>
             <span>Kembali ke Dashboard</span>
         </a>
+    </div>
 
-        <!-- Kanan: Tombol Edit Profil -->
-        <a href="<?= BASE_URL ?>/profile/edit" class="inline-flex items-center gap-2 bg-primary hover:bg-primaryhover text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary/50">
+    <!-- 2. PAGE TITLE -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-800 tracking-tight">Profil Pengguna</h1>
+            <p class="text-sm text-slate-400 mt-1">Informasi akun dan identitas diri Anda.</p>
+        </div>
+        <a href="<?= BASE_URL ?>/profile/edit" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary/50">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
             </svg>
             <span>Edit Profil</span>
         </a>
-    </div>
-
-    <!-- 2. PAGE TITLE -->
-    <div>
-        <h1 class="text-xl font-bold text-slate-800 tracking-tight">Profil Pengguna</h1>
-        <p class="text-sm text-slate-400 mt-1">Informasi akun dan identitas diri Anda.</p>
     </div>
 
     <!-- Flash Notifications -->
@@ -339,23 +338,16 @@ require_once __DIR__ . '/../layout/header.php';
                         <p id="password-help" class="text-xs text-slate-400 leading-relaxed">
                             Gunakan minimal 6 karakter. Password baru akan langsung berlaku setelah disimpan.
                         </p>
+                        <button type="submit" class="inline-flex items-center justify-center gap-2 w-full px-5 py-2.5 rounded-xl bg-primary hover:bg-primaryhover text-white text-sm font-semibold shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary/50">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            <span>Simpan Perubahan</span>
+                        </button>
                     </div>
                 </div>
             </div>
 
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
-            <a href="<?= BASE_URL ?>/profile" class="inline-flex items-center justify-center w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 text-sm font-semibold hover:bg-slate-50 hover:text-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300">
-                Batal
-            </a>
-            <button type="submit" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary hover:bg-primaryhover text-white text-sm font-semibold shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary/50">
-                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-                <span>Simpan Perubahan</span>
-            </button>
         </div>
     </form>
 

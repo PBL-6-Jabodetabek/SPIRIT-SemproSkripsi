@@ -1,131 +1,103 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Profil Pengguna</title>
-</head>
-<body>
+<?php
+$profile = $profile ?? [];
+$old     = $old ?? [];
+$role    = strtolower((string) ($profile['role'] ?? ''));
+$title   = 'Edit Profil Pengguna - SPIRIT Academic';
+require_once __DIR__ . '/../layout/header.php';
+?>
 
-    <h1>Edit Profil Pengguna</h1>
+<div class="max-w-3xl mx-auto space-y-6">
+    <div class="flex items-center justify-between gap-4">
+        <a href="<?= BASE_URL ?>/profile" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 rounded-lg">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Kembali ke Profil</span>
+        </a>
+    </div>
 
-    <nav>
-        <a href="<?= BASE_URL ?>/profile">Kembali ke Profil</a> |
-        <a href="<?= BASE_URL ?>/dashboard">Kembali ke Dashboard</a> |
-        <a href="<?= BASE_URL ?>/logout">Keluar (Logout)</a>
-    </nav>
-
-    <hr>
+    <div>
+        <h1 class="text-xl font-bold text-slate-800 tracking-tight">Edit Profil Pengguna</h1>
+        <p class="text-sm text-slate-400 mt-1">Perbarui informasi akun dan identitas diri Anda.</p>
+    </div>
 
     <?php if (!empty($success)): ?>
-        <p><strong>Sukses:</strong> <?= htmlspecialchars($success) ?></p>
-        <hr>
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">
+            <?= htmlspecialchars($success) ?>
+        </div>
     <?php endif; ?>
 
     <?php if (!empty($error)): ?>
-        <p><strong>Error:</strong> <?= htmlspecialchars($error) ?></p>
-        <hr>
+        <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium">
+            <?= htmlspecialchars($error) ?>
+        </div>
     <?php endif; ?>
 
     <?php if (!empty($errors)): ?>
-        <div>
-            <strong>Terjadi kesalahan:</strong>
-            <ul>
+        <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm">
+            <p class="font-bold mb-1">Terjadi kesalahan pada profil:</p>
+            <ul class="list-disc list-inside space-y-1">
                 <?php foreach ($errors as $err): ?>
-                    <li><?= htmlspecialchars($err) ?></li>
+                    <li><?= htmlspecialchars((string) $err) ?></li>
                 <?php endforeach; ?>
             </ul>
         </div>
-        <hr>
     <?php endif; ?>
 
-    <form action="<?= BASE_URL ?>/profile/update" method="POST">
+    <form action="<?= BASE_URL ?>/profile/update" method="POST" class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
         <input type="hidden" name="from_page" value="edit">
+        <input type="hidden" name="email" value="<?= htmlspecialchars($old['email'] ?? $profile['email'] ?? '') ?>">
 
-        <fieldset>
-            <legend>Pengaturan Akun</legend>
-            <p>
-                <label for="email">Alamat Email:</label><br>
-                <input type="email" id="email" name="email" value="<?= htmlspecialchars($old['email'] ?? $profile['email'] ?? '') ?>" required>
-            </p>
-            <p>
-                <label for="password">Password Baru (opsional):</label><br>
-                <input type="password" id="password" name="password" minlength="6"><br>
-                <small>*Kosongkan jika tidak ingin mengganti password</small>
-            </p>
-            <p>
-                <label for="password_confirmation">Konfirmasi Password Baru:</label><br>
-                <input type="password" id="password_confirmation" name="password_confirmation" minlength="6">
-            </p>
-        </fieldset>
+        <?php if ($role === 'dosen'): ?>
+            <input type="hidden" name="nip" value="<?= htmlspecialchars($old['nip'] ?? $profile['nip'] ?? '') ?>">
+            <input type="hidden" name="nidn" value="<?= htmlspecialchars($old['nidn'] ?? $profile['nidn'] ?? '') ?>">
+            <input type="hidden" name="gelar_depan" value="<?= htmlspecialchars($old['gelar_depan'] ?? $profile['gelar_depan'] ?? '') ?>">
+            <input type="hidden" name="gelar_belakang" value="<?= htmlspecialchars($old['gelar_belakang'] ?? $profile['gelar_belakang'] ?? '') ?>">
+        <?php elseif ($role === 'mahasiswa'): ?>
+            <input type="hidden" name="nim" value="<?= htmlspecialchars($old['nim'] ?? $profile['nim'] ?? '') ?>">
+            <input type="hidden" name="kelas" value="<?= htmlspecialchars($old['kelas'] ?? $profile['kelas'] ?? '') ?>">
+            <input type="hidden" name="angkatan" value="<?= htmlspecialchars($old['angkatan'] ?? $profile['angkatan'] ?? '') ?>">
+            <input type="hidden" name="nama_ortu" value="<?= htmlspecialchars($old['nama_ortu'] ?? $profile['nama_ortu'] ?? '') ?>">
+            <input type="hidden" name="no_telp_ortu" value="<?= htmlspecialchars($old['no_telp_ortu'] ?? $profile['no_telp_ortu'] ?? '') ?>">
+        <?php endif; ?>
 
-        <br>
+        <div class="grid md:grid-cols-2 gap-6">
+            <div>
+                <label for="email" class="block text-sm font-semibold text-slate-700 mb-2">Email</label>
+                <input type="email" id="email" value="<?= htmlspecialchars($old['email'] ?? $profile['email'] ?? '') ?>" disabled class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-200 rounded-lg text-slate-500 cursor-not-allowed">
+                <p class="text-xs text-slate-400 mt-1.5">Email tidak dapat diubah dari halaman ini.</p>
+            </div>
 
-        <fieldset>
-            <legend>Data Identitas Diri (<?= htmlspecialchars(ucfirst((string)($profile['role'] ?? ''))) ?>)</legend>
-            <p>
-                <label for="nama_lengkap">Nama Lengkap:</label><br>
-                <input type="text" id="nama_lengkap" name="nama_lengkap" value="<?= htmlspecialchars($old['nama_lengkap'] ?? $profile['nama_lengkap'] ?? '') ?>" required maxlength="150">
-            </p>
+            <div>
+                <label for="nama_lengkap" class="block text-sm font-semibold text-slate-700 mb-2">Nama Lengkap</label>
+                <input type="text" id="nama_lengkap" name="nama_lengkap" value="<?= htmlspecialchars($old['nama_lengkap'] ?? $profile['nama_lengkap'] ?? '') ?>" required maxlength="150" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
+            </div>
 
-            <?php if (($profile['role'] ?? '') === 'dosen'): ?>
-                <p>
-                    <label for="gelar_depan">Gelar Depan:</label><br>
-                    <input type="text" id="gelar_depan" name="gelar_depan" value="<?= htmlspecialchars($old['gelar_depan'] ?? $profile['gelar_depan'] ?? '') ?>" maxlength="50">
-                </p>
-                <p>
-                    <label for="gelar_belakang">Gelar Belakang:</label><br>
-                    <input type="text" id="gelar_belakang" name="gelar_belakang" value="<?= htmlspecialchars($old['gelar_belakang'] ?? $profile['gelar_belakang'] ?? '') ?>" maxlength="50">
-                </p>
-                <p>
-                    <label for="nip">NIP:</label><br>
-                    <input type="text" id="nip" name="nip" value="<?= htmlspecialchars($old['nip'] ?? $profile['nip'] ?? '') ?>" required maxlength="20">
-                </p>
-                <p>
-                    <label for="nidn">NIDN:</label><br>
-                    <input type="text" id="nidn" name="nidn" value="<?= htmlspecialchars($old['nidn'] ?? $profile['nidn'] ?? '') ?>" required maxlength="20">
-                </p>
-                <p>
-                    <label>Program Studi:</label><br>
-                    <input type="text" value="<?= htmlspecialchars($profile['nama_prodi'] ?? '-') ?>" disabled><br>
-                    <small>*Program studi hanya dapat diubah oleh administrator sistem</small>
-                </p>
-            <?php elseif (($profile['role'] ?? '') === 'mahasiswa'): ?>
-                <p>
-                    <label for="nim">NIM:</label><br>
-                    <input type="text" id="nim" name="nim" value="<?= htmlspecialchars($old['nim'] ?? $profile['nim'] ?? '') ?>" required maxlength="20">
-                </p>
-                <p>
-                    <label for="kelas">Kelas:</label><br>
-                    <input type="text" id="kelas" name="kelas" value="<?= htmlspecialchars($old['kelas'] ?? $profile['kelas'] ?? '') ?>" required maxlength="20">
-                </p>
-                <p>
-                    <label for="angkatan">Angkatan:</label><br>
-                    <input type="text" id="angkatan" name="angkatan" value="<?= htmlspecialchars($old['angkatan'] ?? $profile['angkatan'] ?? '') ?>" required maxlength="20">
-                </p>
-                <p>
-                    <label for="nama_ortu">Nama Orang Tua:</label><br>
-                    <input type="text" id="nama_ortu" name="nama_ortu" value="<?= htmlspecialchars($old['nama_ortu'] ?? $profile['nama_ortu'] ?? '') ?>" required maxlength="150">
-                </p>
-                <p>
-                    <label for="no_telp_ortu">Nomor Telepon Orang Tua:</label><br>
-                    <input type="text" id="no_telp_ortu" name="no_telp_ortu" value="<?= htmlspecialchars($old['no_telp_ortu'] ?? $profile['no_telp_ortu'] ?? '') ?>" required maxlength="20">
-                </p>
-                <p>
-                    <label>Program Studi:</label><br>
-                    <input type="text" value="<?= htmlspecialchars($profile['nama_prodi'] ?? '-') ?>" disabled><br>
-                    <small>*Program studi hanya dapat diubah oleh administrator sistem</small>
-                </p>
-            <?php endif; ?>
-        </fieldset>
+            <div>
+                <label for="password" class="block text-sm font-semibold text-slate-700 mb-2">Password Baru</label>
+                <input type="password" id="password" name="password" minlength="6" autocomplete="new-password" aria-describedby="password-help" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
+                <p id="password-help" class="text-xs text-slate-400 mt-1.5">Kosongkan jika tidak ingin mengubah password.</p>
+            </div>
 
-        <br>
-        <p>
-            <button type="submit">Simpan Perubahan Profil</button>
-            <a href="<?= BASE_URL ?>/profile">Batal</a>
-        </p>
+            <div>
+                <label for="password_confirmation" class="block text-sm font-semibold text-slate-700 mb-2">Konfirmasi Password Baru</label>
+                <input type="password" id="password_confirmation" name="password_confirmation" minlength="6" autocomplete="new-password" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
+            </div>
+        </div>
+
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 mt-8 pt-6 border-t border-slate-100">
+            <a href="<?= BASE_URL ?>/profile" class="inline-flex items-center justify-center w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 text-sm font-semibold hover:bg-slate-50 hover:text-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300">
+                Batal
+            </a>
+            <button type="submit" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary hover:bg-primaryhover text-white text-sm font-semibold shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span>Simpan Profil</span>
+            </button>
+        </div>
     </form>
+</div>
 
-</body>
-</html>
-
+<?php require_once __DIR__ . '/../layout/footer.php'; ?>
