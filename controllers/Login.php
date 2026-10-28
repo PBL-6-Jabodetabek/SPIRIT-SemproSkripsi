@@ -17,6 +17,11 @@ class Login
 
     public function index(): void
     {
+        if (Auth::check()) {
+            header('Location: ' . BASE_URL . '/dashboard');
+            exit;
+        }
+
         $this->load->view('views/login/index.php', [
             'error' => Auth::pullFlash('login_error'),
         ]);
