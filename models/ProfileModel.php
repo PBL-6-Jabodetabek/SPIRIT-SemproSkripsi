@@ -20,6 +20,9 @@ class ProfileModel
      */
     public function getProfile(string $userId): ?array
     {
+        if (!Uuid::isValid($userId)) {
+            return null;
+        }
         $userStmt = $this->db->prepare('
             SELECT id AS user_id, email, role, is_active, created_at, updated_at
             FROM users

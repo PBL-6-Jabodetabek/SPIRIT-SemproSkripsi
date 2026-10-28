@@ -139,8 +139,8 @@ class {{NAME}}
 
         if (${{LOWER}} === null) {
             http_response_code(404);
-            echo '404 - {{NAME}} not found';
-            return;
+            require dirname(__DIR__) . '/views/errors/404.php';
+            exit;
         }
 
         $isEdit = true;
@@ -155,8 +155,8 @@ class {{NAME}}
     {
         if ($this->model->getById($id) === null) {
             http_response_code(404);
-            echo '404 - {{NAME}} not found';
-            return;
+            require dirname(__DIR__) . '/views/errors/404.php';
+            exit;
         }
 
         $this->model->update($id, [
@@ -171,8 +171,8 @@ class {{NAME}}
     {
         if ($this->model->getById($id) === null) {
             http_response_code(404);
-            echo '404 - {{NAME}} not found';
-            return;
+            require dirname(__DIR__) . '/views/errors/404.php';
+            exit;
         }
 
         $this->model->delete($id);

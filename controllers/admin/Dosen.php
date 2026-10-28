@@ -70,8 +70,8 @@ class Dosen
 
         if ($dosen === null) {
             http_response_code(404);
-            echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>404 Not Found</title></head><body><h1>404 - Dosen Tidak Ditemukan</h1><p><a href="' . BASE_URL . '/admin/dosen">Kembali ke Daftar Dosen</a></p></body></html>';
-            return;
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
         }
 
         $this->load->view('views/admin/dosen/detail.php', [
@@ -203,8 +203,8 @@ class Dosen
 
         if ($dosen === null) {
             http_response_code(404);
-            echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>404 Not Found</title></head><body><h1>404 - Dosen Tidak Ditemukan</h1><p><a href="' . BASE_URL . '/admin/dosen">Kembali ke Daftar Dosen</a></p></body></html>';
-            return;
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
         }
 
         $prodiList = $this->model->getAllProdi();
@@ -234,8 +234,8 @@ class Dosen
 
         if ($dosen === null) {
             http_response_code(404);
-            echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>404 Not Found</title></head><body><h1>404 - Dosen Tidak Ditemukan</h1><p><a href="' . BASE_URL . '/admin/dosen">Kembali ke Daftar Dosen</a></p></body></html>';
-            return;
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
         }
 
         $email         = trim((string)($_POST['email'] ?? ''));
@@ -333,8 +333,8 @@ class Dosen
         $dosen = $this->model->getById($id);
 
         if ($dosen === null) {
-            Auth::flash('error', 'Data dosen tidak ditemukan.');
-            header('Location: ' . BASE_URL . '/admin/dosen');
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
             exit;
         }
 

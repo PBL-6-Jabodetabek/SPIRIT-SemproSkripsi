@@ -70,8 +70,8 @@ class Prodi
 
         if ($prodi === null) {
             http_response_code(404);
-            echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>404 Not Found</title></head><body><h1>404 - Program Studi Tidak Ditemukan</h1><p><a href="' . BASE_URL . '/admin/prodi">Kembali ke Daftar Program Studi</a></p></body></html>';
-            return;
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
         }
 
         $this->load->view('views/admin/prodi/detail.php', [
@@ -167,8 +167,8 @@ class Prodi
 
         if ($prodi === null) {
             http_response_code(404);
-            echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>404 Not Found</title></head><body><h1>404 - Program Studi Tidak Ditemukan</h1><p><a href="' . BASE_URL . '/admin/prodi">Kembali ke Daftar Program Studi</a></p></body></html>';
-            return;
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
         }
 
         $errorsJson = Auth::pullFlash('errors');
@@ -193,8 +193,8 @@ class Prodi
         $current = $this->model->getById($id);
 
         if ($current === null) {
-            Auth::flash('error', 'Data program studi tidak ditemukan.');
-            header('Location: ' . BASE_URL . '/admin/prodi');
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
             exit;
         }
 
@@ -260,8 +260,8 @@ class Prodi
         $prodi = $this->model->getById($id);
 
         if ($prodi === null) {
-            Auth::flash('error', 'Data program studi tidak ditemukan.');
-            header('Location: ' . BASE_URL . '/admin/prodi');
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
             exit;
         }
 
