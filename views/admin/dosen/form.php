@@ -80,7 +80,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
             <circle cx="12" cy="7" r="4"></circle>
           </svg>
-          Informasi Profil Dosen
+          1. Data Pribadi & Akademik
         </h2>
 
         <!-- 2. Layout Form: Grid 2 Kolom -->
@@ -209,7 +209,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
           </svg>
-          Kredensial Akun (Login)
+          2. Informasi Akun
         </h2>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-5">

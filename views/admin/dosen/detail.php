@@ -66,7 +66,7 @@ $isActive = !empty($dosen['is_active']);
 
       <!-- Tombol Hapus Akun -->
       <form action="<?= BASE_URL ?>/admin/dosen/<?= $dosen['id'] ?>/delete" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun dosen <?= htmlspecialchars(addslashes($dosen['nama_lengkap'])) ?>? Data yang dihapus tidak dapat dipulihkan kembali.');">
-        <button type="submit" class="inline-flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors duration-150">
+        <button type="submit" class="inline-flex items-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-300 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors duration-150">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6"></polyline>
             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -84,13 +84,13 @@ $isActive = !empty($dosen['is_active']);
     <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
       
       <!-- Avatar Besar Lingkaran -->
-      <div class="w-24 h-24 rounded-full bg-purple-50 text-primary font-bold text-2xl flex items-center justify-center border border-purple-200 shrink-0 shadow-sm">
+      <div class="w-24 h-24 rounded-full bg-primary/10 text-primary font-bold text-2xl flex items-center justify-center border border-primary/20 shrink-0 shadow-sm">
         <?= htmlspecialchars($inisial) ?>
       </div>
 
       <!-- Info Profil Utama -->
       <div class="flex-1 min-w-0">
-        <h1 class="text-2xl font-extrabold text-slate-800 tracking-tight">
+        <h1 class="text-2xl font-bold text-slate-800 tracking-tight">
           <?= htmlspecialchars($namaGelar) ?>
         </h1>
 
@@ -133,7 +133,7 @@ $isActive = !empty($dosen['is_active']);
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex flex-col justify-between">
       <div>
         <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-5">
-          <div class="w-8 h-8 rounded-lg bg-purple-50 text-primary flex items-center justify-center shrink-0">
+          <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
@@ -145,32 +145,32 @@ $isActive = !empty($dosen['is_active']);
         <div class="space-y-3">
           <!-- Nama Asli (Tanpa Gelar) -->
           <div class="border-b border-slate-100 pb-3">
-            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">Nama Asli (Tanpa Gelar)</p>
-            <p class="text-sm font-semibold text-slate-800"><?= htmlspecialchars($dosen['nama_lengkap'] ?: '-') ?></p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nama Asli (Tanpa Gelar)</p>
+            <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($dosen['nama_lengkap'] ?: '-') ?></p>
           </div>
 
           <!-- Gelar Depan -->
           <div class="border-b border-slate-100 pb-3">
-            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">Gelar Depan</p>
-            <p class="text-sm font-semibold text-slate-800"><?= htmlspecialchars($dosen['gelar_depan'] ?: '-') ?></p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Gelar Depan</p>
+            <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($dosen['gelar_depan'] ?: '-') ?></p>
           </div>
 
           <!-- Gelar Belakang -->
           <div class="border-b border-slate-100 pb-3">
-            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">Gelar Belakang</p>
-            <p class="text-sm font-semibold text-slate-800"><?= htmlspecialchars($dosen['gelar_belakang'] ?: '-') ?></p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Gelar Belakang</p>
+            <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($dosen['gelar_belakang'] ?: '-') ?></p>
           </div>
 
           <!-- Nomor Induk Pegawai (NIP) -->
           <div class="border-b border-slate-100 pb-3">
-            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">Nomor Induk Pegawai (NIP)</p>
-            <p class="text-sm font-semibold text-slate-800 font-mono"><?= htmlspecialchars($dosen['nip'] ?: '-') ?></p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nomor Induk Pegawai (NIP)</p>
+            <p class="text-sm font-medium text-slate-800 font-mono"><?= htmlspecialchars($dosen['nip'] ?: '-') ?></p>
           </div>
 
           <!-- Nomor Induk Dosen Nasional (NIDN) -->
           <div class="pb-1">
-            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">Nomor Induk Dosen Nasional (NIDN)</p>
-            <p class="text-sm font-semibold text-slate-800 font-mono"><?= htmlspecialchars($dosen['nidn'] ?: '-') ?></p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nomor Induk Dosen Nasional (NIDN)</p>
+            <p class="text-sm font-medium text-slate-800 font-mono"><?= htmlspecialchars($dosen['nidn'] ?: '-') ?></p>
           </div>
         </div>
       </div>
@@ -192,8 +192,8 @@ $isActive = !empty($dosen['is_active']);
         <div class="space-y-3">
           <!-- Program Studi -->
           <div class="border-b border-slate-100 pb-3">
-            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">Program Studi</p>
-            <p class="text-sm font-semibold text-slate-800">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Program Studi</p>
+            <p class="text-sm font-medium text-slate-800">
               <?= htmlspecialchars(($dosen['jenjang'] ? $dosen['jenjang'] . ' - ' : '') . ($dosen['nama_prodi'] ?? '-')) ?>
               <?php if (!empty($dosen['kode_prodi'])): ?>
                 <span class="text-xs font-normal text-slate-400">(Kode: <?= htmlspecialchars($dosen['kode_prodi']) ?>)</span>
@@ -203,13 +203,13 @@ $isActive = !empty($dosen['is_active']);
 
           <!-- Email Akun -->
           <div class="border-b border-slate-100 pb-3">
-            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">Email Akun (Login)</p>
-            <p class="text-sm font-semibold text-slate-800"><?= htmlspecialchars($dosen['email'] ?: '-') ?></p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Email Akun (Login)</p>
+            <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($dosen['email'] ?: '-') ?></p>
           </div>
 
           <!-- Role Pengguna -->
           <div class="border-b border-slate-100 pb-3">
-            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">Peran Pengguna (Role)</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Peran Pengguna (Role)</p>
             <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-purple-100 text-primary">
               <?= htmlspecialchars(ucfirst($dosen['role'] ?? 'Dosen')) ?>
             </span>
@@ -217,14 +217,14 @@ $isActive = !empty($dosen['is_active']);
 
           <!-- Waktu Dibuat -->
           <div class="border-b border-slate-100 pb-3">
-            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">Waktu Dibuat</p>
-            <p class="text-sm font-semibold text-slate-800"><?= formatTanggalIndo($dosen['created_at'] ?? null) ?></p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Waktu Dibuat</p>
+            <p class="text-sm font-medium text-slate-800"><?= formatTanggalIndo($dosen['created_at'] ?? null) ?></p>
           </div>
 
           <!-- Terakhir Diperbarui -->
           <div class="pb-1">
-            <p class="text-xs font-medium uppercase tracking-wider text-slate-400 mb-1">Terakhir Diperbarui</p>
-            <p class="text-sm font-semibold text-slate-800"><?= formatTanggalIndo($dosen['updated_at'] ?? null) ?></p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Terakhir Diperbarui</p>
+            <p class="text-sm font-medium text-slate-800"><?= formatTanggalIndo($dosen['updated_at'] ?? null) ?></p>
           </div>
         </div>
       </div>

@@ -73,7 +73,7 @@ $startIndex = ($currentPage - 1) * $perPageValue;
         type="text"
         name="q"
         value="<?= htmlspecialchars($search ?? '') ?>"
-        placeholder="Cari dengan Nama/NIM/Email..."
+        placeholder="Cari Nama/NIM..."
         class="block w-full pl-10 pr-9 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm"
       >
       <?php if (!empty($search)): ?>
@@ -150,8 +150,13 @@ $startIndex = ($currentPage - 1) * $perPageValue;
                 </td>
                 <td class="py-4 px-6 text-right whitespace-nowrap">
                   <div class="inline-flex items-center justify-end gap-3">
-                    <a href="<?= BASE_URL ?>/admin/mahasiswa/<?= $mhs['id'] ?>/detail" class="text-xs font-semibold text-primary hover:underline transition-colors">
-                      Lihat Detail
+                    <a href="<?= BASE_URL ?>/admin/mahasiswa/<?= $mhs['id'] ?>/detail"
+                       class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors"
+                       title="Lihat Detail">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
                     </a>
                     <a href="<?= BASE_URL ?>/admin/mahasiswa/<?= $mhs['id'] ?>/edit" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" title="Edit Akun Mahasiswa">
                       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

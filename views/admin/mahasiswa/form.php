@@ -53,7 +53,7 @@ require_once __DIR__ . '/../../layout/header.php';
           </svg>
         </div>
         <div>
-          <h3 class="text-sm font-bold text-slate-800">A. Informasi Akun</h3>
+          <h3 class="text-sm font-bold text-slate-800">1. Informasi Akun</h3>
           <p class="text-xs text-slate-400 mt-0.5">Kredensial login ke sistem SPIRIT Academic</p>
         </div>
       </div>
@@ -93,7 +93,7 @@ require_once __DIR__ . '/../../layout/header.php';
           </svg>
         </div>
         <div>
-          <h3 class="text-sm font-bold text-slate-800">B. Data Akademik</h3>
+          <h3 class="text-sm font-bold text-slate-800">2. Data Akademik</h3>
           <p class="text-xs text-slate-400 mt-0.5">Informasi studi mahasiswa di kampus</p>
         </div>
       </div>
@@ -185,7 +185,7 @@ require_once __DIR__ . '/../../layout/header.php';
           </svg>
         </div>
         <div>
-          <h3 class="text-sm font-bold text-slate-800">C. Data Orang Tua / Wali</h3>
+          <h3 class="text-sm font-bold text-slate-800">3. Data Pribadi & Orang Tua / Wali</h3>
           <p class="text-xs text-slate-400 mt-0.5">Informasi kontak darurat mahasiswa</p>
         </div>
       </div>
