@@ -33,8 +33,8 @@ class Profile
 
         if ($profile === null) {
             http_response_code(404);
-            echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>404 Not Found</title></head><body><h1>404 - Profil Tidak Ditemukan</h1><p><a href="' . BASE_URL . '/dashboard">Kembali ke Dashboard</a></p></body></html>';
-            return;
+            require dirname(__DIR__) . '/views/errors/404.php';
+            exit;
         }
 
         $errorsJson = Auth::pullFlash('errors');
@@ -62,8 +62,8 @@ class Profile
 
         if ($profile === null) {
             http_response_code(404);
-            echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>404 Not Found</title></head><body><h1>404 - Profil Tidak Ditemukan</h1><p><a href="' . BASE_URL . '/dashboard">Kembali ke Dashboard</a></p></body></html>';
-            return;
+            require dirname(__DIR__) . '/views/errors/404.php';
+            exit;
         }
 
         $errorsJson = Auth::pullFlash('errors');
@@ -92,8 +92,8 @@ class Profile
         $profile = $this->model->getProfile($userId);
         if ($profile === null) {
             http_response_code(404);
-            echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>404 Not Found</title></head><body><h1>404 - Profil Tidak Ditemukan</h1><p><a href="' . BASE_URL . '/dashboard">Kembali ke Dashboard</a></p></body></html>';
-            return;
+            require dirname(__DIR__) . '/views/errors/404.php';
+            exit;
         }
 
         $fromPage = (string)($_POST['from_page'] ?? 'profile');

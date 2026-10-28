@@ -70,8 +70,8 @@ class Mahasiswa
 
         if ($mahasiswa === null) {
             http_response_code(404);
-            echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>404 Not Found</title></head><body><h1>404 - Mahasiswa Tidak Ditemukan</h1><p><a href="' . BASE_URL . '/admin/mahasiswa">Kembali ke Daftar Mahasiswa</a></p></body></html>';
-            return;
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
         }
 
         $this->load->view('views/admin/mahasiswa/detail.php', [
@@ -226,8 +226,8 @@ class Mahasiswa
 
         if ($mahasiswa === null) {
             http_response_code(404);
-            echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>404 Not Found</title></head><body><h1>404 - Mahasiswa Tidak Ditemukan</h1><p><a href="' . BASE_URL . '/admin/mahasiswa">Kembali ke Daftar Mahasiswa</a></p></body></html>';
-            return;
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
         }
 
         $prodiList = $this->model->getAllProdi();
@@ -257,8 +257,8 @@ class Mahasiswa
 
         if ($mahasiswa === null) {
             http_response_code(404);
-            echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>404 Not Found</title></head><body><h1>404 - Mahasiswa Tidak Ditemukan</h1><p><a href="' . BASE_URL . '/admin/mahasiswa">Kembali ke Daftar Mahasiswa</a></p></body></html>';
-            return;
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
         }
 
         $email       = trim((string)($_POST['email'] ?? ''));
@@ -377,8 +377,8 @@ class Mahasiswa
         $mahasiswa = $this->model->getById($id);
 
         if ($mahasiswa === null) {
-            Auth::flash('error', 'Data mahasiswa tidak ditemukan.');
-            header('Location: ' . BASE_URL . '/admin/mahasiswa');
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
             exit;
         }
 

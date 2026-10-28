@@ -155,6 +155,9 @@ class DosenModel
      */
     public function getById(string $id): ?array
     {
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
         $stmt = $this->db->prepare('
             SELECT 
                 d.id,
