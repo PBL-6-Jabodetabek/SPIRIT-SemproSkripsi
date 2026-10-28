@@ -65,7 +65,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
     </div>
   <?php endif; ?>
 
-  <form id="dosen-form" action="<?= $actionUrl ?>" method="POST" autocomplete="off" novalidate class="space-y-6 flex flex-col">
+  <form id="dosen-form" action="<?= $actionUrl ?>" method="POST" autocomplete="off" novalidate class="flex flex-col gap-6">
 
       <!-- Section: Data Pribadi & Akademik Dosen -->
       <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden order-2">
@@ -163,14 +163,32 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
             >
           </div>
 
+        </div>
+      </div>
+
+      <!-- Section: Data Akademik -->
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden order-3">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+              <path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">3. Data Akademik</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Penempatan akademik dan bidang keahlian dosen</p>
+          </div>
+        </div>
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
           <!-- Program Studi -->
           <div class="flex flex-col gap-1.5">
             <label for="prodi_id" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
               Program Studi <span class="text-red-500">*</span>
             </label>
-            <select 
-              id="prodi_id" 
-              name="prodi_id" 
+            <select
+              id="prodi_id"
+              name="prodi_id"
               required
               class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
             >
@@ -183,25 +201,8 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
             </select>
           </div>
 
-        </div>
-      </div>
-
-      <!-- Section: Data Tambahan -->
-      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden order-3">
-        <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20h9"></path>
-            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-            </svg>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-slate-800">3. Data Tambahan</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Informasi tambahan dosen</p>
-          </div>
-        </div>
-        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="flex flex-col gap-1.5 md:col-span-2">
+          <!-- Peminatan -->
+          <div class="flex flex-col gap-1.5">
             <label for="peminatan" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
               Peminatan
             </label>
