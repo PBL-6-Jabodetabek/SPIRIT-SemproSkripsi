@@ -4,11 +4,10 @@
 <div class="space-y-6 max-w-7xl mx-auto">
   
   <!-- Welcome Banner -->
-  <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#5B21B6] via-[#6D28D9] to-[#7C3AED] text-white p-6 md:p-8 shadow-sm">
+  <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primaryhover via-primary to-[#7C3AED] text-white p-6 md:p-8 shadow-sm">
     <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div>
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-sm mb-3">
-          <span class="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse"></span>
           Semester Genap 2025/2026 Aktif
         </div>
         <h2 class="text-2xl md:text-3xl font-extrabold tracking-tight">
@@ -21,7 +20,7 @@
 
       <!-- Quick Action Buttons -->
       <div class="flex items-center gap-3 shrink-0">
-        <a href="<?= BASE_URL ?>/verifikasi" class="inline-flex items-center gap-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#4C1D95] font-bold text-xs md:text-sm px-4 py-2.5 rounded-xl shadow-sm transition duration-150">
+        <a href="<?= BASE_URL ?>/verifikasi" class="inline-flex items-center gap-2 bg-secondary hover:bg-yellow-500 text-primaryhover font-bold text-xs md:text-sm px-4 py-2.5 rounded-xl shadow-sm transition duration-150">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>
           Verifikasi Berkas
         </a>
@@ -34,7 +33,7 @@
 
     <!-- Decorative background elements -->
     <div class="absolute -right-8 -bottom-8 w-60 h-60 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
-    <div class="absolute right-40 -top-10 w-40 h-40 bg-[#F59E0B]/20 rounded-full blur-xl pointer-events-none"></div>
+    <div class="absolute right-40 -top-10 w-40 h-40 bg-secondary/20 rounded-full blur-xl pointer-events-none"></div>
   </div>
 
   <!-- Metric / Stat Cards Grid -->
