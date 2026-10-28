@@ -26,28 +26,24 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
 
 <div class="space-y-6 max-w-4xl mx-auto">
 
-  <!-- Page Header & Back Navigation -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <!-- Page Header -->
+  <div class="flex items-center justify-between">
     <div class="flex items-center gap-3">
-      <a href="<?= BASE_URL ?>/admin/dosen" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white border border-transparent hover:border-slate-200 transition-colors" title="Kembali">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="19" y1="12" x2="5" y2="12"></line>
-          <polyline points="12 19 5 12 12 5"></polyline>
+      <a href="<?= BASE_URL ?>/admin/dosen"
+         class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5M12 5l-7 7 7 7"></path>
         </svg>
       </a>
       <div>
-        <h1 class="text-xl font-bold text-slate-800 tracking-tight">
+        <h2 class="text-xl font-bold text-slate-800 leading-tight">
           <?= $isEdit ? 'Edit Akun Dosen' : 'Tambah Dosen Baru' ?>
-        </h1>
-        <p class="text-xs text-slate-400 mt-0.5">
-          <?= $isEdit ? 'Perbarui informasi profil dan hak akses akun dosen.' : 'Lengkapi formulir untuk mendaftarkan dosen baru ke dalam sistem.' ?>
+        </h2>
+        <p class="text-sm text-slate-400 mt-0.5">
+          <?= $isEdit ? 'Perbarui informasi akun dosen.' : 'Isi formulir untuk membuat akun dosen baru.' ?>
         </p>
       </div>
     </div>
-
-    <a href="<?= BASE_URL ?>/admin/dosen" class="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors self-start sm:self-auto">
-      &larr; Kembali ke Daftar Dosen
-    </a>
   </div>
 
   <!-- Error Alerts -->
@@ -69,22 +65,26 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
     </div>
   <?php endif; ?>
 
-  <!-- 1. Card Container Form -->
   <div class="space-y-6">
     <form id="dosen-form" action="<?= $actionUrl ?>" method="POST" autocomplete="off" novalidate class="space-y-6 flex flex-col">
 
       <!-- Section: Data Pribadi & Akademik Dosen -->
-      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8 mb-6 order-2">
-        <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider pb-3 border-b border-slate-100 flex items-center gap-2">
-          <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-6 order-2">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
             <circle cx="12" cy="7" r="4"></circle>
-          </svg>
-          2. Data Utama
-        </h2>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">2. Data Utama</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Informasi utama dosen</p>
+          </div>
+        </div>
 
         <!-- 2. Layout Form: Grid 2 Kolom -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-5">
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
 
           <!-- Nama Lengkap (Full width / md:col-span-2) -->
           <div class="md:col-span-2 flex flex-col gap-1.5">
@@ -188,15 +188,20 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
       </div>
 
       <!-- Section: Data Tambahan -->
-      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8 mb-6 order-3">
-        <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider pb-3 border-b border-slate-100 flex items-center gap-2">
-          <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-6 order-3">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 20h9"></path>
             <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-          </svg>
-          3. Data Tambahan
-        </h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-5">
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">3. Data Tambahan</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Informasi tambahan dosen</p>
+          </div>
+        </div>
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div class="flex flex-col gap-1.5 md:col-span-2">
             <label for="peminatan" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
               Peminatan
@@ -210,16 +215,21 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
       </div>
 
       <!-- Section: Kredensial Login Akun -->
-      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8 mb-6 order-1">
-        <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider pb-3 border-b border-slate-100 flex items-center gap-2">
-          <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-6 order-1">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          1. Informasi Akun
-        </h2>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">1. Informasi Akun</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Kredensial login ke sistem SPIRIT Academic</p>
+          </div>
+        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-5">
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
           <!-- Alamat Email -->
           <div class="flex flex-col gap-1.5">
             <label for="email" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
