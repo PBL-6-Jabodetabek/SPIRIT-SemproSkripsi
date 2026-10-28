@@ -97,7 +97,7 @@ foreach (glob($searchPattern) as $candidate) {
 
 if ($controllerFile === null) {
     http_response_code(404);
-    echo '404 - Page not found';
+    require __DIR__ . '/views/errors/404.php';
     exit;
 }
 
@@ -117,13 +117,13 @@ require_once $controllerFile;
 
 if (!class_exists($controllerName)) {
     http_response_code(404);
-    echo '404 - Page not found';
+    require __DIR__ . '/views/errors/404.php';
     exit;
 }
 
 if (($expectsPost && $method !== 'POST') || (!$expectsPost && $method !== 'GET')) {
     http_response_code(404);
-    echo '404 - Action not found';
+    require __DIR__ . '/views/errors/404.php';
     exit;
 }
 
@@ -131,7 +131,7 @@ $controller = new $controllerName();
 
 if (!method_exists($controller, $action)) {
     http_response_code(404);
-    echo '404 - Action not found';
+    require __DIR__ . '/views/errors/404.php';
     exit;
 }
 
