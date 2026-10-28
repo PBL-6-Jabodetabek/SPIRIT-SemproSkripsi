@@ -40,17 +40,36 @@ define('BASE_URL', $base === '' ? '' : '/' . $base);
 // segment will contain  [0] -> account, [1] -> id-account-1, [2] -> edit,
 
 $noIdActions = ['create', 'store', 'authenticate', 'logout'];
-$page = $segments[0] ?: 'dashboard'; // Default controller setelah root/login
 
-if (!isset($segments[1]) || $segments[1] === '') {
+$subDir = '';
+$routePrefix = '';
+
+if (isset($segments[0]) && $segments[0] !== '' && is_dir(__DIR__ . '/controllers/' . $segments[0])) {
+    $subDir = strtolower($segments[0]);
+    $routePrefix = '/' . $subDir;
+    if (!isset($segments[1]) || $segments[1] === '') {
+        header('Location: ' . BASE_URL . $routePrefix . '/dosen');
+        exit;
+    }
+    $page = $segments[1];
+    $actionSegments = array_slice($segments, 2);
+} else {
+    $page = $segments[0] ?: 'dashboard'; // Default controller setelah root/login
+    $actionSegments = array_slice($segments, 1);
+}
+
+if (!isset($actionSegments[0]) || $actionSegments[0] === '') {
     $id     = null;
     $action = 'index';
-} elseif (in_array($segments[1], $noIdActions, true)) {
+} elseif (in_array($actionSegments[0], $noIdActions, true)) {
     $id     = null;
-    $action = $segments[1];
+    $action = $actionSegments[0];
+} elseif (in_array($actionSegments[0], ['edit', 'update', 'delete', 'detail'], true) && isset($actionSegments[1])) {
+    $action = $actionSegments[0];
+    $id     = $actionSegments[1];
 } else {
-    $id     = $segments[1];
-    $action = $segments[2] ?? 'detail';
+    $id     = $actionSegments[0];
+    $action = $actionSegments[1] ?? 'detail';
 }
 
 $method = $_SERVER['REQUEST_METHOD'];
@@ -63,7 +82,11 @@ $controllerFile = null;
 $controllerName = null;
 $squashedPage   = strtolower(str_replace('-', '', $page));
 
-foreach (glob(__DIR__ . '/controllers/*.php') as $candidate) {
+$searchPattern = $subDir !== ''
+    ? __DIR__ . '/controllers/' . $subDir . '/*.php'
+    : __DIR__ . '/controllers/*.php';
+
+foreach (glob($searchPattern) as $candidate) {
     $candidateName = basename($candidate, '.php');
     if (strtolower($candidateName) === $squashedPage) {
         $controllerFile = $candidate;
@@ -81,8 +104,8 @@ if ($controllerFile === null) {
 $canonicalPage = strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $controllerName));
 
 if ($page !== $canonicalPage) {
-    $rest     = implode('/', array_slice($segments, 1));
-    $location = BASE_URL . '/' . $canonicalPage . ($rest !== '' ? '/' . $rest : '');
+    $rest     = implode('/', $actionSegments);
+    $location = BASE_URL . $routePrefix . '/' . $canonicalPage . ($rest !== '' ? '/' . $rest : '');
     if (!empty($_SERVER['QUERY_STRING'])) {
         $location .= '?' . $_SERVER['QUERY_STRING'];
     }

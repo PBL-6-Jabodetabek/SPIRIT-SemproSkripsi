@@ -88,7 +88,7 @@ $currentUser = Auth::user();
       </a>
 
       <!-- 3. Data Dosen -->
-      <a href="<?= BASE_URL ?>/dosen" class="flex items-center gap-3 px-4 py-3 rounded-xl <?= $page === 'dosen' ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/10 font-medium' ?> text-sm transition-colors duration-150">
+      <a href="<?= BASE_URL ?>/admin/dosen" class="flex items-center gap-3 px-4 py-3 rounded-xl <?= $page === 'dosen' ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/10 font-medium' ?> text-sm transition-colors duration-150">
         <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
           <circle cx="8.5" cy="7" r="4"></circle>
