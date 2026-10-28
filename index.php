@@ -23,7 +23,7 @@ Auth::startSession();
 
 // parser URL, this line will divide the uri into several parts
 $uri  = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$base = trim(dirname($_SERVER['SCRIPT_NAME']), '/');
+$base = trim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
 
 if ($base !== '' && ($uri === '/' . $base || strpos($uri, '/' . $base . '/') === 0)) {
     $uri = substr($uri, strlen('/' . $base));
