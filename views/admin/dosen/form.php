@@ -1,17 +1,17 @@
 <?php
-/**
- * View Form Akun Dosen (Create & Edit)
- * PERINGATAN: Murni HTML dan PHP tanpa CSS / style sedikitpun sesuai instruksi.
- */
-
 $isEdit = !empty($isEdit);
-$valEmail = $old['email'] ?? ($isEdit ? ($dosen['email'] ?? '') : '');
-$valNip = $old['nip'] ?? ($isEdit ? ($dosen['nip'] ?? '') : '');
-$valNidn = $old['nidn'] ?? ($isEdit ? ($dosen['nidn'] ?? '') : '');
-$valNama = $old['nama_lengkap'] ?? ($isEdit ? ($dosen['nama_lengkap'] ?? '') : '');
-$valGelarDepan = $old['gelar_depan'] ?? ($isEdit ? ($dosen['gelar_depan'] ?? '') : '');
+$title  = ($isEdit ? 'Edit Akun Dosen' : 'Tambah Dosen Baru') . ' - SPIRIT Academic';
+require_once __DIR__ . '/../../layout/header.php';
+
+// Nilai form lama (old value) atau data yang sedang diedit
+$valEmail         = $old['email'] ?? ($isEdit ? ($dosen['email'] ?? '') : '');
+$valNip           = $old['nip'] ?? ($isEdit ? ($dosen['nip'] ?? '') : '');
+$valNidn          = $old['nidn'] ?? ($isEdit ? ($dosen['nidn'] ?? '') : '');
+$valNama          = $old['nama_lengkap'] ?? ($isEdit ? ($dosen['nama_lengkap'] ?? '') : '');
+$valGelarDepan    = $old['gelar_depan'] ?? ($isEdit ? ($dosen['gelar_depan'] ?? '') : '');
 $valGelarBelakang = $old['gelar_belakang'] ?? ($isEdit ? ($dosen['gelar_belakang'] ?? '') : '');
-$valProdiId = $old['prodi_id'] ?? ($isEdit ? ($dosen['prodi_id'] ?? '') : '');
+$valProdiId       = $old['prodi_id'] ?? ($isEdit ? ($dosen['prodi_id'] ?? '') : '');
+$valPeminatan     = $old['peminatan'] ?? ($isEdit ? ($dosen['peminatan'] ?? '') : '');
 
 if (isset($old['is_active'])) {
     $isActive = ((string)$old['is_active'] === '1' || $old['is_active'] === 1);
@@ -20,124 +20,273 @@ if (isset($old['is_active'])) {
 } else {
     $isActive = true;
 }
+
+$actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : BASE_URL . '/admin/dosen/store';
 ?>
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title><?= $isEdit ? 'Edit Akun Dosen' : 'Tambah Akun Dosen' ?></title>
-</head>
-<body>
 
-    <h1><?= $isEdit ? 'Edit Akun Dosen' : 'Tambah Akun Dosen Baru' ?></h1>
+<div class="space-y-6 max-w-4xl mx-auto">
 
-    <p>
-        <a href="<?= BASE_URL ?>/admin/dosen">&laquo; Kembali ke Daftar Dosen</a> | 
-        <a href="<?= BASE_URL ?>/dashboard">Ke Dashboard</a>
-    </p>
-
-    <hr>
-
-    <?php if (!empty($errors)): ?>
-        <p><strong>Terjadi Kesalahan:</strong></p>
-        <ul>
-            <?php foreach ($errors as $err): ?>
-                <li><?= htmlspecialchars($err) ?></li>
-            <?php endforeach; ?>
-        </ul>
-        <hr>
-    <?php endif; ?>
-
-    <form action="<?= $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : BASE_URL . '/admin/dosen/store' ?>" method="POST">
-
-        <fieldset>
-            <legend>Informasi Akun (Login)</legend>
-
-            <p>
-                <label for="email">Alamat Email:</label><br>
-                <input type="email" id="email" name="email" value="<?= htmlspecialchars($valEmail) ?>" required>
-            </p>
-
-            <p>
-                <?php if ($isEdit): ?>
-                    <label for="password">Password Baru:</label><br>
-                    <input type="password" id="password" name="password" minlength="6"><br>
-                    <small>Kosongkan bila tidak ingin mengubah password akun dosen ini.</small>
-                <?php else: ?>
-                    <label for="password">Password:</label><br>
-                    <input type="password" id="password" name="password" required minlength="6"><br>
-                    <small>Minimal 6 karakter.</small>
-                <?php endif; ?>
-            </p>
-
-            <p>
-                <label for="is_active">Status Akun:</label><br>
-                <select id="is_active" name="is_active">
-                    <option value="1" <?= $isActive ? 'selected' : '' ?>>Aktif</option>
-                    <option value="0" <?= !$isActive ? 'selected' : '' ?>>Nonaktif</option>
-                </select>
-            </p>
-
-        </fieldset>
-
-        <br>
-
-        <fieldset>
-            <legend>Biodata Dosen</legend>
-
-            <p>
-                <label for="nip">NIP (Nomor Induk Pegawai):</label><br>
-                <input type="text" id="nip" name="nip" value="<?= htmlspecialchars($valNip) ?>" required maxlength="20">
-            </p>
-
-            <p>
-                <label for="nidn">NIDN (Nomor Induk Dosen Nasional):</label><br>
-                <input type="text" id="nidn" name="nidn" value="<?= htmlspecialchars($valNidn) ?>" required maxlength="20">
-            </p>
-
-            <p>
-                <label for="nama_lengkap">Nama Lengkap (tanpa gelar):</label><br>
-                <input type="text" id="nama_lengkap" name="nama_lengkap" value="<?= htmlspecialchars($valNama) ?>" required maxlength="150">
-            </p>
-
-            <p>
-                <label for="gelar_depan">Gelar Depan (opsional):</label><br>
-                <input type="text" id="gelar_depan" name="gelar_depan" value="<?= htmlspecialchars($valGelarDepan) ?>" placeholder="contoh: Dr., Prof." maxlength="50">
-            </p>
-
-            <p>
-                <label for="gelar_belakang">Gelar Belakang (opsional):</label><br>
-                <input type="text" id="gelar_belakang" name="gelar_belakang" value="<?= htmlspecialchars($valGelarBelakang) ?>" placeholder="contoh: M.Kom., Ph.D." maxlength="50">
-            </p>
-
-            <p>
-                <label for="prodi_id">Program Studi:</label><br>
-                <select id="prodi_id" name="prodi_id" required>
-                    <option value="">-- Pilih Program Studi --</option>
-                    <?php foreach ($prodiList as $p): ?>
-                        <option value="<?= htmlspecialchars($p['id']) ?>" <?= $valProdiId === $p['id'] ? 'selected' : '' ?>>
-                            <?= htmlspecialchars(($p['jenjang'] ? $p['jenjang'] . ' - ' : '') . $p['nama_prodi']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </p>
-
-        </fieldset>
-
-        <br>
-
-        <p>
-            <button type="submit"><?= $isEdit ? 'Perbarui Akun Dosen' : 'Simpan Akun Dosen' ?></button>
-            <a href="<?= BASE_URL ?>/admin/dosen">Batal</a>
+  <!-- Page Header & Back Navigation -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <a href="<?= BASE_URL ?>/admin/dosen" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white border border-transparent hover:border-slate-200 transition-colors" title="Kembali">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+      </a>
+      <div>
+        <h1 class="text-xl font-bold text-slate-800 tracking-tight">
+          <?= $isEdit ? 'Edit Akun Dosen' : 'Tambah Dosen Baru' ?>
+        </h1>
+        <p class="text-xs text-slate-400 mt-0.5">
+          <?= $isEdit ? 'Perbarui informasi profil dan hak akses akun dosen.' : 'Lengkapi formulir untuk mendaftarkan dosen baru ke dalam sistem.' ?>
         </p>
+      </div>
+    </div>
+
+    <a href="<?= BASE_URL ?>/admin/dosen" class="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors self-start sm:self-auto">
+      &larr; Kembali ke Daftar Dosen
+    </a>
+  </div>
+
+  <!-- Error Alerts -->
+  <?php if (!empty($errors)): ?>
+    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm shadow-sm">
+      <div class="flex items-start gap-2.5">
+        <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+        </svg>
+        <div class="flex-1">
+          <p class="font-bold mb-1">Terjadi kesalahan pada pengisian form:</p>
+          <ul class="list-disc list-inside space-y-1 text-xs">
+            <?php foreach ($errors as $err): ?>
+              <li><?= htmlspecialchars($err) ?></li>
+            <?php endforeach; ?>
+          </ul>
+        </div>
+      </div>
+    </div>
+  <?php endif; ?>
+
+  <!-- 1. Card Container Form -->
+  <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-sm">
+    <form action="<?= $actionUrl ?>" method="POST" autocomplete="off" class="space-y-6">
+
+      <!-- Section: Data Pribadi & Akademik Dosen -->
+      <div>
+        <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider pb-3 border-b border-slate-100 flex items-center gap-2">
+          <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          Informasi Profil Dosen
+        </h2>
+
+        <!-- 2. Layout Form: Grid 2 Kolom -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-5">
+
+          <!-- Nama Lengkap (Full width / md:col-span-2) -->
+          <div class="md:col-span-2">
+            <label for="nama_lengkap" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+              Nama Lengkap <span class="text-red-500">*</span>
+            </label>
+            <input 
+              type="text" 
+              id="nama_lengkap" 
+              name="nama_lengkap" 
+              value="<?= htmlspecialchars($valNama) ?>" 
+              placeholder="Masukkan nama lengkap tanpa gelar (contoh: Bambang Warsuta)" 
+              required
+              class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition placeholder:text-slate-400"
+            >
+          </div>
+
+          <!-- Gelar Depan -->
+          <div>
+            <label for="gelar_depan" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+              Gelar Depan
+            </label>
+            <input 
+              type="text" 
+              id="gelar_depan" 
+              name="gelar_depan" 
+              value="<?= htmlspecialchars($valGelarDepan) ?>" 
+              placeholder="Contoh: Dr. / Prof." 
+              class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition placeholder:text-slate-400"
+            >
+          </div>
+
+          <!-- Gelar Belakang -->
+          <div>
+            <label for="gelar_belakang" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+              Gelar Belakang
+            </label>
+            <input 
+              type="text" 
+              id="gelar_belakang" 
+              name="gelar_belakang" 
+              value="<?= htmlspecialchars($valGelarBelakang) ?>" 
+              placeholder="Contoh: M.T. / M.Kom. / Ph.D." 
+              class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition placeholder:text-slate-400"
+            >
+          </div>
+
+          <!-- NIP -->
+          <div>
+            <label for="nip" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+              Nomor Induk Pegawai (NIP) <span class="text-red-500">*</span>
+            </label>
+            <input 
+              type="text" 
+              id="nip" 
+              name="nip" 
+              value="<?= htmlspecialchars($valNip) ?>" 
+              placeholder="Contoh: 198703152019031008" 
+              required
+              class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition placeholder:text-slate-400"
+            >
+          </div>
+
+          <!-- NIDN -->
+          <div>
+            <label for="nidn" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+              Nomor Induk Dosen Nasional (NIDN)
+            </label>
+            <input 
+              type="text" 
+              id="nidn" 
+              name="nidn" 
+              value="<?= htmlspecialchars($valNidn) ?>" 
+              placeholder="Contoh: 0015038702" 
+              class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition placeholder:text-slate-400"
+            >
+          </div>
+
+          <!-- Program Studi -->
+          <div>
+            <label for="prodi_id" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+              Program Studi
+            </label>
+            <select 
+              id="prodi_id" 
+              name="prodi_id" 
+              class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+            >
+              <option value="">-- Pilih Program Studi --</option>
+              <?php foreach ($prodiList as $p): ?>
+                <option value="<?= htmlspecialchars($p['id']) ?>" <?= ((string)$valProdiId === (string)$p['id']) ? 'selected' : '' ?>>
+                  <?= htmlspecialchars($p['nama_prodi']) ?> (<?= htmlspecialchars($p['jenjang']) ?>)
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+
+          <!-- Peminatan -->
+          <div>
+            <label for="peminatan" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+              Peminatan
+            </label>
+            <input 
+              type="text" 
+              id="peminatan" 
+              name="peminatan" 
+              value="<?= htmlspecialchars($valPeminatan) ?>" 
+              placeholder="Contoh: Software Engineering, Data Science" 
+              class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition placeholder:text-slate-400"
+            >
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Section: Kredensial Login Akun -->
+      <div class="pt-6 border-t border-slate-100">
+        <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider pb-3 border-b border-slate-100 flex items-center gap-2">
+          <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          Kredensial Akun (Login)
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-5">
+          <!-- Alamat Email -->
+          <div>
+            <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+              Alamat Email <span class="text-red-500">*</span>
+            </label>
+            <input 
+              type="email" 
+              id="email" 
+              name="email" 
+              value="<?= htmlspecialchars($valEmail) ?>" 
+              placeholder="dosen@spirit.ac.id" 
+              required
+              class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition placeholder:text-slate-400"
+            >
+          </div>
+
+          <!-- Password Akun -->
+          <div>
+            <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+              Password <?= $isEdit ? '<span class="text-slate-400 font-normal lowercase">(kosongkan jika tidak diganti)</span>' : '<span class="text-red-500">*</span>' ?>
+            </label>
+            <input 
+              type="password" 
+              id="password" 
+              name="password" 
+              <?= $isEdit ? '' : 'required' ?>
+              minlength="6"
+              placeholder="<?= $isEdit ? 'Ketik password baru bila ingin mengubah' : 'Minimal 6 karakter' ?>"
+              class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition placeholder:text-slate-400"
+            >
+          </div>
+
+          <!-- Status Akun (Aktif / Nonaktif) -->
+          <div class="md:col-span-2 flex items-center gap-3 pt-2">
+            <input 
+              type="checkbox" 
+              id="is_active" 
+              name="is_active" 
+              value="1" 
+              <?= $isActive ? 'checked' : '' ?>
+              class="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary focus:ring-2 cursor-pointer"
+            >
+            <label for="is_active" class="text-sm font-medium text-slate-700 cursor-pointer select-none">
+              Akun Aktif (Dosen dapat masuk ke dalam sistem)
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Tombol Action di Bawah -->
+      <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-100">
+        <!-- Tombol Batal -->
+        <a 
+          href="<?= BASE_URL ?>/admin/dosen" 
+          class="border border-slate-300 text-slate-600 hover:bg-slate-50 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors duration-150 inline-flex items-center justify-center"
+        >
+          Batal
+        </a>
+
+        <!-- Tombol Simpan Data -->
+        <button 
+          type="submit" 
+          class="bg-primary hover:bg-primaryhover text-white px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition-colors duration-150 inline-flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          <span>Simpan Data</span>
+        </button>
+      </div>
 
     </form>
+  </div>
 
-    <hr>
-    <p>
-        <small>SPIRIT - Sistem Pengelolaan Skripsi &amp; Seminar Proposal</small>
-    </p>
+</div>
 
-</body>
-</html>
-
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
