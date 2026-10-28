@@ -52,6 +52,7 @@ class Mahasiswa
             'mahasiswaList' => $mahasiswaList,
             'search'        => $search,
             'page'          => $page,
+            'currentPage'   => $page,
             'perPage'       => $perPage,
             'totalData'     => $totalData,
             'totalPages'    => $totalPages,
@@ -393,4 +394,3 @@ class Mahasiswa
         exit;
     }
 }
-
