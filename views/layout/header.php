@@ -136,9 +136,9 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
     </nav>
 
     <!-- Sidebar Bottom: Tombol Logout (Sticky Bottom) -->
-    <div class="p-3 border-t border-white/10 mt-auto shrink-0">
-      <a href="<?= BASE_URL ?>/logout" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-red-300 hover:text-white hover:bg-red-500/20 font-medium text-sm transition-all duration-150">
-        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <div class="p-4 border-t border-white/10 mt-auto shrink-0">
+      <a href="<?= BASE_URL ?>/logout" class="flex items-center justify-center gap-2.5 w-full px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition-colors duration-150">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
           <polyline points="16 17 21 12 16 7"></polyline>
           <line x1="21" y1="12" x2="9" y2="12"></line>
