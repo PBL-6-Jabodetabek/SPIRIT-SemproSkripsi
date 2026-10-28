@@ -15,25 +15,14 @@ class Dosen
 
         // Ketentuan: Hanya admin yang bisa mengakses fitur ini
         if (!Auth::check()) {
-            Auth::flash('login_error', 'Silakan login terlebih dahulu untuk mengakses menu manajemen dosen.');
+            Auth::flash('login_error', 'Silakan login terlebih dahulu.');
             header('Location: ' . BASE_URL . '/login');
             exit;
         }
 
         if (!Auth::hasRole('admin')) {
             http_response_code(403);
-            echo '<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>403 - Akses Ditolak</title>
-</head>
-<body>
-    <h1>403 - Akses Ditolak</h1>
-    <p>Maaf, menu manajemen dosen hanya dapat diakses oleh akun dengan role <strong>Admin</strong>.</p>
-    <p><a href="' . BASE_URL . '/dashboard">Kembali ke Dashboard</a> | <a href="' . BASE_URL . '/logout">Logout</a></p>
-</body>
-</html>';
+            require __DIR__ . '/../../views/errors/403.php';
             exit;
         }
 
