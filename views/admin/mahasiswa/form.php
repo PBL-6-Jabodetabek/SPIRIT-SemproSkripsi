@@ -1,5 +1,6 @@
 <?php
 $isEdit = isset($mahasiswa) && !empty($mahasiswa['id']);
+$values = $isEdit ? $mahasiswa : ($old ?? []);
 $title  = ($isEdit ? 'Edit' : 'Tambah') . ' Mahasiswa - SPIRIT Academic';
 $page   = 'mahasiswa';
 require_once __DIR__ . '/../../layout/header.php';
@@ -27,6 +28,17 @@ require_once __DIR__ . '/../../layout/header.php';
     </div>
   </div>
 
+  <?php if (!empty($errors)): ?>
+    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm shadow-sm">
+      <p class="font-semibold mb-2">Data belum dapat disimpan:</p>
+      <ul class="list-disc list-inside space-y-1">
+        <?php foreach ($errors as $error): ?>
+          <li><?= htmlspecialchars($error) ?></li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+  <?php endif; ?>
+
   <form action="<?= BASE_URL ?>/admin/mahasiswa/<?= $isEdit ? 'update/' . $mahasiswa['id'] : 'store' ?>" method="POST" class="space-y-6">
 
     <!-- ─────────────────────────────────────── -->
@@ -52,7 +64,7 @@ require_once __DIR__ . '/../../layout/header.php';
             Email <span class="text-red-500">*</span>
           </label>
           <input type="email" id="email" name="email" required
-                 value="<?= htmlspecialchars($mahasiswa['email'] ?? '') ?>"
+                 value="<?= htmlspecialchars($values['email'] ?? '') ?>"
                  placeholder="mahasiswa@example.com"
                  class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition disabled:bg-slate-50 disabled:text-slate-500">
         </div>
@@ -92,7 +104,7 @@ require_once __DIR__ . '/../../layout/header.php';
             NIM <span class="text-red-500">*</span>
           </label>
           <input type="text" id="nim" name="nim" required
-                 value="<?= htmlspecialchars($mahasiswa['nim'] ?? '') ?>"
+                 value="<?= htmlspecialchars($values['nim'] ?? '') ?>"
                  placeholder="Contoh: 2207411032"
                  class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
         </div>
@@ -103,7 +115,7 @@ require_once __DIR__ . '/../../layout/header.php';
             Nama Lengkap <span class="text-red-500">*</span>
           </label>
           <input type="text" id="nama_lengkap" name="nama_lengkap" required
-                 value="<?= htmlspecialchars($mahasiswa['nama_lengkap'] ?? '') ?>"
+                 value="<?= htmlspecialchars($values['nama_lengkap'] ?? '') ?>"
                  placeholder="Nama sesuai KTP"
                  class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
         </div>
@@ -118,7 +130,7 @@ require_once __DIR__ . '/../../layout/header.php';
             <option value="">-- Pilih Program Studi --</option>
             <?php foreach ($prodiList ?? [] as $prodi): ?>
               <option value="<?= $prodi['id'] ?>"
-                      <?= ($mahasiswa['prodi_id'] ?? '') == $prodi['id'] ? 'selected' : '' ?>>
+                      <?= ($values['prodi_id'] ?? '') == $prodi['id'] ? 'selected' : '' ?>>
                 <?= htmlspecialchars($prodi['nama_prodi']) ?>
               </option>
             <?php endforeach; ?>
@@ -131,7 +143,7 @@ require_once __DIR__ . '/../../layout/header.php';
             Kelas <span class="text-red-500">*</span>
           </label>
           <input type="text" id="kelas" name="kelas" required
-                 value="<?= htmlspecialchars($mahasiswa['kelas'] ?? '') ?>"
+                 value="<?= htmlspecialchars($values['kelas'] ?? '') ?>"
                  placeholder="Contoh: TI-4A"
                  class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
         </div>
@@ -142,7 +154,7 @@ require_once __DIR__ . '/../../layout/header.php';
             Angkatan <span class="text-red-500">*</span>
           </label>
           <input type="text" id="angkatan" name="angkatan" required
-                 value="<?= htmlspecialchars($mahasiswa['angkatan'] ?? '') ?>"
+                 value="<?= htmlspecialchars($values['angkatan'] ?? '') ?>"
                  placeholder="Contoh: 2022"
                  maxlength="4"
                  class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
@@ -153,8 +165,8 @@ require_once __DIR__ . '/../../layout/header.php';
           <label for="status" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">Status Akun</label>
           <select id="status" name="status"
                   class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
-            <option value="aktif"   <?= ($mahasiswa['status'] ?? 'aktif') === 'aktif'    ? 'selected' : '' ?>>Aktif</option>
-            <option value="nonaktif" <?= ($mahasiswa['status'] ?? '') === 'nonaktif' ? 'selected' : '' ?>>Non-aktif</option>
+            <option value="aktif"   <?= ($values['status'] ?? 'aktif') === 'aktif'    ? 'selected' : '' ?>>Aktif</option>
+            <option value="nonaktif" <?= ($values['status'] ?? '') === 'nonaktif' ? 'selected' : '' ?>>Non-aktif</option>
           </select>
         </div>
       </div>
@@ -180,18 +192,22 @@ require_once __DIR__ . '/../../layout/header.php';
       <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Nama Orang Tua -->
         <div class="flex flex-col gap-1.5">
-          <label for="nama_ortu" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">Nama Orang Tua / Wali</label>
-          <input type="text" id="nama_ortu" name="nama_ortu"
-                 value="<?= htmlspecialchars($mahasiswa['nama_ortu'] ?? '') ?>"
+          <label for="nama_ortu" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+            Nama Orang Tua / Wali <span class="text-red-500">*</span>
+          </label>
+          <input type="text" id="nama_ortu" name="nama_ortu" required
+                 value="<?= htmlspecialchars($values['nama_ortu'] ?? '') ?>"
                  placeholder="Nama lengkap orang tua/wali"
                  class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
         </div>
 
         <!-- No. Telepon Orang Tua -->
         <div class="flex flex-col gap-1.5">
-          <label for="no_telp_ortu" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">No. Telepon Orang Tua / Wali</label>
-          <input type="tel" id="no_telp_ortu" name="no_telp_ortu"
-                 value="<?= htmlspecialchars($mahasiswa['no_telp_ortu'] ?? '') ?>"
+          <label for="no_telp_ortu" class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+            No. Telepon Orang Tua / Wali <span class="text-red-500">*</span>
+          </label>
+          <input type="tel" id="no_telp_ortu" name="no_telp_ortu" required
+                 value="<?= htmlspecialchars($values['no_telp_ortu'] ?? '') ?>"
                  placeholder="Contoh: 0812-3456-7890"
                  class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
         </div>

@@ -40,17 +40,19 @@ $formatTanggal = function(?string $date): string {
         </svg>
         Edit Akun
       </a>
-      <a href="<?= BASE_URL ?>/admin/mahasiswa/delete/<?= $mahasiswa['id'] ?>"
-         onclick="return confirm('Yakin ingin menghapus akun mahasiswa ini? Tindakan ini tidak dapat diurungkan.')"
-         class="inline-flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-semibold text-sm px-4 py-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-300">
+      <form action="<?= BASE_URL ?>/admin/mahasiswa/<?= $mahasiswa['id'] ?>/delete" method="POST" class="inline"
+         onsubmit="return confirm('Yakin ingin menghapus akun mahasiswa ini? Tindakan ini tidak dapat diurungkan.')">
+        <button type="submit"
+                class="inline-flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-semibold text-sm px-4 py-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-300">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="3 6 5 6 21 6"></polyline>
           <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
           <path d="M10 11v6M14 11v6"></path>
           <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
         </svg>
-        Hapus Akun
-      </a>
+          Hapus Akun
+        </button>
+      </form>
     </div>
   </div>
 
