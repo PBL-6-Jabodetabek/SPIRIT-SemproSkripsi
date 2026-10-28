@@ -113,11 +113,11 @@ $isActive = !empty($dosen['is_active']);
               <span>Akun Aktif</span>
             </span>
           <?php else: ?>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
               </svg>
-              <span>Akun Nonaktif</span>
+              <span>Tidak Aktif</span>
             </span>
           <?php endif; ?>
         </div>
@@ -168,7 +168,7 @@ $isActive = !empty($dosen['is_active']);
           </div>
 
           <!-- Nomor Induk Dosen Nasional (NIDN) -->
-          <div class="pb-1">
+          <div class="border-b border-slate-100 pb-3">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nomor Induk Dosen Nasional (NIDN)</p>
             <p class="text-sm font-medium text-slate-800 font-mono"><?= htmlspecialchars($dosen['nidn'] ?: '-') ?></p>
           </div>
@@ -180,7 +180,7 @@ $isActive = !empty($dosen['is_active']);
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex flex-col justify-between">
       <div>
         <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-5">
-          <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+          <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
               <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
@@ -222,7 +222,7 @@ $isActive = !empty($dosen['is_active']);
           </div>
 
           <!-- Terakhir Diperbarui -->
-          <div class="pb-1">
+          <div class="border-b border-slate-100 pb-3">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Terakhir Diperbarui</p>
             <p class="text-sm font-medium text-slate-800"><?= formatTanggalIndo($dosen['updated_at'] ?? null) ?></p>
           </div>

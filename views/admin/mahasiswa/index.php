@@ -40,7 +40,7 @@ $startIndex = ($currentPage - 1) * $perPageValue;
 
   <!-- Flash Notifications -->
   <?php if (!empty($success)): ?>
-    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center gap-2 shadow-sm">
+    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center justify-between shadow-sm">
       <svg class="w-5 h-5 text-emerald-600 shrink-0" viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
       </svg>
@@ -49,7 +49,7 @@ $startIndex = ($currentPage - 1) * $perPageValue;
   <?php endif; ?>
 
   <?php if (!empty($error)): ?>
-    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium flex items-center gap-2 shadow-sm">
+    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium flex items-center justify-between shadow-sm">
       <svg class="w-5 h-5 text-red-600 shrink-0" viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414-1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
       </svg>
@@ -98,7 +98,7 @@ $startIndex = ($currentPage - 1) * $perPageValue;
   <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm border-collapse">
-        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-bold border-b border-slate-200">
           <tr>
             <th scope="col" class="py-3.5 px-4 text-center font-semibold w-16">No</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Nama Mahasiswa</th>
@@ -139,12 +139,12 @@ $startIndex = ($currentPage - 1) * $perPageValue;
                 <td class="py-4 px-6 text-slate-600"><?= htmlspecialchars($mhs['angkatan'] ?? '-') ?></td>
                 <td class="py-4 px-6 text-center whitespace-nowrap">
                   <?php if (!empty($mhs['is_active'])): ?>
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
                       <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aktif
                     </span>
                   <?php else: ?>
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Non-aktif
+                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Tidak Aktif
                     </span>
                   <?php endif; ?>
                 </td>

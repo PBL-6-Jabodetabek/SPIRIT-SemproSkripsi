@@ -105,7 +105,7 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPageValue): string {
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm border-collapse">
         <!-- Header Tabel -->
-        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-bold border-b border-slate-200">
           <tr>
             <th scope="col" class="py-3.5 px-4 text-center font-semibold w-16">No</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Nama Dosen</th>
