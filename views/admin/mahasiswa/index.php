@@ -15,8 +15,8 @@ $buildPageUrl = function (int $targetPage) use ($search, $perPage): string {
     return BASE_URL . '/admin/mahasiswa?' . http_build_query($params);
 };
 
-$currentPage = (int) ($page ?? 1);
-$perPageValue = (int) ($perPage ?? 10);
+$currentPage = max(1, (int) ($currentPage ?? $page ?? 1));
+$perPageValue = max(1, (int) ($perPage ?? 10));
 $totalDataValue = (int) ($totalData ?? 0);
 $totalPagesValue = (int) ($totalPages ?? 1);
 $startIndex = ($currentPage - 1) * $perPageValue;
