@@ -13,12 +13,13 @@ module.exports = {
             colors: {
                 primary: {
                     DEFAULT: '#6D28D9', // Aksi utama
-                    hover: '#AB5CF6',   // Hover state
+                    hover: '#5B21B6',   // Hover state
                     light: '#C485FD',   // Ring / Focus state
                     ring: '#C485FD',    // Focus Ring (PRD)
                 },
+                primaryhover: '#5B21B6',
                 secondary: {
-                    DEFAULT: '#EAB308',
+                    DEFAULT: '#F59E0B',
                     light: '#FDE68A',
                 },
                 bg: '#F3F5FF',        // Background canvas
