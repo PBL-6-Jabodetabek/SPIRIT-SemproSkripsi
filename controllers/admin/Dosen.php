@@ -52,6 +52,7 @@ class Dosen
             'dosenList'   => $dosenList,
             'search'      => $search,
             'page'        => $page,
+            'currentPage' => $page,
             'perPage'     => $perPage,
             'totalData'   => $totalData,
             'totalPages'  => $totalPages,
@@ -349,4 +350,3 @@ class Dosen
         exit;
     }
 }
-

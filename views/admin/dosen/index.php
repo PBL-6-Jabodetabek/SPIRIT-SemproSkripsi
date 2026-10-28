@@ -2,14 +2,20 @@
 $title = 'Akun Dosen - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
+$currentPage = max(1, (int) ($currentPage ?? $page ?? 1));
+$perPageValue = max(1, (int) ($perPage ?? 10));
+$totalPagesValue = max(1, (int) ($totalPages ?? 1));
+$totalDataValue = max(0, (int) ($totalData ?? 0));
+$startIndex = ($currentPage - 1) * $perPageValue;
+
 // Helper function untuk generate URL pagination
-$buildPageUrl = function(int $targetPage) use ($search, $perPage): string {
+$buildPageUrl = function(int $targetPage) use ($search, $perPageValue): string {
     $params = ['page' => $targetPage];
     if (!empty($search)) {
         $params['q'] = $search;
     }
-    if ($perPage !== 10) {
-        $params['per_page'] = $perPage;
+    if ($perPageValue !== 10) {
+        $params['per_page'] = $perPageValue;
     }
     return BASE_URL . '/admin/dosen?' . http_build_query($params);
 };
@@ -127,7 +133,6 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPage): string {
             </tr>
           <?php else: ?>
             <?php 
-              $startIndex = ((int)($page ?? 1) - 1) * (int)($perPage ?? 10);
               $no = $startIndex;
             ?>
             <?php foreach ($dosenList as $d): ?>
@@ -209,15 +214,15 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPage): string {
       <div class="px-6 py-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
         <!-- Informasi Data -->
         <p class="text-xs text-slate-500">
-          Menampilkan <span class="font-semibold text-slate-700"><?= !empty($dosenList) ? ($startIndex + 1) : 0 ?></span> - <span class="font-semibold text-slate-700"><?= min($startIndex + (int)($perPage ?? 10), (int)($totalData ?? 0)) ?></span> dari <span class="font-semibold text-slate-700"><?= (int)($totalData ?? 0) ?></span> data dosen
+          Menampilkan <span class="font-semibold text-slate-700"><?= !empty($dosenList) ? $startIndex + 1 : 0 ?></span> - <span class="font-semibold text-slate-700"><?= min($startIndex + $perPageValue, $totalDataValue) ?></span> dari <span class="font-semibold text-slate-700"><?= $totalDataValue ?></span> data dosen
         </p>
 
         <!-- Navigasi Halaman -->
-        <?php if (($totalPages ?? 1) > 1): ?>
+        <?php if ($totalPagesValue > 1): ?>
           <nav class="inline-flex items-center gap-1">
             <!-- Tombol Previous -->
-            <?php if ($page > 1): ?>
-              <a href="<?= $buildPageUrl($page - 1) ?>" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+            <?php if ($currentPage > 1): ?>
+              <a href="<?= $buildPageUrl($currentPage - 1) ?>" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
                 Sebelumnya
               </a>
             <?php else: ?>
@@ -228,8 +233,8 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPage): string {
 
             <!-- Nomor Halaman -->
             <?php
-              $startPage = max(1, $page - 2);
-              $endPage   = min($totalPages, $page + 2);
+              $startPage = max(1, $currentPage - 2);
+              $endPage   = min($totalPagesValue, $currentPage + 2);
             ?>
 
             <?php if ($startPage > 1): ?>
@@ -240,7 +245,7 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPage): string {
             <?php endif; ?>
 
             <?php for ($i = $startPage; $i <= $endPage; $i++): ?>
-              <?php if ($i === $page): ?>
+              <?php if ($i === $currentPage): ?>
                 <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-primary text-white text-xs font-bold shadow-sm">
                   <?= $i ?>
                 </span>
@@ -251,16 +256,16 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPage): string {
               <?php endif; ?>
             <?php endfor; ?>
 
-            <?php if ($endPage < $totalPages): ?>
-              <?php if ($endPage < $totalPages - 1): ?>
+            <?php if ($endPage < $totalPagesValue): ?>
+              <?php if ($endPage < $totalPagesValue - 1): ?>
                 <span class="px-1 text-slate-400 text-xs">&hellip;</span>
               <?php endif; ?>
-              <a href="<?= $buildPageUrl($totalPages) ?>" class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"><?= $totalPages ?></a>
+              <a href="<?= $buildPageUrl($totalPagesValue) ?>" class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"><?= $totalPagesValue ?></a>
             <?php endif; ?>
 
             <!-- Tombol Next -->
-            <?php if ($page < $totalPages): ?>
-              <a href="<?= $buildPageUrl($page + 1) ?>" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+            <?php if ($currentPage < $totalPagesValue): ?>
+              <a href="<?= $buildPageUrl($currentPage + 1) ?>" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors">
                 Selanjutnya
               </a>
             <?php else: ?>

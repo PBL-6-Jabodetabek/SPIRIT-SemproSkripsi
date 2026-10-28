@@ -39,7 +39,7 @@ require_once __DIR__ . '/../../layout/header.php';
     </div>
   <?php endif; ?>
 
-  <form action="<?= BASE_URL ?>/admin/mahasiswa/<?= $isEdit ? 'update/' . $mahasiswa['id'] : 'store' ?>" method="POST" class="space-y-6">
+  <form id="mahasiswa-form" action="<?= BASE_URL ?>/admin/mahasiswa/<?= $isEdit ? $mahasiswa['id'] . '/update' : 'store' ?>" method="POST" novalidate class="space-y-6">
 
     <!-- ─────────────────────────────────────── -->
     <!-- A. INFORMASI AKUN -->
@@ -233,5 +233,52 @@ require_once __DIR__ . '/../../layout/header.php';
 
   </form>
 </div>
+
+<script>
+  document.getElementById('mahasiswa-form').addEventListener('submit', function (event) {
+    var form = event.currentTarget;
+    var fields = form.querySelectorAll('input, select, textarea');
+    var firstInvalid = null;
+    var invalidCount = 0;
+
+    fields.forEach(function (field) {
+      field.classList.remove('border-red-500', 'focus:border-red-500', 'focus:ring-red-500/20');
+      var previousError = field.parentElement.querySelector('[data-client-error]');
+      if (previousError) previousError.remove();
+
+      var value = field.value.trim();
+      var message = '';
+
+      if (field.required && value === '') {
+        message = 'Field ini wajib diisi.';
+      } else if (field.type === 'email' && value !== '' && !field.validity.valid) {
+        message = 'Masukkan alamat email yang valid.';
+      } else if (field.minLength > 0 && value !== '' && value.length < field.minLength) {
+        message = 'Minimal ' + field.minLength + ' karakter.';
+      } else if (field.maxLength > 0 && value.length > field.maxLength) {
+        message = 'Maksimal ' + field.maxLength + ' karakter.';
+      }
+
+      if (message !== '') {
+        field.classList.add('border-red-500', 'focus:border-red-500', 'focus:ring-red-500/20');
+        var error = document.createElement('p');
+        error.dataset.clientError = 'true';
+        error.className = 'mt-1 text-xs font-medium text-red-600';
+        error.textContent = message;
+        field.parentElement.appendChild(error);
+        invalidCount++;
+        if (!firstInvalid) firstInvalid = field;
+      }
+    });
+
+    if (invalidCount > 0) {
+      event.preventDefault();
+      if (firstInvalid) {
+        firstInvalid.focus();
+        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  });
+</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

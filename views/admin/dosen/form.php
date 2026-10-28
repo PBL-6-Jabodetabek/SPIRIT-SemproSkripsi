@@ -71,7 +71,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
 
   <!-- 1. Card Container Form -->
   <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-sm">
-    <form action="<?= $actionUrl ?>" method="POST" autocomplete="off" class="space-y-6">
+    <form id="dosen-form" action="<?= $actionUrl ?>" method="POST" autocomplete="off" novalidate class="space-y-6">
 
       <!-- Section: Data Pribadi & Akademik Dosen -->
       <div>
@@ -159,6 +159,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
               name="nidn" 
               value="<?= htmlspecialchars($valNidn) ?>" 
               placeholder="Contoh: 0015038702" 
+              required
               class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition placeholder:text-slate-400"
             >
           </div>
@@ -171,6 +172,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
             <select 
               id="prodi_id" 
               name="prodi_id" 
+              required
               class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
             >
               <option value="">-- Pilih Program Studi --</option>
@@ -288,5 +290,52 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
   </div>
 
 </div>
+
+<script>
+  document.getElementById('dosen-form').addEventListener('submit', function (event) {
+    var form = event.currentTarget;
+    var fields = form.querySelectorAll('input, select, textarea');
+    var errors = [];
+    var firstInvalid = null;
+
+    fields.forEach(function (field) {
+      field.classList.remove('border-red-500', 'focus:border-red-500', 'focus:ring-red-500/20');
+      var previousError = field.parentElement.querySelector('[data-client-error]');
+      if (previousError) previousError.remove();
+
+      var value = field.value.trim();
+      var message = '';
+
+      if (field.required && value === '') {
+        message = 'Field ini wajib diisi.';
+      } else if (field.type === 'email' && value !== '' && !field.validity.valid) {
+        message = 'Masukkan alamat email yang valid.';
+      } else if (field.minLength > 0 && value !== '' && value.length < field.minLength) {
+        message = 'Minimal ' + field.minLength + ' karakter.';
+      } else if (field.maxLength > 0 && value.length > field.maxLength) {
+        message = 'Maksimal ' + field.maxLength + ' karakter.';
+      }
+
+      if (message !== '') {
+        field.classList.add('border-red-500', 'focus:border-red-500', 'focus:ring-red-500/20');
+        var error = document.createElement('p');
+        error.dataset.clientError = 'true';
+        error.className = 'mt-1 text-xs font-medium text-red-600';
+        error.textContent = message;
+        field.parentElement.appendChild(error);
+        errors.push(message);
+        if (!firstInvalid) firstInvalid = field;
+      }
+    });
+
+    if (errors.length > 0) {
+      event.preventDefault();
+      if (firstInvalid) {
+        firstInvalid.focus();
+        firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  });
+</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
