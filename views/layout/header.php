@@ -77,7 +77,7 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
       </a>
 
       <!-- 2. Data Mahasiswa -->
-      <a href="<?= BASE_URL ?>/mahasiswa" class="flex items-center gap-3 px-4 py-2.5 rounded-lg <?= $page === 'mahasiswa' ? 'bg-white/15 text-white font-semibold' : 'text-white/75 hover:text-white hover:bg-white/10 font-medium' ?> text-sm transition-colors duration-150">
+      <a href="<?= BASE_URL ?>/admin/mahasiswa" class="flex items-center gap-3 px-4 py-2.5 rounded-lg <?= $page === 'mahasiswa' ? 'bg-white/15 text-white font-semibold' : 'text-white/75 hover:text-white hover:bg-white/10 font-medium' ?> text-sm transition-colors duration-150">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
