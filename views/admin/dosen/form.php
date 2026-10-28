@@ -262,22 +262,15 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
             >
           </div>
 
-          <!-- Status Akun (Aktif / Nonaktif) -->
-          <div class="md:col-span-2 flex flex-col gap-1.5 pt-2">
+          <!-- Status Akun -->
+          <div class="flex flex-col gap-1.5 md:col-span-2">
             <label for="is_active" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Status Akun</label>
-            <div class="flex items-center gap-3">
-            <input 
-              type="checkbox" 
-              id="is_active" 
-              name="is_active" 
-              value="1" 
-              <?= $isActive ? 'checked' : '' ?>
-              class="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary focus:ring-2 cursor-pointer"
-            >
-            <span class="text-sm font-medium text-slate-700 cursor-pointer select-none">
+            <label class="inline-flex items-center gap-3 min-h-11 text-sm font-medium text-slate-700 cursor-pointer">
+              <input type="checkbox" id="is_active" name="is_active" value="1"
+                     <?= $isActive ? 'checked' : '' ?>
+                     class="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary focus:ring-2">
               Akun Aktif (Dosen dapat masuk ke dalam sistem)
-            </span>
-            </div>
+            </label>
           </div>
         </div>
       </div>
