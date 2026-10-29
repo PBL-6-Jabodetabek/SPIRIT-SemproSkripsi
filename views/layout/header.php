@@ -1,7 +1,43 @@
 <?php
 global $page;
 $currentUser = Auth::user();
-$adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
+
+$role       = strtolower((string) ($currentUser['role'] ?? ''));
+$roleLabels = [
+    'admin'     => 'Administrator',
+    'dosen'     => 'Dosen',
+    'mahasiswa' => 'Mahasiswa',
+];
+$roleShortLabels = [
+    'admin'     => 'Admin',
+    'dosen'     => 'Dosen',
+    'mahasiswa' => 'Mahasiswa',
+];
+$roleLabel  = $roleLabels[$role] ?? 'Pengguna';
+$roleShort  = $roleShortLabels[$role] ?? 'Pengguna';
+
+$userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
+
+if ($userName === '' && isset($profile) && is_array($profile)) {
+    $userName = trim((string) ($profile['nama_lengkap'] ?? ''));
+}
+
+if ($userName === '') {
+    $emailLocal = (string) strstr((string) ($currentUser['email'] ?? ''), '@', true);
+    $userName   = trim(ucwords(str_replace(['.', '_', '-'], ' ', $emailLocal)));
+}
+
+if ($userName === '') {
+    $userName = $roleShort;
+}
+
+$nameParts    = preg_split('/\s+/', $userName) ?: [];
+$userInitials = strtoupper(
+    substr($nameParts[0] ?? '', 0, 1) . substr($nameParts[1] ?? '', 0, 1)
+);
+if ($userInitials === '') {
+    $userInitials = 'PR';
+}
 ?>
 <!doctype html>
 <html lang="id" class="h-full">
@@ -39,17 +75,17 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
 <div class="flex w-full h-screen overflow-hidden">
 
   <!-- SIDEBAR (Role: Administrator) -->
-  <aside id="sidebar" class="w-64 flex-shrink-0 bg-primaryhover text-white flex flex-col h-screen rounded-r-2xl shadow-lg z-20 transition-all duration-300 hidden md:flex">
+  <aside id="sidebar" class="w-72 flex-shrink-0 bg-primaryhover text-white flex flex-col h-screen rounded-r-2xl shadow-lg z-20 transition-all duration-300 hidden md:flex">
     
     <!-- Profile Card Section -->
     <div class="p-6 border-b border-white/10 shrink-0">
       <div class="flex items-center gap-3">
         <!-- Avatar (Kotak Rounded) -->
         <div class="w-11 h-11 rounded-xl bg-secondary flex items-center justify-center font-extrabold text-primary text-base shadow-sm shrink-0">
-          AT
+          <?= htmlspecialchars($userInitials) ?>
         </div>
         <div class="min-w-0">
-          <h2 class="text-sm font-bold text-white leading-tight truncate"><?= htmlspecialchars($adminName) ?></h2>
+          <h2 class="text-sm font-bold text-white leading-tight truncate"><?= htmlspecialchars($userName) ?></h2>
           <p class="text-xs text-white/60 font-medium truncate mt-0.5"><?= htmlspecialchars($currentUser['email'] ?? 'admin@spirit.ac.id') ?></p>
         </div>
       </div>
@@ -57,15 +93,13 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
       <!-- Role Badge (Background Transparan/Putih Tipis) -->
       <div class="mt-4">
         <span class="inline-flex items-center bg-white/15 text-white text-xs font-semibold px-2.5 py-1 rounded-md tracking-wide">
-          Administrator
+          <?= htmlspecialchars($roleLabel) ?>
         </span>
       </div>
     </div>
 
     <!-- Navigation Menu Section -->
     <?php
-      $role = strtolower((string) ($currentUser['role'] ?? ''));
-
       $isDashboard = empty($page) || $page === 'dashboard';
       $isProfile   = ($page ?? '') === 'profile';
 
@@ -87,7 +121,7 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
       $isBimbinganOpen = in_array($page ?? '', $bimbinganGroup);
       $isPenilaianOpen = in_array($page ?? '', $penilaianGroup);
     ?>
-    <nav class="p-3 flex-1 mt-2 overflow-y-auto space-y-0.5">
+    <nav class="p-3 flex-1 mt-2 overflow-y-auto space-y-0.5 whitespace-nowrap">
 
       <!-- 1. Dashboard -->
       <a href="<?= BASE_URL ?>/dashboard"
@@ -466,7 +500,7 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
       
       <!-- Left: Title & Subtitle -->
       <div class="flex items-center gap-4">
-        <h1 class="text-xl lg:text-2xl font-bold text-slate-800 tracking-tight">Dashboard Admin</h1>
+        <h1 class="text-xl lg:text-2xl font-bold text-slate-800 tracking-tight">Dashboard <?= htmlspecialchars($roleShort) ?></h1>
         <span class="text-sm text-slate-400 pl-4 border-l-2 border-slate-200 font-medium hidden sm:inline-block">
           Tahun Akademik 2025/2026
         </span>
@@ -488,11 +522,11 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
         <!-- Profile Info & Avatar -->
         <div class="flex items-center gap-3.5 text-right pl-3 border-l border-slate-200">
           <div class="hidden sm:block">
-            <div class="text-sm font-bold text-slate-800 leading-tight"><?= htmlspecialchars($adminName) ?></div>
-            <div class="text-xs text-slate-400 font-medium mt-0.5">Administrator</div>
+            <div class="text-sm font-bold text-slate-800 leading-tight"><?= htmlspecialchars($userName) ?></div>
+            <div class="text-xs text-slate-400 font-medium mt-0.5"><?= htmlspecialchars($roleLabel) ?></div>
           </div>
           <div class="w-11 h-11 rounded-full bg-purple-50 text-primary font-bold flex items-center justify-center text-sm border border-purple-200 shrink-0 shadow-sm">
-            AT
+            <?= htmlspecialchars($userInitials) ?>
           </div>
         </div>
 
