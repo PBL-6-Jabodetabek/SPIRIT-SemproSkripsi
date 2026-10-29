@@ -1,7 +1,43 @@
 <?php
 global $page;
 $currentUser = Auth::user();
-$adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
+
+$role       = strtolower((string) ($currentUser['role'] ?? ''));
+$roleLabels = [
+    'admin'     => 'Administrator',
+    'dosen'     => 'Dosen',
+    'mahasiswa' => 'Mahasiswa',
+];
+$roleShortLabels = [
+    'admin'     => 'Admin',
+    'dosen'     => 'Dosen',
+    'mahasiswa' => 'Mahasiswa',
+];
+$roleLabel  = $roleLabels[$role] ?? 'Pengguna';
+$roleShort  = $roleShortLabels[$role] ?? 'Pengguna';
+
+$userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
+
+if ($userName === '' && isset($profile) && is_array($profile)) {
+    $userName = trim((string) ($profile['nama_lengkap'] ?? ''));
+}
+
+if ($userName === '') {
+    $emailLocal = (string) strstr((string) ($currentUser['email'] ?? ''), '@', true);
+    $userName   = trim(ucwords(str_replace(['.', '_', '-'], ' ', $emailLocal)));
+}
+
+if ($userName === '') {
+    $userName = $roleShort;
+}
+
+$nameParts    = preg_split('/\s+/', $userName) ?: [];
+$userInitials = strtoupper(
+    substr($nameParts[0] ?? '', 0, 1) . substr($nameParts[1] ?? '', 0, 1)
+);
+if ($userInitials === '') {
+    $userInitials = 'PR';
+}
 ?>
 <!doctype html>
 <html lang="id" class="h-full">
@@ -39,17 +75,17 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
 <div class="flex w-full h-screen overflow-hidden">
 
   <!-- SIDEBAR (Role: Administrator) -->
-  <aside id="sidebar" class="w-64 flex-shrink-0 bg-primaryhover text-white flex flex-col h-screen rounded-r-2xl shadow-lg z-20 transition-all duration-300 hidden md:flex">
+  <aside id="sidebar" class="w-72 flex-shrink-0 bg-primaryhover text-white flex flex-col h-screen rounded-r-2xl shadow-lg z-20 transition-all duration-300 hidden md:flex">
     
     <!-- Profile Card Section -->
     <div class="p-6 border-b border-white/10 shrink-0">
       <div class="flex items-center gap-3">
         <!-- Avatar (Kotak Rounded) -->
         <div class="w-11 h-11 rounded-xl bg-secondary flex items-center justify-center font-extrabold text-primary text-base shadow-sm shrink-0">
-          AT
+          <?= htmlspecialchars($userInitials) ?>
         </div>
         <div class="min-w-0">
-          <h2 class="text-sm font-bold text-white leading-tight truncate"><?= htmlspecialchars($adminName) ?></h2>
+          <h2 class="text-sm font-bold text-white leading-tight truncate"><?= htmlspecialchars($userName) ?></h2>
           <p class="text-xs text-white/60 font-medium truncate mt-0.5"><?= htmlspecialchars($currentUser['email'] ?? 'admin@spirit.ac.id') ?></p>
         </div>
       </div>
@@ -57,20 +93,35 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
       <!-- Role Badge (Background Transparan/Putih Tipis) -->
       <div class="mt-4">
         <span class="inline-flex items-center bg-white/15 text-white text-xs font-semibold px-2.5 py-1 rounded-md tracking-wide">
-          Administrator
+          <?= htmlspecialchars($roleLabel) ?>
         </span>
       </div>
     </div>
 
     <!-- Navigation Menu Section -->
     <?php
-      $mahasiswaGroup  = ['mahasiswa', 'bimbingan-sempro', 'revisi-sempro', 'hasil-sempro'];
-      $dosenGroup      = ['dosen', 'bimbingan-skripsi', 'revisi-skripsi', 'hasil-skripsi'];
-      $isMahasiswaOpen = in_array($page ?? '', $mahasiswaGroup);
-      $isDosenOpen     = in_array($page ?? '', $dosenGroup);
-      $isDashboard     = empty($page) || $page === 'dashboard';
+      $isDashboard = empty($page) || $page === 'dashboard';
+      $isProfile   = ($page ?? '') === 'profile';
+
+      // Grup menu Admin
+      $adminMahasiswaGroup  = ['mahasiswa', 'bimbingan-sempro', 'revisi-sempro', 'hasil-sempro'];
+      $adminDosenGroup      = ['dosen', 'bimbingan-skripsi', 'revisi-skripsi', 'hasil-skripsi'];
+      $isAdminMahasiswaOpen = in_array($page ?? '', $adminMahasiswaGroup);
+      $isAdminDosenOpen     = in_array($page ?? '', $adminDosenGroup);
+
+      // Grup menu Mahasiswa
+      $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'hasil-sempro'];
+      $skripsiGroup   = ['pengajuan-skripsi', 'bimbingan-skripsi', 'hasil-skripsi'];
+      $isProposalOpen = in_array($page ?? '', $proposalGroup);
+      $isSkripsiOpen  = in_array($page ?? '', $skripsiGroup);
+
+      // Grup menu Dosen
+      $bimbinganGroup  = ['bimbingan-sempro', 'bimbingan-skripsi'];
+      $penilaianGroup  = ['penilaian-sempro', 'penilaian-skripsi'];
+      $isBimbinganOpen = in_array($page ?? '', $bimbinganGroup);
+      $isPenilaianOpen = in_array($page ?? '', $penilaianGroup);
     ?>
-    <nav class="p-3 flex-1 mt-2 overflow-y-auto space-y-0.5">
+    <nav class="p-3 flex-1 mt-2 overflow-y-auto space-y-0.5 whitespace-nowrap">
 
       <!-- 1. Dashboard -->
       <a href="<?= BASE_URL ?>/dashboard"
@@ -85,22 +136,7 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
         <span>Dashboard</span>
       </a>
 
-      <!-- 2. Tahun Akademik -->
-      <a href="<?= BASE_URL ?>/tahun-akademik"
-         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                <?= ($page ?? '') === 'tahun-akademik' ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
-        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-          <line x1="16" y1="2" x2="16" y2="6"></line>
-          <line x1="8" y1="2" x2="8" y2="6"></line>
-          <line x1="3" y1="10" x2="21" y2="10"></line>
-          <line x1="8" y1="14" x2="8" y2="14"></line>
-          <line x1="12" y1="14" x2="12" y2="14"></line>
-          <line x1="16" y1="14" x2="16" y2="14"></line>
-        </svg>
-        <span>Tahun Akademik</span>
-      </a>
-
+      <?php if ($role === 'admin'): ?>
       <!-- ─── SECTION LABEL ─── -->
       <p class="px-4 pt-3 pb-1 text-xs font-semibold text-white/30 uppercase tracking-widest">Manajemen</p>
 
@@ -108,21 +144,21 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
       <div>
         <button type="button"
                 class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                       <?= $isMahasiswaOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                       <?= $isAdminMahasiswaOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
           <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
             <circle cx="9" cy="7" r="4"></circle>
             <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
           </svg>
-          <span>Mahasiswa</span>
-          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isMahasiswaOpen ? 'rotate-180' : '' ?>"
+          <span>Manajemen Mahasiswa</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isAdminMahasiswaOpen ? 'rotate-180' : '' ?>"
                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </button>
         <!-- Sub-menu Mahasiswa -->
-        <div class="<?= $isMahasiswaOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+        <div class="<?= $isAdminMahasiswaOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
             <a href="<?= BASE_URL ?>/admin/mahasiswa"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
@@ -152,20 +188,20 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
       <div>
         <button type="button"
                 class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                       <?= $isDosenOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                       <?= $isAdminDosenOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
           <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
             <circle cx="8.5" cy="7" r="4"></circle>
             <polyline points="17 11 19 13 23 9"></polyline>
           </svg>
-          <span>Dosen</span>
-          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isDosenOpen ? 'rotate-180' : '' ?>"
+          <span>Manajemen Dosen</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isAdminDosenOpen ? 'rotate-180' : '' ?>"
                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </button>
         <!-- Sub-menu Dosen -->
-        <div class="<?= $isDosenOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+        <div class="<?= $isAdminDosenOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
             <a href="<?= BASE_URL ?>/admin/dosen"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
@@ -241,15 +277,170 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
         <span>Audit Trail</span>
       </a>
 
-      <!-- 8. Profil -->
+      <?php endif; ?>
+
+      <?php if ($role === 'mahasiswa'): ?>
+      <!-- ─── SECTION LABEL ─── -->
+      <p class="px-4 pt-3 pb-1 text-xs font-semibold text-white/30 uppercase tracking-widest">Akademik</p>
+
+      <!-- Proposal (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isProposalOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+          <span>Proposal</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isProposalOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <!-- Sub-menu Proposal -->
+        <div class="<?= $isProposalOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/pengajuan-judul"
+               class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= ($page ?? '') === 'pengajuan-judul' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              Pengajuan Judul
+            </a>
+            <a href="<?= BASE_URL ?>/bimbingan-sempro"
+               class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= ($page ?? '') === 'bimbingan-sempro' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              Bimbingan Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/hasil-sempro"
+               class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= ($page ?? '') === 'hasil-sempro' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              Hasil Sempro
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skripsi (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isSkripsiOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>Skripsi</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isSkripsiOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <!-- Sub-menu Skripsi -->
+        <div class="<?= $isSkripsiOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/pengajuan-skripsi"
+               class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= ($page ?? '') === 'pengajuan-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              Pengajuan Skripsi
+            </a>
+            <a href="<?= BASE_URL ?>/bimbingan-skripsi"
+               class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= ($page ?? '') === 'bimbingan-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              Bimbingan Skripsi
+            </a>
+            <a href="<?= BASE_URL ?>/hasil-skripsi"
+               class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= ($page ?? '') === 'hasil-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              Hasil Skripsi
+            </a>
+          </div>
+        </div>
+      </div>
+      <?php endif; ?>
+
+      <?php if ($role === 'dosen'): ?>
+      <!-- ─── SECTION LABEL ─── -->
+      <p class="px-4 pt-3 pb-1 text-xs font-semibold text-white/30 uppercase tracking-widest">Akademik</p>
+
+      <!-- Bimbingan (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isBimbinganOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="8.5" cy="7" r="4"></circle>
+            <polyline points="17 11 19 13 23 9"></polyline>
+          </svg>
+          <span>Bimbingan</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isBimbinganOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <!-- Sub-menu Bimbingan -->
+        <div class="<?= $isBimbinganOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/bimbingan-sempro"
+               class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= ($page ?? '') === 'bimbingan-sempro' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              Bimbingan Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/bimbingan-skripsi"
+               class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= ($page ?? '') === 'bimbingan-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              Bimbingan Skripsi
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Penilaian (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isPenilaianOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+            <path d="m9 14 2 2 4-4"></path>
+          </svg>
+          <span>Penilaian</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isPenilaianOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <!-- Sub-menu Penilaian -->
+        <div class="<?= $isPenilaianOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/penilaian-sempro"
+               class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= ($page ?? '') === 'penilaian-sempro' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              Penilaian Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/penilaian-skripsi"
+               class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= ($page ?? '') === 'penilaian-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              Penilaian Skripsi
+            </a>
+          </div>
+        </div>
+      </div>
+      <?php endif; ?>
+
+      <!-- Profil Saya -->
       <a href="<?= BASE_URL ?>/profile"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                <?= ($page ?? '') === 'profile' ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                <?= $isProfile ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
         </svg>
-        <span>Profil</span>
+        <span>Profil Saya</span>
       </a>
 
     </nav>
@@ -309,7 +500,7 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
       
       <!-- Left: Title & Subtitle -->
       <div class="flex items-center gap-4">
-        <h1 class="text-xl lg:text-2xl font-bold text-slate-800 tracking-tight">Dashboard Admin</h1>
+        <h1 class="text-xl lg:text-2xl font-bold text-slate-800 tracking-tight">Dashboard <?= htmlspecialchars($roleShort) ?></h1>
         <span class="text-sm text-slate-400 pl-4 border-l-2 border-slate-200 font-medium hidden sm:inline-block">
           Tahun Akademik 2025/2026
         </span>
@@ -331,11 +522,11 @@ $adminName   = $currentUser['nama_lengkap'] ?? 'Admin TIK';
         <!-- Profile Info & Avatar -->
         <div class="flex items-center gap-3.5 text-right pl-3 border-l border-slate-200">
           <div class="hidden sm:block">
-            <div class="text-sm font-bold text-slate-800 leading-tight"><?= htmlspecialchars($adminName) ?></div>
-            <div class="text-xs text-slate-400 font-medium mt-0.5">Administrator</div>
+            <div class="text-sm font-bold text-slate-800 leading-tight"><?= htmlspecialchars($userName) ?></div>
+            <div class="text-xs text-slate-400 font-medium mt-0.5"><?= htmlspecialchars($roleLabel) ?></div>
           </div>
           <div class="w-11 h-11 rounded-full bg-purple-50 text-primary font-bold flex items-center justify-center text-sm border border-purple-200 shrink-0 shadow-sm">
-            AT
+            <?= htmlspecialchars($userInitials) ?>
           </div>
         </div>
 

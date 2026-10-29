@@ -47,7 +47,6 @@
 
     <!-- Soft Decorative Glows -->
     <div class="absolute -right-8 -bottom-8 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute right-48 -top-10 w-48 h-48 bg-secondary/20 rounded-full blur-2xl pointer-events-none"></div>
   </div>
 
   <!-- Stat Cards (4 Kotak) -->
@@ -58,10 +57,6 @@
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Mahasiswa</p>
         <h3 class="text-3xl font-extrabold text-slate-800 mt-2">128</h3>
-        <p class="text-xs text-slate-400 mt-1 flex items-center gap-1">
-          <span class="text-emerald-600 font-semibold">↑ 12%</span>
-          <span>dari semester lalu</span>
-        </p>
       </div>
       <div class="w-12 h-12 rounded-xl bg-purple-50 text-primary flex items-center justify-center shrink-0">
         <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -76,10 +71,6 @@
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Dosen Penguji</p>
         <h3 class="text-3xl font-extrabold text-slate-800 mt-2">34</h3>
-        <p class="text-xs text-slate-400 mt-1 flex items-center gap-1">
-          <span class="text-primary font-semibold">100%</span>
-          <span>Status aktif</span>
-        </p>
       </div>
       <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
         <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -95,10 +86,6 @@
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Menunggu Verifikasi</p>
         <h3 class="text-3xl font-extrabold text-slate-800 mt-2">14</h3>
-        <p class="text-xs text-amber-600 font-medium mt-1 flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-          <span>Perlu ditinjau</span>
-        </p>
       </div>
       <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
         <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -113,9 +100,6 @@
       <div>
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Jadwal Sidang</p>
         <h3 class="text-3xl font-extrabold text-slate-800 mt-2">8</h3>
-        <p class="text-xs text-slate-400 mt-1">
-          Minggu ini
-        </p>
       </div>
       <div class="w-12 h-12 rounded-xl bg-purple-50 text-primary flex items-center justify-center shrink-0">
         <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
