@@ -48,7 +48,7 @@ $isNestedRoute = false;
 if (isset($segments[0], $segments[1], $segments[2]) && strtolower($segments[0]) === 'admin' && strtolower($segments[1]) === 'dosen' && strtolower($segments[2]) === 'topik') {
     $subDir = 'admin';
     $routePrefix = '/' . strtolower($segments[0]) . '/' . strtolower($segments[1]) . '/' . strtolower($segments[2]);
-    $page = 'topik-dosen';
+    $page = 'admin-topik-dosen';
     $actionSegments = array_slice($segments, 3);
     $isNestedRoute = true;
 } elseif (isset($segments[0]) && $segments[0] !== '' && is_dir(__DIR__ . '/controllers/' . $segments[0])) {

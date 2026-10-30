@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../models/TopikDosenModel.php';
 
 use Ramsey\Uuid\Uuid;
 
-class TopikDosen
+class AdminTopikDosen
 {
     private TopikDosenModel $model;
     private Loader $load;
