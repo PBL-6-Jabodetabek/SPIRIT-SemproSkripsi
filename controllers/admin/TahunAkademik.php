@@ -113,7 +113,8 @@ class TahunAkademik
     public function store(): void
     {
         $tahunRaw  = trim((string)($_POST['tahun'] ?? ''));
-        $semester  = trim((string)($_POST['semester'] ?? ''));
+        $semesterInput = trim((string)($_POST['semester'] ?? ''));
+        $semester  = ucfirst(strtolower($semesterInput));
         $isActive  = isset($_POST['is_active']) && (string)$_POST['is_active'] === '1' ? 1 : 0;
 
         $errors = [];
@@ -152,7 +153,7 @@ class TahunAkademik
         try {
             $this->model->create([
                 'tahun'     => $tahun,
-                'semester'  => $semester,
+                'semester'  => strtolower($semester),
                 'is_active' => $isActive,
             ]);
 
@@ -210,7 +211,8 @@ class TahunAkademik
         }
 
         $tahunRaw  = trim((string)($_POST['tahun'] ?? ''));
-        $semester  = trim((string)($_POST['semester'] ?? ''));
+        $semesterInput = trim((string)($_POST['semester'] ?? ''));
+        $semester  = ucfirst(strtolower($semesterInput));
         $isActive  = isset($_POST['is_active']) && (string)$_POST['is_active'] === '1' ? 1 : 0;
 
         $errors = [];
@@ -249,7 +251,7 @@ class TahunAkademik
         try {
             $this->model->update($id, [
                 'tahun'     => $tahun,
-                'semester'  => $semester,
+                'semester'  => strtolower($semester),
                 'is_active' => $isActive,
             ]);
 

@@ -10,6 +10,7 @@ $isTopikPage = str_contains($requestPath, '/admin/dosen/topik');
 $isDosenPage = str_contains($requestPath, '/admin/dosen') && !$isTopikPage;
 $isMahasiswaPage = str_contains($requestPath, '/admin/mahasiswa');
 $isProdiPage = str_contains($requestPath, '/admin/prodi');
+$isTahunAkademikPage = str_contains($requestPath, '/admin/tahun-akademik');
 $isDashboardPage = in_array($requestPath, ['/', '/dashboard'], true);
 $isProfilePage = str_contains($requestPath, '/profile');
 
@@ -35,7 +36,7 @@ $pageTitles = [
     'prodi'     => 'Program Studi',
     'profile'   => 'Profil Pengguna',
 ];
-$pageTitle = $isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))));
+      $pageTitle = $isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic'))))));
 
 $userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
 
@@ -264,6 +265,18 @@ if ($userInitials === '') {
 
       <!-- ─── SECTION LABEL ─── -->
       <p class="px-4 pt-3 pb-1 text-xs font-semibold text-white/30 uppercase tracking-widest">Sistem</p>
+
+      <!-- Tahun Akademik -->
+      <a href="<?= BASE_URL ?>/admin/tahun-akademik"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= $isTahunAkademikPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"></path>
+          <path d="M4 7h16M8 3v4"></path>
+          <path d="M8 11h8M8 14h5"></path>
+        </svg>
+        <span>Tahun Akademik</span>
+      </a>
 
       <!-- 5. Verifikasi Berkas -->
       <a href="<?= BASE_URL ?>/verifikasi"

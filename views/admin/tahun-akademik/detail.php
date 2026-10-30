@@ -1,90 +1,19 @@
 <?php
-$nextTahun  = (int)$ta['tahun'] + 1;
-$labelTahun = $ta['tahun'] . '/' . $nextTahun;
+$page = 'tahun-akademik';
+$labelTahun = (string)$ta['tahun'] . '/' . ((int)$ta['tahun'] + 1);
+$title = 'Detail Tahun Akademik - SPIRIT Academic';
+require_once __DIR__ . '/../../layout/header.php';
+$id = htmlspecialchars($ta['id'] ?? '');
 ?>
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Detail Tahun Akademik - SPIRIT Academic</title>
-</head>
-<body>
-
-    <header>
-        <h1>Detail Tahun Akademik</h1>
-        <nav>
-            <p><a href="<?= BASE_URL ?>/admin/tahun-akademik">&larr; Kembali ke Daftar Tahun Akademik</a></p>
-        </nav>
-    </header>
-
-    <main>
-        <?php if (!empty($success)): ?>
-            <p><strong>Sukses:</strong> <?= htmlspecialchars($success) ?></p>
-        <?php endif; ?>
-
-        <?php if (!empty($error)): ?>
-            <p><strong>Error:</strong> <?= htmlspecialchars($error) ?></p>
-        <?php endif; ?>
-
-        <article>
-            <h2>Periode: <?= htmlspecialchars($labelTahun) ?> - Semester <?= htmlspecialchars($ta['semester']) ?></h2>
-
-            <table border="1">
-                <tr>
-                    <th align="left">ID</th>
-                    <td><code><?= htmlspecialchars($ta['id']) ?></code></td>
-                </tr>
-                <tr>
-                    <th align="left">Periode Akademik</th>
-                    <td><strong><?= htmlspecialchars($labelTahun) ?></strong></td>
-                </tr>
-                <tr>
-                    <th align="left">Tahun Mulai</th>
-                    <td><?= htmlspecialchars((string)$ta['tahun']) ?></td>
-                </tr>
-                <tr>
-                    <th align="left">Semester</th>
-                    <td><?= htmlspecialchars($ta['semester']) ?></td>
-                </tr>
-                <tr>
-                    <th align="left">Status</th>
-                    <td>
-                        <?= !empty($ta['is_active']) ? '<strong>AKTIF</strong> (Semester Berjalan)' : 'Tidak Aktif' ?>
-                    </td>
-                </tr>
-                <tr>
-                    <th align="left">Keterkaitan Data</th>
-                    <td>
-                        <?= !empty($isReferenced) ? 'Sedang digunakan oleh data sistem (topik dosen/tugas akhir/jadwal/bimbingan)' : 'Belum digunakan data lain' ?>
-                    </td>
-                </tr>
-                <tr>
-                    <th align="left">Tanggal Dibuat</th>
-                    <td><?= htmlspecialchars($ta['created_at']) ?></td>
-                </tr>
-                <tr>
-                    <th align="left">Terakhir Diperbarui</th>
-                    <td><?= htmlspecialchars($ta['updated_at'] ?? '-') ?></td>
-                </tr>
-            </table>
-
-            <hr>
-
-            <p>
-                <a href="<?= BASE_URL ?>/admin/tahun-akademik/edit/<?= urlencode($ta['id']) ?>">Edit Tahun Akademik Ini</a>
-            </p>
-
-            <form method="POST" action="<?= BASE_URL ?>/admin/tahun-akademik/delete/<?= urlencode($ta['id']) ?>">
-                <button type="submit">Hapus Tahun Akademik Ini</button>
-            </form>
-        </article>
-    </main>
-
-    <footer>
-        <hr>
-        <p><small>&copy; SPIRIT Academic - Sistem Pengelolaan Informasi Tugas Akhir</small></p>
-    </footer>
-
-</body>
-</html>
-
+<div class="space-y-6 max-w-5xl mx-auto">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2"><a href="<?= BASE_URL ?>/admin/tahun-akademik" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary transition-colors">← <span>Kembali ke Daftar Tahun Akademik</span></a><div class="flex items-center gap-3"><a href="<?= BASE_URL ?>/admin/tahun-akademik/edit/<?= urlencode($id) ?>" class="bg-primary hover:bg-primaryhover text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm">Edit</a><?php if (empty($isReferenced)): ?><form action="<?= BASE_URL ?>/admin/tahun-akademik/delete/<?= urlencode($id) ?>" method="POST" data-confirm="Hapus tahun akademik ini?"><button class="bg-white hover:bg-red-50 text-red-600 border border-red-300 px-4 py-2.5 rounded-xl text-xs font-semibold">Hapus</button></form><?php endif; ?></div></div>
+  <?php if (!empty($success)): ?><div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium shadow-sm"><?= htmlspecialchars($success) ?></div><?php endif; ?>
+  <?php if (!empty($error)): ?><div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium shadow-sm"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 md:p-8"><div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left"><div class="w-24 h-24 rounded-full bg-primary/10 text-primary font-bold text-2xl flex items-center justify-center border border-primary/20 shrink-0 shadow-sm">TA</div><div class="flex-1 min-w-0"><h1 class="text-2xl font-bold text-slate-800 tracking-tight">Tahun Akademik <?= htmlspecialchars($labelTahun) ?></h1><p class="text-sm text-slate-500 mt-1.5">Semester <?= htmlspecialchars(ucfirst((string)$ta['semester'])) ?></p></div></div></div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6"><div class="pb-4 border-b border-slate-100 mb-5"><h2 class="text-base font-bold text-slate-800">Periode Akademik</h2></div><div class="space-y-3"><div class="border-b border-slate-100 pb-3"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Tahun Akademik</p><p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($labelTahun) ?></p></div><div class="border-b border-slate-100 pb-3"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Tahun Mulai</p><p class="text-sm font-medium text-slate-800"><?= htmlspecialchars((string)$ta['tahun']) ?></p></div><div class="border-b border-slate-100 pb-3"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Semester</p><p class="text-sm font-medium text-slate-800"><?= htmlspecialchars(ucfirst((string)$ta['semester'])) ?></p></div></div></section>
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6"><div class="pb-4 border-b border-slate-100 mb-5"><h2 class="text-base font-bold text-slate-800">Status dan Informasi</h2></div><div class="space-y-3"><div class="border-b border-slate-100 pb-3"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Status</p><p class="text-sm font-medium text-slate-800"><?= !empty($ta['is_active']) ? 'Aktif' : 'Nonaktif' ?></p></div><div class="border-b border-slate-100 pb-3"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Dibuat</p><p class="text-sm font-medium text-slate-800"><?= htmlspecialchars((string)($ta['created_at'] ?? '-')) ?></p></div><div class="border-b border-slate-100 pb-3"><p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Diperbarui</p><p class="text-sm font-medium text-slate-800"><?= htmlspecialchars((string)($ta['updated_at'] ?? '-')) ?></p></div><?php if (!empty($isReferenced)): ?><p class="text-xs text-amber-700">Periode ini sedang digunakan dan tidak dapat dihapus.</p><?php endif; ?></div></section>
+  </div>
+</div>
+<script>document.querySelectorAll('form[data-confirm]').forEach(f=>f.addEventListener('submit',e=>{if(!confirm(f.dataset.confirm))e.preventDefault()}));</script>
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>

@@ -1,139 +1,22 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Daftar Tahun Akademik - SPIRIT Academic</title>
-</head>
-<body>
-
-    <header>
-        <h1>Manajemen Tahun Akademik</h1>
-        <nav>
-            <ul>
-                <li><a href="<?= BASE_URL ?>/dashboard">Dashboard</a></li>
-                <li><a href="<?= BASE_URL ?>/admin/dosen">Manajemen Akun Dosen</a></li>
-                <li><a href="<?= BASE_URL ?>/admin/dosen/topik">Manajemen Topik Dosen</a></li>
-                <li><a href="<?= BASE_URL ?>/admin/tahun-akademik">Manajemen Tahun Akademik</a></li>
-                <li><a href="<?= BASE_URL ?>/admin/mahasiswa">Manajemen Mahasiswa</a></li>
-                <li><a href="<?= BASE_URL ?>/admin/prodi">Program Studi</a></li>
-            </ul>
-        </nav>
-    </header>
-
-    <main>
-        <?php if (!empty($success)): ?>
-            <p><strong>Sukses:</strong> <?= htmlspecialchars($success) ?></p>
-        <?php endif; ?>
-
-        <?php if (!empty($error)): ?>
-            <p><strong>Error:</strong> <?= htmlspecialchars($error) ?></p>
-        <?php endif; ?>
-
-        <section>
-            <h2>Daftar Tahun Akademik</h2>
-            <p>
-                <a href="<?= BASE_URL ?>/admin/tahun-akademik/create">+ Tambah Tahun Akademik Baru</a>
-            </p>
-
-            <fieldset>
-                <legend>Pencarian</legend>
-                <form method="GET" action="<?= BASE_URL ?>/admin/tahun-akademik">
-                    <p>
-                        <label for="q">Kata Kunci:</label>
-                        <input type="text" name="q" id="q" value="<?= htmlspecialchars($search ?? '') ?>" placeholder="Cari tahun atau semester...">
-                        <button type="submit">Cari</button>
-                        <a href="<?= BASE_URL ?>/admin/tahun-akademik">Reset</a>
-                    </p>
-                </form>
-            </fieldset>
-
-            <br>
-
-            <table border="1">
-                <thead>
-                    <tr>
-                        <th>No</th>
-                        <th>Tahun Akademik</th>
-                        <th>Semester</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (empty($tahunAkademikList)): ?>
-                        <tr>
-                            <td colspan="5">Tidak ada data tahun akademik yang ditemukan.</td>
-                        </tr>
-                    <?php else: ?>
-                        <?php
-                            $startNo = (($page - 1) * $perPage) + 1;
-                            foreach ($tahunAkademikList as $index => $ta):
-                                $nextTahun = (int)$ta['tahun'] + 1;
-                                $labelTahun = $ta['tahun'] . '/' . $nextTahun;
-                        ?>
-                            <tr>
-                                <td><?= $startNo + $index ?></td>
-                                <td>
-                                    <strong><?= htmlspecialchars($labelTahun) ?></strong>
-                                    (Tahun Mulai: <?= htmlspecialchars((string)$ta['tahun']) ?>)
-                                </td>
-                                <td><?= htmlspecialchars($ta['semester']) ?></td>
-                                <td>
-                                    <?= !empty($ta['is_active']) ? '<strong>AKTIF</strong>' : 'Tidak Aktif' ?>
-                                </td>
-                                <td>
-                                    <a href="<?= BASE_URL ?>/admin/tahun-akademik/detail/<?= urlencode($ta['id']) ?>">Detail</a> |
-                                    <a href="<?= BASE_URL ?>/admin/tahun-akademik/edit/<?= urlencode($ta['id']) ?>">Edit</a> |
-                                    <form method="POST" action="<?= BASE_URL ?>/admin/tahun-akademik/delete/<?= urlencode($ta['id']) ?>">
-                                        <button type="submit">Hapus</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-
-            <?php if ($totalPages > 1): ?>
-                <nav>
-                    <p>
-                        Halaman <?= $page ?> dari <?= $totalPages ?> (Total: <?= $totalData ?> data)
-                    </p>
-                    <p>
-                        <?php
-                            $queryParams = [];
-                            if (!empty($search)) $queryParams['q'] = $search;
-                        ?>
-
-                        <?php if ($page > 1): ?>
-                            <?php $prevParams = array_merge($queryParams, ['page' => $page - 1]); ?>
-                            <a href="<?= BASE_URL ?>/admin/tahun-akademik?<?= http_build_query($prevParams) ?>">&laquo; Sebelumnya</a>
-                        <?php endif; ?>
-
-                        <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                            <?php if ($i === $page): ?>
-                                <strong>[<?= $i ?>]</strong>
-                            <?php else: ?>
-                                <?php $pageParams = array_merge($queryParams, ['page' => $i]); ?>
-                                <a href="<?= BASE_URL ?>/admin/tahun-akademik?<?= http_build_query($pageParams) ?>"><?= $i ?></a>
-                            <?php endif; ?>
-                        <?php endfor; ?>
-
-                        <?php if ($page < $totalPages): ?>
-                            <?php $nextParams = array_merge($queryParams, ['page' => $page + 1]); ?>
-                            <a href="<?= BASE_URL ?>/admin/tahun-akademik?<?= http_build_query($nextParams) ?>">Berikutnya &raquo;</a>
-                        <?php endif; ?>
-                    </p>
-                </nav>
-            <?php endif; ?>
-        </section>
-    </main>
-
-    <footer>
-        <hr>
-        <p><small>&copy; SPIRIT Academic - Sistem Pengelolaan Informasi Tugas Akhir</small></p>
-    </footer>
-
-</body>
-</html>
-
+<?php
+$page = 'tahun-akademik';
+$title = 'Tahun Akademik - SPIRIT Academic';
+require_once __DIR__ . '/../../layout/header.php';
+$currentPage = max(1, (int)($currentPage ?? $page ?? 1));
+$perPageValue = max(1, (int)($perPage ?? 10));
+$totalPagesValue = max(1, (int)($totalPages ?? 1));
+$totalDataValue = max(0, (int)($totalData ?? 0));
+$startIndex = ($currentPage - 1) * $perPageValue;
+$url = BASE_URL . '/admin/tahun-akademik';
+$pageUrl = fn(int $n) => $url . '?' . http_build_query(array_filter(['page'=>$n, 'q'=>$search ?? null, 'per_page'=>$perPageValue !== 10 ? $perPageValue : null]));
+?>
+<div class="space-y-6 max-w-7xl mx-auto">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"><h1 class="text-xl font-bold text-slate-800 tracking-tight">Tahun Akademik</h1><div class="text-xs text-slate-500 font-medium bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm">Total Data: <b class="text-slate-800"><?= $totalDataValue ?></b> Tahun Akademik</div></div>
+  <?php if (!empty($success)): ?><div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center gap-2 shadow-sm"><svg class="w-5 h-5 text-emerald-600 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg><span><?= htmlspecialchars($success) ?></span></div><?php endif; ?>
+  <?php if (!empty($error)): ?><div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium flex items-center gap-2 shadow-sm"><span><?= htmlspecialchars($error) ?></span></div><?php endif; ?>
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"><form action="<?= $url ?>" method="GET" class="relative w-full sm:w-80"><input type="text" name="q" value="<?= htmlspecialchars($search ?? '') ?>" placeholder="Cari tahun atau semester..." class="block w-full px-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm"><?php if ($perPageValue !== 10): ?><input type="hidden" name="per_page" value="<?= $perPageValue ?>"><?php endif; ?></form><a href="<?= $url ?>/create" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold rounded-lg px-4 py-2.5 shadow-sm">Tambah Tahun Akademik</a></div>
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full text-left text-sm border-collapse"><thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-bold border-b border-slate-200"><tr><th class="py-3.5 px-4 text-center w-16">No</th><th class="py-3.5 px-6">Tahun</th><th class="py-3.5 px-6">Semester</th><th class="py-3.5 px-6">Status Aktif</th><th class="py-3.5 px-6 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">
+  <?php if (empty($tahunAkademikList)): ?><tr><td colspan="5" class="py-12 px-6 text-center text-slate-400"><p class="text-sm font-medium text-slate-600">Tidak ada data tahun akademik.</p></td></tr><?php else: foreach ($tahunAkademikList as $i=>$ta): ?><tr class="hover:bg-slate-50/50 transition-colors"><td class="py-4 px-4 text-center text-slate-500 font-medium"><?= $startIndex+$i+1 ?></td><td class="py-4 px-6 font-semibold text-slate-800"><?= htmlspecialchars((string)$ta['tahun']) ?></td><td class="py-4 px-6 text-slate-700"><?= htmlspecialchars(ucfirst((string)$ta['semester'])) ?></td><td class="py-4 px-6"><span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold <?= !empty($ta['is_active']) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' ?>"><?= !empty($ta['is_active']) ? 'Aktif' : 'Nonaktif' ?></span></td><td class="py-4 px-6 text-right whitespace-nowrap"><div class="inline-flex items-center justify-end gap-3"><a href="<?= $url ?>/<?= urlencode($ta['id']) ?>/detail" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg" title="Lihat Detail"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></a><a href="<?= $url ?>/<?= urlencode($ta['id']) ?>/edit" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg" title="Edit Tahun Akademik"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></a><?php if (empty($ta['is_active'])): ?><form action="<?= $url ?>/delete/<?= urlencode($ta['id']) ?>" method="POST" onsubmit="return confirm('Yakin ingin menghapus data ini?')"><button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg" title="Hapus Tahun Akademik"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button></form><?php endif; ?></div></td></tr><?php endforeach; endif; ?></tbody></table></div>
+  <div class="px-6 py-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4"><p class="text-xs text-slate-500">Menampilkan <?= !empty($tahunAkademikList) ? $startIndex+1 : 0 ?> - <?= min($startIndex+$perPageValue,$totalDataValue) ?> dari <?= $totalDataValue ?> data</p><?php if ($totalPagesValue>1): ?><nav class="inline-flex items-center gap-1"><?php for($i=1;$i<=$totalPagesValue;$i++): ?><?= $i===$currentPage ? '<span class="w-8 h-8 flex items-center justify-center rounded-lg bg-primary text-white text-xs font-bold">'.$i.'</span>' : '<a class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-300 text-xs hover:bg-slate-50" href="'.htmlspecialchars($pageUrl($i)).'">'.$i.'</a>' ?><?php endfor; ?></nav><?php endif; ?></div></div>
+</div>
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
