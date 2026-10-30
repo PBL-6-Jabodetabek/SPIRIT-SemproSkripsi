@@ -24,7 +24,7 @@ test/
 │   ├── DosenProfileTest.php           # Skrip otomatis Kategori 4: Dosen Profile View & Edit
 │   ├── TC_Admin_Prodi.md              # Spesifikasi Test Case Kategori 5: Prodi CRUD (TC-PRD-001 s/d TC-PRD-014)
 │   └── ProdiCrudTest.php              # Skrip otomatis Kategori 5: Prodi CRUD
-└── report/                            # Direktori laporan hasil eksekusi pengujian (Format: Test_HHMM_DDMMYYYY.md)
+└── report/                            # Direktori laporan hasil eksekusi pengujian (Format: Test_YYYYMMDD_HHMM.md)
 ```
 
 ---
