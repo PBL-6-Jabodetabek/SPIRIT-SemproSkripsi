@@ -112,6 +112,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
               id="gelar_depan" 
               name="gelar_depan" 
               value="<?= htmlspecialchars($valGelarDepan) ?>" 
+              maxlength="50" 
               placeholder="Contoh: Dr. / Prof." 
               class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition placeholder:text-slate-400"
             >
@@ -127,6 +128,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
               id="gelar_belakang" 
               name="gelar_belakang" 
               value="<?= htmlspecialchars($valGelarBelakang) ?>" 
+              maxlength="50" 
               placeholder="Contoh: M.T. / M.Kom. / Ph.D." 
               class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition placeholder:text-slate-400"
             >
