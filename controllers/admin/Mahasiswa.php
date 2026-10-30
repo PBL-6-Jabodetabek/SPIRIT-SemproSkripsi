@@ -115,6 +115,8 @@ class Mahasiswa
         $prodiId     = trim((string)($_POST['prodi_id'] ?? ''));
         $kelas       = trim((string)($_POST['kelas'] ?? ''));
         $angkatan    = trim((string)($_POST['angkatan'] ?? ''));
+        $alamat      = trim((string)($_POST['alamat'] ?? ''));
+        $noTelp      = trim((string)($_POST['no_telp'] ?? ''));
         $namaOrtu    = trim((string)($_POST['nama_ortu'] ?? ''));
         $noTelpOrtu  = trim((string)($_POST['no_telp_ortu'] ?? ''));
         $isActive    = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 0;
@@ -172,6 +174,11 @@ class Mahasiswa
             $errors[] = 'Angkatan maksimal 20 karakter.';
         }
 
+        // Validasi No Telepon Mahasiswa jika diisi
+        if ($noTelp !== '' && strlen($noTelp) > 20) {
+            $errors[] = 'Nomor telepon mahasiswa maksimal 20 karakter.';
+        }
+
         // Validasi Nama Orang Tua
         if ($namaOrtu === '') {
             $errors[] = 'Nama orang tua/wali wajib diisi.';
@@ -203,6 +210,8 @@ class Mahasiswa
                 'prodi_id'     => $prodiId,
                 'kelas'        => $kelas,
                 'angkatan'     => $angkatan,
+                'alamat'       => $alamat,
+                'no_telp'      => $noTelp,
                 'nama_ortu'    => $namaOrtu,
                 'no_telp_ortu' => $noTelpOrtu,
             ]);
@@ -269,6 +278,8 @@ class Mahasiswa
         $prodiId     = trim((string)($_POST['prodi_id'] ?? ''));
         $kelas       = trim((string)($_POST['kelas'] ?? ''));
         $angkatan    = trim((string)($_POST['angkatan'] ?? ''));
+        $alamat      = trim((string)($_POST['alamat'] ?? ''));
+        $noTelp      = trim((string)($_POST['no_telp'] ?? ''));
         $namaOrtu    = trim((string)($_POST['nama_ortu'] ?? ''));
         $noTelpOrtu  = trim((string)($_POST['no_telp_ortu'] ?? ''));
         $isActive    = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 0;
@@ -324,6 +335,11 @@ class Mahasiswa
             $errors[] = 'Angkatan maksimal 20 karakter.';
         }
 
+        // Validasi No Telepon Mahasiswa jika diisi
+        if ($noTelp !== '' && strlen($noTelp) > 20) {
+            $errors[] = 'Nomor telepon mahasiswa maksimal 20 karakter.';
+        }
+
         // Validasi Nama Orang Tua
         if ($namaOrtu === '') {
             $errors[] = 'Nama orang tua/wali wajib diisi.';
@@ -355,6 +371,8 @@ class Mahasiswa
                 'prodi_id'     => $prodiId,
                 'kelas'        => $kelas,
                 'angkatan'     => $angkatan,
+                'alamat'       => $alamat,
+                'no_telp'      => $noTelp,
                 'nama_ortu'    => $namaOrtu,
                 'no_telp_ortu' => $noTelpOrtu,
             ]);

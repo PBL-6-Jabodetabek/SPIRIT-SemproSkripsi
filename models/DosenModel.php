@@ -27,6 +27,7 @@ class DosenModel
                 d.nama_lengkap,
                 d.gelar_depan,
                 d.gelar_belakang,
+                d.peminatan,
                 d.prodi_id,
                 d.user_id,
                 d.created_at,
@@ -113,6 +114,7 @@ class DosenModel
                 d.nama_lengkap,
                 d.gelar_depan,
                 d.gelar_belakang,
+                d.peminatan,
                 d.prodi_id,
                 d.user_id,
                 d.created_at,
@@ -166,6 +168,7 @@ class DosenModel
                 d.nama_lengkap,
                 d.gelar_depan,
                 d.gelar_belakang,
+                d.peminatan,
                 d.prodi_id,
                 d.user_id,
                 d.created_at,
@@ -313,8 +316,8 @@ class DosenModel
             $dosenId = Uuid::uuid4()->toString();
             $dosenStmt = $this->db->prepare('
                 INSERT INTO dosen (
-                    id, nip, nidn, nama_lengkap, gelar_depan, gelar_belakang, prodi_id, user_id, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    id, nip, nidn, nama_lengkap, gelar_depan, gelar_belakang, peminatan, prodi_id, user_id, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
             $dosenStmt->execute([
                 $dosenId,
@@ -323,6 +326,7 @@ class DosenModel
                 trim($data['nama_lengkap']),
                 isset($data['gelar_depan']) && trim($data['gelar_depan']) !== '' ? trim($data['gelar_depan']) : null,
                 isset($data['gelar_belakang']) && trim($data['gelar_belakang']) !== '' ? trim($data['gelar_belakang']) : null,
+                isset($data['peminatan']) && trim($data['peminatan']) !== '' ? trim($data['peminatan']) : null,
                 $data['prodi_id'],
                 $userId,
             ]);
@@ -363,6 +367,7 @@ class DosenModel
                     nama_lengkap = ?,
                     gelar_depan = ?,
                     gelar_belakang = ?,
+                    peminatan = ?,
                     prodi_id = ?,
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
@@ -373,6 +378,7 @@ class DosenModel
                 trim($data['nama_lengkap']),
                 isset($data['gelar_depan']) && trim($data['gelar_depan']) !== '' ? trim($data['gelar_depan']) : null,
                 isset($data['gelar_belakang']) && trim($data['gelar_belakang']) !== '' ? trim($data['gelar_belakang']) : null,
+                isset($data['peminatan']) && trim($data['peminatan']) !== '' ? trim($data['peminatan']) : null,
                 $data['prodi_id'],
                 $id,
             ]);

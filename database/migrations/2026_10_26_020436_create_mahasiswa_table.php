@@ -12,6 +12,8 @@ return new class {
                 nama_lengkap VARCHAR(150) NOT NULL,
                 kelas VARCHAR(20) NOT NULL,
                 angkatan VARCHAR(20) NOT NULL,
+                alamat TEXT DEFAULT NULL,
+                no_telp VARCHAR(20) DEFAULT NULL,
                 nama_ortu VARCHAR(150) NOT NULL,
                 no_telp_ortu VARCHAR(20) NOT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,

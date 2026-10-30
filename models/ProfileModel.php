@@ -59,6 +59,7 @@ class ProfileModel
                     d.nama_lengkap,
                     d.gelar_depan,
                     d.gelar_belakang,
+                    d.peminatan,
                     d.prodi_id,
                     p.nama_prodi,
                     p.kode_prodi,
@@ -80,6 +81,7 @@ class ProfileModel
                 $user['nidn'] = '';
                 $user['gelar_depan'] = '';
                 $user['gelar_belakang'] = '';
+                $user['peminatan'] = '';
                 $user['prodi_id'] = null;
                 $user['nama_prodi'] = '-';
             }
@@ -91,6 +93,8 @@ class ProfileModel
                     m.nama_lengkap,
                     m.kelas,
                     m.angkatan,
+                    m.alamat,
+                    m.no_telp,
                     m.nama_ortu,
                     m.no_telp_ortu,
                     m.prodi_id,
@@ -115,6 +119,8 @@ class ProfileModel
                 $user['nim'] = '';
                 $user['kelas'] = '';
                 $user['angkatan'] = '';
+                $user['alamat'] = '';
+                $user['no_telp'] = '';
                 $user['nama_ortu'] = '';
                 $user['no_telp_ortu'] = '';
                 $user['prodi_id'] = null;
@@ -293,6 +299,7 @@ class ProfileModel
                 $namaLengkap = trim((string)($data['nama_lengkap'] ?? $current['nama_lengkap'] ?? ''));
                 $gelarDepan = isset($data['gelar_depan']) && trim($data['gelar_depan']) !== '' ? trim($data['gelar_depan']) : null;
                 $gelarBelakang = isset($data['gelar_belakang']) && trim($data['gelar_belakang']) !== '' ? trim($data['gelar_belakang']) : null;
+                $peminatan = isset($data['peminatan']) && trim($data['peminatan']) !== '' ? trim($data['peminatan']) : null;
 
                 $checkDosen = $this->db->prepare('
                     SELECT id FROM dosen WHERE user_id = ? AND deleted_at IS NULL LIMIT 1
@@ -308,15 +315,16 @@ class ProfileModel
                             nama_lengkap = ?,
                             gelar_depan = ?,
                             gelar_belakang = ?,
+                            peminatan = ?,
                             updated_at = CURRENT_TIMESTAMP
                         WHERE user_id = ?
                     ');
-                    $stmtDosen->execute([$nip, $nidn, $namaLengkap, $gelarDepan, $gelarBelakang, $userId]);
+                    $stmtDosen->execute([$nip, $nidn, $namaLengkap, $gelarDepan, $gelarBelakang, $peminatan, $userId]);
                 } else {
                     $prodiId = $current['prodi_id'] ?? $this->getDefaultProdiId();
                     $stmtDosen = $this->db->prepare('
-                        INSERT INTO dosen (id, nip, nidn, nama_lengkap, gelar_depan, gelar_belakang, prodi_id, user_id, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                        INSERT INTO dosen (id, nip, nidn, nama_lengkap, gelar_depan, gelar_belakang, peminatan, prodi_id, user_id, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                     ');
                     $stmtDosen->execute([
                         Uuid::uuid4()->toString(),
@@ -325,6 +333,7 @@ class ProfileModel
                         $namaLengkap,
                         $gelarDepan,
                         $gelarBelakang,
+                        $peminatan,
                         $prodiId,
                         $userId
                     ]);
@@ -334,6 +343,8 @@ class ProfileModel
                 $namaLengkap = trim((string)($data['nama_lengkap'] ?? $current['nama_lengkap'] ?? ''));
                 $kelas = trim((string)($data['kelas'] ?? $current['kelas'] ?? ''));
                 $angkatan = trim((string)($data['angkatan'] ?? $current['angkatan'] ?? ''));
+                $alamat = isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null;
+                $noTelp = isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null;
                 $namaOrtu = trim((string)($data['nama_ortu'] ?? $current['nama_ortu'] ?? ''));
                 $noTelpOrtu = trim((string)($data['no_telp_ortu'] ?? $current['no_telp_ortu'] ?? ''));
 
@@ -350,17 +361,19 @@ class ProfileModel
                             nama_lengkap = ?,
                             kelas = ?,
                             angkatan = ?,
+                            alamat = ?,
+                            no_telp = ?,
                             nama_ortu = ?,
                             no_telp_ortu = ?,
                             updated_at = CURRENT_TIMESTAMP
                         WHERE user_id = ?
                     ');
-                    $stmtMhs->execute([$nim, $namaLengkap, $kelas, $angkatan, $namaOrtu, $noTelpOrtu, $userId]);
+                    $stmtMhs->execute([$nim, $namaLengkap, $kelas, $angkatan, $alamat, $noTelp, $namaOrtu, $noTelpOrtu, $userId]);
                 } else {
                     $prodiId = $current['prodi_id'] ?? $this->getDefaultProdiId();
                     $stmtMhs = $this->db->prepare('
-                        INSERT INTO mahasiswa (id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, nama_ortu, no_telp_ortu, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                        INSERT INTO mahasiswa (id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, alamat, no_telp, nama_ortu, no_telp_ortu, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                     ');
                     $stmtMhs->execute([
                         Uuid::uuid4()->toString(),
@@ -370,6 +383,8 @@ class ProfileModel
                         $namaLengkap,
                         $kelas,
                         $angkatan,
+                        $alamat,
+                        $noTelp,
                         $namaOrtu,
                         $noTelpOrtu
                     ]);

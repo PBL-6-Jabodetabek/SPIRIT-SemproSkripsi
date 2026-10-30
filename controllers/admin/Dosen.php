@@ -113,6 +113,7 @@ class Dosen
         $namaLengkap   = trim((string)($_POST['nama_lengkap'] ?? ''));
         $gelarDepan    = trim((string)($_POST['gelar_depan'] ?? ''));
         $gelarBelakang = trim((string)($_POST['gelar_belakang'] ?? ''));
+        $peminatan     = trim((string)($_POST['peminatan'] ?? ''));
         $prodiId       = trim((string)($_POST['prodi_id'] ?? ''));
         $isActive      = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 0;
 
@@ -159,6 +160,11 @@ class Dosen
             $errors[] = 'Nama lengkap maksimal 150 karakter.';
         }
 
+        // Validasi Peminatan
+        if ($peminatan !== '' && strlen($peminatan) > 100) {
+            $errors[] = 'Peminatan maksimal 100 karakter.';
+        }
+
         // Validasi Prodi
         if ($prodiId === '') {
             $errors[] = 'Program Studi wajib dipilih.';
@@ -181,6 +187,7 @@ class Dosen
                 'nama_lengkap'   => $namaLengkap,
                 'gelar_depan'    => $gelarDepan,
                 'gelar_belakang' => $gelarBelakang,
+                'peminatan'      => $peminatan,
                 'prodi_id'       => $prodiId,
             ]);
 
@@ -246,6 +253,7 @@ class Dosen
         $namaLengkap   = trim((string)($_POST['nama_lengkap'] ?? ''));
         $gelarDepan    = trim((string)($_POST['gelar_depan'] ?? ''));
         $gelarBelakang = trim((string)($_POST['gelar_belakang'] ?? ''));
+        $peminatan     = trim((string)($_POST['peminatan'] ?? ''));
         $prodiId       = trim((string)($_POST['prodi_id'] ?? ''));
         $isActive      = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 0;
 
@@ -290,6 +298,11 @@ class Dosen
             $errors[] = 'Nama lengkap maksimal 150 karakter.';
         }
 
+        // Validasi Peminatan
+        if ($peminatan !== '' && strlen($peminatan) > 100) {
+            $errors[] = 'Peminatan maksimal 100 karakter.';
+        }
+
         // Validasi Prodi
         if ($prodiId === '') {
             $errors[] = 'Program Studi wajib dipilih.';
@@ -312,6 +325,7 @@ class Dosen
                 'nama_lengkap'   => $namaLengkap,
                 'gelar_depan'    => $gelarDepan,
                 'gelar_belakang' => $gelarBelakang,
+                'peminatan'      => $peminatan,
                 'prodi_id'       => $prodiId,
             ]);
 

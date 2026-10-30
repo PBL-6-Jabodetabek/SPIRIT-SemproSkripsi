@@ -146,6 +146,7 @@ class Profile
             $nidn          = trim((string)($_POST['nidn'] ?? ''));
             $gelarDepan    = trim((string)($_POST['gelar_depan'] ?? ''));
             $gelarBelakang = trim((string)($_POST['gelar_belakang'] ?? ''));
+            $peminatan     = trim((string)($_POST['peminatan'] ?? ''));
 
             if ($nip === '') {
                 $errors[] = 'NIP wajib diisi.';
@@ -171,10 +172,15 @@ class Profile
                 $errors[] = 'Gelar belakang maksimal 50 karakter.';
             }
 
+            if ($peminatan !== '' && strlen($peminatan) > 100) {
+                $errors[] = 'Peminatan maksimal 100 karakter.';
+            }
+
             $updateData['nip']            = $nip;
             $updateData['nidn']           = $nidn;
             $updateData['gelar_depan']    = $gelarDepan;
             $updateData['gelar_belakang'] = $gelarBelakang;
+            $updateData['peminatan']      = $peminatan;
         }
 
         // Validasi khusus Role Mahasiswa
@@ -182,6 +188,8 @@ class Profile
             $nim        = trim((string)($_POST['nim'] ?? ''));
             $kelas      = trim((string)($_POST['kelas'] ?? ''));
             $angkatan   = trim((string)($_POST['angkatan'] ?? ''));
+            $alamat     = trim((string)($_POST['alamat'] ?? ''));
+            $noTelp     = trim((string)($_POST['no_telp'] ?? ''));
             $namaOrtu   = trim((string)($_POST['nama_ortu'] ?? ''));
             $noTelpOrtu = trim((string)($_POST['no_telp_ortu'] ?? ''));
 
@@ -205,6 +213,10 @@ class Profile
                 $errors[] = 'Angkatan maksimal 20 karakter.';
             }
 
+            if ($noTelp !== '' && strlen($noTelp) > 20) {
+                $errors[] = 'Nomor telepon mahasiswa maksimal 20 karakter.';
+            }
+
             if ($namaOrtu === '') {
                 $errors[] = 'Nama orang tua wajib diisi.';
             } elseif (strlen($namaOrtu) > 150) {
@@ -220,6 +232,8 @@ class Profile
             $updateData['nim']          = $nim;
             $updateData['kelas']        = $kelas;
             $updateData['angkatan']     = $angkatan;
+            $updateData['alamat']       = $alamat;
+            $updateData['no_telp']      = $noTelp;
             $updateData['nama_ortu']    = $namaOrtu;
             $updateData['no_telp_ortu'] = $noTelpOrtu;
         }
