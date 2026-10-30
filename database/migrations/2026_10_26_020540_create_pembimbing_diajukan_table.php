@@ -6,8 +6,10 @@ return new class {
         $pdo->exec("
             CREATE TABLE pembimbing_diajukan (
                 id UUID NOT NULL,
+                
                 dosen_id UUID NOT NULL,
                 mahasiswa_id UUID NOT NULL,
+
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,

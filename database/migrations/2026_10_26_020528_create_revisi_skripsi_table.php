@@ -8,11 +8,12 @@ return new class {
                 id UUID NOT NULL,
                 tugas_akhir_id UUID NOT NULL,
                 dosen_id UUID NOT NULL,
+
                 status BOOLEAN NOT NULL,
                 catatan TEXT NOT NULL,
                 deadline TIMESTAMP NOT NULL,
+
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-                type TEXT NOT NULL,
                 
                 PRIMARY KEY (id),
                 FOREIGN KEY (tugas_akhir_id) REFERENCES tugas_akhir (id),

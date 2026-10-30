@@ -8,8 +8,10 @@ return new class {
                 id UUID NOT NULL,
                 penguji_id UUID NOT NULL,
                 komponen_penilaian_id UUID NOT NULL,
+
                 catatan TEXT DEFAULT NULL,
                 skor NUMERIC(5,2) NOT NULL,
+                
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,
