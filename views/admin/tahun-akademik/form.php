@@ -1,91 +1,19 @@
 <?php
+$page = 'tahun-akademik';
 $isEdit = !empty($isEdit);
-$pageTitle = $isEdit ? 'Edit Tahun Akademik' : 'Tambah Tahun Akademik';
-
-$valTahun    = $old['tahun'] ?? ($isEdit ? ($tahunAkademik['tahun'] ?? '') : date('Y'));
-$valSemester = $old['semester'] ?? ($isEdit ? ($tahunAkademik['semester'] ?? 'Ganjil') : 'Ganjil');
-
-if (isset($old['is_active'])) {
-    $valIsActive = ((string)$old['is_active'] === '1' || $old['is_active'] === 1);
-} elseif ($isEdit) {
-    $valIsActive = !empty($tahunAkademik['is_active']);
-} else {
-    $valIsActive = false;
-}
-
-$actionUrl = $isEdit
-    ? BASE_URL . '/admin/tahun-akademik/update/' . urlencode($id)
-    : BASE_URL . '/admin/tahun-akademik/store';
+$title = ($isEdit ? 'Edit Tahun Akademik' : 'Tambah Tahun Akademik') . ' - SPIRIT Academic';
+require_once __DIR__ . '/../../layout/header.php';
+$tahun = $old['tahun'] ?? ($isEdit ? ($tahunAkademik['tahun'] ?? '') : date('Y'));
+$semester = strtolower((string)($old['semester'] ?? ($isEdit ? ($tahunAkademik['semester'] ?? 'ganjil') : 'ganjil')));
+$active = isset($old['is_active']) ? (string)$old['is_active'] === '1' : ($isEdit ? !empty($tahunAkademik['is_active']) : false);
+$action = $isEdit ? BASE_URL.'/admin/tahun-akademik/update/'.urlencode($id) : BASE_URL.'/admin/tahun-akademik/store';
+$input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition';
 ?>
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title><?= htmlspecialchars($pageTitle) ?> - SPIRIT Academic</title>
-</head>
-<body>
-
-    <header>
-        <h1><?= htmlspecialchars($pageTitle) ?></h1>
-        <nav>
-            <p><a href="<?= BASE_URL ?>/admin/tahun-akademik">&larr; Kembali ke Daftar Tahun Akademik</a></p>
-        </nav>
-    </header>
-
-    <main>
-        <?php if (!empty($errors)): ?>
-            <div>
-                <h3>Terjadi Kesalahan:</h3>
-                <ul>
-                    <?php foreach ($errors as $err): ?>
-                        <li><?= htmlspecialchars($err) ?></li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        <?php endif; ?>
-
-        <form method="POST" action="<?= $actionUrl ?>">
-            <fieldset>
-                <legend>Informasi Tahun Akademik</legend>
-
-                <p>
-                    <label for="tahun">Tahun Mulai (Format 4 Digit): *</label><br>
-                    <input type="number" name="tahun" id="tahun" min="2000" max="2100" required value="<?= htmlspecialchars((string)$valTahun) ?>">
-                    <br>
-                    <small>Contoh: jika diisi 2025, maka periode tahun akademik adalah 2025/2026.</small>
-                </p>
-
-                <p>
-                    <label for="semester">Semester: *</label><br>
-                    <select name="semester" id="semester" required>
-                        <option value="Ganjil" <?= $valSemester === 'Ganjil' ? 'selected' : '' ?>>Ganjil</option>
-                        <option value="Genap" <?= $valSemester === 'Genap' ? 'selected' : '' ?>>Genap</option>
-                    </select>
-                </p>
-
-                <p>
-                    <label for="is_active">Status Keaktifan: *</label><br>
-                    <select name="is_active" id="is_active" required>
-                        <option value="1" <?= $valIsActive ? 'selected' : '' ?>>Aktif (Periode Semester Berjalan)</option>
-                        <option value="0" <?= !$valIsActive ? 'selected' : '' ?>>Tidak Aktif</option>
-                    </select>
-                    <br>
-                    <small>Catatan: Menjadikan tahun akademik ini aktif akan otomatis menonaktifkan tahun akademik lain.</small>
-                </p>
-
-                <p>
-                    <button type="submit"><?= $isEdit ? 'Simpan Perubahan' : 'Tambah Tahun Akademik' ?></button>
-                    <a href="<?= BASE_URL ?>/admin/tahun-akademik">Batal</a>
-                </p>
-            </fieldset>
-        </form>
-    </main>
-
-    <footer>
-        <hr>
-        <p><small>&copy; SPIRIT Academic - Sistem Pengelolaan Informasi Tugas Akhir</small></p>
-    </footer>
-
-</body>
-</html>
-
+<div class="space-y-6 max-w-4xl mx-auto"><div class="flex items-center gap-3"><a href="<?= BASE_URL ?>/admin/tahun-akademik" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50">←</a><div><h2 class="text-xl font-bold text-slate-800"><?= $isEdit?'Edit Tahun Akademik':'Tambah Tahun Akademik' ?></h2><p class="text-sm text-slate-400 mt-0.5">Kelola periode akademik.</p></div></div>
+<?php if (!empty($errors)): ?><div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm shadow-sm"><p class="font-bold mb-1">Terjadi kesalahan:</p><ul class="list-disc list-inside text-xs"><?php foreach($errors as $e): ?><li><?= htmlspecialchars($e) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
+<form action="<?= $action ?>" method="POST" class="flex flex-col gap-6">
+<section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"><div class="px-6 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Data Utama</h3></div><div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6"><div class="flex flex-col gap-1.5"><label for="tahun" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tahun <span class="text-red-500">*</span></label><input class="<?= $input ?>" type="number" id="tahun" name="tahun" min="2000" max="2100" placeholder="2025" required value="<?= htmlspecialchars((string)$tahun) ?>"></div><div class="flex flex-col gap-1.5"><label for="semester" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Semester <span class="text-red-500">*</span></label><select class="<?= $input ?>" id="semester" name="semester" required><option value="">-- Pilih Semester --</option><option value="ganjil" <?= $semester==='ganjil'?'selected':'' ?>>Ganjil</option><option value="genap" <?= $semester==='genap'?'selected':'' ?>>Genap</option></select></div></div></section>
+<section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"><div class="px-6 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Pengaturan Periode</h3></div><div class="p-6"><p class="text-sm text-slate-500">Tahun akademik digunakan untuk mengelompokkan kegiatan akademik pada periode yang dipilih.</p></div></section>
+<section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"><div class="px-6 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Status</h3></div><div class="p-6"><label class="inline-flex items-center gap-3 min-h-11 text-sm font-medium text-slate-700 cursor-pointer"><input type="checkbox" name="is_active" value="1" <?= $active?'checked':'' ?> class="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary focus:ring-2">Status Aktif</label></div></section>
+<div class="flex items-center justify-end gap-3 pb-2"><a href="<?= BASE_URL ?>/admin/tahun-akademik" class="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50">Batal</a><button class="bg-primary hover:bg-primaryhover text-white font-semibold text-sm px-6 py-2.5 rounded-lg shadow-sm"><?= $isEdit?'Simpan Perubahan':'Simpan Data' ?></button></div></form></div>
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
