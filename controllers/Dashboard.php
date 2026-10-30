@@ -20,8 +20,10 @@ class Dashboard
             exit;
         }
 
+        // Dashboard yang tersedia saat ini adalah dashboard admin. Role lain
+        // diarahkan ke halaman default mereka, bukan dianggap tidak berizin.
         if (!Auth::hasRole('admin')) {
-            header('Location: ' . BASE_URL . '/forbidden');
+            header('Location: ' . BASE_URL . '/profile');
             exit;
         }
 
