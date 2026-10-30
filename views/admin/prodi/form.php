@@ -66,15 +66,8 @@ $actionUrl = $isEdit
     <!-- Section: Data Utama Program Studi -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
-        </div>
         <div>
           <h3 class="text-sm font-bold text-slate-800">Data Utama</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Informasi utama program studi</p>
         </div>
       </div>
 
