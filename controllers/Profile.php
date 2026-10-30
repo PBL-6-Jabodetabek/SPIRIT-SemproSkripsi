@@ -116,11 +116,16 @@ class Profile
         }
 
         // Validasi Password Baru
-        if ($password !== '') {
-            if (strlen($password) < 6) {
+        if ($password !== '' || $passwordConfirmation !== '') {
+            if ($password === '') {
+                $errors[] = 'Password baru wajib diisi jika konfirmasi password diisi.';
+            } elseif (strlen($password) < 6) {
                 $errors[] = 'Password baru minimal terdiri dari 6 karakter.';
             }
-            if ($passwordConfirmation !== '' && $password !== $passwordConfirmation) {
+
+            if ($password !== '' && $passwordConfirmation === '') {
+                $errors[] = 'Konfirmasi password baru wajib diisi.';
+            } elseif ($password !== '' && $password !== $passwordConfirmation) {
                 $errors[] = 'Konfirmasi password baru tidak cocok.';
             }
         }
