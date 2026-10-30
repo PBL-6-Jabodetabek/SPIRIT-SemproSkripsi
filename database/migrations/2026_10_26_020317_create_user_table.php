@@ -12,6 +12,7 @@ return new class {
                 password_hash VARCHAR(255) NOT NULL,
                 role enum_role DEFAULT 'mahasiswa' NOT NULL,
                 is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,

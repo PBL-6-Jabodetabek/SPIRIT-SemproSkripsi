@@ -8,6 +8,7 @@ return new class {
                 id UUID NOT NULL,
                 user_id UUID NOT NULL,
                 nama_lengkap VARCHAR(150) NOT NULL,
+                
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,

@@ -6,13 +6,16 @@ return new class {
         $pdo->exec("
             CREATE TABLE penguji (
                 id UUID NOT NULL,
+
                 dosen_id UUID NOT NULL,
+
                 peran VARCHAR(50) NOT NULL,
+                kategori VARCHAR(10) NOT NULL,
+                tugas_akhir_id UUID NOT NULL,
+
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,
-                kategori VARCHAR(10) NOT NULL,
-                tugas_akhir_id UUID NOT NULL,
                 
                 PRIMARY KEY (id),
                 FOREIGN KEY (dosen_id) REFERENCES dosen (id),

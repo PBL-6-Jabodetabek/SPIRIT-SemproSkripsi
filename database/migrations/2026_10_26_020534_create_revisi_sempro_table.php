@@ -7,14 +7,15 @@ return new class {
             CREATE TABLE revisi_sempro (
                 id UUID NOT NULL,
                 dosen_id UUID NOT NULL,
+                tugas_akhir_id UUID NOT NULL,
+
                 status BOOLEAN NOT NULL,
                 catatan TEXT DEFAULT NULL,
-                type TEXT NOT NULL,
-                deadline TIMESTAMP NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-                file_path TEXT NOT NULL,
                 catatan_dosen TEXT DEFAULT NULL,
-                tugas_akhir_id UUID NOT NULL,
+                deadline TIMESTAMP NOT NULL,
+                file_path TEXT NOT NULL,
+
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 
                 PRIMARY KEY (id),
                 FOREIGN KEY (dosen_id) REFERENCES dosen (id),
