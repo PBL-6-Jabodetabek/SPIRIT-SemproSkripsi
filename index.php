@@ -58,7 +58,10 @@ if (isset($segments[0]) && $segments[0] !== '' && is_dir(__DIR__ . '/controllers
     $actionSegments = array_slice($segments, 1);
 }
 
-if (!isset($actionSegments[0]) || $actionSegments[0] === '') {
+if ($page === 'logout') {
+    $id     = null;
+    $action = 'logout';
+} elseif (!isset($actionSegments[0]) || $actionSegments[0] === '') {
     $id     = null;
     $action = 'index';
 } elseif (in_array($actionSegments[0], $noIdActions, true)) {

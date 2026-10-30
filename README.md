@@ -64,7 +64,7 @@ The supported roles are `admin`, `mahasiswa`, and `dosen`:
 
 - `GET /login` displays the login page.
 - `POST /login/authenticate` authenticates an active user by `email` and `password`.
-- `GET|POST /logout` destroys the authenticated session.
+- `POST /logout` destroys the authenticated session.
 
 The authenticated user is available through `Auth::user()`, and role checks
 can use `Auth::hasRole('admin')`. Passwords must be stored as hashes created by
