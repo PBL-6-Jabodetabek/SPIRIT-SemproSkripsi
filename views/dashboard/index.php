@@ -4,7 +4,7 @@
 <div class="space-y-6 max-w-7xl mx-auto">
   
   <!-- Banner Atas (Gradient Ungu Gelap ke Ungu Terang) -->
-  <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primaryhover via-primary to-purple-600 text-white p-6 lg:p-8 shadow-sm">
+  <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primaryhover to-purple-600 text-white p-6 lg:p-8 shadow-sm">
     <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
       
       <!-- Greeting & Subtext -->

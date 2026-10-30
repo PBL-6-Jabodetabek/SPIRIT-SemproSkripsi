@@ -177,11 +177,11 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPageValue): string {
                 <td class="py-4 px-6 text-center whitespace-nowrap">
                   <?php if (!empty($d['is_active'])): ?>
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aktif
+                      Aktif
                     </span>
                   <?php else: ?>
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-                      <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Tidak Aktif
+                      Tidak Aktif
                     </span>
                   <?php endif; ?>
                 </td>
