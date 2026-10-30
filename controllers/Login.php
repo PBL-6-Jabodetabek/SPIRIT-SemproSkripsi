@@ -56,7 +56,10 @@ class Login
             'role'  => $user['role'],
         ]);
 
-        header('Location: ' . BASE_URL . '/');
+        // Dashboard saat ini berisi ringkasan dan aksi khusus admin.
+        // Pengguna non-admin diarahkan ke profil sebagai halaman awal yang tersedia.
+        $defaultPath = $user['role'] === 'admin' ? '/dashboard' : '/profile';
+        header('Location: ' . BASE_URL . $defaultPath);
         exit;
     }
 
