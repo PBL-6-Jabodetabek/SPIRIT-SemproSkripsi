@@ -26,6 +26,8 @@ class MahasiswaModel
                 m.nama_lengkap,
                 m.kelas,
                 m.angkatan,
+                m.alamat,
+                m.no_telp,
                 m.nama_ortu,
                 m.no_telp_ortu,
                 m.prodi_id,
@@ -119,6 +121,8 @@ class MahasiswaModel
                 m.nama_lengkap,
                 m.kelas,
                 m.angkatan,
+                m.alamat,
+                m.no_telp,
                 m.nama_ortu,
                 m.no_telp_ortu,
                 m.prodi_id,
@@ -178,6 +182,8 @@ class MahasiswaModel
                 m.nama_lengkap,
                 m.kelas,
                 m.angkatan,
+                m.alamat,
+                m.no_telp,
                 m.nama_ortu,
                 m.no_telp_ortu,
                 m.prodi_id,
@@ -304,8 +310,8 @@ class MahasiswaModel
             $mahasiswaId = Uuid::uuid4()->toString();
             $mahasiswaStmt = $this->db->prepare('
                 INSERT INTO mahasiswa (
-                    id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, nama_ortu, no_telp_ortu, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, alamat, no_telp, nama_ortu, no_telp_ortu, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
             $mahasiswaStmt->execute([
                 $mahasiswaId,
@@ -315,6 +321,8 @@ class MahasiswaModel
                 trim($data['nama_lengkap']),
                 trim($data['kelas']),
                 trim($data['angkatan']),
+                isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
+                isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
                 trim($data['nama_ortu']),
                 trim($data['no_telp_ortu']),
             ]);
@@ -355,6 +363,8 @@ class MahasiswaModel
                     nama_lengkap = ?,
                     kelas = ?,
                     angkatan = ?,
+                    alamat = ?,
+                    no_telp = ?,
                     nama_ortu = ?,
                     no_telp_ortu = ?,
                     updated_at = CURRENT_TIMESTAMP
@@ -366,6 +376,8 @@ class MahasiswaModel
                 trim($data['nama_lengkap']),
                 trim($data['kelas']),
                 trim($data['angkatan']),
+                isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
+                isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
                 trim($data['nama_ortu']),
                 trim($data['no_telp_ortu']),
                 $id,

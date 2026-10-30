@@ -1,6 +1,17 @@
 <?php
 $isEdit = isset($mahasiswa) && !empty($mahasiswa['id']);
-$values = $isEdit ? $mahasiswa : ($old ?? []);
+$values = $isEdit ? $mahasiswa : [];
+
+// Prioritaskan input terakhir ($old) saat validasi gagal, lalu fallback ke data DB.
+if (!empty($old)) {
+    $values = array_merge($values, $old);
+
+    // Checkbox yang tidak dicentang tidak ikut terkirim, jadi set eksplisit 0.
+    if (!array_key_exists('is_active', $old)) {
+        $values['is_active'] = 0;
+    }
+}
+
 $title  = ($isEdit ? 'Edit Data Mahasiswa' : 'Tambah Data Mahasiswa') . ' - SPIRIT Academic';
 $page   = 'mahasiswa';
 require_once __DIR__ . '/../../layout/header.php';

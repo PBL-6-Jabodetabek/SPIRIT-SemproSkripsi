@@ -16,6 +16,16 @@ $roleShortLabels = [
 $roleLabel  = $roleLabels[$role] ?? 'Pengguna';
 $roleShort  = $roleShortLabels[$role] ?? 'Pengguna';
 
+// Judul topbar mengikuti halaman yang sedang dibuka.
+$pageTitles = [
+    'dashboard' => 'Dashboard Overview',
+    'dosen'     => 'Manajemen Dosen',
+    'mahasiswa' => 'Manajemen Mahasiswa',
+    'prodi'     => 'Program Studi',
+    'profile'   => 'Profil Pengguna',
+];
+$pageTitle = $pageTitles[$page ?? ''] ?? 'Dashboard Admin';
+
 $userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
 
 if ($userName === '' && isset($profile) && is_array($profile)) {
@@ -500,7 +510,7 @@ if ($userInitials === '') {
       
       <!-- Left: Title & Subtitle -->
       <div class="flex items-center gap-4">
-        <h1 class="text-xl lg:text-2xl font-bold text-slate-800 tracking-tight">Dashboard <?= htmlspecialchars($roleShort) ?></h1>
+        <h1 class="text-xl lg:text-2xl font-bold text-slate-800 tracking-tight"><?= htmlspecialchars($pageTitle) ?></h1>
         <span class="text-sm text-slate-400 pl-4 border-l-2 border-slate-200 font-medium hidden sm:inline-block">
           Tahun Akademik 2025/2026
         </span>

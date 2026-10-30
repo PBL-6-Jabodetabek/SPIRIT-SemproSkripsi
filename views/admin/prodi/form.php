@@ -1,4 +1,5 @@
 <?php
+$page   = 'prodi';
 $isEdit = !empty($isEdit);
 $title  = ($isEdit ? 'Edit Data Prodi' : 'Tambah Data Prodi') . ' - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';

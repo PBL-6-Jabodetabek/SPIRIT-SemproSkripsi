@@ -1,4 +1,5 @@
 <?php
+$page  = 'dosen';
 $title = 'Akun Dosen - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
