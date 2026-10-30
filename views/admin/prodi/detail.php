@@ -104,12 +104,6 @@ $inisial = getInisialNama($namaProdi);
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex flex-col justify-between">
             <div>
                 <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-5">
-                    <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                        </svg>
-                    </div>
                     <h2 class="text-base font-bold text-slate-800">Identitas Program Studi</h2>
                 </div>
 
@@ -133,12 +127,6 @@ $inisial = getInisialNama($namaProdi);
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex flex-col justify-between">
             <div>
                 <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-5">
-                    <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-                            <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
-                        </svg>
-                    </div>
                     <h2 class="text-base font-bold text-slate-800">Informasi Akademik</h2>
                 </div>
 
