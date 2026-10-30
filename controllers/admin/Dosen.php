@@ -114,7 +114,7 @@ class Dosen
         $gelarDepan    = trim((string)($_POST['gelar_depan'] ?? ''));
         $gelarBelakang = trim((string)($_POST['gelar_belakang'] ?? ''));
         $prodiId       = trim((string)($_POST['prodi_id'] ?? ''));
-        $isActive      = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 1;
+        $isActive      = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 0;
 
         $errors = [];
 
@@ -247,7 +247,7 @@ class Dosen
         $gelarDepan    = trim((string)($_POST['gelar_depan'] ?? ''));
         $gelarBelakang = trim((string)($_POST['gelar_belakang'] ?? ''));
         $prodiId       = trim((string)($_POST['prodi_id'] ?? ''));
-        $isActive      = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 1;
+        $isActive      = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 0;
 
         $errors = [];
 

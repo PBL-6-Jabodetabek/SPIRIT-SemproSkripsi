@@ -1,4 +1,5 @@
 <?php
+$page  = 'prodi';
 $title = 'Program Studi - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 

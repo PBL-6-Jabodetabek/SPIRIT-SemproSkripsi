@@ -117,7 +117,7 @@ class Mahasiswa
         $angkatan    = trim((string)($_POST['angkatan'] ?? ''));
         $namaOrtu    = trim((string)($_POST['nama_ortu'] ?? ''));
         $noTelpOrtu  = trim((string)($_POST['no_telp_ortu'] ?? ''));
-        $isActive    = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 1;
+        $isActive    = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 0;
 
         $errors = [];
 
@@ -271,7 +271,7 @@ class Mahasiswa
         $angkatan    = trim((string)($_POST['angkatan'] ?? ''));
         $namaOrtu    = trim((string)($_POST['nama_ortu'] ?? ''));
         $noTelpOrtu  = trim((string)($_POST['no_telp_ortu'] ?? ''));
-        $isActive    = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 1;
+        $isActive    = isset($_POST['is_active']) ? (int)$_POST['is_active'] : 0;
 
         $errors = [];
 

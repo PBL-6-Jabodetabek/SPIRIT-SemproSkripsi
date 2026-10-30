@@ -20,6 +20,11 @@ class Dashboard
             exit;
         }
 
+        if (!Auth::hasRole('admin')) {
+            header('Location: ' . BASE_URL . '/forbidden');
+            exit;
+        }
+
         $user = Auth::user();
 
         $this->load->view('views/dashboard/index.php', [

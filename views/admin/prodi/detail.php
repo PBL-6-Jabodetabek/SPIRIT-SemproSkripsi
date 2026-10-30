@@ -1,4 +1,5 @@
 <?php
+$page = 'prodi';
 // Data dummy untuk preview UI.
 // Jika $prodi tersedia dari controller, data asli yang dipakai.
 $prodi = $prodi ?? [
