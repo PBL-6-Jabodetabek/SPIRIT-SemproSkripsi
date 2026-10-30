@@ -1,6 +1,17 @@
 <?php
-global $page;
 $currentUser = Auth::user();
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$basePath = parse_url(BASE_URL, PHP_URL_PATH) ?: '';
+if ($basePath !== '' && str_starts_with($requestPath, $basePath)) {
+    $requestPath = substr($requestPath, strlen($basePath)) ?: '/';
+}
+$requestPath = '/' . trim($requestPath, '/');
+$isTopikPage = str_contains($requestPath, '/admin/dosen/topik');
+$isDosenPage = str_contains($requestPath, '/admin/dosen') && !$isTopikPage;
+$isMahasiswaPage = str_contains($requestPath, '/admin/mahasiswa');
+$isProdiPage = str_contains($requestPath, '/admin/prodi');
+$isDashboardPage = in_array($requestPath, ['/', '/dashboard'], true);
+$isProfilePage = str_contains($requestPath, '/profile');
 
 $role       = strtolower((string) ($currentUser['role'] ?? ''));
 $roleLabels = [
@@ -24,7 +35,7 @@ $pageTitles = [
     'prodi'     => 'Program Studi',
     'profile'   => 'Profil Pengguna',
 ];
-$pageTitle = $pageTitles[$page ?? ''] ?? 'Dashboard Admin';
+$pageTitle = $isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))));
 
 $userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
 
@@ -110,26 +121,24 @@ if ($userInitials === '') {
 
     <!-- Navigation Menu Section -->
     <?php
-      $isDashboard = empty($page) || $page === 'dashboard';
-      $isProfile   = ($page ?? '') === 'profile';
+      $isDashboard = $isDashboardPage;
+      $isProfile   = $isProfilePage;
 
       // Grup menu Admin
-      $adminMahasiswaGroup  = ['mahasiswa', 'bimbingan-sempro', 'revisi-sempro', 'hasil-sempro'];
-      $adminDosenGroup      = ['dosen', 'bimbingan-skripsi', 'revisi-skripsi', 'hasil-skripsi'];
-      $isAdminMahasiswaOpen = in_array($page ?? '', $adminMahasiswaGroup);
-      $isAdminDosenOpen     = in_array($page ?? '', $adminDosenGroup);
+      $isAdminMahasiswaOpen = $isMahasiswaPage;
+      $isAdminDosenOpen     = $isDosenPage || $isTopikPage;
 
       // Grup menu Mahasiswa
       $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'hasil-sempro'];
       $skripsiGroup   = ['pengajuan-skripsi', 'bimbingan-skripsi', 'hasil-skripsi'];
-      $isProposalOpen = in_array($page ?? '', $proposalGroup);
-      $isSkripsiOpen  = in_array($page ?? '', $skripsiGroup);
+      $isProposalOpen = str_contains($requestPath, '/pengajuan-judul') || str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/hasil-sempro');
+      $isSkripsiOpen  = str_contains($requestPath, '/pengajuan-skripsi') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi');
 
       // Grup menu Dosen
       $bimbinganGroup  = ['bimbingan-sempro', 'bimbingan-skripsi'];
       $penilaianGroup  = ['penilaian-sempro', 'penilaian-skripsi'];
-      $isBimbinganOpen = in_array($page ?? '', $bimbinganGroup);
-      $isPenilaianOpen = in_array($page ?? '', $penilaianGroup);
+      $isBimbinganOpen = str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/bimbingan-skripsi');
+      $isPenilaianOpen = str_contains($requestPath, '/penilaian-sempro') || str_contains($requestPath, '/penilaian-skripsi');
     ?>
     <nav class="p-3 flex-1 mt-2 overflow-y-auto space-y-0.5 whitespace-nowrap">
 
@@ -172,22 +181,22 @@ if ($userInitials === '') {
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
             <a href="<?= BASE_URL ?>/admin/mahasiswa"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'mahasiswa' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= $isMahasiswaPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Akun Mahasiswa
             </a>
             <a href="<?= BASE_URL ?>/bimbingan-sempro"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'bimbingan-sempro' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/bimbingan-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Sempro
             </a>
             <a href="<?= BASE_URL ?>/revisi-sempro"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'revisi-sempro' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/revisi-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Revisi Sempro
             </a>
             <a href="<?= BASE_URL ?>/hasil-sempro"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'hasil-sempro' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/hasil-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Hasil Sempro
             </a>
           </div>
@@ -215,22 +224,27 @@ if ($userInitials === '') {
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
             <a href="<?= BASE_URL ?>/admin/dosen"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'dosen' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= $isDosenPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Akun Dosen
+            </a>
+            <a href="<?= BASE_URL ?>/admin/dosen/topik"
+               class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isTopikPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              Topik Dosen
             </a>
             <a href="<?= BASE_URL ?>/bimbingan-skripsi"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'bimbingan-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/bimbingan-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Skripsi
             </a>
             <a href="<?= BASE_URL ?>/revisi-skripsi"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'revisi-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/revisi-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Revisi Skripsi
             </a>
             <a href="<?= BASE_URL ?>/hasil-skripsi"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'hasil-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/hasil-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Hasil Skripsi
             </a>
           </div>
@@ -240,7 +254,7 @@ if ($userInitials === '') {
       <!-- 5. Program Studi -->
       <a href="<?= BASE_URL ?>/admin/prodi"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                <?= ($page ?? '') === 'prodi' ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                <?= $isProdiPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
           <polyline points="9 22 9 12 15 12 15 22"></polyline>
@@ -254,7 +268,7 @@ if ($userInitials === '') {
       <!-- 5. Verifikasi Berkas -->
       <a href="<?= BASE_URL ?>/verifikasi"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                <?= ($page ?? '') === 'verifikasi' ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                <?= str_contains($requestPath, '/verifikasi') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
           <polyline points="14 2 14 8 20 8"></polyline>
@@ -266,7 +280,7 @@ if ($userInitials === '') {
       <!-- 6. Penjadwalan -->
       <a href="<?= BASE_URL ?>/penjadwalan"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                <?= ($page ?? '') === 'penjadwalan' ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                <?= str_contains($requestPath, '/penjadwalan') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
           <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -279,7 +293,7 @@ if ($userInitials === '') {
       <!-- 7. Audit Trail -->
       <a href="<?= BASE_URL ?>/audit"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                <?= ($page ?? '') === 'audit' ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                <?= str_contains($requestPath, '/audit') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"></circle>
           <polyline points="12 6 12 12 16 14"></polyline>
@@ -316,17 +330,17 @@ if ($userInitials === '') {
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
             <a href="<?= BASE_URL ?>/pengajuan-judul"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'pengajuan-judul' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/pengajuan-judul') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Pengajuan Judul
             </a>
             <a href="<?= BASE_URL ?>/bimbingan-sempro"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'bimbingan-sempro' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/bimbingan-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Sempro
             </a>
             <a href="<?= BASE_URL ?>/hasil-sempro"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'hasil-sempro' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/hasil-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Hasil Sempro
             </a>
           </div>
@@ -353,17 +367,17 @@ if ($userInitials === '') {
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
             <a href="<?= BASE_URL ?>/pengajuan-skripsi"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'pengajuan-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/pengajuan-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Pengajuan Skripsi
             </a>
             <a href="<?= BASE_URL ?>/bimbingan-skripsi"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'bimbingan-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/bimbingan-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Skripsi
             </a>
             <a href="<?= BASE_URL ?>/hasil-skripsi"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'hasil-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/hasil-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Hasil Skripsi
             </a>
           </div>
@@ -396,12 +410,12 @@ if ($userInitials === '') {
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
             <a href="<?= BASE_URL ?>/bimbingan-sempro"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'bimbingan-sempro' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/bimbingan-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Sempro
             </a>
             <a href="<?= BASE_URL ?>/bimbingan-skripsi"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'bimbingan-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/bimbingan-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Skripsi
             </a>
           </div>
@@ -429,12 +443,12 @@ if ($userInitials === '') {
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
             <a href="<?= BASE_URL ?>/penilaian-sempro"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'penilaian-sempro' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/penilaian-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Penilaian Sempro
             </a>
             <a href="<?= BASE_URL ?>/penilaian-skripsi"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= ($page ?? '') === 'penilaian-skripsi' ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/penilaian-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Penilaian Skripsi
             </a>
           </div>
