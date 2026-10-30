@@ -47,6 +47,8 @@ class Mahasiswa
         }
 
         $mahasiswaList = $this->model->getPaginated($search, $page, $perPage);
+        $success = Auth::pullFlash('success');
+        $successDelete = Auth::pullFlash('success_delete');
 
         $this->load->view('views/admin/mahasiswa/index.php', [
             'mahasiswaList' => $mahasiswaList,
@@ -57,7 +59,8 @@ class Mahasiswa
             'totalData'     => $totalData,
             'totalPages'    => $totalPages,
             'currentUser'   => Auth::user(),
-            'success'       => Auth::pullFlash('success'),
+            'success'       => $success,
+            'successDelete' => $successDelete,
             'error'         => Auth::pullFlash('error'),
         ]);
     }
@@ -403,7 +406,7 @@ class Mahasiswa
 
         try {
             $this->model->delete($id);
-            Auth::flash('success', 'Akun mahasiswa ' . $mahasiswa['nama_lengkap'] . ' berhasil dihapus.');
+            Auth::flash('success_delete', 'Akun mahasiswa ' . $mahasiswa['nama_lengkap'] . ' berhasil dihapus.');
         } catch (Throwable $e) {
             Auth::flash('error', 'Gagal menghapus mahasiswa: ' . $e->getMessage());
         }

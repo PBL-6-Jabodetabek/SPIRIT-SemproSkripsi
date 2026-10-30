@@ -47,6 +47,8 @@ class Dosen
         }
 
         $dosenList = $this->model->getPaginated($search, $page, $perPage);
+        $success = Auth::pullFlash('success');
+        $successDelete = Auth::pullFlash('success_delete');
 
         $this->load->view('views/admin/dosen/index.php', [
             'dosenList'   => $dosenList,
@@ -57,7 +59,8 @@ class Dosen
             'totalData'   => $totalData,
             'totalPages'  => $totalPages,
             'currentUser' => Auth::user(),
-            'success'     => Auth::pullFlash('success'),
+            'success'     => $success,
+            'successDelete' => $successDelete,
             'error'       => Auth::pullFlash('error'),
         ]);
     }
@@ -371,7 +374,7 @@ class Dosen
 
         try {
             $this->model->delete($id);
-            Auth::flash('success', 'Akun dosen ' . $dosen['nama_lengkap'] . ' berhasil dihapus.');
+            Auth::flash('success_delete', 'Akun dosen ' . $dosen['nama_lengkap'] . ' berhasil dihapus.');
         } catch (Throwable $e) {
             Auth::flash('error', 'Gagal menghapus dosen: ' . $e->getMessage());
         }

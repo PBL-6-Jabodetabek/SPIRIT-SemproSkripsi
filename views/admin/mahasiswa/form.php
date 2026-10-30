@@ -57,12 +57,6 @@ require_once __DIR__ . '/../../layout/header.php';
     <!-- ─────────────────────────────────────── -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
-        </div>
         <div>
           <h3 class="text-sm font-bold text-slate-800">1. Informasi Akun</h3>
           <p class="text-xs text-slate-400 mt-0.5">Kredensial login ke sistem SPIRIT Academic</p>
@@ -107,12 +101,6 @@ require_once __DIR__ . '/../../layout/header.php';
     <!-- ─────────────────────────────────────── -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-            <path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"></path>
-          </svg>
-        </div>
         <div>
           <h3 class="text-sm font-bold text-slate-800">2. Data Utama</h3>
           <p class="text-xs text-slate-400 mt-0.5">Informasi studi mahasiswa di kampus</p>
@@ -189,13 +177,6 @@ require_once __DIR__ . '/../../layout/header.php';
     <!-- ─────────────────────────────────────── -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path>
-          </svg>
-        </div>
         <div>
           <h3 class="text-sm font-bold text-slate-800">3. Data Tambahan</h3>
           <p class="text-xs text-slate-400 mt-0.5">Informasi kontak darurat mahasiswa</p>
