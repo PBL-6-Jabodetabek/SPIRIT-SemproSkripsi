@@ -160,6 +160,14 @@ class Dosen
             $errors[] = 'Nama lengkap maksimal 150 karakter.';
         }
 
+        // Validasi Gelar Depan & Belakang
+        if (strlen($gelarDepan) > 50) {
+            $errors[] = 'Gelar depan maksimal 50 karakter.';
+        }
+        if (strlen($gelarBelakang) > 50) {
+            $errors[] = 'Gelar belakang maksimal 50 karakter.';
+        }
+
         // Validasi Peminatan
         if ($peminatan !== '' && strlen($peminatan) > 100) {
             $errors[] = 'Peminatan maksimal 100 karakter.';
@@ -296,6 +304,14 @@ class Dosen
             $errors[] = 'Nama lengkap wajib diisi.';
         } elseif (strlen($namaLengkap) > 150) {
             $errors[] = 'Nama lengkap maksimal 150 karakter.';
+        }
+
+        // Validasi Gelar Depan & Belakang
+        if (strlen($gelarDepan) > 50) {
+            $errors[] = 'Gelar depan maksimal 50 karakter.';
+        }
+        if (strlen($gelarBelakang) > 50) {
+            $errors[] = 'Gelar belakang maksimal 50 karakter.';
         }
 
         // Validasi Peminatan
