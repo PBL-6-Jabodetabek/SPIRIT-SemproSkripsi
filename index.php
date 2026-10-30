@@ -43,8 +43,15 @@ $noIdActions = ['create', 'store', 'authenticate', 'logout'];
 
 $subDir = '';
 $routePrefix = '';
+$isNestedRoute = false;
 
-if (isset($segments[0]) && $segments[0] !== '' && is_dir(__DIR__ . '/controllers/' . $segments[0])) {
+if (isset($segments[0], $segments[1], $segments[2]) && strtolower($segments[0]) === 'admin' && strtolower($segments[1]) === 'dosen' && strtolower($segments[2]) === 'topik') {
+    $subDir = 'admin';
+    $routePrefix = '/' . strtolower($segments[0]) . '/' . strtolower($segments[1]) . '/' . strtolower($segments[2]);
+    $page = 'topik-dosen';
+    $actionSegments = array_slice($segments, 3);
+    $isNestedRoute = true;
+} elseif (isset($segments[0]) && $segments[0] !== '' && is_dir(__DIR__ . '/controllers/' . $segments[0])) {
     $subDir = strtolower($segments[0]);
     $routePrefix = '/' . $subDir;
     if (!isset($segments[1]) || $segments[1] === '') {
@@ -109,7 +116,7 @@ if ($controllerFile === null) {
 
 $canonicalPage = strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $controllerName));
 
-if ($page !== $canonicalPage) {
+if (!$isNestedRoute && $page !== $canonicalPage) {
     $rest     = implode('/', $actionSegments);
     $location = BASE_URL . $routePrefix . '/' . $canonicalPage . ($rest !== '' ? '/' . $rest : '');
     if (!empty($_SERVER['QUERY_STRING'])) {
