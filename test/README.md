@@ -1,6 +1,6 @@
 # SPIRIT Academic — Backend Testing Documentation & Guide
 
-Dokumentasi ini menjelaskan arsitektur pengujian **Backend SPIRIT Academic (`SPIRIT-SemproSkripsi`)**, pemetaan setiap *test case* terhadap komponen *backend* (Model, Controller, Auth Core, dan Routing), serta panduan lengkap menjalankan pengujian secara keseluruhan, per grup modul (*group*), maupun secara individual (*single test case*).
+Dokumentasi ini menjelaskan arsitektur pengujian **Backend SPIRIT Academic (`SPIRIT-SemproSkripsi`)**, pemetaan setiap *test case* terhadap komponen *backend* (Model, Controller, Auth Core, Storage, dan Routing), serta panduan lengkap menjalankan pengujian secara keseluruhan, per grup modul (*group*), maupun secara individual (*single test case*).
 
 ---
 
@@ -23,7 +23,17 @@ test/
 │   ├── TC_Dosen_Profile.md            # Spesifikasi Test Case Kategori 4: Dosen Profile (TC-DSN-PRF-001 s/d TC-DSN-PRF-013)
 │   ├── DosenProfileTest.php           # Skrip otomatis Kategori 4: Dosen Profile View & Edit
 │   ├── TC_Admin_Prodi.md              # Spesifikasi Test Case Kategori 5: Prodi CRUD (TC-PRD-001 s/d TC-PRD-014)
-│   └── ProdiCrudTest.php              # Skrip otomatis Kategori 5: Prodi CRUD
+│   ├── ProdiCrudTest.php              # Skrip otomatis Kategori 5: Prodi CRUD
+│   ├── TC_S3_Storage.md               # Spesifikasi Test Case Kategori 6: S3 Object Storage (TC-S3-001 s/d TC-S3-006)
+│   ├── S3StorageTest.php              # Skrip otomatis Kategori 6: S3 Object Storage
+│   ├── TC_Admin_Mahasiswa.md          # Spesifikasi Test Case Kategori 7: Admin Mahasiswa (TC-ADM-MHS-001 s/d TC-ADM-MHS-014)
+│   ├── MahasiswaCrudTest.php          # Skrip otomatis Kategori 7: Admin Mahasiswa CRUD
+│   ├── TC_Admin_Audit_Trail.md        # Spesifikasi Test Case Kategori 8: Admin Jejak Audit (TC-ADM-ADT-001 s/d TC-ADM-ADT-006)
+│   ├── AuditTrailTest.php             # Skrip otomatis Kategori 8: Admin Jejak Audit
+│   ├── TC_Admin_Tahun_Akademik.md     # Spesifikasi Test Case Kategori 9: Admin Tahun Akademik (TC-ADM-TAK-001 s/d TC-ADM-TAK-006)
+│   ├── TahunAkademikTest.php          # Skrip otomatis Kategori 9: Admin Tahun Akademik
+│   ├── TC_Admin_Topik_Dosen.md        # Spesifikasi Test Case Kategori 10: Admin Topik Dosen (TC-ADM-TPK-001 s/d TC-ADM-TPK-005)
+│   └── AdminTopikDosenTest.php        # Skrip otomatis Kategori 10: Admin Topik Dosen
 └── report/                            # Direktori laporan hasil eksekusi pengujian (Format: Test_YYYYMMDD_HHMM.md)
 ```
 
@@ -31,14 +41,14 @@ test/
 
 ## 2. Panduan Cara Menjalankan Pengujian (*How to Run Guide*)
 
-Pastikan dependensi Composer (`ramsey/uuid`) telah terpasang di direktori root proyek:
+Pastikan dependensi Composer (`ramsey/uuid`, `aws/aws-sdk-php`) telah terpasang di direktori root proyek:
 
 ```bash
 composer install
 ```
 
 ### 2.1 Melihat Daftar Seluruh Test Case (`--list`)
-Untuk melihat daftar seluruh *test case* yang tersedia beserta ID, kategori, dan prioritasnya tanpa mengeksekusi pengujian:
+Untuk melihat daftar seluruh **112 test case** yang tersedia beserta ID, kategori, dan prioritasnya tanpa mengeksekusi pengujian:
 
 ```bash
 php test/case/run.php --list
@@ -48,12 +58,13 @@ Untuk melihat daftar *test case* pada satu grup tertentu saja:
 
 ```bash
 php test/case/run.php --group=auth --list
+php test/case/run.php --group=s3 --list
 ```
 
 ---
 
 ### 2.2 Menjalankan Seluruh Test Case Backend Sekaligus (*Run All*)
-Menjalankan seluruh **75 test case** dari ke-5 kategori *Scrum Review*:
+Menjalankan seluruh **112 test case** dari ke-10 kategori modul:
 
 ```bash
 php test/case/run.php
@@ -63,62 +74,66 @@ php test/case/run.php
 
 ### 2.3 Menjalankan Pengujian Berdasarkan Grup / Kategori (*Run by Group*)
 
-Anda dapat menjalankan pengujian per grup modul yang sedang dalam tahap *Scrum Review* menggunakan flag `--group=<nama_grup>` pada `test/case/run.php`, atau dengan mengeksekusi file grup secara langsung:
+Anda dapat menjalankan pengujian per grup modul menggunakan flag `--group=<nama_grup>` pada `test/case/run.php`, atau dengan mengeksekusi file grup secara langsung:
 
-| Kategori Scrum Review | Key `--group` (dan Alias) | Perintah via `run.php` | Perintah via File Grup Langsung |
+| Kategori Modul | Key `--group` (dan Alias) | Perintah via `run.php` | Perintah via File Grup Langsung |
 | :--- | :--- | :--- | :--- |
 | **1. Auth** | `auth` (`login`) | `php test/case/run.php --group=auth` | `php test/case/AuthTest.php` |
 | **2. Dosen CRUD** | `dosen-crud` (`dosen`, `admin-dosen`) | `php test/case/run.php --group=dosen-crud` | `php test/case/DosenCrudTest.php` |
-| **3. Mahasiswa Biodata View & Edit** | `mahasiswa-biodata` (`mahasiswa`, `biodata`) | `php test/case/run.php --group=mahasiswa-biodata` | `php test/case/MahasiswaBiodataTest.php` |
-| **4. Dosen Profile View & Edit** | `dosen-profile` (`profile`) | `php test/case/run.php --group=dosen-profile` | `php test/case/DosenProfileTest.php` |
+| **3. Mahasiswa Biodata** | `mahasiswa-biodata` (`mahasiswa`, `biodata`) | `php test/case/run.php --group=mahasiswa-biodata` | `php test/case/MahasiswaBiodataTest.php` |
+| **4. Dosen Profile** | `dosen-profile` (`profile`) | `php test/case/run.php --group=dosen-profile` | `php test/case/DosenProfileTest.php` |
 | **5. Prodi CRUD** | `prodi-crud` (`prodi`, `admin-prodi`) | `php test/case/run.php --group=prodi-crud` | `php test/case/ProdiCrudTest.php` |
+| **6. S3 Storage** | `s3-storage` (`s3`) | `php test/case/run.php --group=s3-storage` | `php test/case/S3StorageTest.php` |
+| **7. Admin Mahasiswa** | `admin-mahasiswa` (`mahasiswa-crud`) | `php test/case/run.php --group=admin-mahasiswa` | `php test/case/MahasiswaCrudTest.php` |
+| **8. Admin Audit Trail** | `admin-audit` (`audit`, `audit-trail`) | `php test/case/run.php --group=admin-audit` | `php test/case/AuditTrailTest.php` |
+| **9. Admin Tahun Akademik** | `admin-tahun-akademik` (`tahun-akademik`) | `php test/case/run.php --group=admin-tahun-akademik` | `php test/case/TahunAkademikTest.php` |
+| **10. Admin Topik Dosen** | `admin-topik-dosen` (`topik-dosen`, `topik`) | `php test/case/run.php --group=admin-topik-dosen` | `php test/case/AdminTopikDosenTest.php` |
 
 **Menjalankan beberapa grup sekaligus (dipisahkan tanda koma):**
 
 ```bash
 php test/case/run.php --group=auth,prodi-crud
-php test/case/run.php --group=mahasiswa-biodata,dosen-profile
+php test/case/run.php --group=s3,admin-audit,admin-tahun-akademik
 ```
 
 ---
 
 ### 2.4 Menjalankan Pengujian Secara Individual (*Run Single / Individual Test Case*)
 
-Untuk menjalankan **satu *test case* spesifik** berdasarkan ID-nya, gunakan argumen `--id=<ID_TEST_CASE>` (atau `--case=<ID_TEST_CASE>`):
+Untuk menjalankan **satu *test case* spesifik** berdasarkan ID-nya, gunakan argumen `--id=<ID_TEST_CASE>`:
 
 ```bash
 # Menjalankan 1 test case spesifik melalui runner utama
 php test/case/run.php --id=TC-AUTH-001
-php test/case/run.php --id=TC-DSN-008
-php test/case/run.php --id=TC-MHS-BIO-005
-php test/case/run.php --id=TC-DSN-PRF-004
-php test/case/run.php --id=TC-PRD-014
+php test/case/run.php --id=TC-S3-001
+php test/case/run.php --id=TC-ADM-MHS-007
+php test/case/run.php --id=TC-ADM-ADT-003
+php test/case/run.php --id=TC-ADM-TAK-001
+php test/case/run.php --id=TC-ADM-TPK-001
 
 # Menjalankan 1 test case spesifik langsung melalui file grupnya
 php test/case/AuthTest.php --id=TC-AUTH-007
-php test/case/DosenCrudTest.php --id=TC-DSN-016
-php test/case/MahasiswaBiodataTest.php --id=TC-MHS-BIO-013
-php test/case/DosenProfileTest.php --id=TC-DSN-PRF-011
-php test/case/ProdiCrudTest.php --id=TC-PRD-010
+php test/case/S3StorageTest.php --id=TC-S3-003
+php test/case/MahasiswaCrudTest.php --id=TC-ADM-MHS-007
 ```
 
 **Menjalankan beberapa ID *test case* pilihan sekaligus:**
 
 ```bash
-php test/case/run.php --id=TC-AUTH-001,TC-DSN-008,TC-PRD-014
+php test/case/run.php --id=TC-AUTH-001,TC-S3-001,TC-ADM-MHS-007
 ```
 
 ---
 
 ### 2.5 Filter Tambahan (Berdasarkan Jenis Pengujian atau Kata Kunci)
 
-- **Berdasarkan jenis kategori skenario (`Positif`, `Negatif`, `Boundary`, `RBAC`):**
+- **Berdasarkan jenis kategori skenario (`Positif`, `Negatif`, `Boundary`, `RBAC`, `Keamanan`):**
   ```bash
   php test/case/run.php --category=RBAC
   php test/case/run.php --category=Boundary,Negatif
-  php test/case/run.php --group=dosen-crud --category=Negatif
+  php test/case/run.php --group=admin-mahasiswa --category=Negatif
   ```
-- **Berdasarkan kata kunci (*keyword*) pada ID, judul, atau nama method:**
+- **Berdasarkan kata kunci (*keyword*) pada ID, judul, atau target:**
   ```bash
   php test/case/run.php --filter=password
   php test/case/run.php --filter=Soft
@@ -128,20 +143,20 @@ php test/case/run.php --id=TC-AUTH-001,TC-DSN-008,TC-PRD-014
 
 ## 3. Pemetaan Test Case (*Which Test Case Tests Which*)
 
-Berikut adalah pemetaan lengkap seluruh **75 Test Case Backend** terhadap 5 modul yang telah masuk tahap *Scrum Review*.
+Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 modul sistem SPIRIT Academic.
 
 ---
 
-### 3.1 Kategori 1: Auth (`auth`)
+### 3.1 Kategori 1: Auth (`auth` — 16 Test Cases)
 - **Dokumen Spesifikasi:** `test/case/TC_Auth_Login.md`
 - **Skrip Eksekusi:** `test/case/AuthTest.php`
-- **File Backend yang Diuji:** `core/Auth.php`, `controllers/Login.php`, `controllers/Logout.php`, `controllers/Dashboard.php`, `models/LoginModel.php`, `index.php`
+- **File Backend yang Diuji:** `core/Auth.php`, `controllers/Login.php`, `controllers/Logout.php`, `controllers/Dashboard.php`, `models/LoginModel.php`, `routes/web.php`
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
 | :--- | :--- | :--- | :--- | :--- |
-| `TC-AUTH-001` | Positif | P0 | Login valid menggunakan akun `admin` aktif, pembentukan session `$_SESSION['auth']`, dan redirect ke `/` | `LoginModel::findActiveUserByEmail()`, `Login::authenticate()`, `Auth::login()` |
-| `TC-AUTH-002` | Positif | P0 | Login valid menggunakan akun `dosen` aktif dengan input email berhuruf kapital & berspasi (*case-insensitive* + `trim`) | `LoginModel::findActiveUserByEmail()`, `Login::authenticate()` |
-| `TC-AUTH-003` | Positif | P0 | Login valid menggunakan akun `mahasiswa` aktif dan verifikasi role session | `Login::authenticate()`, `Auth::hasRole()` |
+| `TC-AUTH-001` | Positif | P0 | Login valid menggunakan akun `admin` aktif, pembentukan session `$_SESSION['auth']`, dan redirect ke `/dashboard` | `LoginModel::findActiveUserByEmail()`, `Login::authenticate()`, `Auth::login()` |
+| `TC-AUTH-002` | Positif | P0 | Login valid menggunakan akun `dosen` aktif dengan input email berhuruf kapital & berspasi (*case-insensitive* + `trim`) dan redirect ke `/dashboard` | `LoginModel::findActiveUserByEmail()`, `Login::authenticate()` |
+| `TC-AUTH-003` | Positif | P0 | Login valid menggunakan akun `mahasiswa` aktif, verifikasi role session, dan redirect ke `/dashboard` | `Login::authenticate()`, `Auth::hasRole()` |
 | `TC-AUTH-004` | Negatif | P1 | Penolakan login ketika field `email` kosong atau tidak sesuai format email (`FILTER_VALIDATE_EMAIL`) | `Login::authenticate()` (`POST /login/authenticate`) |
 | `TC-AUTH-005` | Negatif | P1 | Penolakan login ketika field `password` kosong | `Login::authenticate()` (`POST /login/authenticate`) |
 | `TC-AUTH-006` | Negatif | P1 | Penolakan login ketika alamat email tidak terdaftar pada tabel `users` | `LoginModel::findActiveUserByEmail()`, `Login::authenticate()` |
@@ -151,14 +166,14 @@ Berikut adalah pemetaan lengkap seluruh **75 Test Case Backend** terhadap 5 modu
 | `TC-AUTH-010` | Negatif | P1 | Penolakan login apabila nilai kolom `role` bukan `admin`, `dosen`, atau `mahasiswa` | `Auth::isSupportedRole()`, `Login::authenticate()` |
 | `TC-AUTH-011` | Positif | P2 | Penyimpanan dan penghapusan otomatis *flash message* satu kali baca pada session | `Auth::flash()`, `Auth::pullFlash()` |
 | `TC-AUTH-012` | RBAC | P0 | Pemeriksaan otorisasi multi-role secara *case-insensitive* serta penolakan saat belum login | `Auth::hasRole()` |
-| `TC-AUTH-013` | Positif | P0 | Penghancuran session saat logout dan pengalihan kembali ke `/login` | `Logout::index()`, `Auth::logout()` |
+| `TC-AUTH-013` | Positif | P0 | Penghancuran session saat logout dan pengalihan kembali ke `/login` | `Logout::logout()`, `Auth::logout()` |
 | `TC-AUTH-014` | RBAC | P0 | Proteksi halaman Dashboard terhadap pengguna yang belum login (redirect ke `/login`) | `Dashboard::index()` (`GET /dashboard`) |
 | `TC-AUTH-015` | RBAC | P2 | Pengalihan otomatis dari `GET /login` ke `/dashboard` jika pengguna sudah memiliki sesi login aktif | `Login::index()` (`GET /login`) |
-| `TC-AUTH-016` | Boundary | P1 | Penegakan metode HTTP pada Front Controller (`$postOnlyActions`) dan konsistensi rute `/logout` | `index.php` |
+| `TC-AUTH-016` | Boundary | P1 | Penegakan rute POST `/logout` memanggil `Logout::logout()`, menghancurkan session, dan redirect ke `/login` | `Logout::logout()` (`POST /logout`) |
 
 ---
 
-### 3.2 Kategori 2: Dosen CRUD (`dosen-crud`)
+### 3.2 Kategori 2: Dosen CRUD (`dosen-crud` — 18 Test Cases)
 - **Dokumen Spesifikasi:** `test/case/TC_Admin_Dosen.md`
 - **Skrip Eksekusi:** `test/case/DosenCrudTest.php`
 - **File Backend yang Diuji:** `controllers/admin/Dosen.php`, `models/DosenModel.php`
@@ -186,31 +201,31 @@ Berikut adalah pemetaan lengkap seluruh **75 Test Case Backend** terhadap 5 modu
 
 ---
 
-### 3.3 Kategori 3: Mahasiswa Biodata View and Edit (`mahasiswa-biodata`)
+### 3.3 Kategori 3: Mahasiswa Biodata View and Edit (`mahasiswa-biodata` — 14 Test Cases)
 - **Dokumen Spesifikasi:** `test/case/TC_Mahasiswa_Biodata.md`
 - **Skrip Eksekusi:** `test/case/MahasiswaBiodataTest.php`
 - **File Backend yang Diuji:** `controllers/Profile.php`, `models/ProfileModel.php` (cabang `role === 'mahasiswa'`)
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
 | :--- | :--- | :--- | :--- | :--- |
-| `TC-MHS-BIO-001` | RBAC | P0 | Proteksi halaman biodata (`/profile`, `/profile/edit`): pengguna belum login diarahkan ke `/login` | `Profile::__construct()` |
+| `TC-MHS-BIO-001` | RBAC | P0 | Proteksi halaman biodata (`/profil`, `/profil/edit`): pengguna belum login diarahkan ke `/login` | `Profile::__construct()` |
 | `TC-MHS-BIO-002` | Positif | P0 | Menampilkan biodata lengkap mahasiswa aktif (`nim`, `nama_lengkap`, `kelas`, `angkatan`, `nama_ortu`, `no_telp_ortu`, `prodi`) | `ProfileModel::getProfile()`, `Profile::index()`, `Profile::edit()` |
 | `TC-MHS-BIO-003` | Boundary | P2 | Penanganan *fallback* nilai default apabila akun `users` mahasiswa belum memiliki baris di tabel `mahasiswa` | `ProfileModel::getProfile()` |
-| `TC-MHS-BIO-004` | Negatif | P1 | Penanganan UUID user tidak valid atau akun telah di-*soft-delete* (mengembalikan `null` / HTTP 404) | `ProfileModel::getProfile()`, `Profile::index()` |
+| `TC-MHS-BIO-004` | Negatif | P1 | Penanganan UUID user tidak valid atau akun telah di-*soft-delete* (mengembalikan `null` / redirect `/login`) | `ProfileModel::getProfile()`, `Profile::index()` |
 | `TC-MHS-BIO-005` | Positif | P0 | Pembaruan biodata mahasiswa (`nim`, `nama_lengkap`, `kelas`, `angkatan`, `nama_ortu`, `no_telp_ortu`, `email`) tanpa ubah password | `Profile::update()`, `ProfileModel::updateProfile()` |
 | `TC-MHS-BIO-006` | Positif | P0 | Pembaruan biodata mahasiswa sekaligus mengganti password baru (>= 6 karakter) dengan konfirmasi cocok | `Profile::update()`, `ProfileModel::updateProfile()` |
 | `TC-MHS-BIO-007` | Positif | P1 | Sinkronisasi langsung `$_SESSION['auth']['email']` setelah mahasiswa memperbarui alamat email | `Profile::update()` |
-| `TC-MHS-BIO-008` | Negatif | P0 | Validasi penolakan update biodata jika field wajib (`email`, `nama_lengkap`, `nim`, `kelas`, `angkatan`, `nama_ortu`, `no_telp_ortu`) kosong | `Profile::update()` (`POST /profile/update`) |
+| `TC-MHS-BIO-008` | Negatif | P0 | Validasi penolakan update biodata jika field wajib (`email`, `nama_lengkap`, `nim`, `kelas`, `angkatan`, `nama_ortu`, `no_telp_ortu`) kosong | `Profile::update()` (`POST /profil/update`) |
 | `TC-MHS-BIO-009` | Negatif | P0 | Validasi penolakan update biodata jika `nim` sudah digunakan oleh mahasiswa lain (`excludeMahasiswaId`) | `ProfileModel::isNimExists()`, `Profile::update()` |
 | `TC-MHS-BIO-010` | Negatif | P0 | Validasi penolakan update biodata jika `email` sudah digunakan oleh akun pengguna lain (`excludeUserId`) | `ProfileModel::isEmailExists()`, `Profile::update()` |
 | `TC-MHS-BIO-011` | Boundary | P1 | Validasi batas panjang maksimum karakter (`nama_lengkap > 150`, `nim > 20`, `kelas > 20`, `angkatan > 20`, `nama_ortu > 150`, `no_telp_ortu > 20`) | `Profile::update()` |
 | `TC-MHS-BIO-012` | Negatif | P1 | Validasi penolakan password baru < 6 karakter atau `password_confirmation` tidak cocok | `Profile::update()` |
-| `TC-MHS-BIO-013` | Boundary | P1 | Pengujian validasi ketika `password` baru diisi namun `password_confirmation` dikosongkan | `Profile::update()` (`controllers/Profile.php#L123`) |
+| `TC-MHS-BIO-013` | Boundary | P1 | Pengujian validasi ketika `password` baru diisi namun `password_confirmation` dikosongkan | `Profile::update()` |
 | `TC-MHS-BIO-014` | RBAC | P0 | Keamanan Anti-IDOR (mengabaikan parameter `$id` eksternal dan mengunci update pada `Auth::user()['id']`) serta imutabilitas `prodi_id` | `Profile::update()`, `ProfileModel::updateProfile()` |
 
 ---
 
-### 3.4 Kategori 4: Dosen Profile View and Edit (`dosen-profile`)
+### 3.4 Kategori 4: Dosen Profile View and Edit (`dosen-profile` — 13 Test Cases)
 - **Dokumen Spesifikasi:** `test/case/TC_Dosen_Profile.md`
 - **Skrip Eksekusi:** `test/case/DosenProfileTest.php`
 - **File Backend yang Diuji:** `controllers/Profile.php`, `models/ProfileModel.php` (cabang `role === 'dosen'`)
@@ -223,17 +238,17 @@ Berikut adalah pemetaan lengkap seluruh **75 Test Case Backend** terhadap 5 modu
 | `TC-DSN-PRF-004` | Positif | P0 | Pembaruan profil dosen (`nama_lengkap`, `gelar_depan`, `gelar_belakang`, `nip`, `nidn`, `email`) tanpa ubah password | `Profile::update()`, `ProfileModel::updateProfile()` |
 | `TC-DSN-PRF-005` | Positif | P2 | Penyimpanan `gelar_depan` dan `gelar_belakang` sebagai `NULL` ketika dikosongkan oleh dosen | `ProfileModel::updateProfile()` |
 | `TC-DSN-PRF-006` | Positif | P0 | Pembaruan profil dosen disertai penggantian password baru (>= 6 karakter) dan sinkronisasi email session | `Profile::update()`, `ProfileModel::updateProfile()` |
-| `TC-DSN-PRF-007` | Negatif | P0 | Validasi penolakan update profil dosen jika field wajib (`email`, `nama_lengkap`, `nip`, `nidn`) kosong | `Profile::update()` (`POST /profile/update`) |
+| `TC-DSN-PRF-007` | Negatif | P0 | Validasi penolakan update profil dosen jika field wajib (`email`, `nama_lengkap`, `nip`, `nidn`) kosong | `Profile::update()` (`POST /profil/update`) |
 | `TC-DSN-PRF-008` | Negatif | P0 | Validasi penolakan update profil dosen jika `nip` sudah digunakan oleh dosen lain (`excludeDosenId`) | `ProfileModel::isNipExists()`, `Profile::update()` |
 | `TC-DSN-PRF-009` | Negatif | P0 | Validasi penolakan update profil dosen jika `nidn` sudah digunakan oleh dosen lain (`excludeDosenId`) | `ProfileModel::isNidnExists()`, `Profile::update()` |
 | `TC-DSN-PRF-010` | Negatif | P0 | Validasi penolakan update profil dosen jika `email` sudah digunakan oleh akun lain (`excludeUserId`) | `ProfileModel::isEmailExists()`, `Profile::update()` |
 | `TC-DSN-PRF-011` | Boundary | P1 | Validasi batas panjang maksimum field (`nama_lengkap > 150`, `nip > 20`, `nidn > 20`, `gelar_depan > 50`, `gelar_belakang > 50`) | `Profile::update()` |
-| `TC-DSN-PRF-012` | Positif | P2 | Pengalihan halaman kembali (`$redirectBack`) ke `/profile/edit` vs `/profile` berdasarkan field `from_page` saat validasi gagal | `Profile::update()` |
+| `TC-DSN-PRF-012` | Positif | P2 | Pengalihan halaman kembali (`$redirectBack`) ke `/profil/edit` vs `/profil` berdasarkan field `from_page` saat validasi gagal | `Profile::update()` |
 | `TC-DSN-PRF-013` | Boundary | P1 | *Auto-insert* baris baru ke tabel `dosen` menggunakan `getDefaultProdiId()` saat akun dosen pertama kali menyimpan profil | `ProfileModel::updateProfile()`, `ProfileModel::getDefaultProdiId()` |
 
 ---
 
-### 3.5 Kategori 5: Prodi CRUD (`prodi-crud`)
+### 3.5 Kategori 5: Prodi CRUD (`prodi-crud` — 14 Test Cases)
 - **Dokumen Spesifikasi:** `test/case/TC_Admin_Prodi.md`
 - **Skrip Eksekusi:** `test/case/ProdiCrudTest.php`
 - **File Backend yang Diuji:** `controllers/admin/Prodi.php`, `models/ProdiModel.php`
@@ -254,3 +269,90 @@ Berikut adalah pemetaan lengkap seluruh **75 Test Case Backend** terhadap 5 modu
 | `TC-PRD-012` | Negatif | P0 | Penolakan update prodi jika `kode_prodi` bentrok dengan prodi aktif lain (`excludeId`) | `ProdiModel::isKodeProdiExists()`, `Prodi::update()` |
 | `TC-PRD-013` | Positif | P0 | *Soft delete* program studi yang tidak memiliki relasi mahasiswa maupun dosen aktif, serta pelepasan kode prodi | `Prodi::delete()`, `ProdiModel::delete()` |
 | `TC-PRD-014` | Negatif | P0 | Proteksi integritas referensial: penolakan hapus prodi yang masih memiliki mahasiswa dan/atau dosen aktif | `ProdiModel::countRelations()`, `Prodi::delete()` |
+
+---
+
+### 3.6 Kategori 6: S3 Object Storage (`s3-storage` — 6 Test Cases)
+- **Dokumen Spesifikasi:** `test/case/TC_S3_Storage.md`
+- **Skrip Eksekusi:** `test/case/S3StorageTest.php`
+- **File Backend yang Diuji:** `core/S3.php`, `config/s3.php`
+
+| ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
+| :--- | :--- | :--- | :--- | :--- |
+| `TC-S3-001` | Positif | P0 | Membaca konfigurasi S3 dan variabel environment (`S3_KEY`, `S3_BUCKET`, dll.) | `config/s3.php`, `S3::getConfig()` |
+| `TC-S3-002` | Positif | P0 | Mendapatkan nama bucket yang terkonfigurasi pada S3 wrapper | `S3::getBucket()` |
+| `TC-S3-003` | Positif | P1 | Pembuatan URL berkas publik dari object key | `S3::getUrl()` |
+| `TC-S3-004` | Negatif | P1 | Validasi `uploadFile` ketika file sumber lokal tidak ditemukan | `S3::uploadFile()` |
+| `TC-S3-005` | Boundary | P1 | Normalisasi object key pada operasi S3 (pembersihan leading slashes) | `S3::getUrl()`, `S3::deleteFile()` |
+| `TC-S3-006` | Positif | P2 | Inisialisasi client S3 singleton | `S3::getClient()` |
+
+---
+
+### 3.7 Kategori 7: Admin Mahasiswa CRUD (`admin-mahasiswa` — 14 Test Cases)
+- **Dokumen Spesifikasi:** `test/case/TC_Admin_Mahasiswa.md`
+- **Skrip Eksekusi:** `test/case/MahasiswaCrudTest.php`
+- **File Backend yang Diuji:** `controllers/admin/Mahasiswa.php`, `models/MahasiswaModel.php`
+
+| ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
+| :--- | :--- | :--- | :--- | :--- |
+| `TC-ADM-MHS-001` | RBAC | P0 | Akses modul Admin Mahasiswa tanpa login ditolak dan diarahkan ke `/login` | `Mahasiswa::__construct()` |
+| `TC-ADM-MHS-002` | RBAC | P0 | Akses modul Admin Mahasiswa oleh role dosen atau mahasiswa ditolak dengan HTTP 403 | `Mahasiswa::__construct()` |
+| `TC-ADM-MHS-003` | Positif | P1 | Mengambil daftar mahasiswa aktif dengan pagination dan perhitungan total data | `MahasiswaModel::countAll()`, `MahasiswaModel::getPaginated()` |
+| `TC-ADM-MHS-004` | Positif | P1 | Pencarian mahasiswa berdasarkan keyword nama atau NIM | `MahasiswaModel::getAll()`, `MahasiswaModel::countAll()` |
+| `TC-ADM-MHS-005` | Positif | P1 | Mengambil detail mahasiswa berdasarkan UUID valid | `MahasiswaModel::getById()`, `Mahasiswa::detail()` |
+| `TC-ADM-MHS-006` | Negatif | P1 | Mengambil detail mahasiswa dengan UUID tidak valid menghasilkan null / 404 | `MahasiswaModel::getById()`, `Mahasiswa::detail()` |
+| `TC-ADM-MHS-007` | Positif | P0 | Menambahkan akun mahasiswa baru beserta akun users secara atomik | `Mahasiswa::store()`, `MahasiswaModel::create()` |
+| `TC-ADM-MHS-008` | Negatif | P0 | Gagal menambah mahasiswa jika field wajib kosong | `Mahasiswa::store()` |
+| `TC-ADM-MHS-009` | Boundary | P1 | Gagal menambah mahasiswa jika password kurang dari 8 karakter | `Mahasiswa::store()` |
+| `TC-ADM-MHS-010` | Negatif | P0 | Gagal menambah mahasiswa jika NIM atau Email sudah terdaftar | `MahasiswaModel::isNimExists()`, `isEmailExists()` |
+| `TC-ADM-MHS-011` | Positif | P0 | Memperbarui data mahasiswa tanpa mengubah password | `Mahasiswa::update()`, `MahasiswaModel::update()` |
+| `TC-ADM-MHS-012` | Positif | P1 | Memperbarui data mahasiswa sekaligus mengganti password baru & status aktif | `Mahasiswa::update()`, `MahasiswaModel::update()` |
+| `TC-ADM-MHS-013` | Negatif | P0 | Gagal memperbarui jika NIM atau Email bentrok dengan mahasiswa lain | `Mahasiswa::update()` |
+| `TC-ADM-MHS-014` | Positif | P0 | Soft delete akun mahasiswa menonaktifkan users.is_active dan mengisi deleted_at | `Mahasiswa::delete()`, `MahasiswaModel::delete()` |
+
+---
+
+### 3.8 Kategori 8: Admin Jejak Audit (`admin-audit` — 6 Test Cases)
+- **Dokumen Spesifikasi:** `test/case/TC_Admin_Audit_Trail.md`
+- **Skrip Eksekusi:** `test/case/AuditTrailTest.php`
+- **File Backend yang Diuji:** `controllers/admin/AuditTrail.php`, `models/AuditTrailModel.php`
+
+| ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
+| :--- | :--- | :--- | :--- | :--- |
+| `TC-ADM-ADT-001` | RBAC | P0 | Akses modul Jejak Audit tanpa login ditolak dan diarahkan ke `/login` | `AuditTrail::__construct()` |
+| `TC-ADM-ADT-002` | RBAC | P0 | Akses modul Jejak Audit oleh role non-admin ditolak dengan HTTP 403 | `AuditTrail::__construct()` |
+| `TC-ADM-ADT-003` | Positif | P0 | Pencatatan log aktivitas sistem (INSERT, UPDATE, DELETE) | `AuditTrailModel::log()` |
+| `TC-ADM-ADT-004` | Keamanan | P0 | Penyensoran data sensitif (password, password_hash) pada payload log | `AuditTrailModel::log()` |
+| `TC-ADM-ADT-005` | Positif | P1 | Normalisasi nilai aksi tidak valid menjadi UPDATE | `AuditTrailModel::log()` |
+| `TC-ADM-ADT-006` | Negatif | P1 | Detail jejak audit dengan ID tidak valid mengembalikan null / 404 | `AuditTrailModel::getById()`, `AuditTrail::detail()` |
+
+---
+
+### 3.9 Kategori 9: Admin Tahun Akademik (`admin-tahun-akademik` — 6 Test Cases)
+- **Dokumen Spesifikasi:** `test/case/TC_Admin_Tahun_Akademik.md`
+- **Skrip Eksekusi:** `test/case/TahunAkademikTest.php`
+- **File Backend yang Diuji:** `controllers/admin/TahunAkademik.php`, `models/TahunAkademikModel.php`
+
+| ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
+| :--- | :--- | :--- | :--- | :--- |
+| `TC-ADM-TAK-001` | RBAC | P0 | Akses modul Admin Tahun Akademik tanpa login diarahkan ke `/login` | `TahunAkademik::__construct()` |
+| `TC-ADM-TAK-002` | RBAC | P0 | Akses modul Admin Tahun Akademik oleh role non-admin ditolak dengan HTTP 403 | `TahunAkademik::__construct()` |
+| `TC-ADM-TAK-003` | Negatif | P0 | Validasi format tahun dan semester pada form tambah | `TahunAkademik::store()` |
+| `TC-ADM-TAK-004` | Boundary | P1 | Menolak penambahan tahun akademik duplikat | `TahunAkademikModel::isDuplicate()` |
+| `TC-ADM-TAK-005` | Positif | P1 | Mengambil detail tahun akademik berdasarkan UUID | `TahunAkademikModel::getById()` |
+| `TC-ADM-TAK-006` | Positif | P1 | Detail tahun akademik dengan UUID tidak valid memicu 404 | `TahunAkademik::detail()` |
+
+---
+
+### 3.10 Kategori 10: Admin Topik Dosen (`admin-topik-dosen` — 5 Test Cases)
+- **Dokumen Spesifikasi:** `test/case/TC_Admin_Topik_Dosen.md`
+- **Skrip Eksekusi:** `test/case/AdminTopikDosenTest.php`
+- **File Backend yang Diuji:** `controllers/admin/AdminTopikDosen.php`, `models/TopikDosenModel.php`
+
+| ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
+| :--- | :--- | :--- | :--- | :--- |
+| `TC-ADM-TPK-001` | RBAC | P0 | Akses modul Admin Topik Dosen tanpa login diarahkan ke `/login` | `AdminTopikDosen::__construct()` |
+| `TC-ADM-TPK-002` | RBAC | P0 | Akses modul Admin Topik Dosen oleh role non-admin ditolak dengan HTTP 403 | `AdminTopikDosen::__construct()` |
+| `TC-ADM-TPK-003` | Negatif | P0 | Validasi field wajib pada penambahan topik dosen | `AdminTopikDosen::store()` |
+| `TC-ADM-TPK-004` | Positif | P1 | Mengambil detail topik berdasarkan UUID tidak valid menghasilkan null / 404 | `TopikDosenModel::getById()`, `AdminTopikDosen::detail()` |
+| `TC-ADM-TPK-005` | Positif | P1 | Mengambil daftar master dosen dan tahun akademik untuk dropdown | `TopikDosenModel::getAllDosen()`, `TopikDosenModel::getAllTahunAkademik()` |
