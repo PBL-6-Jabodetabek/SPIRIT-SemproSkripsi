@@ -541,7 +541,7 @@ if ($userInitials === '') {
       
       <!-- Left: Title & Subtitle -->
       <div class="flex items-center gap-4">
-        <h1 class="text-xl lg:text-2xl font-bold text-slate-800 tracking-tight"><?= htmlspecialchars($pageTitle) ?></h1>
+        <h1 class="text-xl font-bold text-slate-800 tracking-tight"><?= htmlspecialchars($pageTitle) ?></h1>
         <span class="text-sm text-slate-400 pl-4 border-l-2 border-slate-200 font-medium hidden sm:inline-block">
           Tahun Akademik 2025/2026
         </span>

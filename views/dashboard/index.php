@@ -6,7 +6,7 @@
   <!-- Header halaman: judul dan aksi utama -->
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
-      <h1 class="text-2xl font-bold text-slate-800">Dashboard Overview</h1>
+      <h1 class="text-xl font-bold text-slate-800 tracking-tight">Dashboard Overview</h1>
       <p class="mt-1 text-sm text-slate-500">Selamat datang kembali, <?= htmlspecialchars($user['email'] ?? 'Admin TIK') ?></p>
     </div>
 
