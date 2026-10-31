@@ -264,7 +264,7 @@ function buatRingkasanAudit(string $action, string $tableName, ?string $newJson,
                         <td><code><?= htmlspecialchars($row['table_name']) ?></code></td>
                         <td><?= htmlspecialchars($summary) ?></td>
                         <td align="center">
-                            <a href="<?= BASE_URL ?>/admin/jejak-audit/detail/<?= urlencode($row['id']) ?>">Detail</a>
+                            <a href="<?= BASE_URL ?>/admin/jejak-audit/<?= urlencode($row['id']) ?>/detail">Detail</a>
                         </td>
                     </tr>
                 <?php endforeach; ?>
