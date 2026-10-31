@@ -163,16 +163,28 @@ Route::group('/admin/tahun-akademik', function () {
 });
 
 // ----------------------------------------------------------------------------
-// 9. Legacy / Shortcut Redirects
+// 9. Modul Admin: Jejak Audit / Audit Trail (/admin/jejak-audit)
+// ----------------------------------------------------------------------------
+Route::group('/admin/jejak-audit', function () {
+    Route::get('/', 'admin/AuditTrail@index');
+    Route::get('/detail/{id}', 'admin/AuditTrail@detail');
+    Route::get('/{id}/detail', 'admin/AuditTrail@detail');
+    Route::get('/{id}', 'admin/AuditTrail@detail');
+});
+
+// ----------------------------------------------------------------------------
+// 10. Legacy / Shortcut Redirects
 // ----------------------------------------------------------------------------
 Route::redirect('/admin', '/admin/dosen');
 Route::redirect('/dosen', '/admin/dosen');
 Route::redirect('/dosen/create', '/admin/dosen/create');
 Route::redirect('/mahasiswa', '/admin/mahasiswa');
 Route::redirect('/mahasiswa/create', '/admin/mahasiswa/create');
+Route::redirect('/admin/audit', '/admin/jejak-audit');
+Route::redirect('/audit', '/admin/jejak-audit');
 
 // ----------------------------------------------------------------------------
-// 10. Halaman Khusus / Error System
+// 11. Halaman Khusus / Error System
 // ----------------------------------------------------------------------------
 Route::get('/forbidden', 'Forbidden@index');
 

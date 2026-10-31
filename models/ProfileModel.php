@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/AuditTrailModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -266,6 +267,15 @@ class ProfileModel
                 $stmtUser->execute([$email, $userId]);
             }
 
+            // Catat audit trail untuk perubahan tabel users
+            AuditTrailModel::log('UPDATE', 'users', [
+                'id'    => $userId,
+                'email' => $email,
+            ], [
+                'id'    => $userId,
+                'email' => $current['email'] ?? '',
+            ], $userId, $this->db);
+
             $role = strtolower((string)$current['role']);
 
             // 2. Update tabel detail sesuai role
@@ -286,12 +296,25 @@ class ProfileModel
                         WHERE user_id = ?
                     ');
                     $stmtAdmin->execute([$namaLengkap, $userId]);
+
+                    AuditTrailModel::log('UPDATE', 'admin', [
+                        'user_id'      => $userId,
+                        'nama_lengkap' => $namaLengkap,
+                    ], [
+                        'user_id'      => $userId,
+                        'nama_lengkap' => $current['nama_lengkap'] ?? '',
+                    ], $userId, $this->db);
                 } else {
                     $stmtAdmin = $this->db->prepare('
                         INSERT INTO admin (id, user_id, nama_lengkap, created_at)
                         VALUES (?, ?, ?, CURRENT_TIMESTAMP)
                     ');
                     $stmtAdmin->execute([Uuid::uuid4()->toString(), $userId, $namaLengkap]);
+
+                    AuditTrailModel::log('INSERT', 'admin', [
+                        'user_id'      => $userId,
+                        'nama_lengkap' => $namaLengkap,
+                    ], [], $userId, $this->db);
                 }
             } elseif ($role === 'dosen') {
                 $nip = trim((string)($data['nip'] ?? $current['nip'] ?? ''));
@@ -320,14 +343,33 @@ class ProfileModel
                         WHERE user_id = ?
                     ');
                     $stmtDosen->execute([$nip, $nidn, $namaLengkap, $gelarDepan, $gelarBelakang, $peminatan, $userId]);
+
+                    AuditTrailModel::log('UPDATE', 'dosen', [
+                        'user_id'        => $userId,
+                        'nip'            => $nip,
+                        'nidn'           => $nidn,
+                        'nama_lengkap'   => $namaLengkap,
+                        'gelar_depan'    => $gelarDepan,
+                        'gelar_belakang' => $gelarBelakang,
+                        'peminatan'      => $peminatan,
+                    ], [
+                        'user_id'        => $userId,
+                        'nip'            => $current['nip'] ?? '',
+                        'nidn'           => $current['nidn'] ?? '',
+                        'nama_lengkap'   => $current['nama_lengkap'] ?? '',
+                        'gelar_depan'    => $current['gelar_depan'] ?? null,
+                        'gelar_belakang' => $current['gelar_belakang'] ?? null,
+                        'peminatan'      => $current['peminatan'] ?? null,
+                    ], $userId, $this->db);
                 } else {
                     $prodiId = $current['prodi_id'] ?? $this->getDefaultProdiId();
                     $stmtDosen = $this->db->prepare('
                         INSERT INTO dosen (id, nip, nidn, nama_lengkap, gelar_depan, gelar_belakang, peminatan, prodi_id, user_id, created_at)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                     ');
+                    $newDosenId = Uuid::uuid4()->toString();
                     $stmtDosen->execute([
-                        Uuid::uuid4()->toString(),
+                        $newDosenId,
                         $nip,
                         $nidn,
                         $namaLengkap,
@@ -337,6 +379,18 @@ class ProfileModel
                         $prodiId,
                         $userId
                     ]);
+
+                    AuditTrailModel::log('INSERT', 'dosen', [
+                        'id'             => $newDosenId,
+                        'user_id'        => $userId,
+                        'nip'            => $nip,
+                        'nidn'           => $nidn,
+                        'nama_lengkap'   => $namaLengkap,
+                        'gelar_depan'    => $gelarDepan,
+                        'gelar_belakang' => $gelarBelakang,
+                        'peminatan'      => $peminatan,
+                        'prodi_id'       => $prodiId,
+                    ], [], $userId, $this->db);
                 }
             } elseif ($role === 'mahasiswa') {
                 $nim = trim((string)($data['nim'] ?? $current['nim'] ?? ''));
@@ -369,14 +423,37 @@ class ProfileModel
                         WHERE user_id = ?
                     ');
                     $stmtMhs->execute([$nim, $namaLengkap, $kelas, $angkatan, $alamat, $noTelp, $namaOrtu, $noTelpOrtu, $userId]);
+
+                    AuditTrailModel::log('UPDATE', 'mahasiswa', [
+                        'user_id'      => $userId,
+                        'nim'          => $nim,
+                        'nama_lengkap' => $namaLengkap,
+                        'kelas'        => $kelas,
+                        'angkatan'     => $angkatan,
+                        'alamat'       => $alamat,
+                        'no_telp'      => $noTelp,
+                        'nama_ortu'    => $namaOrtu,
+                        'no_telp_ortu' => $noTelpOrtu,
+                    ], [
+                        'user_id'      => $userId,
+                        'nim'          => $current['nim'] ?? '',
+                        'nama_lengkap' => $current['nama_lengkap'] ?? '',
+                        'kelas'        => $current['kelas'] ?? '',
+                        'angkatan'     => $current['angkatan'] ?? '',
+                        'alamat'       => $current['alamat'] ?? null,
+                        'no_telp'      => $current['no_telp'] ?? null,
+                        'nama_ortu'    => $current['nama_ortu'] ?? '',
+                        'no_telp_ortu' => $current['no_telp_ortu'] ?? '',
+                    ], $userId, $this->db);
                 } else {
                     $prodiId = $current['prodi_id'] ?? $this->getDefaultProdiId();
                     $stmtMhs = $this->db->prepare('
                         INSERT INTO mahasiswa (id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, alamat, no_telp, nama_ortu, no_telp_ortu, created_at)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                     ');
+                    $newMhsId = Uuid::uuid4()->toString();
                     $stmtMhs->execute([
-                        Uuid::uuid4()->toString(),
+                        $newMhsId,
                         $userId,
                         $prodiId,
                         $nim,
@@ -388,6 +465,20 @@ class ProfileModel
                         $namaOrtu,
                         $noTelpOrtu
                     ]);
+
+                    AuditTrailModel::log('INSERT', 'mahasiswa', [
+                        'id'           => $newMhsId,
+                        'user_id'      => $userId,
+                        'prodi_id'     => $prodiId,
+                        'nim'          => $nim,
+                        'nama_lengkap' => $namaLengkap,
+                        'kelas'        => $kelas,
+                        'angkatan'     => $angkatan,
+                        'alamat'       => $alamat,
+                        'no_telp'      => $noTelp,
+                        'nama_ortu'    => $namaOrtu,
+                        'no_telp_ortu' => $noTelpOrtu,
+                    ], [], $userId, $this->db);
                 }
             }
 

@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/AuditTrailModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -327,6 +328,27 @@ class MahasiswaModel
                 trim($data['no_telp_ortu']),
             ]);
 
+            AuditTrailModel::log('INSERT', 'users', [
+                'id'        => $userId,
+                'email'     => strtolower(trim($data['email'])),
+                'role'      => 'mahasiswa',
+                'is_active' => $isActive,
+            ], [], null, $this->db);
+
+            AuditTrailModel::log('INSERT', 'mahasiswa', [
+                'id'           => $mahasiswaId,
+                'user_id'      => $userId,
+                'prodi_id'     => $data['prodi_id'],
+                'nim'          => trim($data['nim']),
+                'nama_lengkap' => trim($data['nama_lengkap']),
+                'kelas'        => trim($data['kelas']),
+                'angkatan'     => trim($data['angkatan']),
+                'alamat'       => isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
+                'no_telp'      => isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
+                'nama_ortu'    => trim($data['nama_ortu']),
+                'no_telp_ortu' => trim($data['no_telp_ortu']),
+            ], [], null, $this->db);
+
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -417,6 +439,40 @@ class MahasiswaModel
                 ]);
             }
 
+            AuditTrailModel::log('UPDATE', 'mahasiswa', [
+                'id'           => $id,
+                'prodi_id'     => $data['prodi_id'],
+                'nim'          => trim($data['nim']),
+                'nama_lengkap' => trim($data['nama_lengkap']),
+                'kelas'        => trim($data['kelas']),
+                'angkatan'     => trim($data['angkatan']),
+                'alamat'       => isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
+                'no_telp'      => isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
+                'nama_ortu'    => trim($data['nama_ortu']),
+                'no_telp_ortu' => trim($data['no_telp_ortu']),
+            ], [
+                'id'           => $id,
+                'prodi_id'     => $current['prodi_id'],
+                'nim'          => $current['nim'],
+                'nama_lengkap' => $current['nama_lengkap'],
+                'kelas'        => $current['kelas'],
+                'angkatan'     => $current['angkatan'],
+                'alamat'       => $current['alamat'],
+                'no_telp'      => $current['no_telp'],
+                'nama_ortu'    => $current['nama_ortu'],
+                'no_telp_ortu' => $current['no_telp_ortu'],
+            ], null, $this->db);
+
+            AuditTrailModel::log('UPDATE', 'users', [
+                'id'        => $current['user_id'],
+                'email'     => strtolower(trim($data['email'])),
+                'is_active' => $isActive,
+            ], [
+                'id'        => $current['user_id'],
+                'email'     => $current['email'],
+                'is_active' => !empty($current['is_active']),
+            ], null, $this->db);
+
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -459,6 +515,17 @@ class MahasiswaModel
                 WHERE id = ?
             ');
             $userStmt->execute([$current['user_id']]);
+
+            AuditTrailModel::log('DELETE', 'mahasiswa', [
+                'deleted_at' => date('Y-m-d H:i:s'),
+            ], $current, null, $this->db);
+
+            AuditTrailModel::log('DELETE', 'users', [
+                'deleted_at' => date('Y-m-d H:i:s'),
+                'is_active'  => false,
+            ], [
+                'id' => $current['user_id'],
+            ], null, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

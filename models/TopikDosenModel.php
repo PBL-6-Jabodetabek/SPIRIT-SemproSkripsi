@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/AuditTrailModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -240,6 +241,18 @@ class TopikDosenModel
         $stmt->bindValue(8, $status, PDO::PARAM_BOOL);
 
         $stmt->execute();
+
+        AuditTrailModel::log('INSERT', 'topik_dosen', [
+            'id'                => $id,
+            'dosen_id'          => $data['dosen_id'],
+            'tahun_akademik_id' => $data['tahun_akademik_id'],
+            'judul'             => $data['judul'],
+            'uraian'            => $data['uraian'],
+            'kuota_min'         => (int) $data['kuota_min'],
+            'kuota_max'         => (int) $data['kuota_max'],
+            'status'            => $status,
+        ], [], null, $this->db);
+
         return $id;
     }
 
@@ -251,6 +264,8 @@ class TopikDosenModel
         if (!Uuid::isValid($id)) {
             return false;
         }
+
+        $old = $this->getById($id);
 
         $stmt = $this->db->prepare('
             UPDATE topik_dosen SET
@@ -276,7 +291,22 @@ class TopikDosenModel
         $stmt->bindValue(7, $status, PDO::PARAM_BOOL);
         $stmt->bindValue(8, $id);
 
-        return $stmt->execute();
+        $result = $stmt->execute();
+
+        if ($result) {
+            AuditTrailModel::log('UPDATE', 'topik_dosen', [
+                'id'                => $id,
+                'dosen_id'          => $data['dosen_id'],
+                'tahun_akademik_id' => $data['tahun_akademik_id'],
+                'judul'             => $data['judul'],
+                'uraian'            => $data['uraian'],
+                'kuota_min'         => (int) $data['kuota_min'],
+                'kuota_max'         => (int) $data['kuota_max'],
+                'status'            => $status,
+            ], $old ?: [], null, $this->db);
+        }
+
+        return $result;
     }
 
     /**
@@ -288,12 +318,22 @@ class TopikDosenModel
             return false;
         }
 
+        $old = $this->getById($id);
+
         $stmt = $this->db->prepare('
             UPDATE topik_dosen
             SET deleted_at = CURRENT_TIMESTAMP
             WHERE id = ? AND deleted_at IS NULL
         ');
-        return $stmt->execute([$id]);
+        $result = $stmt->execute([$id]);
+
+        if ($result) {
+            AuditTrailModel::log('DELETE', 'topik_dosen', [
+                'deleted_at' => date('Y-m-d H:i:s'),
+            ], $old ?: ['id' => $id], null, $this->db);
+        }
+
+        return $result;
     }
 
     /**

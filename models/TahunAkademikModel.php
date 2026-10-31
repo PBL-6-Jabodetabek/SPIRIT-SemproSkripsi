@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/AuditTrailModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -183,6 +184,14 @@ class TahunAkademikModel
         $stmt->bindValue(4, $isActive, PDO::PARAM_BOOL);
 
         $stmt->execute();
+
+        AuditTrailModel::log('INSERT', 'tahun_akademik', [
+            'id'        => $id,
+            'tahun'     => (int) $data['tahun'],
+            'semester'  => trim($data['semester']),
+            'is_active' => $isActive,
+        ], [], null, $this->db);
+
         return $id;
     }
 
@@ -195,6 +204,7 @@ class TahunAkademikModel
             return false;
         }
 
+        $old = $this->getById($id);
         $isActive = !empty($data['is_active']);
 
         // Jika diset sebagai aktif, nonaktifkan tahun akademik lain yang aktif
@@ -221,7 +231,18 @@ class TahunAkademikModel
         $stmt->bindValue(3, $isActive, PDO::PARAM_BOOL);
         $stmt->bindValue(4, $id);
 
-        return $stmt->execute();
+        $result = $stmt->execute();
+
+        if ($result) {
+            AuditTrailModel::log('UPDATE', 'tahun_akademik', [
+                'id'        => $id,
+                'tahun'     => (int) $data['tahun'],
+                'semester'  => trim($data['semester']),
+                'is_active' => $isActive,
+            ], $old ?: [], null, $this->db);
+        }
+
+        return $result;
     }
 
     /**
@@ -233,12 +254,22 @@ class TahunAkademikModel
             return false;
         }
 
+        $old = $this->getById($id);
+
         $stmt = $this->db->prepare('
             UPDATE tahun_akademik 
             SET deleted_at = CURRENT_TIMESTAMP 
             WHERE id = ? AND deleted_at IS NULL
         ');
-        return $stmt->execute([$id]);
+        $result = $stmt->execute([$id]);
+
+        if ($result) {
+            AuditTrailModel::log('DELETE', 'tahun_akademik', [
+                'deleted_at' => date('Y-m-d H:i:s'),
+            ], $old ?: ['id' => $id], null, $this->db);
+        }
+
+        return $result;
     }
 
     /**

@@ -11,6 +11,7 @@ $isDosenPage = str_contains($requestPath, '/admin/dosen') && !$isTopikPage;
 $isMahasiswaPage = str_contains($requestPath, '/admin/mahasiswa');
 $isProdiPage = str_contains($requestPath, '/admin/prodi');
 $isTahunAkademikPage = str_contains($requestPath, '/admin/tahun-akademik');
+$isAuditPage = str_contains($requestPath, '/admin/jejak-audit') || str_contains($requestPath, '/audit');
 $isDashboardPage = in_array($requestPath, ['/', '/dashboard'], true);
 $isProfilePage = str_contains($requestPath, '/profile');
 
@@ -30,13 +31,14 @@ $roleShort  = $roleShortLabels[$role] ?? 'Pengguna';
 
 // Judul topbar mengikuti halaman yang sedang dibuka.
 $pageTitles = [
-    'dashboard' => 'Dashboard Overview',
-    'dosen'     => 'Manajemen Dosen',
-    'mahasiswa' => 'Manajemen Mahasiswa',
-    'prodi'     => 'Program Studi',
-    'profile'   => 'Profil Pengguna',
+    'dashboard'   => 'Dashboard Overview',
+    'dosen'       => 'Manajemen Dosen',
+    'mahasiswa'   => 'Manajemen Mahasiswa',
+    'prodi'       => 'Program Studi',
+    'profile'     => 'Profil Pengguna',
+    'audit'       => 'Jejak Audit',
 ];
-      $pageTitle = $isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic'))))));
+      $pageTitle = $isAuditPage ? $pageTitles['audit'] : ($isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))))));
 
 $userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
 
@@ -303,15 +305,15 @@ if ($userInitials === '') {
         <span>Penjadwalan</span>
       </a>
 
-      <!-- 7. Audit Trail -->
-      <a href="<?= BASE_URL ?>/audit"
+      <!-- 7. Audit Trail / Jejak Audit -->
+      <a href="<?= BASE_URL ?>/admin/jejak-audit"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                <?= str_contains($requestPath, '/audit') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                <?= $isAuditPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"></circle>
           <polyline points="12 6 12 12 16 14"></polyline>
         </svg>
-        <span>Audit Trail</span>
+        <span>Jejak Audit</span>
       </a>
 
       <?php endif; ?>

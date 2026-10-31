@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/AuditTrailModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -178,6 +179,9 @@ class ProdiModel
     public function create(array $data): string
     {
         $id = Uuid::uuid4()->toString();
+        $kodeProdi = strtoupper(trim($data['kode_prodi']));
+        $namaProdi = trim($data['nama_prodi']);
+        $jenjang   = trim($data['jenjang']);
 
         $stmt = $this->db->prepare('
             INSERT INTO prodi (id, kode_prodi, nama_prodi, jenjang, created_at)
@@ -185,10 +189,17 @@ class ProdiModel
         ');
         $stmt->execute([
             $id,
-            strtoupper(trim($data['kode_prodi'])),
-            trim($data['nama_prodi']),
-            trim($data['jenjang']),
+            $kodeProdi,
+            $namaProdi,
+            $jenjang,
         ]);
+
+        AuditTrailModel::log('INSERT', 'prodi', [
+            'id'         => $id,
+            'kode_prodi' => $kodeProdi,
+            'nama_prodi' => $namaProdi,
+            'jenjang'    => $jenjang,
+        ], [], null, $this->db);
 
         return $id;
     }
@@ -198,6 +209,12 @@ class ProdiModel
      */
     public function update(string $id, array $data): bool
     {
+        $old = $this->getById($id);
+
+        $kodeProdi = strtoupper(trim($data['kode_prodi']));
+        $namaProdi = trim($data['nama_prodi']);
+        $jenjang   = trim($data['jenjang']);
+
         $stmt = $this->db->prepare('
             UPDATE prodi
             SET kode_prodi = ?,
@@ -208,12 +225,23 @@ class ProdiModel
               AND deleted_at IS NULL
         ');
 
-        return $stmt->execute([
-            strtoupper(trim($data['kode_prodi'])),
-            trim($data['nama_prodi']),
-            trim($data['jenjang']),
+        $result = $stmt->execute([
+            $kodeProdi,
+            $namaProdi,
+            $jenjang,
             $id,
         ]);
+
+        if ($result) {
+            AuditTrailModel::log('UPDATE', 'prodi', [
+                'id'         => $id,
+                'kode_prodi' => $kodeProdi,
+                'nama_prodi' => $namaProdi,
+                'jenjang'    => $jenjang,
+            ], $old ?: [], null, $this->db);
+        }
+
+        return $result;
     }
 
     /**
@@ -221,13 +249,23 @@ class ProdiModel
      */
     public function delete(string $id): bool
     {
+        $old = $this->getById($id);
+
         $stmt = $this->db->prepare('
             UPDATE prodi
             SET deleted_at = CURRENT_TIMESTAMP
             WHERE id = ?
               AND deleted_at IS NULL
         ');
-        return $stmt->execute([$id]);
+        $result = $stmt->execute([$id]);
+
+        if ($result) {
+            AuditTrailModel::log('DELETE', 'prodi', [
+                'deleted_at' => date('Y-m-d H:i:s'),
+            ], $old ?: ['id' => $id], null, $this->db);
+        }
+
+        return $result;
     }
 
     /**
