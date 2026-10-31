@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/TestBootstrap.php';
-require_once __DIR__ . '/AuthTest.php';
-require_once __DIR__ . '/DosenCrudTest.php';
-require_once __DIR__ . '/MahasiswaBiodataTest.php';
-require_once __DIR__ . '/DosenProfileTest.php';
-require_once __DIR__ . '/ProdiCrudTest.php';
-require_once __DIR__ . '/S3StorageTest.php';
-require_once __DIR__ . '/MahasiswaCrudTest.php';
-require_once __DIR__ . '/AuditTrailTest.php';
-require_once __DIR__ . '/TahunAkademikTest.php';
-require_once __DIR__ . '/AdminTopikDosenTest.php';
+require_once __DIR__ . '/case/AuthTest.php';
+require_once __DIR__ . '/case/DosenCrudTest.php';
+require_once __DIR__ . '/case/MahasiswaBiodataTest.php';
+require_once __DIR__ . '/case/DosenProfileTest.php';
+require_once __DIR__ . '/case/ProdiCrudTest.php';
+require_once __DIR__ . '/case/S3StorageTest.php';
+require_once __DIR__ . '/case/MahasiswaCrudTest.php';
+require_once __DIR__ . '/case/AuditTrailTest.php';
+require_once __DIR__ . '/case/TahunAkademikTest.php';
+require_once __DIR__ . '/case/AdminTopikDosenTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),

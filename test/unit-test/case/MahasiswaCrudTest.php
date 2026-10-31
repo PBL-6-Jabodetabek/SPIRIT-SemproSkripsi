@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/TestBootstrap.php';
-require_once dirname(__DIR__, 2) . '/controllers/admin/Mahasiswa.php';
-require_once dirname(__DIR__, 2) . '/models/MahasiswaModel.php';
+require_once dirname(__DIR__) . '/TestBootstrap.php';
+require_once dirname(__DIR__, 3) . '/controllers/admin/Mahasiswa.php';
+require_once dirname(__DIR__, 3) . '/models/MahasiswaModel.php';
 
 function getMahasiswaCrudTestCases(): array
 {
@@ -358,5 +358,5 @@ function getMahasiswaCrudTestCases(): array
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $_SERVER['argv'][] = '--group=admin-mahasiswa';
-    require __DIR__ . '/run.php';
+    require dirname(__DIR__) . '/run.php';
 }

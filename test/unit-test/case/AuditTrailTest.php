@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/TestBootstrap.php';
-require_once dirname(__DIR__, 2) . '/controllers/admin/AuditTrail.php';
-require_once dirname(__DIR__, 2) . '/models/AuditTrailModel.php';
+require_once dirname(__DIR__) . '/TestBootstrap.php';
+require_once dirname(__DIR__, 3) . '/controllers/admin/AuditTrail.php';
+require_once dirname(__DIR__, 3) . '/models/AuditTrailModel.php';
 
 function getAuditTrailTestCases(): array
 {
@@ -115,6 +115,6 @@ function getAuditTrailTestCases(): array
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $_SERVER['argv'][] = '--group=admin-audit';
-    require __DIR__ . '/run.php';
+    require dirname(__DIR__) . '/run.php';
 }
 

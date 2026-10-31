@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/TestBootstrap.php';
+require_once dirname(__DIR__) . '/TestBootstrap.php';
 
 /**
- * Kumpulan Test Case Backend: Kategori 1 — Auth (Authentication, Session & RBAC)
+ * Kumpulan Test Case Backend: Kategori 1 â€” Auth (Authentication, Session & RBAC)
  * Mengacu pada dokumen spesifikasi: test/case/TC_Auth_Login.md
  */
 function getAuthTestCases(): array
@@ -369,9 +369,9 @@ function getAuthTestCases(): array
                 BackendTestCase::loginAs('dosen');
                 BackendTestCase::assertTrue(Auth::check(), 'Pengguna harus dalam status login');
 
-                require_once dirname(__DIR__, 2) . '/core/Router.php';
-                require_once dirname(__DIR__, 2) . '/routes/web.php';
-                require_once dirname(__DIR__, 2) . '/controllers/Logout.php';
+                require_once dirname(__DIR__, 3) . '/core/Router.php';
+                require_once dirname(__DIR__, 3) . '/routes/web.php';
+                require_once dirname(__DIR__, 3) . '/controllers/Logout.php';
 
                 $res = TestRuntime::run(function () {
                     $ctrl = new Logout();
@@ -387,5 +387,5 @@ function getAuthTestCases(): array
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $_SERVER['argv'][] = '--group=auth';
-    require __DIR__ . '/run.php';
+    require dirname(__DIR__) . '/run.php';
 }

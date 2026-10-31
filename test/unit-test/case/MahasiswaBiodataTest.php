@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/TestBootstrap.php';
+require_once dirname(__DIR__) . '/TestBootstrap.php';
 
 /**
- * Kumpulan Test Case Backend: Kategori 3 — Mahasiswa Biodata View and Edit
+ * Kumpulan Test Case Backend: Kategori 3 â€” Mahasiswa Biodata View and Edit
  * Mengacu pada dokumen spesifikasi: test/case/TC_Mahasiswa_Biodata.md
  */
 function getMahasiswaBiodataTestCases(): array
@@ -505,5 +505,5 @@ function getMahasiswaBiodataTestCases(): array
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $_SERVER['argv'][] = '--group=mahasiswa-biodata';
-    require __DIR__ . '/run.php';
+    require dirname(__DIR__) . '/run.php';
 }
