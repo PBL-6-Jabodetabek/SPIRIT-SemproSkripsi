@@ -98,7 +98,7 @@ require_once __DIR__ . '/../layout/header.php';
         </a>
 
         <!-- Kanan: Tombol Edit Profil -->
-        <a href="<?= BASE_URL ?>/profile/edit" class="inline-flex items-center gap-2 bg-primary hover:bg-primaryhover text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary/50">
+        <a href="<?= BASE_URL ?>/profil/edit" class="inline-flex items-center gap-2 bg-primary hover:bg-primaryhover text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary/50">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
@@ -159,8 +159,12 @@ require_once __DIR__ . '/../layout/header.php';
         <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
 
             <!-- Avatar Besar Lingkaran -->
-            <div class="w-24 h-24 rounded-full bg-primary/10 text-primary font-bold text-2xl flex items-center justify-center border-2 border-primary/20 ring-4 ring-primary/10 shrink-0 shadow-sm">
-                <?= htmlspecialchars($inisial) ?>
+            <div class="w-24 h-24 rounded-full bg-primary/10 text-primary font-bold text-2xl flex items-center justify-center border-2 border-primary/20 ring-4 ring-primary/10 shrink-0 shadow-sm overflow-hidden">
+                <?php if (!empty($user['foto_profile_url'])): ?>
+                    <img src="<?= htmlspecialchars($user['foto_profile_url']) ?>" alt="<?= htmlspecialchars($namaLengkap) ?>" class="w-full h-full object-cover">
+                <?php else: ?>
+                    <?= htmlspecialchars($inisial) ?>
+                <?php endif; ?>
             </div>
 
             <!-- Info Profil Utama -->
@@ -347,6 +351,79 @@ require_once __DIR__ . '/../layout/header.php';
         </div>
 
     </div>
+
+    <?php if ($role === 'mahasiswa'): ?>
+        <!-- Card 3: Sertifikat Mahasiswa -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">Sertifikat Mahasiswa</h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Daftar sertifikat akademik dan kompetensi yang diunggah</p>
+                    </div>
+                </div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-purple-50 text-primary border border-purple-200">
+                    <?= count($user['sertifikat_list'] ?? []) ?> Berkas
+                </span>
+            </div>
+
+            <?php $certs = $user['sertifikat_list'] ?? []; ?>
+            <?php if (!empty($certs)): ?>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <?php foreach ($certs as $cert): ?>
+                        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between hover:border-primary/40 hover:bg-white transition-colors group">
+                            <div class="flex items-start gap-3">
+                                <div class="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                    </svg>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold text-slate-800 truncate" title="<?= htmlspecialchars($cert['name'] ?? 'Sertifikat') ?>">
+                                        <?= htmlspecialchars($cert['name'] ?? 'Sertifikat') ?>
+                                    </p>
+                                    <div class="text-xs text-slate-400 mt-1 flex items-center gap-2">
+                                        <?php if (!empty($cert['size'])): ?>
+                                            <span><?= round($cert['size'] / 1024, 1) ?> KB</span>
+                                            <span>•</span>
+                                        <?php endif; ?>
+                                        <span><?= !empty($cert['uploaded_at']) ? date('d M Y', strtotime($cert['uploaded_at'])) : 'Tersimpan' ?></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-end">
+                                <a href="<?= htmlspecialchars($cert['url'] ?? '#') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primaryhover transition-colors">
+                                    <span>Lihat Dokumen</span>
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                        <polyline points="15 3 21 3 21 9"></polyline>
+                                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div class="py-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl">
+                    <p class="text-sm font-medium text-slate-500">Belum ada sertifikat yang diunggah.</p>
+                    <a href="<?= BASE_URL ?>/profil/edit" class="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-primary hover:text-primaryhover">
+                        <span>+ Unggah Sertifikat</span>
+                    </a>
+                </div>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 
 </div>
 

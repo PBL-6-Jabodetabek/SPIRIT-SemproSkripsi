@@ -61,14 +61,17 @@ class S3
     /**
      * Upload data/konten string atau resource ke S3
      */
-    public static function put(string $key, $body, ?string $contentType = null, string $acl = 'private')
+    public static function put(string $key, $body, ?string $contentType = null, ?string $acl = null)
     {
         $params = [
             'Bucket' => self::bucket(),
             'Key'    => ltrim($key, '/'),
             'Body'   => $body,
-            'ACL'    => $acl,
         ];
+
+        if ($acl !== null && $acl !== '') {
+            $params['ACL'] = $acl;
+        }
 
         if ($contentType !== null) {
             $params['ContentType'] = $contentType;
@@ -80,7 +83,7 @@ class S3
     /**
      * Upload file lokal ke S3
      */
-    public static function uploadFile(string $key, string $sourcePath, ?string $contentType = null, string $acl = 'private')
+    public static function uploadFile(string $key, string $sourcePath, ?string $contentType = null, ?string $acl = null)
     {
         if (!is_file($sourcePath)) {
             throw new InvalidArgumentException("File tidak ditemukan: {$sourcePath}");
@@ -90,8 +93,11 @@ class S3
             'Bucket'     => self::bucket(),
             'Key'        => ltrim($key, '/'),
             'SourceFile' => $sourcePath,
-            'ACL'        => $acl,
         ];
+
+        if ($acl !== null && $acl !== '') {
+            $params['ACL'] = $acl;
+        }
 
         if ($contentType !== null) {
             $params['ContentType'] = $contentType;
@@ -141,4 +147,3 @@ class S3
         return self::client()->doesObjectExistV2(self::bucket(), ltrim($key, '/'));
     }
 }
-

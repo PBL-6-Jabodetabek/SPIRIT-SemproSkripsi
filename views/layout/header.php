@@ -13,7 +13,7 @@ $isProdiPage = str_contains($requestPath, '/admin/prodi');
 $isTahunAkademikPage = str_contains($requestPath, '/admin/tahun-akademik');
 $isAuditPage = str_contains($requestPath, '/admin/jejak-audit') || str_contains($requestPath, '/audit');
 $isDashboardPage = in_array($requestPath, ['/', '/dashboard'], true);
-$isProfilePage = str_contains($requestPath, '/profile');
+$isProfilePage = (str_contains($requestPath, '/profil') || str_contains($requestPath, '/profile'));
 
 $role       = strtolower((string) ($currentUser['role'] ?? ''));
 $roleLabels = [
@@ -62,6 +62,11 @@ $userInitials = strtoupper(
 if ($userInitials === '') {
     $userInitials = 'PR';
 }
+
+$userPhotoUrl = null;
+if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url'])) {
+    $userPhotoUrl = $profile['foto_profile_url'];
+}
 ?>
 <!doctype html>
 <html lang="id" class="h-full">
@@ -105,8 +110,12 @@ if ($userInitials === '') {
     <div class="p-6 border-b border-white/10 shrink-0">
       <div class="flex items-center gap-3">
         <!-- Avatar (Kotak Rounded) -->
-        <div class="w-11 h-11 rounded-xl bg-secondary flex items-center justify-center font-extrabold text-primary text-base shadow-sm shrink-0">
-          <?= htmlspecialchars($userInitials) ?>
+        <div class="w-11 h-11 rounded-xl bg-secondary flex items-center justify-center font-extrabold text-primary text-base shadow-sm shrink-0 overflow-hidden">
+          <?php if (!empty($userPhotoUrl)): ?>
+            <img src="<?= htmlspecialchars($userPhotoUrl) ?>" alt="Avatar" class="w-full h-full object-cover">
+          <?php else: ?>
+            <?= htmlspecialchars($userInitials) ?>
+          <?php endif; ?>
         </div>
         <div class="min-w-0">
           <h2 class="text-sm font-bold text-white leading-tight truncate"><?= htmlspecialchars($userName) ?></h2>
@@ -472,7 +481,7 @@ if ($userInitials === '') {
       <?php endif; ?>
 
       <!-- Profil Saya -->
-      <a href="<?= BASE_URL ?>/profile"
+      <a href="<?= BASE_URL ?>/profil"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
                 <?= $isProfile ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -566,8 +575,12 @@ if ($userInitials === '') {
             <div class="text-sm font-bold text-slate-800 leading-tight"><?= htmlspecialchars($userName) ?></div>
             <div class="text-xs text-slate-400 font-medium mt-0.5"><?= htmlspecialchars($roleLabel) ?></div>
           </div>
-          <div class="w-11 h-11 rounded-full bg-purple-50 text-primary font-bold flex items-center justify-center text-sm border border-purple-200 shrink-0 shadow-sm">
-            <?= htmlspecialchars($userInitials) ?>
+          <div class="w-11 h-11 rounded-full bg-purple-50 text-primary font-bold flex items-center justify-center text-sm border border-purple-200 shrink-0 shadow-sm overflow-hidden">
+            <?php if (!empty($userPhotoUrl)): ?>
+              <img src="<?= htmlspecialchars($userPhotoUrl) ?>" alt="Avatar" class="w-full h-full object-cover">
+            <?php else: ?>
+              <?= htmlspecialchars($userInitials) ?>
+            <?php endif; ?>
           </div>
         </div>
 
