@@ -4,8 +4,7 @@ $isEdit = !empty($isEdit);
 $title = ($isEdit ? 'Edit Topik Dosen' : 'Tambah Topik Dosen') . ' - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 $val = fn($key, $default = '') => $old[$key] ?? ($isEdit ? ($topik[$key] ?? $default) : $default);
-$statusValue = isset($old['status']) ? (string)$old['status'] === '1' : ($isEdit ? !empty($topik['status']) : true);
-$actionUrl = $isEdit ? BASE_URL . '/admin/dosen/topik/update/' . urlencode($id) : BASE_URL . '/admin/dosen/topik/store';
+$actionUrl = $isEdit ? BASE_URL . '/admin/dosen/topik/' . urlencode($id) . '/update' : BASE_URL . '/admin/dosen/topik/store';
 $control = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition';
 ?>
 <div class="space-y-6 max-w-4xl mx-auto">
@@ -22,7 +21,6 @@ $control = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5
       <div class="flex flex-col gap-1.5"><label for="kuota_min" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Kuota Min <span class="text-red-500">*</span></label><input class="<?= $control ?>" type="number" id="kuota_min" name="kuota_min" min="1" required value="<?= htmlspecialchars((string)$val('kuota_min', '1')) ?>"></div>
       <div class="flex flex-col gap-1.5"><label for="kuota_max" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Kuota Max <span class="text-red-500">*</span></label><input class="<?= $control ?>" type="number" id="kuota_max" name="kuota_max" min="1" required value="<?= htmlspecialchars((string)$val('kuota_max', '3')) ?>"></div>
     </div></section>
-    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"><div class="px-6 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Status</h3></div><div class="p-6"><label class="inline-flex items-center gap-3 min-h-11 text-sm font-medium text-slate-700 cursor-pointer"><input type="checkbox" name="status" value="1" <?= $statusValue ? 'checked' : '' ?> class="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary focus:ring-2">Topik Aktif</label></div></section>
     <div class="flex items-center justify-end gap-3 pb-2"><a href="<?= BASE_URL ?>/admin/dosen/topik" class="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50">Batal</a><button type="submit" class="bg-primary hover:bg-primaryhover text-white font-semibold text-sm px-6 py-2.5 rounded-lg shadow-sm"><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Data' ?></button></div>
   </form>
 </div>

@@ -40,14 +40,70 @@ $buildPageUrl = function (int $targetPage) use ($search, $dosenId, $tahunAkademi
   </div>
   <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
     <div class="overflow-x-auto"><table class="w-full text-left text-sm border-collapse">
-      <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-bold border-b border-slate-200"><tr><th class="py-3.5 px-4 text-center w-16">No</th><th class="py-3.5 px-6">Judul Topik</th><th class="py-3.5 px-6">Dosen</th><th class="py-3.5 px-6">Tahun Akademik</th><th class="py-3.5 px-6">Kuota</th><th class="py-3.5 px-6">Status</th><th class="py-3.5 px-6 text-right">Aksi</th></tr></thead>
+      <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-bold border-b border-slate-200">
+        <tr>
+          <th scope="col" class="py-3.5 px-4 text-center font-semibold w-16">No</th>
+          <th scope="col" class="py-3.5 px-6 font-semibold">Judul Topik</th>
+          <th scope="col" class="py-3.5 px-6 font-semibold">Dosen</th>
+          <th scope="col" class="py-3.5 px-6 font-semibold">Tahun Akademik</th>
+          <th scope="col" class="py-3.5 px-6 font-semibold">Kuota</th>
+          <th scope="col" class="py-3.5 px-6 font-semibold text-right w-44">Aksi</th>
+        </tr>
+      </thead>
       <tbody class="divide-y divide-slate-100">
-      <?php if (empty($topikList)): ?><tr><td colspan="7" class="py-12 px-6 text-center text-slate-400"><p class="text-sm font-medium text-slate-600">Tidak ada topik dosen ditemukan.</p><p class="text-xs mt-1">Coba ubah pencarian atau tambahkan topik baru.</p></td></tr><?php else: foreach ($topikList as $i => $t): $nama = trim(($t['gelar_depan'] ? $t['gelar_depan'].' ' : '').$t['nama_lengkap'].($t['gelar_belakang'] ? ', '.$t['gelar_belakang'] : '')); $ta = $t['tahun_akademik'].'/'.($t['tahun_akademik']+1).' - '.$t['semester_akademik']; ?>
-        <tr class="hover:bg-slate-50/50 transition-colors"><td class="py-4 px-4 text-center text-slate-500 font-medium"><?= $startIndex+$i+1 ?></td><td class="py-4 px-6"><div class="font-semibold text-slate-800"><?= htmlspecialchars($t['judul']) ?></div></td><td class="py-4 px-6 text-slate-700"><?= htmlspecialchars($nama) ?></td><td class="py-4 px-6 text-slate-700"><?= htmlspecialchars($ta) ?></td><td class="py-4 px-6 text-slate-700"><?= (int)$t['kuota_min'] ?> – <?= (int)$t['kuota_max'] ?></td><td class="py-4 px-6"><span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold <?= !empty($t['status']) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' ?>"><?= !empty($t['status']) ? 'Aktif' : 'Nonaktif' ?></span></td><td class="py-4 px-6 text-right whitespace-nowrap"><div class="inline-flex items-center gap-3"><a class="text-slate-500 hover:text-primary" href="<?= $baseUrl ?>/detail/<?= urlencode($t['id']) ?>">Detail</a><a class="text-slate-500 hover:text-primary" href="<?= $baseUrl ?>/edit/<?= urlencode($t['id']) ?>">Edit</a><form action="<?= $baseUrl ?>/delete/<?= urlencode($t['id']) ?>" method="POST" data-confirm="Hapus topik ini?"><button class="text-slate-400 hover:text-red-600">Hapus</button></form></div></td></tr>
+      <?php if (empty($topikList)): ?>
+        <tr>
+          <td colspan="6" class="py-12 px-6 text-center text-slate-400">
+            <p class="text-sm font-medium text-slate-600">Tidak ada topik dosen ditemukan.</p>
+            <p class="text-xs mt-1">Coba ubah pencarian atau tambahkan topik baru.</p>
+          </td>
+        </tr>
+      <?php else: foreach ($topikList as $i => $t): $nama = trim(($t['gelar_depan'] ? $t['gelar_depan'].' ' : '').$t['nama_lengkap'].($t['gelar_belakang'] ? ', '.$t['gelar_belakang'] : '')); $ta = $t['tahun_akademik'].'/'.($t['tahun_akademik']+1).' - '.$t['semester_akademik']; ?>
+        <tr class="hover:bg-slate-50/50 transition-colors">
+          <td class="py-4 px-4 text-center text-slate-500 font-medium"><?= $startIndex+$i+1 ?></td>
+          <td class="py-4 px-6"><div class="font-semibold text-slate-800"><?= htmlspecialchars($t['judul']) ?></div></td>
+          <td class="py-4 px-6 text-slate-700"><?= htmlspecialchars($nama) ?></td>
+          <td class="py-4 px-6 text-slate-700"><?= htmlspecialchars($ta) ?></td>
+          <td class="py-4 px-6 text-slate-700"><?= (int)$t['kuota_min'] ?> – <?= (int)$t['kuota_max'] ?></td>
+          <td class="py-4 px-6 text-right whitespace-nowrap">
+            <div class="inline-flex items-center justify-end gap-3">
+              <!-- Tombol Detail: Icon Mata -->
+              <a href="<?= $baseUrl ?>/<?= urlencode($t['id']) ?>/detail"
+                 class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors"
+                 title="Lihat Detail">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </a>
+
+              <!-- Tombol Edit: Icon Pensil -->
+              <a href="<?= $baseUrl ?>/<?= urlencode($t['id']) ?>/edit" 
+                 class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" 
+                 title="Edit Topik Dosen">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+              </a>
+
+              <!-- Tombol Hapus: Icon Tempat Sampah -->
+              <form action="<?= $baseUrl ?>/<?= urlencode($t['id']) ?>/delete" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus topik <?= htmlspecialchars(addslashes($t['judul'])) ?>?');">
+                <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Topik Dosen">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
       <?php endforeach; endif; ?></tbody></table></div>
     <div class="px-6 py-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4"><p class="text-xs text-slate-500">Menampilkan <b><?= !empty($topikList) ? $startIndex+1 : 0 ?></b> - <b><?= min($startIndex+$perPageValue,$totalDataValue) ?></b> dari <b><?= $totalDataValue ?></b> data topik</p>
       <?php if ($totalPagesValue > 1): ?><nav class="inline-flex items-center gap-1"><?php for ($i=1;$i<=$totalPagesValue;$i++): ?><?= $i === $currentPage ? '<span class="w-8 h-8 flex items-center justify-center rounded-lg bg-primary text-white text-xs font-bold">'.$i.'</span>' : '<a class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-300 text-xs hover:bg-slate-50" href="'.htmlspecialchars($buildPageUrl($i)).'">'.$i.'</a>' ?><?php endfor; ?></nav><?php endif; ?></div>
   </div>
 </div>
-<script>document.querySelectorAll('form[data-confirm]').forEach(f=>f.addEventListener('submit',e=>{if(!confirm(f.dataset.confirm))e.preventDefault()}));</script>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

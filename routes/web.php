@@ -62,7 +62,7 @@ Route::group('/admin/dosen/topik', function () {
     Route::get('/{id}', 'admin/AdminTopikDosen@detail');
     Route::get('/{id}/detail', 'admin/AdminTopikDosen@detail');
 
-    Route::get('/{id}/edit', 'admin/AdminTopikDosen@edit');;
+    Route::get('/{id}/edit', 'admin/AdminTopikDosen@edit');
     Route::post('/{id}/update', 'admin/AdminTopikDosen@update');
     Route::post('/{id}/delete', 'admin/AdminTopikDosen@delete'); 
 });
