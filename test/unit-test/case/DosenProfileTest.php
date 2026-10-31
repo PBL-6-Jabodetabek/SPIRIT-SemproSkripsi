@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/TestBootstrap.php';
+require_once dirname(__DIR__) . '/TestBootstrap.php';
 
 /**
- * Kumpulan Test Case Backend: Kategori 4 — Dosen Profile View and Edit
+ * Kumpulan Test Case Backend: Kategori 4 â€” Dosen Profile View and Edit
  * Mengacu pada dokumen spesifikasi: test/case/TC_Dosen_Profile.md
  */
 function getDosenProfileTestCases(): array
@@ -403,5 +403,5 @@ function getDosenProfileTestCases(): array
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $_SERVER['argv'][] = '--group=dosen-profile';
-    require __DIR__ . '/run.php';
+    require dirname(__DIR__) . '/run.php';
 }

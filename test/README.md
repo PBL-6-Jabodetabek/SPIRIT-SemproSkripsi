@@ -1,6 +1,6 @@
 # SPIRIT Academic — Backend Testing Documentation & Guide
 
-Dokumentasi ini menjelaskan arsitektur pengujian **Backend SPIRIT Academic (`SPIRIT-SemproSkripsi`)**, pemetaan setiap *test case* terhadap komponen *backend* (Model, Controller, Auth Core, Storage, dan Routing), serta panduan lengkap menjalankan pengujian secara keseluruhan, per grup modul (*group*), maupun secara individual (*single test case*).
+Dokumentasi ini menjelaskan arsitektur pengujian **Backend SPIRIT Academic (`SPIRIT-SemproSkripsi`)**, pemetaan setiap *unit-test case* terhadap komponen *backend* (Model, Controller, Auth Core, Storage, dan Routing), serta panduan lengkap menjalankan pengujian secara keseluruhan, per grup modul (*group*), maupun secara individual (*single test case*).
 
 ---
 
@@ -11,29 +11,31 @@ Sesuai standar QA proyek SPIRIT Academic, seluruh artefak pengujian diorganisasi
 ```text
 test/
 ├── README.md                          # Dokumentasi & panduan eksekusi pengujian Backend
-├── case/                              # Direktori dokumen skenario (MD) & skrip uji otomatis (PHP)
-│   ├── TestBootstrap.php              # Test harness, In-Memory Stateful PDO Engine, & HTTP/Session runtime interceptor
+├── unit-test/                         # Direktori Unit & Component Integration Testing
+│   ├── TestBootstrap.php              # Test harness, In-Memory Stateful PDO Engine, & runtime interceptor
 │   ├── run.php                        # CLI Test Runner utama (mendukung eksekusi semua, grup, & individual)
-│   ├── TC_Auth_Login.md               # Spesifikasi Test Case Kategori 1: Auth (TC-AUTH-001 s/d TC-AUTH-016)
-│   ├── AuthTest.php                   # Skrip otomatis Kategori 1: Auth
-│   ├── TC_Admin_Dosen.md              # Spesifikasi Test Case Kategori 2: Dosen CRUD (TC-DSN-001 s/d TC-DSN-018)
-│   ├── DosenCrudTest.php              # Skrip otomatis Kategori 2: Dosen CRUD
-│   ├── TC_Mahasiswa_Biodata.md        # Spesifikasi Test Case Kategori 3: Mahasiswa Biodata (TC-MHS-BIO-001 s/d TC-MHS-BIO-014)
-│   ├── MahasiswaBiodataTest.php       # Skrip otomatis Kategori 3: Mahasiswa Biodata View & Edit
-│   ├── TC_Dosen_Profile.md            # Spesifikasi Test Case Kategori 4: Dosen Profile (TC-DSN-PRF-001 s/d TC-DSN-PRF-013)
-│   ├── DosenProfileTest.php           # Skrip otomatis Kategori 4: Dosen Profile View & Edit
-│   ├── TC_Admin_Prodi.md              # Spesifikasi Test Case Kategori 5: Prodi CRUD (TC-PRD-001 s/d TC-PRD-014)
-│   ├── ProdiCrudTest.php              # Skrip otomatis Kategori 5: Prodi CRUD
-│   ├── TC_S3_Storage.md               # Spesifikasi Test Case Kategori 6: S3 Object Storage (TC-S3-001 s/d TC-S3-006)
-│   ├── S3StorageTest.php              # Skrip otomatis Kategori 6: S3 Object Storage
-│   ├── TC_Admin_Mahasiswa.md          # Spesifikasi Test Case Kategori 7: Admin Mahasiswa (TC-ADM-MHS-001 s/d TC-ADM-MHS-014)
-│   ├── MahasiswaCrudTest.php          # Skrip otomatis Kategori 7: Admin Mahasiswa CRUD
-│   ├── TC_Admin_Audit_Trail.md        # Spesifikasi Test Case Kategori 8: Admin Jejak Audit (TC-ADM-ADT-001 s/d TC-ADM-ADT-006)
-│   ├── AuditTrailTest.php             # Skrip otomatis Kategori 8: Admin Jejak Audit
-│   ├── TC_Admin_Tahun_Akademik.md     # Spesifikasi Test Case Kategori 9: Admin Tahun Akademik (TC-ADM-TAK-001 s/d TC-ADM-TAK-006)
-│   ├── TahunAkademikTest.php          # Skrip otomatis Kategori 9: Admin Tahun Akademik
-│   ├── TC_Admin_Topik_Dosen.md        # Spesifikasi Test Case Kategori 10: Admin Topik Dosen (TC-ADM-TPK-001 s/d TC-ADM-TPK-005)
-│   └── AdminTopikDosenTest.php        # Skrip otomatis Kategori 10: Admin Topik Dosen
+│   ├── case/                          # Skrip pengujian otomatis backend (PHP)
+│   │   ├── AuthTest.php
+│   │   ├── DosenCrudTest.php
+│   │   ├── MahasiswaBiodataTest.php
+│   │   ├── DosenProfileTest.php
+│   │   ├── ProdiCrudTest.php
+│   │   ├── S3StorageTest.php
+│   │   ├── MahasiswaCrudTest.php
+│   │   ├── AuditTrailTest.php
+│   │   ├── TahunAkademikTest.php
+│   │   └── AdminTopikDosenTest.php
+│   └── docs/                          # Dokumen spesifikasi skenario uji (Markdown TC_*.md)
+│       ├── TC_Auth_Login.md
+│       ├── TC_Admin_Dosen.md
+│       ├── TC_Mahasiswa_Biodata.md
+│       ├── TC_Dosen_Profile.md
+│       ├── TC_Admin_Prodi.md
+│       ├── TC_S3_Storage.md
+│       ├── TC_Admin_Mahasiswa.md
+│       ├── TC_Admin_Audit_Trail.md
+│       ├── TC_Admin_Tahun_Akademik.md
+│       └── TC_Admin_Topik_Dosen.md
 └── report/                            # Direktori laporan hasil eksekusi pengujian (Format: Test_YYYYMMDD_HHMM.md)
 ```
 
@@ -48,17 +50,17 @@ composer install
 ```
 
 ### 2.1 Melihat Daftar Seluruh Test Case (`--list`)
-Untuk melihat daftar seluruh **112 test case** yang tersedia beserta ID, kategori, dan prioritasnya tanpa mengeksekusi pengujian:
+Untuk melihat daftar seluruh **112 unit-test case** yang tersedia beserta ID, kategori, dan prioritasnya tanpa mengeksekusi pengujian:
 
 ```bash
-php test/case/run.php --list
+php test/unit-test/run.php --list
 ```
 
-Untuk melihat daftar *test case* pada satu grup tertentu saja:
+Untuk melihat daftar *unit-test case* pada satu grup tertentu saja:
 
 ```bash
-php test/case/run.php --group=auth --list
-php test/case/run.php --group=s3 --list
+php test/unit-test/run.php --group=auth --list
+php test/unit-test/run.php --group=s3 --list
 ```
 
 ---
@@ -67,60 +69,60 @@ php test/case/run.php --group=s3 --list
 Menjalankan seluruh **112 test case** dari ke-10 kategori modul:
 
 ```bash
-php test/case/run.php
+php test/unit-test/run.php
 ```
 
 ---
 
 ### 2.3 Menjalankan Pengujian Berdasarkan Grup / Kategori (*Run by Group*)
 
-Anda dapat menjalankan pengujian per grup modul menggunakan flag `--group=<nama_grup>` pada `test/case/run.php`, atau dengan mengeksekusi file grup secara langsung:
+Anda dapat menjalankan pengujian per grup modul menggunakan flag `--group=<nama_grup>` pada `test/unit-test/run.php`, atau dengan mengeksekusi file grup secara langsung:
 
 | Kategori Modul | Key `--group` (dan Alias) | Perintah via `run.php` | Perintah via File Grup Langsung |
 | :--- | :--- | :--- | :--- |
-| **1. Auth** | `auth` (`login`) | `php test/case/run.php --group=auth` | `php test/case/AuthTest.php` |
-| **2. Dosen CRUD** | `dosen-crud` (`dosen`, `admin-dosen`) | `php test/case/run.php --group=dosen-crud` | `php test/case/DosenCrudTest.php` |
-| **3. Mahasiswa Biodata** | `mahasiswa-biodata` (`mahasiswa`, `biodata`) | `php test/case/run.php --group=mahasiswa-biodata` | `php test/case/MahasiswaBiodataTest.php` |
-| **4. Dosen Profile** | `dosen-profile` (`profile`) | `php test/case/run.php --group=dosen-profile` | `php test/case/DosenProfileTest.php` |
-| **5. Prodi CRUD** | `prodi-crud` (`prodi`, `admin-prodi`) | `php test/case/run.php --group=prodi-crud` | `php test/case/ProdiCrudTest.php` |
-| **6. S3 Storage** | `s3-storage` (`s3`) | `php test/case/run.php --group=s3-storage` | `php test/case/S3StorageTest.php` |
-| **7. Admin Mahasiswa** | `admin-mahasiswa` (`mahasiswa-crud`) | `php test/case/run.php --group=admin-mahasiswa` | `php test/case/MahasiswaCrudTest.php` |
-| **8. Admin Audit Trail** | `admin-audit` (`audit`, `audit-trail`) | `php test/case/run.php --group=admin-audit` | `php test/case/AuditTrailTest.php` |
-| **9. Admin Tahun Akademik** | `admin-tahun-akademik` (`tahun-akademik`) | `php test/case/run.php --group=admin-tahun-akademik` | `php test/case/TahunAkademikTest.php` |
-| **10. Admin Topik Dosen** | `admin-topik-dosen` (`topik-dosen`, `topik`) | `php test/case/run.php --group=admin-topik-dosen` | `php test/case/AdminTopikDosenTest.php` |
+| **1. Auth** | `auth` (`login`) | `php test/unit-test/run.php --group=auth` | `php test/unit-test/case/AuthTest.php` |
+| **2. Dosen CRUD** | `dosen-crud` (`dosen`, `admin-dosen`) | `php test/unit-test/run.php --group=dosen-crud` | `php test/unit-test/case/DosenCrudTest.php` |
+| **3. Mahasiswa Biodata** | `mahasiswa-biodata` (`mahasiswa`, `biodata`) | `php test/unit-test/run.php --group=mahasiswa-biodata` | `php test/unit-test/case/MahasiswaBiodataTest.php` |
+| **4. Dosen Profile** | `dosen-profile` (`profile`) | `php test/unit-test/run.php --group=dosen-profile` | `php test/unit-test/case/DosenProfileTest.php` |
+| **5. Prodi CRUD** | `prodi-crud` (`prodi`, `admin-prodi`) | `php test/unit-test/run.php --group=prodi-crud` | `php test/unit-test/case/ProdiCrudTest.php` |
+| **6. S3 Storage** | `s3-storage` (`s3`) | `php test/unit-test/run.php --group=s3-storage` | `php test/unit-test/case/S3StorageTest.php` |
+| **7. Admin Mahasiswa** | `admin-mahasiswa` (`mahasiswa-crud`) | `php test/unit-test/run.php --group=admin-mahasiswa` | `php test/unit-test/case/MahasiswaCrudTest.php` |
+| **8. Admin Audit Trail** | `admin-audit` (`audit`, `audit-trail`) | `php test/unit-test/run.php --group=admin-audit` | `php test/unit-test/case/AuditTrailTest.php` |
+| **9. Admin Tahun Akademik** | `admin-tahun-akademik` (`tahun-akademik`) | `php test/unit-test/run.php --group=admin-tahun-akademik` | `php test/unit-test/case/TahunAkademikTest.php` |
+| **10. Admin Topik Dosen** | `admin-topik-dosen` (`topik-dosen`, `topik`) | `php test/unit-test/run.php --group=admin-topik-dosen` | `php test/unit-test/case/AdminTopikDosenTest.php` |
 
 **Menjalankan beberapa grup sekaligus (dipisahkan tanda koma):**
 
 ```bash
-php test/case/run.php --group=auth,prodi-crud
-php test/case/run.php --group=s3,admin-audit,admin-tahun-akademik
+php test/unit-test/run.php --group=auth,prodi-crud
+php test/unit-test/run.php --group=s3,admin-audit,admin-tahun-akademik
 ```
 
 ---
 
 ### 2.4 Menjalankan Pengujian Secara Individual (*Run Single / Individual Test Case*)
 
-Untuk menjalankan **satu *test case* spesifik** berdasarkan ID-nya, gunakan argumen `--id=<ID_TEST_CASE>`:
+Untuk menjalankan **satu *unit-test case* spesifik** berdasarkan ID-nya, gunakan argumen `--id=<ID_TEST_CASE>`:
 
 ```bash
 # Menjalankan 1 test case spesifik melalui runner utama
-php test/case/run.php --id=TC-AUTH-001
-php test/case/run.php --id=TC-S3-001
-php test/case/run.php --id=TC-ADM-MHS-007
-php test/case/run.php --id=TC-ADM-ADT-003
-php test/case/run.php --id=TC-ADM-TAK-001
-php test/case/run.php --id=TC-ADM-TPK-001
+php test/unit-test/run.php --id=TC-AUTH-001
+php test/unit-test/run.php --id=TC-S3-001
+php test/unit-test/run.php --id=TC-ADM-MHS-007
+php test/unit-test/run.php --id=TC-ADM-ADT-003
+php test/unit-test/run.php --id=TC-ADM-TAK-001
+php test/unit-test/run.php --id=TC-ADM-TPK-001
 
 # Menjalankan 1 test case spesifik langsung melalui file grupnya
-php test/case/AuthTest.php --id=TC-AUTH-007
-php test/case/S3StorageTest.php --id=TC-S3-003
-php test/case/MahasiswaCrudTest.php --id=TC-ADM-MHS-007
+php test/unit-test/case/AuthTest.php --id=TC-AUTH-007
+php test/unit-test/case/S3StorageTest.php --id=TC-S3-003
+php test/unit-test/case/MahasiswaCrudTest.php --id=TC-ADM-MHS-007
 ```
 
-**Menjalankan beberapa ID *test case* pilihan sekaligus:**
+**Menjalankan beberapa ID *unit-test case* pilihan sekaligus:**
 
 ```bash
-php test/case/run.php --id=TC-AUTH-001,TC-S3-001,TC-ADM-MHS-007
+php test/unit-test/run.php --id=TC-AUTH-001,TC-S3-001,TC-ADM-MHS-007
 ```
 
 ---
@@ -129,14 +131,14 @@ php test/case/run.php --id=TC-AUTH-001,TC-S3-001,TC-ADM-MHS-007
 
 - **Berdasarkan jenis kategori skenario (`Positif`, `Negatif`, `Boundary`, `RBAC`, `Keamanan`):**
   ```bash
-  php test/case/run.php --category=RBAC
-  php test/case/run.php --category=Boundary,Negatif
-  php test/case/run.php --group=admin-mahasiswa --category=Negatif
+  php test/unit-test/run.php --category=RBAC
+  php test/unit-test/run.php --category=Boundary,Negatif
+  php test/unit-test/run.php --group=admin-mahasiswa --category=Negatif
   ```
 - **Berdasarkan kata kunci (*keyword*) pada ID, judul, atau target:**
   ```bash
-  php test/case/run.php --filter=password
-  php test/case/run.php --filter=Soft
+  php test/unit-test/run.php --filter=password
+  php test/unit-test/run.php --filter=Soft
   ```
 
 ---
@@ -148,8 +150,8 @@ Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 mo
 ---
 
 ### 3.1 Kategori 1: Auth (`auth` — 16 Test Cases)
-- **Dokumen Spesifikasi:** `test/case/TC_Auth_Login.md`
-- **Skrip Eksekusi:** `test/case/AuthTest.php`
+- **Dokumen Spesifikasi:** `test/unit-test/docs/TC_Auth_Login.md`
+- **Skrip Eksekusi:** `test/unit-test/case/AuthTest.php`
 - **File Backend yang Diuji:** `core/Auth.php`, `controllers/Login.php`, `controllers/Logout.php`, `controllers/Dashboard.php`, `models/LoginModel.php`, `routes/web.php`
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
@@ -174,8 +176,8 @@ Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 mo
 ---
 
 ### 3.2 Kategori 2: Dosen CRUD (`dosen-crud` — 18 Test Cases)
-- **Dokumen Spesifikasi:** `test/case/TC_Admin_Dosen.md`
-- **Skrip Eksekusi:** `test/case/DosenCrudTest.php`
+- **Dokumen Spesifikasi:** `test/unit-test/docs/TC_Admin_Dosen.md`
+- **Skrip Eksekusi:** `test/unit-test/case/DosenCrudTest.php`
 - **File Backend yang Diuji:** `controllers/admin/Dosen.php`, `models/DosenModel.php`
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
@@ -202,8 +204,8 @@ Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 mo
 ---
 
 ### 3.3 Kategori 3: Mahasiswa Biodata View and Edit (`mahasiswa-biodata` — 14 Test Cases)
-- **Dokumen Spesifikasi:** `test/case/TC_Mahasiswa_Biodata.md`
-- **Skrip Eksekusi:** `test/case/MahasiswaBiodataTest.php`
+- **Dokumen Spesifikasi:** `test/unit-test/docs/TC_Mahasiswa_Biodata.md`
+- **Skrip Eksekusi:** `test/unit-test/case/MahasiswaBiodataTest.php`
 - **File Backend yang Diuji:** `controllers/Profile.php`, `models/ProfileModel.php` (cabang `role === 'mahasiswa'`)
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
@@ -226,8 +228,8 @@ Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 mo
 ---
 
 ### 3.4 Kategori 4: Dosen Profile View and Edit (`dosen-profile` — 13 Test Cases)
-- **Dokumen Spesifikasi:** `test/case/TC_Dosen_Profile.md`
-- **Skrip Eksekusi:** `test/case/DosenProfileTest.php`
+- **Dokumen Spesifikasi:** `test/unit-test/docs/TC_Dosen_Profile.md`
+- **Skrip Eksekusi:** `test/unit-test/case/DosenProfileTest.php`
 - **File Backend yang Diuji:** `controllers/Profile.php`, `models/ProfileModel.php` (cabang `role === 'dosen'`)
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
@@ -249,8 +251,8 @@ Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 mo
 ---
 
 ### 3.5 Kategori 5: Prodi CRUD (`prodi-crud` — 14 Test Cases)
-- **Dokumen Spesifikasi:** `test/case/TC_Admin_Prodi.md`
-- **Skrip Eksekusi:** `test/case/ProdiCrudTest.php`
+- **Dokumen Spesifikasi:** `test/unit-test/docs/TC_Admin_Prodi.md`
+- **Skrip Eksekusi:** `test/unit-test/case/ProdiCrudTest.php`
 - **File Backend yang Diuji:** `controllers/admin/Prodi.php`, `models/ProdiModel.php`
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
@@ -273,8 +275,8 @@ Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 mo
 ---
 
 ### 3.6 Kategori 6: S3 Object Storage (`s3-storage` — 6 Test Cases)
-- **Dokumen Spesifikasi:** `test/case/TC_S3_Storage.md`
-- **Skrip Eksekusi:** `test/case/S3StorageTest.php`
+- **Dokumen Spesifikasi:** `test/unit-test/docs/TC_S3_Storage.md`
+- **Skrip Eksekusi:** `test/unit-test/case/S3StorageTest.php`
 - **File Backend yang Diuji:** `core/S3.php`, `config/s3.php`
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
@@ -289,8 +291,8 @@ Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 mo
 ---
 
 ### 3.7 Kategori 7: Admin Mahasiswa CRUD (`admin-mahasiswa` — 14 Test Cases)
-- **Dokumen Spesifikasi:** `test/case/TC_Admin_Mahasiswa.md`
-- **Skrip Eksekusi:** `test/case/MahasiswaCrudTest.php`
+- **Dokumen Spesifikasi:** `test/unit-test/docs/TC_Admin_Mahasiswa.md`
+- **Skrip Eksekusi:** `test/unit-test/case/MahasiswaCrudTest.php`
 - **File Backend yang Diuji:** `controllers/admin/Mahasiswa.php`, `models/MahasiswaModel.php`
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
@@ -313,8 +315,8 @@ Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 mo
 ---
 
 ### 3.8 Kategori 8: Admin Jejak Audit (`admin-audit` — 6 Test Cases)
-- **Dokumen Spesifikasi:** `test/case/TC_Admin_Audit_Trail.md`
-- **Skrip Eksekusi:** `test/case/AuditTrailTest.php`
+- **Dokumen Spesifikasi:** `test/unit-test/docs/TC_Admin_Audit_Trail.md`
+- **Skrip Eksekusi:** `test/unit-test/case/AuditTrailTest.php`
 - **File Backend yang Diuji:** `controllers/admin/AuditTrail.php`, `models/AuditTrailModel.php`
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
@@ -329,8 +331,8 @@ Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 mo
 ---
 
 ### 3.9 Kategori 9: Admin Tahun Akademik (`admin-tahun-akademik` — 6 Test Cases)
-- **Dokumen Spesifikasi:** `test/case/TC_Admin_Tahun_Akademik.md`
-- **Skrip Eksekusi:** `test/case/TahunAkademikTest.php`
+- **Dokumen Spesifikasi:** `test/unit-test/docs/TC_Admin_Tahun_Akademik.md`
+- **Skrip Eksekusi:** `test/unit-test/case/TahunAkademikTest.php`
 - **File Backend yang Diuji:** `controllers/admin/TahunAkademik.php`, `models/TahunAkademikModel.php`
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |
@@ -345,8 +347,8 @@ Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 mo
 ---
 
 ### 3.10 Kategori 10: Admin Topik Dosen (`admin-topik-dosen` — 5 Test Cases)
-- **Dokumen Spesifikasi:** `test/case/TC_Admin_Topik_Dosen.md`
-- **Skrip Eksekusi:** `test/case/AdminTopikDosenTest.php`
+- **Dokumen Spesifikasi:** `test/unit-test/docs/TC_Admin_Topik_Dosen.md`
+- **Skrip Eksekusi:** `test/unit-test/case/AdminTopikDosenTest.php`
 - **File Backend yang Diuji:** `controllers/admin/AdminTopikDosen.php`, `models/TopikDosenModel.php`
 
 | ID Test Case | Kategori | Prioritas | Apa yang Diuji (*What It Tests*) | Target Class / Method / Endpoint |

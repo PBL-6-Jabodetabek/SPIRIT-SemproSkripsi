@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/TestBootstrap.php';
-require_once dirname(__DIR__, 2) . '/controllers/admin/TahunAkademik.php';
-require_once dirname(__DIR__, 2) . '/models/TahunAkademikModel.php';
+require_once dirname(__DIR__) . '/TestBootstrap.php';
+require_once dirname(__DIR__, 3) . '/controllers/admin/TahunAkademik.php';
+require_once dirname(__DIR__, 3) . '/models/TahunAkademikModel.php';
 
 function getTahunAkademikTestCases(): array
 {
@@ -118,6 +118,6 @@ function getTahunAkademikTestCases(): array
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $_SERVER['argv'][] = '--group=admin-tahun-akademik';
-    require __DIR__ . '/run.php';
+    require dirname(__DIR__) . '/run.php';
 }
 

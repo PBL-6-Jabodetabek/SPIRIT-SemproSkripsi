@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/TestBootstrap.php';
+require_once dirname(__DIR__) . '/TestBootstrap.php';
 
 /**
- * Kumpulan Test Case Backend: Kategori 5 — Prodi CRUD (Admin Program Studi Management)
+ * Kumpulan Test Case Backend: Kategori 5 â€” Prodi CRUD (Admin Program Studi Management)
  * Mengacu pada dokumen spesifikasi: test/case/TC_Admin_Prodi.md
  */
 function getProdiCrudTestCases(): array
@@ -377,5 +377,5 @@ function getProdiCrudTestCases(): array
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $_SERVER['argv'][] = '--group=prodi-crud';
-    require __DIR__ . '/run.php';
+    require dirname(__DIR__) . '/run.php';
 }

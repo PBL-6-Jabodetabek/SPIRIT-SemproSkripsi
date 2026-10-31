@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/TestBootstrap.php';
-require_once dirname(__DIR__, 2) . '/controllers/admin/AdminTopikDosen.php';
-require_once dirname(__DIR__, 2) . '/models/TopikDosenModel.php';
+require_once dirname(__DIR__) . '/TestBootstrap.php';
+require_once dirname(__DIR__, 3) . '/controllers/admin/AdminTopikDosen.php';
+require_once dirname(__DIR__, 3) . '/models/TopikDosenModel.php';
 
 function getAdminTopikDosenTestCases(): array
 {
@@ -115,5 +115,5 @@ function getAdminTopikDosenTestCases(): array
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $_SERVER['argv'][] = '--group=admin-topik-dosen';
-    require __DIR__ . '/run.php';
+    require dirname(__DIR__) . '/run.php';
 }

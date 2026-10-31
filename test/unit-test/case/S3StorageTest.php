@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/TestBootstrap.php';
-require_once dirname(__DIR__, 2) . '/core/S3.php';
+require_once dirname(__DIR__) . '/TestBootstrap.php';
+require_once dirname(__DIR__, 3) . '/core/S3.php';
 
 use Aws\S3\S3Client;
 
@@ -111,6 +111,6 @@ function getS3StorageTestCases(): array
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $_SERVER['argv'][] = '--group=s3-storage';
-    require __DIR__ . '/run.php';
+    require dirname(__DIR__) . '/run.php';
 }
 
