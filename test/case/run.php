@@ -8,37 +8,64 @@ require_once __DIR__ . '/DosenCrudTest.php';
 require_once __DIR__ . '/MahasiswaBiodataTest.php';
 require_once __DIR__ . '/DosenProfileTest.php';
 require_once __DIR__ . '/ProdiCrudTest.php';
+require_once __DIR__ . '/S3StorageTest.php';
+require_once __DIR__ . '/MahasiswaCrudTest.php';
+require_once __DIR__ . '/AuditTrailTest.php';
+require_once __DIR__ . '/TahunAkademikTest.php';
+require_once __DIR__ . '/AdminTopikDosenTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),
     getDosenCrudTestCases(),
     getMahasiswaBiodataTestCases(),
     getDosenProfileTestCases(),
-    getProdiCrudTestCases()
+    getProdiCrudTestCases(),
+    getS3StorageTestCases(),
+    getMahasiswaCrudTestCases(),
+    getAuditTrailTestCases(),
+    getTahunAkademikTestCases(),
+    getAdminTopikDosenTestCases()
 );
 
 $groupAliases = [
-    'auth'              => 'auth',
-    'login'             => 'auth',
-    'dosen-crud'        => 'dosen-crud',
-    'dosen'             => 'dosen-crud',
-    'admin-dosen'       => 'dosen-crud',
-    'mahasiswa-biodata' => 'mahasiswa-biodata',
-    'mahasiswa'         => 'mahasiswa-biodata',
-    'biodata'           => 'mahasiswa-biodata',
-    'dosen-profile'     => 'dosen-profile',
-    'profile'           => 'dosen-profile',
-    'prodi-crud'        => 'prodi-crud',
-    'prodi'             => 'prodi-crud',
-    'admin-prodi'       => 'prodi-crud',
+    'auth'                 => 'auth',
+    'login'                => 'auth',
+    'dosen-crud'           => 'dosen-crud',
+    'dosen'                => 'dosen-crud',
+    'admin-dosen'          => 'dosen-crud',
+    'mahasiswa-biodata'    => 'mahasiswa-biodata',
+    'mahasiswa'            => 'mahasiswa-biodata',
+    'biodata'              => 'mahasiswa-biodata',
+    'dosen-profile'        => 'dosen-profile',
+    'profile'              => 'dosen-profile',
+    'prodi-crud'           => 'prodi-crud',
+    'prodi'                => 'prodi-crud',
+    'admin-prodi'          => 'prodi-crud',
+    's3-storage'           => 's3-storage',
+    's3'                   => 's3-storage',
+    'admin-mahasiswa'      => 'admin-mahasiswa',
+    'mahasiswa-crud'       => 'admin-mahasiswa',
+    'admin-audit'          => 'admin-audit',
+    'audit'                => 'admin-audit',
+    'audit-trail'          => 'admin-audit',
+    'admin-tahun-akademik' => 'admin-tahun-akademik',
+    'tahun-akademik'       => 'admin-tahun-akademik',
+    'admin-topik-dosen'    => 'admin-topik-dosen',
+    'topik-dosen'          => 'admin-topik-dosen',
+    'topik'                => 'admin-topik-dosen',
 ];
 
 $groupLabels = [
-    'auth'              => '1. Auth (Authentication, Session & RBAC)',
-    'dosen-crud'        => '2. Dosen CRUD (Admin Dosen Management)',
-    'mahasiswa-biodata' => '3. Mahasiswa Biodata View & Edit',
-    'dosen-profile'     => '4. Dosen Profile View & Edit',
-    'prodi-crud'        => '5. Prodi CRUD (Admin Program Studi Management)',
+    'auth'                 => '1. Auth (Authentication, Session & RBAC)',
+    'dosen-crud'           => '2. Dosen CRUD (Admin Dosen Management)',
+    'mahasiswa-biodata'    => '3. Mahasiswa Biodata View & Edit',
+    'dosen-profile'        => '4. Dosen Profile View & Edit',
+    'prodi-crud'           => '5. Prodi CRUD (Admin Program Studi Management)',
+    's3-storage'           => '6. S3 Storage (AWS S3 & Cloudflare R2 Mock Integration)',
+    'admin-mahasiswa'      => '7. Admin Mahasiswa CRUD (Mahasiswa Management)',
+    'admin-audit'          => '8. Admin Audit Trail (Jejak Audit & Activity Log)',
+    'admin-tahun-akademik' => '9. Admin Tahun Akademik (Academic Year Management)',
+    'admin-topik-dosen'    => '10. Admin Topik Dosen (Thesis Topic Management)',
 ];
 
 $args           = array_slice($_SERVER['argv'] ?? [], 1);
@@ -122,11 +149,16 @@ if ($showHelp) {
     echo "Opsi:\n";
     echo "  --list, -l                  Menampilkan daftar seluruh test case tanpa eksekusi\n";
     echo "  --group=<nama_grup>         Menjalankan grup/kategori tertentu:\n";
-    echo "                              - auth              (Auth, Login, Logout, RBAC)\n";
-    echo "                              - dosen-crud        (Admin Dosen CRUD)\n";
-    echo "                              - mahasiswa-biodata (Mahasiswa Biodata View & Edit)\n";
-    echo "                              - dosen-profile     (Dosen Profile View & Edit)\n";
-    echo "                              - prodi-crud        (Admin Prodi CRUD)\n";
+    echo "                              - auth                 (Auth, Login, Logout, RBAC)\n";
+    echo "                              - dosen-crud           (Admin Dosen CRUD)\n";
+    echo "                              - mahasiswa-biodata    (Mahasiswa Biodata View & Edit)\n";
+    echo "                              - dosen-profile        (Dosen Profile View & Edit)\n";
+    echo "                              - prodi-crud           (Admin Prodi CRUD)\n";
+    echo "                              - s3-storage           (AWS S3 & Cloudflare R2 Mock)\n";
+    echo "                              - admin-mahasiswa      (Admin Mahasiswa CRUD)\n";
+    echo "                              - admin-audit          (Admin Jejak Audit)\n";
+    echo "                              - admin-tahun-akademik (Admin Tahun Akademik)\n";
+    echo "                              - admin-topik-dosen    (Admin Topik Dosen)\n";
     echo "  --id=<TC_ID>                Menjalankan test case spesifik (contoh: --id=TC-AUTH-001)\n";
     echo "                              Mendukung multi-ID dengan koma (--id=TC-AUTH-001,TC-PRD-014)\n";
     echo "  --category=<kategori>       Filter berdasarkan kategori (Positif, Negatif, Boundary, RBAC)\n";
