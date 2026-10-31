@@ -7,7 +7,7 @@
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <h1 class="text-xl font-bold text-slate-800 tracking-tight">Dashboard Dosen</h1>
-      <p class="mt-1 text-sm text-slate-500">Selamat datang kembali, <?= htmlspecialchars($user['name'] ?? 'Nama Dosen') ?></p>
+      <p class="mt-1 text-sm text-slate-500">Selamat datang kembali, <?= htmlspecialchars($namaUser ?? 'Nama Dosen', ENT_QUOTES, 'UTF-8') ?></p>
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
