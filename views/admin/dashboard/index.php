@@ -22,7 +22,7 @@
         <span>Atur Jadwal</span>
       </a>
 
-      <a href="<?= BASE_URL ?>/verifikasi" class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light transition-colors shadow-sm">
+      <a href="<?= BASE_URL ?>/admin/verifikasi" class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light transition-colors shadow-sm">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
           <polyline points="14 2 14 8 20 8"></polyline>
@@ -72,7 +72,7 @@
           <h2 class="text-base font-semibold text-slate-900">Berkas Terbaru</h2>
           <p class="text-xs text-slate-500 mt-0.5">Pengajuan pendaftaran sempro dan skripsi mahasiswa terkini.</p>
         </div>
-        <a href="<?= BASE_URL ?>/verifikasi" class="text-xs font-medium text-primary hover:text-primaryhover focus:outline-none focus:underline transition-colors">
+        <a href="<?= BASE_URL ?>/admin/verifikasi" class="text-xs font-medium text-primary hover:text-primaryhover focus:outline-none focus:underline transition-colors">
           Lihat Semua →
         </a>
       </div>
@@ -106,7 +106,7 @@
                 </span>
               </td>
               <td class="py-4 px-6 text-right whitespace-nowrap">
-                <a href="<?= BASE_URL ?>/verifikasi" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-white bg-primary hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light rounded-md transition-colors">
+                <a href="<?= BASE_URL ?>/admin/verifikasi" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-white bg-primary hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light rounded-md transition-colors">
                   Validasi
                 </a>
               </td>
@@ -130,7 +130,7 @@
                 </span>
               </td>
               <td class="py-4 px-6 text-right whitespace-nowrap">
-                <a href="<?= BASE_URL ?>/verifikasi" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-white bg-primary hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light rounded-md transition-colors">
+                <a href="<?= BASE_URL ?>/admin/verifikasi" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-white bg-primary hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light rounded-md transition-colors">
                   Validasi
                 </a>
               </td>
@@ -154,7 +154,7 @@
                 </span>
               </td>
               <td class="py-4 px-6 text-right whitespace-nowrap">
-                <a href="<?= BASE_URL ?>/verifikasi" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 rounded-md transition-colors">
+                <a href="<?= BASE_URL ?>/admin/verifikasi" class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 rounded-md transition-colors">
                   Detail
                 </a>
               </td>

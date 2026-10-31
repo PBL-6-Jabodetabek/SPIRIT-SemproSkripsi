@@ -12,6 +12,7 @@ $isMahasiswaPage = str_contains($requestPath, '/admin/mahasiswa');
 $isProdiPage = str_contains($requestPath, '/admin/prodi');
 $isTahunAkademikPage = str_contains($requestPath, '/admin/tahun-akademik');
 $isJejakAuditPage = str_contains($requestPath, '/admin/jejak-audit');
+$isVerifikasiPage = str_contains($requestPath, '/admin/verifikasi');
 $isDashboardPage = in_array($requestPath, ['/', '/dashboard'], true);
 $isProfilePage = (str_contains($requestPath, '/profil') || str_contains($requestPath, '/profile'));
 
@@ -37,8 +38,9 @@ $pageTitles = [
     'prodi'       => 'Program Studi',
     'profile'     => 'Profil Pengguna',
     'jejakAudit'  => 'Jejak Audit',
+    'verifikasi'  => 'Verifikasi Berkas',
 ];
-      $pageTitle = $isJejakAuditPage ? $pageTitles['jejakAudit'] : ($isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))))));
+      $pageTitle = $isVerifikasiPage ? $pageTitles['verifikasi'] : ($isJejakAuditPage ? $pageTitles['jejakAudit'] : ($isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic'))))))));
 
 $userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
 
@@ -290,7 +292,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       </a>
 
       <!-- 5. Verifikasi Berkas -->
-      <a href="<?= BASE_URL ?>/verifikasi"
+      <a href="<?= BASE_URL ?>/admin/verifikasi"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
                 <?= str_contains($requestPath, '/verifikasi') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
