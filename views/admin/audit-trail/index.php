@@ -136,7 +136,7 @@ function buatRingkasanAudit(string $action, string $tableName, ?string $newJson,
 
     <!-- Judul Halaman -->
     <h1>Jejak Audit Sistem</h1>
-    <p>Seluruh penambahan, pembaruan, dan penghapusan setiap data tercatat pada sistem audit trail ini (terurut dari yang terbaru).</p>
+    <p>Seluruh penambahan, pembaruan, dan penghapusan setiap data tercatat dalam Jejak Audit ini (terurut dari yang terbaru).</p>
 
     <!-- Notifikasi Flash -->
     <?php if (!empty($success)): ?>
