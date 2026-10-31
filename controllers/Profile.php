@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../core/Auth.php';
 require_once __DIR__ . '/../core/Loader.php';
+require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/../models/ProfileModel.php';
 
 class Profile
@@ -29,11 +30,21 @@ class Profile
     public function index(): void
     {
         $currentUser = Auth::user();
-        $profile = $this->model->getProfile($currentUser['id']);
+        $userId = $currentUser['id'] ?? '';
+        $profile = $this->model->getProfile($userId);
+
+        if ($profile === null && !empty($currentUser['email'])) {
+            $userByEmail = $this->model->findUserByEmail($currentUser['email']);
+            if ($userByEmail) {
+                $_SESSION['auth']['id'] = $userByEmail['id'];
+                $profile = $this->model->getProfile($userByEmail['id']);
+            }
+        }
 
         if ($profile === null) {
-            http_response_code(404);
-            require dirname(__DIR__) . '/views/errors/404.php';
+            Auth::logout();
+            Auth::flash('login_error', 'Sesi akun tidak ditemukan. Silakan login kembali.');
+            header('Location: ' . BASE_URL . '/login');
             exit;
         }
 
@@ -58,11 +69,21 @@ class Profile
     public function edit(?string $id = null): void
     {
         $currentUser = Auth::user();
-        $profile = $this->model->getProfile($currentUser['id']);
+        $userId = $currentUser['id'] ?? '';
+        $profile = $this->model->getProfile($userId);
+
+        if ($profile === null && !empty($currentUser['email'])) {
+            $userByEmail = $this->model->findUserByEmail($currentUser['email']);
+            if ($userByEmail) {
+                $_SESSION['auth']['id'] = $userByEmail['id'];
+                $profile = $this->model->getProfile($userByEmail['id']);
+            }
+        }
 
         if ($profile === null) {
-            http_response_code(404);
-            require dirname(__DIR__) . '/views/errors/404.php';
+            Auth::logout();
+            Auth::flash('login_error', 'Sesi akun tidak ditemukan. Silakan login kembali.');
+            header('Location: ' . BASE_URL . '/login');
             exit;
         }
 
@@ -96,8 +117,8 @@ class Profile
             exit;
         }
 
-        $fromPage = (string)($_POST['from_page'] ?? 'profile');
-        $redirectBack = $fromPage === 'edit' ? BASE_URL . '/profile/edit' : BASE_URL . '/profile';
+        $fromPage = (string)($_POST['from_page'] ?? 'profil');
+        $redirectBack = $fromPage === 'edit' ? BASE_URL . '/profil/edit' : BASE_URL . '/profil';
 
         $email                = trim((string)($_POST['email'] ?? ''));
         $password             = (string)($_POST['password'] ?? '');
@@ -188,6 +209,10 @@ class Profile
             $updateData['peminatan']      = $peminatan;
         }
 
+        $newFotoKey = null;
+        $newCertObjects = [];
+        $deletedCertKeys = [];
+
         // Validasi khusus Role Mahasiswa
         if ($role === 'mahasiswa') {
             $nim        = trim((string)($_POST['nim'] ?? ''));
@@ -241,9 +266,124 @@ class Profile
             $updateData['no_telp']      = $noTelp;
             $updateData['nama_ortu']    = $namaOrtu;
             $updateData['no_telp_ortu'] = $noTelpOrtu;
+
+            $mahasiswaId = $profile['mahasiswa_id'] ?: $userId;
+
+            // 1. Upload Foto Profile ke S3
+            if (isset($_FILES['foto_profile']) && $_FILES['foto_profile']['error'] !== UPLOAD_ERR_NO_FILE) {
+                $fotoFile = $_FILES['foto_profile'];
+                if ($fotoFile['error'] !== UPLOAD_ERR_OK) {
+                    $errors[] = 'Gagal mengunggah foto profil (kode error: ' . $fotoFile['error'] . ').';
+                } else {
+                    $allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
+                    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+
+                    $fotoExt = strtolower(pathinfo($fotoFile['name'], PATHINFO_EXTENSION));
+                    $finfo = new finfo(FILEINFO_MIME_TYPE);
+                    $fotoMime = $finfo->file($fotoFile['tmp_name']);
+
+                    if (!in_array($fotoExt, $allowedExts, true) || !in_array($fotoMime, $allowedMimes, true)) {
+                        $errors[] = 'Format foto profil tidak valid. Hanya JPG, PNG, dan WEBP yang diperbolehkan.';
+                    } elseif ($fotoFile['size'] > 5 * 1024 * 1024) {
+                        $errors[] = 'Ukuran foto profil maksimal 5MB.';
+                    } else {
+                        $s3FotoKey = 'mahasiswa/foto-profile/' . $mahasiswaId . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $fotoExt;
+                        try {
+                            S3::uploadFile($s3FotoKey, $fotoFile['tmp_name'], $fotoMime);
+                            $newFotoKey = $s3FotoKey;
+                            $updateData['foto_profile'] = $s3FotoKey;
+                        } catch (Throwable $e) {
+                            $errors[] = 'Gagal mengunggah foto profil ke S3: ' . $e->getMessage();
+                        }
+                    }
+                }
+            }
+
+            // 2. Upload Sertifikat ke S3 (bisa upload banyak, minimal 1)
+            $existingCerts = $profile['sertifikat_list'] ?? [];
+            $hapusKeys = isset($_POST['hapus_sertifikat']) && is_array($_POST['hapus_sertifikat']) ? $_POST['hapus_sertifikat'] : [];
+
+            $remainingCerts = [];
+            foreach ($existingCerts as $cert) {
+                if (in_array($cert['key'] ?? '', $hapusKeys, true)) {
+                    $deletedCertKeys[] = $cert['key'];
+                } else {
+                    $remainingCerts[] = $cert;
+                }
+            }
+
+            if (isset($_FILES['sertifikat']) && !empty($_FILES['sertifikat']['name'])) {
+                $certFiles = $_FILES['sertifikat'];
+                $names = is_array($certFiles['name']) ? $certFiles['name'] : [$certFiles['name']];
+                $tmpNames = is_array($certFiles['tmp_name']) ? $certFiles['tmp_name'] : [$certFiles['tmp_name']];
+                $errorCodes = is_array($certFiles['error']) ? $certFiles['error'] : [$certFiles['error']];
+                $sizes = is_array($certFiles['size']) ? $certFiles['size'] : [$certFiles['size']];
+
+                $allowedCertExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
+                $allowedCertMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+                $finfo = new finfo(FILEINFO_MIME_TYPE);
+
+                for ($i = 0; $i < count($names); $i++) {
+                    if ($errorCodes[$i] === UPLOAD_ERR_NO_FILE) {
+                        continue;
+                    }
+
+                    if ($errorCodes[$i] !== UPLOAD_ERR_OK) {
+                        $errors[] = 'Gagal mengunggah sertifikat ' . htmlspecialchars($names[$i]) . ' (kode error: ' . $errorCodes[$i] . ').';
+                        continue;
+                    }
+
+                    $ext = strtolower(pathinfo($names[$i], PATHINFO_EXTENSION));
+                    $mime = $finfo->file($tmpNames[$i]);
+
+                    if (!in_array($ext, $allowedCertExts, true) || !in_array($mime, $allowedCertMimes, true)) {
+                        $errors[] = 'Format file sertifikat "' . htmlspecialchars($names[$i]) . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';
+                    } elseif ($sizes[$i] > 10 * 1024 * 1024) {
+                        $errors[] = 'Ukuran sertifikat "' . htmlspecialchars($names[$i]) . '" melebihi 10MB.';
+                    } else {
+                        $s3CertKey = 'mahasiswa/sertifikat/' . $mahasiswaId . '_' . time() . '_' . $i . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+                        try {
+                            S3::uploadFile($s3CertKey, $tmpNames[$i], $mime);
+                            $newCertObjects[] = [
+                                'key'         => $s3CertKey,
+                                'name'        => $names[$i],
+                                'size'        => $sizes[$i],
+                                'mime'        => $mime,
+                                'url'         => S3::getUrl($s3CertKey),
+                                'uploaded_at' => date('Y-m-d H:i:s'),
+                            ];
+                        } catch (Throwable $e) {
+                            $errors[] = 'Gagal mengunggah sertifikat "' . htmlspecialchars($names[$i]) . '" ke S3: ' . $e->getMessage();
+                        }
+                    }
+                }
+            }
+
+            $finalCerts = array_merge($remainingCerts, $newCertObjects);
+
+            // Validasi: sertifikat minimal 1!
+            if (empty($finalCerts)) {
+                $errors[] = 'Sertifikat wajib diunggah (minimal 1 sertifikat harus tersimpan).';
+            } else {
+                $updateData['sertifikat'] = $finalCerts;
+            }
         }
 
         if (!empty($errors)) {
+            // Bersihkan file yang baru diunggah ke S3 jika validasi gagal
+            if ($newFotoKey !== null) {
+                try {
+                    S3::delete($newFotoKey);
+                } catch (Throwable $e) {
+                }
+            }
+            foreach ($newCertObjects as $certObj) {
+                try {
+                    S3::delete($certObj['key']);
+                } catch (Throwable $e) {
+                }
+            }
+
             Auth::flash('errors', json_encode($errors));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . $redirectBack);
@@ -256,10 +396,40 @@ class Profile
             // Perbarui email pada session agar tetap sinkron
             $_SESSION['auth']['email'] = $email;
 
+            // Hapus foto profil lama dari S3 jika diganti
+            if ($newFotoKey !== null && !empty($profile['foto_profile']) && $profile['foto_profile'] !== $newFotoKey) {
+                try {
+                    S3::delete($profile['foto_profile']);
+                } catch (Throwable $e) {
+                }
+            }
+
+            // Hapus sertifikat yang ditandai untuk dihapus dari S3
+            foreach ($deletedCertKeys as $delKey) {
+                try {
+                    S3::delete($delKey);
+                } catch (Throwable $e) {
+                }
+            }
+
             Auth::flash('success', 'Profil berhasil diperbarui.');
-            header('Location: ' . BASE_URL . '/profile');
+            header('Location: ' . BASE_URL . '/profil');
             exit;
         } catch (Throwable $e) {
+            // Bersihkan file yang baru diunggah ke S3 jika database update gagal
+            if ($newFotoKey !== null) {
+                try {
+                    S3::delete($newFotoKey);
+                } catch (Throwable $ignored) {
+                }
+            }
+            foreach ($newCertObjects as $certObj) {
+                try {
+                    S3::delete($certObj['key']);
+                } catch (Throwable $ignored) {
+                }
+            }
+
             Auth::flash('errors', json_encode(['Gagal memperbarui profil: ' . $e->getMessage()]));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . $redirectBack);
@@ -267,4 +437,3 @@ class Profile
         }
     }
 }
-

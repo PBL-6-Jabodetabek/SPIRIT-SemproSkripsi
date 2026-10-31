@@ -23,7 +23,7 @@ class Dashboard
         // Dashboard yang tersedia saat ini adalah dashboard admin. Role lain
         // diarahkan ke halaman default mereka, bukan dianggap tidak berizin.
         if (!Auth::hasRole('admin')) {
-            header('Location: ' . BASE_URL . '/profile');
+            header('Location: ' . BASE_URL . '/profil');
             exit;
         }
 

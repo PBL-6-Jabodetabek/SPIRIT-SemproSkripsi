@@ -19,6 +19,8 @@ return new class {
                 alamat TEXT DEFAULT NULL,
                 no_telp VARCHAR(20) DEFAULT NULL,
 
+                foto_profile VARCHAR(255) DEFAULT NULL,
+
                 nama_ortu VARCHAR(150) NOT NULL,
                 no_telp_ortu VARCHAR(20) NOT NULL,
 

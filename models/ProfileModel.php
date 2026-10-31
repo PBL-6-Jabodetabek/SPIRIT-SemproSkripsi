@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/AuditTrailModel.php';
 
 use Ramsey\Uuid\Uuid;
@@ -100,6 +101,7 @@ class ProfileModel
                     m.no_telp_ortu,
                     m.prodi_id,
                     m.sertifikat,
+                    m.foto_profile,
                     m.kelompok_id,
                     p.nama_prodi,
                     p.kode_prodi,
@@ -113,6 +115,28 @@ class ProfileModel
             $mhs = $mhsStmt->fetch(PDO::FETCH_ASSOC);
 
             if ($mhs) {
+                // Sertifikat list
+                if (!empty($mhs['sertifikat'])) {
+                    if (is_string($mhs['sertifikat'])) {
+                        $mhs['sertifikat_list'] = json_decode($mhs['sertifikat'], true) ?: [];
+                    } elseif (is_array($mhs['sertifikat'])) {
+                        $mhs['sertifikat_list'] = $mhs['sertifikat'];
+                    } else {
+                        $mhs['sertifikat_list'] = [];
+                    }
+                } else {
+                    $mhs['sertifikat_list'] = [];
+                }
+
+                // Foto Profile URL
+                if (!empty($mhs['foto_profile'])) {
+                    $mhs['foto_profile_url'] = str_starts_with($mhs['foto_profile'], 'http')
+                        ? $mhs['foto_profile']
+                        : S3::getUrl($mhs['foto_profile']);
+                } else {
+                    $mhs['foto_profile_url'] = null;
+                }
+
                 $user = array_merge($user, $mhs);
             } else {
                 $user['mahasiswa_id'] = null;
@@ -126,10 +150,30 @@ class ProfileModel
                 $user['no_telp_ortu'] = '';
                 $user['prodi_id'] = null;
                 $user['nama_prodi'] = '-';
+                $user['sertifikat'] = null;
+                $user['sertifikat_list'] = [];
+                $user['foto_profile'] = null;
+                $user['foto_profile_url'] = null;
             }
         }
 
         return $user;
+    }
+
+    /**
+     * Mencari user aktif berdasarkan email (untuk sinkronisasi sesi).
+     */
+    public function findUserByEmail(string $email): ?array
+    {
+        $stmt = $this->db->prepare('
+            SELECT id, email, role, is_active
+            FROM users
+            WHERE LOWER(email) = LOWER(?) AND deleted_at IS NULL
+            LIMIT 1
+        ');
+        $stmt->execute([trim($email)]);
+        $res = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $res ?: null;
     }
 
     /**
@@ -402,6 +446,15 @@ class ProfileModel
                 $namaOrtu = trim((string)($data['nama_ortu'] ?? $current['nama_ortu'] ?? ''));
                 $noTelpOrtu = trim((string)($data['no_telp_ortu'] ?? $current['no_telp_ortu'] ?? ''));
 
+                $fotoProfile = array_key_exists('foto_profile', $data) ? $data['foto_profile'] : ($current['foto_profile'] ?? null);
+
+                $sertifikat = null;
+                if (array_key_exists('sertifikat', $data)) {
+                    $sertifikat = is_array($data['sertifikat']) ? json_encode($data['sertifikat']) : $data['sertifikat'];
+                } elseif (isset($current['sertifikat'])) {
+                    $sertifikat = is_array($current['sertifikat']) ? json_encode($current['sertifikat']) : $current['sertifikat'];
+                }
+
                 $checkMhs = $this->db->prepare('
                     SELECT id FROM mahasiswa WHERE user_id = ? AND deleted_at IS NULL LIMIT 1
                 ');
@@ -419,10 +472,24 @@ class ProfileModel
                             no_telp = ?,
                             nama_ortu = ?,
                             no_telp_ortu = ?,
+                            foto_profile = ?,
+                            sertifikat = ?,
                             updated_at = CURRENT_TIMESTAMP
                         WHERE user_id = ?
                     ');
-                    $stmtMhs->execute([$nim, $namaLengkap, $kelas, $angkatan, $alamat, $noTelp, $namaOrtu, $noTelpOrtu, $userId]);
+                    $stmtMhs->execute([
+                        $nim,
+                        $namaLengkap,
+                        $kelas,
+                        $angkatan,
+                        $alamat,
+                        $noTelp,
+                        $namaOrtu,
+                        $noTelpOrtu,
+                        $fotoProfile,
+                        $sertifikat,
+                        $userId
+                    ]);
 
                     AuditTrailModel::log('UPDATE', 'mahasiswa', [
                         'user_id'      => $userId,
@@ -434,6 +501,8 @@ class ProfileModel
                         'no_telp'      => $noTelp,
                         'nama_ortu'    => $namaOrtu,
                         'no_telp_ortu' => $noTelpOrtu,
+                        'foto_profile' => $fotoProfile,
+                        'sertifikat'   => $sertifikat,
                     ], [
                         'user_id'      => $userId,
                         'nim'          => $current['nim'] ?? '',
@@ -444,12 +513,14 @@ class ProfileModel
                         'no_telp'      => $current['no_telp'] ?? null,
                         'nama_ortu'    => $current['nama_ortu'] ?? '',
                         'no_telp_ortu' => $current['no_telp_ortu'] ?? '',
+                        'foto_profile' => $current['foto_profile'] ?? null,
+                        'sertifikat'   => $current['sertifikat'] ?? null,
                     ], $userId, $this->db);
                 } else {
                     $prodiId = $current['prodi_id'] ?? $this->getDefaultProdiId();
                     $stmtMhs = $this->db->prepare('
-                        INSERT INTO mahasiswa (id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, alamat, no_telp, nama_ortu, no_telp_ortu, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                        INSERT INTO mahasiswa (id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, alamat, no_telp, nama_ortu, no_telp_ortu, foto_profile, sertifikat, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                     ');
                     $newMhsId = Uuid::uuid4()->toString();
                     $stmtMhs->execute([
@@ -463,7 +534,9 @@ class ProfileModel
                         $alamat,
                         $noTelp,
                         $namaOrtu,
-                        $noTelpOrtu
+                        $noTelpOrtu,
+                        $fotoProfile,
+                        $sertifikat
                     ]);
 
                     AuditTrailModel::log('INSERT', 'mahasiswa', [
@@ -478,6 +551,8 @@ class ProfileModel
                         'no_telp'      => $noTelp,
                         'nama_ortu'    => $namaOrtu,
                         'no_telp_ortu' => $noTelpOrtu,
+                        'foto_profile' => $fotoProfile,
+                        'sertifikat'   => $sertifikat,
                     ], [], $userId, $this->db);
                 }
             }

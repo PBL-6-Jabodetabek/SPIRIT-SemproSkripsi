@@ -25,7 +25,7 @@ require_once __DIR__ . '/../layout/header.php';
 <div class="max-w-3xl mx-auto space-y-6">
     <!-- Header Navigasi -->
     <div class="flex items-center justify-between gap-4">
-        <a href="<?= BASE_URL ?>/profile" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 rounded-lg">
+        <a href="<?= BASE_URL ?>/profil" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 rounded-lg">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
@@ -65,7 +65,7 @@ require_once __DIR__ . '/../layout/header.php';
     <?php endif; ?>
 
     <!-- Form Edit Profil -->
-    <form action="<?= BASE_URL ?>/profile/update" method="POST" class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
+    <form action="<?= BASE_URL ?>/profil/update" method="POST" enctype="multipart/form-data" class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
         <input type="hidden" name="from_page" value="edit">
 
         <?php if ($role === 'dosen'): ?>
@@ -238,6 +238,77 @@ require_once __DIR__ . '/../layout/header.php';
                         class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                     >
                 </div>
+
+                <!-- Foto Profil -->
+                <div class="md:col-span-2">
+                    <label for="foto_profile" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Foto Profil</label>
+                    <?php if (!empty($profile['foto_profile_url'])): ?>
+                        <div class="flex items-center gap-4 mb-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                            <img src="<?= htmlspecialchars($profile['foto_profile_url']) ?>" alt="Foto Profil Saat Ini" class="w-14 h-14 rounded-full object-cover border border-slate-300 shadow-sm shrink-0">
+                            <div class="text-xs text-slate-600">
+                                <p class="font-medium text-slate-800">Foto profil saat ini sudah terpasang.</p>
+                                <p class="text-slate-400 mt-0.5">Unggah file baru di bawah ini jika ingin mengganti foto profil.</p>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    <input
+                        type="file"
+                        id="foto_profile"
+                        name="foto_profile"
+                        accept="image/jpeg,image/png,image/webp"
+                        class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer border border-slate-300 rounded-lg cursor-pointer bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    >
+                    <p class="text-xs text-slate-400 mt-1.5">Format: JPG, PNG, atau WEBP. Ukuran maksimal 5MB.</p>
+                </div>
+
+                <!-- Sertifikat (Upload banyak, minimal 1) -->
+                <div class="md:col-span-2">
+                    <label for="sertifikat" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                        Sertifikat <span class="text-red-500">*</span>
+                    </label>
+
+                    <?php $existingCerts = $profile['sertifikat_list'] ?? []; ?>
+                    <?php if (!empty($existingCerts)): ?>
+                        <div class="mb-3 space-y-2">
+                            <p class="text-xs font-medium text-slate-600">Sertifikat yang sudah tersimpan (centang jika ingin menghapus):</p>
+                            <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-slate-50 overflow-hidden">
+                                <?php foreach ($existingCerts as $cert): ?>
+                                    <div class="p-3 flex items-center justify-between gap-3 text-xs">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <svg class="w-4 h-4 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                                <polyline points="14 2 14 8 20 8"></polyline>
+                                            </svg>
+                                            <a href="<?= htmlspecialchars($cert['url'] ?? '#') ?>" target="_blank" rel="noopener noreferrer" class="font-medium text-primary hover:underline truncate">
+                                                <?= htmlspecialchars($cert['name'] ?? 'Sertifikat') ?>
+                                            </a>
+                                            <?php if (!empty($cert['size'])): ?>
+                                                <span class="text-slate-400 shrink-0">(<?= round($cert['size'] / 1024, 1) ?> KB)</span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <label class="inline-flex items-center gap-1.5 text-red-600 cursor-pointer shrink-0 font-medium hover:text-red-700">
+                                            <input type="checkbox" name="hapus_sertifikat[]" value="<?= htmlspecialchars($cert['key'] ?? '') ?>" class="rounded border-slate-300 text-red-600 focus:ring-red-500">
+                                            <span>Hapus</span>
+                                        </label>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <input
+                        type="file"
+                        id="sertifikat"
+                        name="sertifikat[]"
+                        multiple
+                        accept=".pdf,image/jpeg,image/png,image/webp"
+                        <?= empty($existingCerts) ? 'required' : '' ?>
+                        class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer border border-slate-300 rounded-lg cursor-pointer bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                    >
+                    <p class="text-xs text-slate-400 mt-1.5">
+                        Bisa memilih lebih dari 1 file sekaligus (tekan Ctrl/Cmd saat memilih). Format: PDF, JPG, PNG, atau WEBP. Maksimal 10MB per file. Minimal harus ada 1 sertifikat tersimpan.
+                    </p>
+                </div>
             <?php endif; ?>
 
             <!-- Password Baru -->
@@ -271,7 +342,7 @@ require_once __DIR__ . '/../layout/header.php';
 
         <!-- Tombol Action -->
         <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 mt-8 pt-6 border-t border-slate-100">
-            <a href="<?= BASE_URL ?>/profile" class="inline-flex items-center justify-center w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 text-sm font-semibold hover:bg-slate-50 hover:text-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300">
+            <a href="<?= BASE_URL ?>/profil" class="inline-flex items-center justify-center w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 text-sm font-semibold hover:bg-slate-50 hover:text-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300">
                 Batal
             </a>
             <button type="submit" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-primary hover:bg-primaryhover text-white text-sm font-semibold shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50">
