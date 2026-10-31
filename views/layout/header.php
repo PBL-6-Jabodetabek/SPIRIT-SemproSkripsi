@@ -11,7 +11,7 @@ $isDosenPage = str_contains($requestPath, '/admin/dosen') && !$isTopikPage;
 $isMahasiswaPage = str_contains($requestPath, '/admin/mahasiswa');
 $isProdiPage = str_contains($requestPath, '/admin/prodi');
 $isTahunAkademikPage = str_contains($requestPath, '/admin/tahun-akademik');
-$isAuditPage = str_contains($requestPath, '/admin/jejak-audit') || str_contains($requestPath, '/audit');
+$isJejakAuditPage = str_contains($requestPath, '/admin/jejak-audit');
 $isDashboardPage = in_array($requestPath, ['/', '/dashboard'], true);
 $isProfilePage = (str_contains($requestPath, '/profil') || str_contains($requestPath, '/profile'));
 
@@ -36,9 +36,9 @@ $pageTitles = [
     'mahasiswa'   => 'Manajemen Mahasiswa',
     'prodi'       => 'Program Studi',
     'profile'     => 'Profil Pengguna',
-    'audit'       => 'Jejak Audit',
+    'jejakAudit'  => 'Jejak Audit',
 ];
-      $pageTitle = $isAuditPage ? $pageTitles['audit'] : ($isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))))));
+      $pageTitle = $isJejakAuditPage ? $pageTitles['jejakAudit'] : ($isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))))));
 
 $userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
 
@@ -314,10 +314,10 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
         <span>Penjadwalan</span>
       </a>
 
-      <!-- 7. Audit Trail / Jejak Audit -->
+      <!-- 7. Jejak Audit -->
       <a href="<?= BASE_URL ?>/admin/jejak-audit"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                <?= $isAuditPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                <?= $isJejakAuditPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"></circle>
           <polyline points="12 6 12 12 16 14"></polyline>

@@ -72,7 +72,7 @@ class AuditTrail
         $stats     = $this->model->getStats();
         $tables    = $this->model->getDistinctTables();
 
-        $this->load->view('views/admin/audit-trail/index.php', [
+        $this->load->view('views/admin/jejak-audit/index.php', [
             'auditList'   => $auditList,
             'search'      => $search,
             'action'      => $action,
@@ -80,6 +80,7 @@ class AuditTrail
             'startDate'   => $startDate,
             'endDate'     => $endDate,
             'page'        => $page,
+            'currentPage' => $page,
             'perPage'     => $perPage,
             'totalData'   => $totalData,
             'totalPages'  => $totalPages,
@@ -93,7 +94,7 @@ class AuditTrail
 
     /**
      * Halaman / Endpoint Detail Jejak Audit
-     * Path: /admin/jejak-audit/detail/{id}
+     * Path: /admin/jejak-audit/{id}/detail
      */
     public function detail(string $id): void
     {
