@@ -128,7 +128,6 @@ class AdminTopikDosen
         $uraian          = trim((string)($_POST['uraian'] ?? ''));
         $kuotaMinRaw     = trim((string)($_POST['kuota_min'] ?? ''));
         $kuotaMaxRaw     = trim((string)($_POST['kuota_max'] ?? ''));
-        $status          = isset($_POST['status']) && (string)$_POST['status'] === '1' ? 1 : 0;
 
         $errors = [];
 
@@ -195,7 +194,6 @@ class AdminTopikDosen
                 'uraian'            => $uraian,
                 'kuota_min'         => (int)$kuotaMinRaw,
                 'kuota_max'         => (int)$kuotaMaxRaw,
-                'status'            => $status,
             ]);
 
             Auth::flash('success', 'Topik dosen berhasil ditambahkan.');
@@ -262,7 +260,6 @@ class AdminTopikDosen
         $uraian          = trim((string)($_POST['uraian'] ?? ''));
         $kuotaMinRaw     = trim((string)($_POST['kuota_min'] ?? ''));
         $kuotaMaxRaw     = trim((string)($_POST['kuota_max'] ?? ''));
-        $status          = isset($_POST['status']) && (string)$_POST['status'] === '1' ? 1 : 0;
 
         $errors = [];
 
@@ -317,7 +314,7 @@ class AdminTopikDosen
         if (!empty($errors)) {
             Auth::flash('errors', json_encode($errors));
             Auth::flash('old', json_encode($_POST));
-            header('Location: ' . BASE_URL . '/admin/dosen/topik/edit/' . $id);
+            header('Location: ' . BASE_URL . '/admin/dosen/topik/' . $id . '/edit');
             exit;
         }
 
@@ -329,7 +326,6 @@ class AdminTopikDosen
                 'uraian'            => $uraian,
                 'kuota_min'         => (int)$kuotaMinRaw,
                 'kuota_max'         => (int)$kuotaMaxRaw,
-                'status'            => $status,
             ]);
 
             Auth::flash('success', 'Topik dosen berhasil diperbarui.');
@@ -338,7 +334,7 @@ class AdminTopikDosen
         } catch (Throwable $e) {
             Auth::flash('errors', json_encode(['Gagal memperbarui data: ' . $e->getMessage()]));
             Auth::flash('old', json_encode($_POST));
-            header('Location: ' . BASE_URL . '/admin/dosen/topik/edit/' . $id);
+            header('Location: ' . BASE_URL . '/admin/dosen/topik/' . $id . '/edit');
             exit;
         }
     }
@@ -373,4 +369,3 @@ class AdminTopikDosen
         exit;
     }
 }
-

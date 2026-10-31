@@ -68,7 +68,6 @@ class TopikDosenModel
                 td.uraian,
                 td.kuota_min,
                 td.kuota_max,
-                td.status,
                 td.created_at,
                 td.updated_at,
                 d.nama_lengkap,
@@ -138,7 +137,6 @@ class TopikDosenModel
                 td.uraian,
                 td.kuota_min,
                 td.kuota_max,
-                td.status,
                 td.created_at,
                 td.updated_at,
                 d.nama_lengkap,
@@ -181,7 +179,6 @@ class TopikDosenModel
                 td.uraian,
                 td.kuota_min,
                 td.kuota_max,
-                td.status,
                 td.created_at,
                 td.updated_at,
                 d.nama_lengkap,
@@ -224,12 +221,9 @@ class TopikDosenModel
                 uraian,
                 kuota_min,
                 kuota_max,
-                status,
                 created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         ');
-
-        $status = !empty($data['status']);
 
         $stmt->bindValue(1, $id);
         $stmt->bindValue(2, $data['dosen_id']);
@@ -238,7 +232,6 @@ class TopikDosenModel
         $stmt->bindValue(5, $data['uraian']);
         $stmt->bindValue(6, (int) $data['kuota_min'], PDO::PARAM_INT);
         $stmt->bindValue(7, (int) $data['kuota_max'], PDO::PARAM_INT);
-        $stmt->bindValue(8, $status, PDO::PARAM_BOOL);
 
         $stmt->execute();
 
@@ -250,7 +243,6 @@ class TopikDosenModel
             'uraian'            => $data['uraian'],
             'kuota_min'         => (int) $data['kuota_min'],
             'kuota_max'         => (int) $data['kuota_max'],
-            'status'            => $status,
         ], [], null, $this->db);
 
         return $id;
@@ -275,12 +267,9 @@ class TopikDosenModel
                 uraian = ?,
                 kuota_min = ?,
                 kuota_max = ?,
-                status = ?,
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ? AND deleted_at IS NULL
         ');
-
-        $status = !empty($data['status']);
 
         $stmt->bindValue(1, $data['dosen_id']);
         $stmt->bindValue(2, $data['tahun_akademik_id']);
@@ -288,8 +277,7 @@ class TopikDosenModel
         $stmt->bindValue(4, $data['uraian']);
         $stmt->bindValue(5, (int) $data['kuota_min'], PDO::PARAM_INT);
         $stmt->bindValue(6, (int) $data['kuota_max'], PDO::PARAM_INT);
-        $stmt->bindValue(7, $status, PDO::PARAM_BOOL);
-        $stmt->bindValue(8, $id);
+        $stmt->bindValue(7, $id);
 
         $result = $stmt->execute();
 
@@ -302,7 +290,6 @@ class TopikDosenModel
                 'uraian'            => $data['uraian'],
                 'kuota_min'         => (int) $data['kuota_min'],
                 'kuota_max'         => (int) $data['kuota_max'],
-                'status'            => $status,
             ], $old ?: [], null, $this->db);
         }
 
@@ -426,4 +413,3 @@ class TopikDosenModel
         return ((int) $stmt->fetchColumn()) > 0;
     }
 }
-
