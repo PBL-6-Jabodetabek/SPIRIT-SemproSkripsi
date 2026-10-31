@@ -38,5 +38,6 @@ return new class {
     {
         $pdo->exec("DROP TABLE IF EXISTS bimbingan");
         $pdo->exec('DROP TYPE IF EXISTS status_bimbingan');
+        $pdo->exec('DROP TYPE IF EXISTS enum_type_bimbingan');
     }
 };

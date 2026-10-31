@@ -11,16 +11,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(PDO $pdo): void
     {
-        // Daftarkan seeder di sini, contoh:
-        // $this->call([
-        //     UserSeeder::class,
-        // ]);
-
         $this->call([
-            UserSeeder::class,
             ProdiSeeder::class,
+            DummyTahunAkademikSeeder::class,
+            UserSeeder::class,
             DummyDosenSeeder::class,
             DummyMahasiswaSeeder::class,
+            DummyTopikSeeder::class,
         ]);
     }
 }
