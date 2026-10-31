@@ -12,7 +12,7 @@
       <!-- 1. Progress Sempro Card -->
       <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <h3 class="text-lg font-bold text-slate-800">Progress Sempro</h3>
+          <h3 class="text-base font-bold text-slate-800">Progress Sempro</h3>
           <div class="flex items-center gap-2 text-xs text-slate-500 font-medium">
             <span>Tahap Saat Ini:</span>
             <span class="bg-[#6528D7] text-white px-3 py-1 rounded-md text-xs font-semibold">Sidang Skripsi</span>
@@ -31,9 +31,9 @@
       </div>
 
       <!-- 2. Status Skripsi Card (Latar Keunguan) -->
-      <div class="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
+      <div class="bg-purple-50 border border-purple-100 rounded-2xl p-6 shadow-sm">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-6">
-          <h3 class="text-lg font-bold text-slate-800">Status Skripsi</h3>
+          <h3 class="text-base font-bold text-slate-800">Status Skripsi</h3>
           <div class="flex items-center gap-2 text-xs text-slate-600 font-medium">
             <span>Tahap Saat Ini:</span>
             <span class="bg-[#6528D7] text-white px-3 py-1 rounded-md text-xs font-semibold">Sidang Skripsi</span>
@@ -42,47 +42,47 @@
 
         <div class="space-y-3">
           <!-- Item 1 -->
-          <div class="flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-white/40 transition-colors">
+          <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-xl hover:bg-white/40 transition-colors">
             <div class="flex items-center gap-3">
-              <span class="w-7 h-7 rounded-full bg-slate-300/80 text-slate-700 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+              <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
               </span>
               <span class="text-sm font-semibold text-slate-800">Pengajuan Judul</span>
             </div>
-            <span class="bg-[#059669] text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg shadow-sm">Disetujui</span>
+            <span class="bg-emerald-100 text-emerald-700 text-xs font-semibold px-3.5 py-1.5 rounded-lg">Disetujui</span>
           </div>
 
           <!-- Item 2 -->
-          <div class="flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-white/40 transition-colors">
+          <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-xl hover:bg-white/40 transition-colors">
             <div class="flex items-center gap-3">
-              <span class="w-7 h-7 rounded-full bg-slate-300/80 text-slate-700 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+              <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
               </span>
               <span class="text-sm font-semibold text-slate-800">Seminar Proposal</span>
             </div>
-            <span class="bg-[#059669] text-white text-xs font-semibold px-5 py-1.5 rounded-lg shadow-sm">Lulus</span>
+            <span class="bg-emerald-100 text-emerald-700 text-xs font-semibold px-5 py-1.5 rounded-lg">Lulus</span>
           </div>
 
           <!-- Item 3 -->
-          <div class="flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-white/40 transition-colors">
+          <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-xl hover:bg-white/40 transition-colors">
             <div class="flex items-center gap-3">
-              <span class="w-7 h-7 rounded-full bg-slate-300/80 text-slate-700 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
+              <span class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
               </span>
               <span class="text-sm font-semibold text-slate-800">Pengajuan Judul</span>
             </div>
-            <span class="bg-[#059669] text-white text-xs font-semibold px-5 py-1.5 rounded-lg shadow-sm">Lulus</span>
+            <span class="bg-emerald-100 text-emerald-700 text-xs font-semibold px-5 py-1.5 rounded-lg">Lulus</span>
           </div>
 
           <!-- Item 4 -->
-          <div class="flex items-center justify-between py-2.5 px-3 rounded-xl hover:bg-white/40 transition-colors">
+          <div class="flex items-center justify-between gap-3 py-2.5 px-3 rounded-xl hover:bg-white/40 transition-colors">
             <div class="flex items-center gap-3">
               <span class="w-7 h-7 rounded-full bg-slate-300/80 text-slate-700 flex items-center justify-center shrink-0">
                 <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2"></path></svg>
               </span>
               <span class="text-sm font-semibold text-slate-800">Seminar Proposal</span>
             </div>
-            <span class="bg-[#3B3355] text-white text-xs font-semibold px-4 py-1.5 rounded-lg shadow-sm">Diajukan</span>
+            <span class="bg-purple-100 text-purple-700 text-xs font-semibold px-4 py-1.5 rounded-lg">Diajukan</span>
           </div>
         </div>
       </div>
@@ -93,7 +93,7 @@
           <div class="w-8 h-8 rounded-lg bg-[#6528D7] text-white flex items-center justify-center">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           </div>
-          <h3 class="text-lg font-bold text-slate-800">Jadwal Mendatang</h3>
+          <h3 class="text-base font-bold text-slate-800">Jadwal Mendatang</h3>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -104,7 +104,9 @@
               <p class="text-base font-bold text-slate-800 mt-0.5">Sidang Skripsi</p>
             </div>
             <div>
-              <p class="text-xs font-medium text-slate-500">Lokasi / Ruangan</p>
+              <p class="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"></path><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"></path></svg>Lokasi
+              </p>
               <p class="text-sm font-bold text-slate-800 mt-0.5">Ruang Teleconference (AA 302, Gedung AA Lt. 2)</p>
             </div>
           </div>
@@ -112,12 +114,14 @@
           <!-- Sisi Kanan -->
           <div class="space-y-4">
             <div>
-              <p class="text-xs font-medium text-slate-500">Tanggal & Waktu</p>
+              <p class="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>Tanggal &amp; Waktu
+              </p>
               <p class="text-base font-bold text-slate-800 mt-0.5">18–06–2026, 11:00 WIB</p>
             </div>
             <div>
               <p class="text-xs font-medium text-slate-500">Dosen Penguji</p>
-              <ul class="mt-1 space-y-1 text-sm font-bold text-slate-800 list-disc list-inside">
+              <ul class="mt-1 space-y-1 pl-4 text-sm font-medium text-slate-700 list-disc marker:text-primary">
                 <li>Bambang Warsuta, M.T.I.</li>
                 <li>Iklima Ermis, M.Kom., S.Kom.</li>
                 <li>Dr. Anita Hidayati, M.Kom., S.Kom.</li>
@@ -131,11 +135,10 @@
 
     <!-- Kolom Kanan: Recent Activity Timeline (Span 1) -->
     <div class="lg:col-span-1">
-      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between h-full">
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
         <div>
-          <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
-            <h3 class="text-lg font-bold text-slate-800">Recent Activity</h3>
-            <span class="text-xs text-slate-400 font-medium">Recent Activity</span>
+          <div class="items-center pb-4 mb-4 border-b border-slate-100">
+            <h3 class="text-base font-bold text-slate-800">Recent Activity</h3>
           </div>
 
           <!-- Vertical Timeline -->

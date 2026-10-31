@@ -38,7 +38,13 @@ $pageTitles = [
     'profile'     => 'Profil Pengguna',
     'jejakAudit'  => 'Jejak Audit',
 ];
-      $pageTitle = $isJejakAuditPage ? $pageTitles['jejakAudit'] : ($isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))))));
+$dashboardTitles = [
+    'admin'     => 'Dashboard Overview',
+    'dosen'     => 'Dashboard Dosen',
+    'mahasiswa' => 'Dashboard Mahasiswa',
+];
+$pageTitles['dashboard'] = $dashboardTitles[$role] ?? 'Dashboard Overview';
+$pageTitle = $isJejakAuditPage ? $pageTitles['jejakAudit'] : ($isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))))));
 
 $userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
 
