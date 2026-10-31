@@ -124,70 +124,18 @@ class TestRuntime
 }
 
 /**
- * In-Memory Mock Statement yang mengeksekusi query SQL pada TestMockPDO.
- */
-class TestMockStatement
-{
-    private TestMockPDO $pdo;
-    private string $sql;
-    private array $rows = [];
-    private int $cursor = 0;
-
-    public function __construct(TestMockPDO $pdo, string $sql)
-    {
-        $this->pdo = $pdo;
-        $this->sql = $sql;
-    }
-
-    public function execute(?array $params = null): bool
-    {
-        $this->rows   = $this->pdo->executePrepared($this->sql, $params ?? []);
-        $this->cursor = 0;
-        return true;
-    }
-
-    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
-    {
-        if (!isset($this->rows[$this->cursor])) {
-            return false;
-        }
-        $row = $this->rows[$this->cursor++];
-        if ($mode === PDO::FETCH_COLUMN) {
-            return reset($row);
-        }
-        return $row;
-    }
-
-    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
-    {
-        if ($mode === PDO::FETCH_COLUMN) {
-            return array_map(fn(array $r) => reset($r), $this->rows);
-        }
-        return $this->rows;
-    }
-
-    public function fetchColumn(int $column = 0): mixed
-    {
-        if (!isset($this->rows[$this->cursor])) {
-            return false;
-        }
-        $row  = array_values($this->rows[$this->cursor++]);
-        return $row[$column] ?? false;
-    }
-}
-
-/**
  * In-Memory Stateful Database Engine untuk menguji seluruh Model & Controller SPIRIT Academic
  * secara deterministik (mendukung transaksi, constraint VARCHAR/UNIQUE/FK, soft-delete, dan pencarian ILIKE).
  */
-class TestMockPDO
+class TestMockPDO extends PDO
 {
     public array $tables = [
-        'users'     => [],
-        'prodi'     => [],
-        'dosen'     => [],
-        'mahasiswa' => [],
-        'admin'     => [],
+        'users'       => [],
+        'prodi'       => [],
+        'dosen'       => [],
+        'mahasiswa'   => [],
+        'admin'       => [],
+        'audit_trail' => [],
     ];
 
     private bool $inTx = false;
@@ -441,7 +389,7 @@ class TestMockPDO
                 'no_telp'      => '081234567890',
                 'nama_ortu'    => 'Sulaiman',
                 'no_telp_ortu' => '081298765432',
-                'sertifikat'   => null,
+                'sertifikat'   => json_encode([['key' => 'mahasiswa/sertifikat/sample.pdf', 'name' => 'sample.pdf', 'size' => 12345, 'mime' => 'application/pdf', 'url' => 'https://s3.example.com/sample.pdf', 'uploaded_at' => $now]]),
                 'kelompok_id'  => null,
                 'created_at'   => $now,
                 'updated_at'   => null,
@@ -466,6 +414,8 @@ class TestMockPDO
                 'deleted_at'   => null,
             ],
         ];
+
+        $this->tables['audit_trail'] = [];
 
         $this->inTx = false;
         $this->txSnapshot = null;
@@ -500,12 +450,12 @@ class TestMockPDO
         return $this->inTx;
     }
 
-    public function prepare(string $query, array $options = []): TestMockStatement|false
+    public function prepare(string $query, array $options = []): PDOStatement|false
     {
         return new TestMockStatement($this, $query);
     }
 
-    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): TestMockStatement|false
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
     {
         $stmt = new TestMockStatement($this, $query);
         $stmt->execute([]);
@@ -535,6 +485,19 @@ class TestMockPDO
                         'password_hash' => $u['password_hash'],
                         'role'          => $u['role'],
                     ]];
+                }
+            }
+            return [];
+        }
+
+        // 1B. Fallback user query for AuditTrailModel
+        if (stripos($norm, 'SELECT id FROM users WHERE') !== false) {
+            foreach ($this->tables['users'] as $u) {
+                if ($u['deleted_at'] === null) {
+                    if (stripos($norm, "role = 'admin'") !== false && $u['role'] !== 'admin') {
+                        continue;
+                    }
+                    return [['id' => $u['id']]];
                 }
             }
             return [];
@@ -800,6 +763,106 @@ class TestMockPDO
 
             if (preg_match('/LIMIT\s+(\d+)\s+OFFSET\s+(\d+)/i', $norm, $m)) {
                 $rows = array_slice($rows, (int)$m[2], (int)$m[1]);
+            }
+            return $rows;
+        }
+
+                // 12B. MahasiswaModel::getById / countAll / getPaginated / getAll
+        if (stripos($norm, 'FROM mahasiswa m JOIN users u ON m.user_id = u.id') !== false) {
+            if (stripos($norm, 'WHERE m.id = ?') !== false) {
+                $id = (string)($params[0] ?? '');
+                $m  = $this->tables['mahasiswa'][$id] ?? null;
+                if (!$m || $m['deleted_at'] !== null) {
+                    return [];
+                }
+                $u = $this->tables['users'][$m['user_id']] ?? null;
+                if (!$u) {
+                    return [];
+                }
+                $p = $this->tables['prodi'][$m['prodi_id']] ?? null;
+                return [[
+                    'id'           => $m['id'],
+                    'nim'          => $m['nim'],
+                    'nama_lengkap' => $m['nama_lengkap'],
+                    'kelas'        => $m['kelas'],
+                    'angkatan'     => $m['angkatan'],
+                    'alamat'       => $m['alamat'] ?? null,
+                    'no_telp'      => $m['no_telp'] ?? null,
+                    'nama_ortu'    => $m['nama_ortu'],
+                    'no_telp_ortu' => $m['no_telp_ortu'],
+                    'prodi_id'     => $m['prodi_id'],
+                    'user_id'      => $m['user_id'],
+                    'sertifikat'   => $m['sertifikat'],
+                    'kelompok_id'  => $m['kelompok_id'] ?? null,
+                    'created_at'   => $m['created_at'],
+                    'updated_at'   => $m['updated_at'],
+                    'email'        => $u['email'],
+                    'is_active'    => $u['is_active'],
+                    'role'         => $u['role'],
+                    'kode_prodi'   => $p['kode_prodi'] ?? null,
+                    'nama_prodi'   => $p['nama_prodi'] ?? null,
+                    'jenjang'      => $p['jenjang'] ?? null,
+                ]];
+            }
+
+            $keyword = !empty($params[0]) ? strtolower(trim((string)$params[0], '%')) : null;
+            $rows    = [];
+            foreach ($this->tables['mahasiswa'] as $m) {
+                if ($m['deleted_at'] !== null) {
+                    continue;
+                }
+                $u = $this->tables['users'][$m['user_id']] ?? null;
+                if (!$u || $u['deleted_at'] !== null) {
+                    continue;
+                }
+                $p = $this->tables['prodi'][$m['prodi_id']] ?? null;
+                $row = [
+                    'id'           => $m['id'],
+                    'nim'          => $m['nim'],
+                    'nama_lengkap' => $m['nama_lengkap'],
+                    'kelas'        => $m['kelas'],
+                    'angkatan'     => $m['angkatan'],
+                    'alamat'       => $m['alamat'] ?? null,
+                    'no_telp'      => $m['no_telp'] ?? null,
+                    'nama_ortu'    => $m['nama_ortu'],
+                    'no_telp_ortu' => $m['no_telp_ortu'],
+                    'prodi_id'     => $m['prodi_id'],
+                    'user_id'      => $m['user_id'],
+                    'sertifikat'   => $m['sertifikat'],
+                    'kelompok_id'  => $m['kelompok_id'] ?? null,
+                    'created_at'   => $m['created_at'],
+                    'updated_at'   => $m['updated_at'],
+                    'email'        => $u['email'],
+                    'is_active'    => $u['is_active'],
+                    'role'         => $u['role'],
+                    'kode_prodi'   => $p['kode_prodi'] ?? null,
+                    'nama_prodi'   => $p['nama_prodi'] ?? null,
+                    'jenjang'      => $p['jenjang'] ?? null,
+                ];
+                if ($keyword !== null && $keyword !== '') {
+                    $haystack = strtolower(implode(' ', [
+                        $row['nama_lengkap'],
+                        $row['nim'],
+                        $row['kelas'],
+                        $row['angkatan'],
+                        $row['email'],
+                        (string)$row['nama_prodi'],
+                    ]));
+                    if (strpos($haystack, $keyword) === false) {
+                        continue;
+                    }
+                }
+                $rows[] = $row;
+            }
+
+            usort($rows, fn($a, $b) => strcmp($a['nama_lengkap'], $b['nama_lengkap']));
+
+            if (stripos($norm, 'SELECT COUNT(*)') === 0) {
+                return [['count' => count($rows)]];
+            }
+
+            if (preg_match('/LIMIT\s+(\d+)\s+OFFSET\s+(\d+)/i', $norm, $match)) {
+                $rows = array_slice($rows, (int)$match[2], (int)$match[1]);
             }
             return $rows;
         }
@@ -1079,6 +1142,21 @@ class TestMockPDO
             return [];
         }
 
+        // 19B. INSERT INTO audit_trail
+        if (stripos($norm, 'INSERT INTO audit_trail') !== false) {
+            $id = (string)$params[0];
+            $this->tables['audit_trail'][$id] = [
+                'id'         => $id,
+                'user_id'    => $params[1] ?? null,
+                'action'     => $params[2] ?? 'UPDATE',
+                'table_name' => $params[3] ?? '',
+                'new_data'   => $params[4] ?? '{}',
+                'old_data'   => $params[5] ?? '{}',
+                'created_at' => $now,
+            ];
+            return [];
+        }
+
         // 20. UPDATE dosen (DosenModel::update by id OR ProfileModel::updateProfile by user_id OR DosenModel::delete)
         if (stripos($norm, 'UPDATE dosen SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
             $id = (string)$params[0];
@@ -1146,7 +1224,7 @@ class TestMockPDO
         // 21. UPDATE mahasiswa (ProfileModel::updateProfile by user_id)
         if (stripos($norm, 'UPDATE mahasiswa SET') !== false && stripos($norm, 'WHERE user_id = ?') !== false) {
             $hasAlamatNoTelp = count($params) >= 9;
-            $uid = (string)($hasAlamatNoTelp ? $params[8] : $params[6]);
+            $uid = (string)end($params);
             foreach ($this->tables['mahasiswa'] as $id => $m) {
                 if ($m['user_id'] === $uid && $m['deleted_at'] === null) {
                     $this->assertMaxLen((string)$params[0], 20, 'mahasiswa.nim');
@@ -1177,6 +1255,31 @@ class TestMockPDO
                     }
                     $this->tables['mahasiswa'][$id]['updated_at']   = $now;
                 }
+            }
+            return [];
+        }
+
+                // 21B. UPDATE mahasiswa (MahasiswaModel::update by id OR delete)
+        if (stripos($norm, 'UPDATE mahasiswa SET') !== false && stripos($norm, 'WHERE id = ?') !== false) {
+            if (stripos($norm, 'deleted_at = CURRENT_TIMESTAMP') !== false) {
+                $id = (string)$params[0];
+                if (isset($this->tables['mahasiswa'][$id])) {
+                    $this->tables['mahasiswa'][$id]['deleted_at'] = $now;
+                }
+                return [];
+            }
+            $id = (string)end($params);
+            if (isset($this->tables['mahasiswa'][$id])) {
+                $this->tables['mahasiswa'][$id]['prodi_id']     = (string)$params[0];
+                $this->tables['mahasiswa'][$id]['nim']          = (string)$params[1];
+                $this->tables['mahasiswa'][$id]['nama_lengkap'] = (string)$params[2];
+                $this->tables['mahasiswa'][$id]['kelas']        = (string)$params[3];
+                $this->tables['mahasiswa'][$id]['angkatan']     = (string)$params[4];
+                $this->tables['mahasiswa'][$id]['alamat']       = $params[5] ?? null;
+                $this->tables['mahasiswa'][$id]['no_telp']      = $params[6] ?? null;
+                $this->tables['mahasiswa'][$id]['nama_ortu']    = (string)$params[7];
+                $this->tables['mahasiswa'][$id]['no_telp_ortu'] = (string)$params[8];
+                $this->tables['mahasiswa'][$id]['updated_at']   = $now;
             }
             return [];
         }
@@ -1251,6 +1354,59 @@ class TestMockPDO
         }
 
         return [];
+    }
+}
+
+/**
+ * In-Memory Mock Statement yang mengeksekusi query SQL pada database mock engine.
+ */
+class TestMockStatement extends PDOStatement
+{
+    private $pdo;
+    private string $sql;
+    private array $rows = [];
+    private int $cursor = 0;
+
+    public function __construct($pdo, string $sql)
+    {
+        $this->pdo = $pdo;
+        $this->sql = $sql;
+    }
+
+    public function execute(?array $params = null): bool
+    {
+        $this->rows   = $this->pdo->executePrepared($this->sql, $params ?? []);
+        $this->cursor = 0;
+        return true;
+    }
+
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        if (!isset($this->rows[$this->cursor])) {
+            return false;
+        }
+        $row = $this->rows[$this->cursor++];
+        if ($mode === PDO::FETCH_COLUMN) {
+            return reset($row);
+        }
+        return $row;
+    }
+
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        if ($mode === PDO::FETCH_COLUMN) {
+            return array_map(fn(array $r) => reset($r), $this->rows);
+        }
+        return $this->rows;
+    }
+
+    public function fetchColumn(int $column = 0): mixed
+    {
+        if (!isset($this->rows[$this->cursor])) {
+            return false;
+        }
+        $row  = array_values($this->rows[$this->cursor++]);
+        return $row[$column] ?? false;
     }
 }
 
@@ -1425,11 +1581,10 @@ require_once $projectRoot . '/controllers/admin/Prodi.php';
  */
 class BackendTestCase
 {
-    public static function resetState(): TestMockPDO|PDO
+    public static function resetState(): PDO
     {
-        /** @var TestMockPDO $conn */
         global $conn;
-        if ($conn instanceof TestMockPDO) {
+        if ($conn instanceof PDO && method_exists($conn, 'resetSeedData')) {
             $conn->resetSeedData();
         }
         Auth::startSession();
@@ -1486,6 +1641,14 @@ class BackendTestCase
             $expStr = var_export($expected, true);
             $actStr = var_export($actual, true);
             throw new RuntimeException(($message !== '' ? $message . ' | ' : '') . "Expected {$expStr}, got {$actStr}");
+        }
+    }
+
+    public static function assertNull(mixed $actual, string $message = ''): void
+    {
+        if ($actual !== null) {
+            $actStr = var_export($actual, true);
+            throw new RuntimeException(($message !== '' ? $message . ' | ' : '') . "Expected null, got {$actStr}");
         }
     }
 

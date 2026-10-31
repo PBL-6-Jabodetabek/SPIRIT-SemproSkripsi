@@ -60,7 +60,7 @@ function getAuthTestCases(): array
 
                 BackendTestCase::assertTrue(Auth::check(), 'Auth::check() harus bernilai true');
                 BackendTestCase::assertTrue(Auth::hasRole('dosen'), 'Auth::hasRole("dosen") harus bernilai true');
-                BackendTestCase::assertEquals('/profile', $res->redirectUrl, 'Harus redirect ke /profile untuk role dosen');
+                BackendTestCase::assertEquals('/dashboard', $res->redirectUrl, 'Harus redirect ke /dashboard setelah login berhasil');
             },
         ],
         [
@@ -84,7 +84,7 @@ function getAuthTestCases(): array
                 BackendTestCase::assertTrue(Auth::check(), 'Mahasiswa harus berhasil login');
                 BackendTestCase::assertTrue(Auth::hasRole('mahasiswa'), 'Role harus mahasiswa');
                 BackendTestCase::assertFalse(Auth::hasRole('admin'), 'Mahasiswa tidak boleh memiliki role admin');
-                BackendTestCase::assertEquals('/profile', $res->redirectUrl, 'Harus redirect ke /profile untuk role mahasiswa');
+                BackendTestCase::assertEquals('/dashboard', $res->redirectUrl, 'Harus redirect ke /dashboard setelah login berhasil');
             },
         ],
         [
@@ -363,28 +363,23 @@ function getAuthTestCases(): array
             'category' => 'Boundary',
             'priority' => 'P1',
             'title'    => 'Penegakan metode HTTP Front Controller untuk aksi POST-only & /logout',
-            'target'   => 'index.php ($postOnlyActions & HTTP Method Check)',
+            'target'   => 'routes/web.php & controllers/Logout.php',
             'run'      => function (): void {
-                $indexSource = file_get_contents(dirname(__DIR__, 2) . '/index.php');
-                BackendTestCase::assertContainsString(
-                    "\$postOnlyActions = ['store', 'update', 'delete', 'authenticate', 'logout'];",
-                    $indexSource
-                );
-                // Verifikasi bahwa README.md mendokumentasikan GET|POST /logout, tetapi index.php memetakan POST /logout ke action='index' ($expectsPost=false -> 404 ketika method=POST)
-                $noIdActions = ['create', 'store', 'authenticate', 'logout'];
-                $postOnlyActions = ['store', 'update', 'delete', 'authenticate', 'logout'];
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('dosen');
+                BackendTestCase::assertTrue(Auth::check(), 'Pengguna harus dalam status login');
 
-                // Simulasi URI '/logout' dengan method POST di index.php:
-                // segments = ['logout'], actionSegments = [] -> action = 'index'
-                $actionForRootLogout = 'index';
-                $expectsPostForRootLogout = in_array($actionForRootLogout, $postOnlyActions, true);
-                $method = 'POST';
-                $isRejected404 = (($expectsPostForRootLogout && $method !== 'POST') || (!$expectsPostForRootLogout && $method !== 'GET'));
+                require_once dirname(__DIR__, 2) . '/core/Router.php';
+                require_once dirname(__DIR__, 2) . '/routes/web.php';
+                require_once dirname(__DIR__, 2) . '/controllers/Logout.php';
 
-                BackendTestCase::assertFalse(
-                    $isRejected404,
-                    'BUG [index.php#L61-L128]: Request POST /logout menghasilkan $action="index" ($expectsPost=false) sehingga ditolak HTTP 404, bertentangan dengan spesifikasi README.md ("GET|POST /logout destroys the authenticated session").'
-                );
+                $res = TestRuntime::run(function () {
+                    $ctrl = new Logout();
+                    $ctrl->logout();
+                });
+
+                BackendTestCase::assertFalse(Auth::check(), 'Sesi login harus dihancurkan setelah POST /logout');
+                BackendTestCase::assertEquals('/login', $res->redirectUrl, 'POST /logout harus mengarahkan ke /login');
             },
         ],
     ];

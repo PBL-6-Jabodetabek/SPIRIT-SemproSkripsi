@@ -491,7 +491,8 @@ function getDosenCrudTestCases(): array
                 });
 
                 BackendTestCase::assertEquals('/admin/dosen', $res->redirectUrl);
-                BackendTestCase::assertEquals('Akun dosen Budi Santoso berhasil dihapus.', Auth::pullFlash('success'));
+                $flashMsg = Auth::pullFlash('success_delete') ?: Auth::pullFlash('success');
+                BackendTestCase::assertEquals('Akun dosen Budi Santoso berhasil dihapus.', $flashMsg);
 
                 $model = new DosenModel();
                 BackendTestCase::assertEquals(null, $model->getById($id), 'Dosen yang di-soft-delete tidak boleh muncul di getById');

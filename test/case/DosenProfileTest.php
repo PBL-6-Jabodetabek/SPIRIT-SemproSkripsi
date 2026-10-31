@@ -110,7 +110,7 @@ function getDosenProfileTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil', $res->redirectUrl);
                 BackendTestCase::assertEquals('Profil berhasil diperbarui.', Auth::pullFlash('success'));
 
                 $model   = new ProfileModel();
@@ -177,7 +177,7 @@ function getDosenProfileTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil', $res->redirectUrl);
                 BackendTestCase::assertEquals('dosen.sync@spirit.ac.id', Auth::user()['email'] ?? null);
 
                 $loginModel = new LoginModel();
@@ -209,7 +209,7 @@ function getDosenProfileTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertInArray('Email wajib diisi.', $errors);
                 BackendTestCase::assertInArray('Nama lengkap wajib diisi.', $errors);
@@ -241,7 +241,7 @@ function getDosenProfileTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertInArray('NIP sudah digunakan oleh dosen lain.', $errors);
             },
@@ -270,7 +270,7 @@ function getDosenProfileTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertInArray('NIDN sudah digunakan oleh dosen lain.', $errors);
             },
@@ -299,7 +299,7 @@ function getDosenProfileTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertInArray('Email sudah digunakan oleh akun lain.', $errors);
             },
@@ -330,7 +330,7 @@ function getDosenProfileTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
 
                 BackendTestCase::assertInArray('Nama lengkap maksimal 150 karakter.', $errors);
@@ -356,14 +356,14 @@ function getDosenProfileTestCases(): array
                     $ctrl = new Profile();
                     $ctrl->update();
                 });
-                BackendTestCase::assertEquals('/profile/edit', $resEdit->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $resEdit->redirectUrl);
 
                 $_POST = ['from_page' => 'profile', 'email' => ''];
                 $resProfile = TestRuntime::run(function () {
                     $ctrl = new Profile();
                     $ctrl->update();
                 });
-                BackendTestCase::assertEquals('/profile', $resProfile->redirectUrl);
+                BackendTestCase::assertEquals('/profil', $resProfile->redirectUrl);
             },
         ],
         [

@@ -105,7 +105,8 @@ function getMahasiswaBiodataTestCases(): array
                     $ctrl = new Profile();
                     $ctrl->index();
                 });
-                BackendTestCase::assertEquals(404, $res->statusCode);
+                BackendTestCase::assertEquals('/login', $res->redirectUrl);
+                BackendTestCase::assertContainsString('login', $res->redirectUrl);
             },
         ],
         [
@@ -137,7 +138,7 @@ function getMahasiswaBiodataTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil', $res->redirectUrl);
                 BackendTestCase::assertEquals('Profil berhasil diperbarui.', Auth::pullFlash('success'));
 
                 $model   = new ProfileModel();
@@ -178,7 +179,7 @@ function getMahasiswaBiodataTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil', $res->redirectUrl);
                 $loginModel = new LoginModel();
                 $userRow    = $loginModel->findActiveUserByEmail('mahasiswa@spirit.ac.id');
                 BackendTestCase::assertTrue(password_verify('mhsPass6!', $userRow['password_hash']));
@@ -243,7 +244,7 @@ function getMahasiswaBiodataTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
 
                 BackendTestCase::assertInArray('Email wajib diisi.', $errors);
@@ -282,7 +283,7 @@ function getMahasiswaBiodataTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertInArray('NIM sudah digunakan oleh mahasiswa lain.', $errors);
             },
@@ -314,7 +315,7 @@ function getMahasiswaBiodataTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertInArray('Email sudah digunakan oleh akun lain.', $errors);
             },
@@ -346,7 +347,7 @@ function getMahasiswaBiodataTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
 
                 BackendTestCase::assertInArray('Nama lengkap maksimal 150 karakter.', $errors);
@@ -386,7 +387,7 @@ function getMahasiswaBiodataTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $res->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertInArray('Password baru minimal terdiri dari 6 karakter.', $errors);
                 BackendTestCase::assertInArray('Konfirmasi password baru tidak cocok.', $errors);
@@ -422,7 +423,7 @@ function getMahasiswaBiodataTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $resA->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $resA->redirectUrl);
                 $errorsA = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
                 $hasEmptyConfirmError = in_array('Konfirmasi password baru wajib diisi.', $errorsA, true)
                     || in_array('Konfirmasi password baru tidak cocok.', $errorsA, true);
@@ -453,7 +454,7 @@ function getMahasiswaBiodataTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profile/edit', $resB->redirectUrl);
+                BackendTestCase::assertEquals('/profil/edit', $resB->redirectUrl);
                 $errorsB = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertInArray(
                     'Password baru wajib diisi jika konfirmasi password diisi.',
