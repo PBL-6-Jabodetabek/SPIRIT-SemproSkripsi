@@ -3,27 +3,15 @@
 <!-- Dashboard Content Container -->
 <div class="space-y-6 max-w-7xl mx-auto">
   
-  <!-- Banner Atas (Gradient Ungu Gelap ke Ungu Terang) -->
-  <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primaryhover to-purple-600 text-white p-6 lg:p-8 shadow-sm">
-    <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-      
-      <!-- Greeting & Subtext -->
-      <div class="max-w-2xl">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-sm mb-3">
-          Semester Genap 2025/2026 Aktif
-        </div>
-        <h2 class="text-2xl lg:text-3xl font-extrabold tracking-tight">
-          Selamat Datang, <?= htmlspecialchars($user['email'] ?? 'Admin TIK') ?>!
-        </h2>
-        <p class="text-white/80 text-sm mt-1.5 leading-relaxed">
-          Sistem Penilaian Seminar Proposal &amp; Skripsi (SPIRIT Academic). Pantau progres pengajuan berkas dan jadwal sidang secara terpadu.
-        </p>
-      </div>
+  <!-- Header halaman: judul dan aksi utama -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-800">Dashboard Overview</h1>
+      <p class="mt-1 text-sm text-slate-500">Selamat datang kembali, <?= htmlspecialchars($user['email'] ?? 'Admin TIK') ?></p>
+    </div>
 
-      <!-- Action Buttons -->
-      <div class="flex items-center gap-3 shrink-0">
-        <!-- Tombol Verifikasi Berkas (Kuning) -->
-        <a href="<?= BASE_URL ?>/verifikasi" class="inline-flex items-center gap-2 bg-secondary hover:bg-amber-600 text-slate-900 font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm transition-colors duration-150">
+    <div class="flex flex-wrap items-center gap-3">
+        <a href="<?= BASE_URL ?>/verifikasi" class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             <polyline points="14 2 14 8 20 8"></polyline>
@@ -32,8 +20,7 @@
           <span>Verifikasi Berkas</span>
         </a>
 
-        <!-- Tombol Atur Jadwal (Transparan) -->
-        <a href="<?= BASE_URL ?>/penjadwalan" class="inline-flex items-center gap-2 bg-white/20 hover:bg-white/30 text-white font-semibold text-sm px-4 py-2.5 rounded-xl border border-white/20 backdrop-blur-sm transition-colors duration-150">
+        <a href="<?= BASE_URL ?>/penjadwalan" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
             <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -42,11 +29,7 @@
           </svg>
           <span>Atur Jadwal</span>
         </a>
-      </div>
     </div>
-
-    <!-- Soft Decorative Glows -->
-    <div class="absolute -right-8 -bottom-8 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none"></div>
   </div>
 
   <!-- Stat Cards (4 Kotak) -->
