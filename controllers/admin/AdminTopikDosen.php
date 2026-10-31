@@ -88,8 +88,6 @@ class AdminTopikDosen
         $this->load->view('views/admin/topik/detail.php', [
             'topik'       => $topik,
             'currentUser' => Auth::user(),
-            'success'     => Auth::pullFlash('success'),
-            'error'       => Auth::pullFlash('error'),
         ]);
     }
 
