@@ -4,3 +4,7 @@ node_modules/
 .agents/
 
 RULES.md
+test/e2e/.auth/
+test/e2e/.artifacts/
+playwright-report/
+test-results/

@@ -358,3 +358,50 @@ Berikut adalah pemetaan lengkap seluruh **112 Test Case Backend** terhadap 10 mo
 | `TC-ADM-TPK-003` | Negatif | P0 | Validasi field wajib pada penambahan topik dosen | `AdminTopikDosen::store()` |
 | `TC-ADM-TPK-004` | Positif | P1 | Mengambil detail topik berdasarkan UUID tidak valid menghasilkan null / 404 | `TopikDosenModel::getById()`, `AdminTopikDosen::detail()` |
 | `TC-ADM-TPK-005` | Positif | P1 | Mengambil daftar master dosen dan tahun akademik untuk dropdown | `TopikDosenModel::getAllDosen()`, `TopikDosenModel::getAllTahunAkademik()` |
+
+
+---
+
+## 4. E2E Test (Playwright — Laptop & Tablet Matrix)
+
+E2E menguji aplikasi dari sudut pandang pengguna di browser nyata (PHP built-in server + database riil) mencakup autentikasi, navigasi, RBAC, IDOR, serta keamanan aplikasi web (OWASP Top 10) pada **3 Desktop Browser + 1 Tablet Device**:
+- **Laptop / Desktop:** Chromium (Google Chrome), Mozilla Firefox, Apple Safari (WebKit).
+- **Tablet (Minimum Supported Screen):** iPad Pro 11 (WebKit Touch). *Catatan: Aplikasi tidak ditujukan untuk smartphone karena volume data tabel akademik.*
+
+```text
+test/e2e/
+├── playwright.config.ts            # Matriks perangkat + auto-start `php -S 127.0.0.1:8000 index.php`
+├── fixtures/
+│   ├── test.ts                     # Custom fixture: auto-fail pada JS pageerror & deteksi kebocoran error PHP/SQL
+│   ├── users.ts                    # Kredensial akun seed & resolver path storageState
+│   └── pages.ts                    # Page Object Model (LoginPage, logout helper)
+└── specs/
+    ├── auth.setup.ts               # Login 1x per role di Chromium -> sesi cookie valid cross-browser
+    ├── guest/
+    │   ├── auth.spec.ts            # Login, logout, redirect guest (E2E-AUTH-001..007)
+    │   └── security.spec.ts        # Cookie HttpOnly/SameSite, Session Fixation, HTTP Verb Tampering, SQLi, Unauth POST (E2E-SEC-001..005)
+    ├── admin/navigation.spec.ts    # Akses modul admin & uji Reflected XSS pada query pencarian (E2E-ADM-001..010)
+    ├── dosen/rbac.spec.ts          # RBAC GET/POST & anti-IDOR profil dosen (E2E-DSN-001..004)
+    └── mahasiswa/rbac.spec.ts      # RBAC GET/POST & anti-IDOR profil mahasiswa (E2E-MHS-001..004)
+```
+
+**Prasyarat:** database aktif, sudah `php jabodetabek migrate` + seed (akun dari `database/seeders/UserSeeder.php`), `.env` valid, `composer install`, dan `npm install`.
+
+```bash
+npx playwright install chromium firefox webkit    # download binary browser
+
+# Perintah Eksekusi Fleksibel
+npm run test:e2e                    # Jalankan seluruh matriks (3 Desktop + 1 Tablet)
+npm run test:e2e:desktop            # Khusus 3 Desktop Browser (Chromium, Firefox, Safari)
+npm run test:e2e:tablet             # Khusus Tablet (iPad Pro 11)
+npm run test:e2e:chromium           # Khusus Desktop Chrome
+npm run test:e2e:firefox            # Khusus Desktop Firefox
+npm run test:e2e:webkit             # Khusus Desktop Safari
+
+# Tooling & Debugging
+npm run test:e2e:ui                 # Mode UI interaktif
+npm run test:e2e:codegen            # Rekam skenario baru dari browser
+npm run test:e2e:report             # Buka laporan HTML hasil pengujian
+```
+
+Override kredensial/host via env: `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_BASE_URL`, `E2E_PORT`, dst.
