@@ -42,6 +42,7 @@
                 <?php endif; ?>
 
                 <form action="<?= BASE_URL ?>/login/authenticate" class="space-y-5" method="POST" autocomplete="on">
+                    <?= Auth::csrfField() ?>
                     <!-- Input Email -->
                     <div>
                         <label for="email" class="block text-sm font-semibold text-neutral-dark mb-2">Email</label>

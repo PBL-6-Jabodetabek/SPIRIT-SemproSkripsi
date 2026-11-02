@@ -208,6 +208,7 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPageValue): string {
 
                     <!-- Tombol Hapus: Icon Tempat Sampah -->
                     <form action="<?= BASE_URL ?>/admin/dosen/<?= $d['id'] ?>/delete" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data dosen <?= htmlspecialchars(addslashes($d['nama_lengkap'])) ?>?');">
+                      <?= Auth::csrfField() ?>
                       <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Akun Dosen">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <polyline points="3 6 5 6 21 6"></polyline>

@@ -165,6 +165,7 @@ $startIndex = ($currentPage - 1) * $perPageValue;
                       </svg>
                     </a>
                     <form action="<?= BASE_URL ?>/admin/mahasiswa/<?= $mhs['id'] ?>/delete" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data mahasiswa ini?');">
+                      <?= Auth::csrfField() ?>
                       <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Akun Mahasiswa">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <polyline points="3 6 5 6 21 6"></polyline>

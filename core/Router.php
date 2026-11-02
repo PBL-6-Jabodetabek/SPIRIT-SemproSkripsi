@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/Auth.php';
+
 /**
  * Class Router
  *
@@ -19,6 +21,9 @@ class Router
 
     /** @var array|null Rute yang sedang dieksekusi */
     private static ?array $currentRoute = null;
+
+    /** @var bool Status verifikasi CSRF */
+    private static bool $verifyCsrf = true;
 
     /**
      * Daftarkan rute HTTP GET
@@ -152,8 +157,14 @@ class Router
     /**
      * Reset seluruh rute (berguna untuk pengujian)
      */
+    public static function setVerifyCsrf(bool $verify): void
+    {
+        self::$verifyCsrf = $verify;
+    }
+
     public static function clear(): void
     {
+        self::$verifyCsrf = true;
         self::$routes = [];
         self::$groupPrefix = '';
         self::$fallbackHandler = null;
@@ -233,6 +244,15 @@ class Router
                 // Rute cocok dengan path
                 if (in_array($method, $route['methods'], true)) {
                     self::$currentRoute = $route;
+
+                    // Proteksi Anti-CSRF untuk request mutasi data (POST, PUT, PATCH, DELETE)
+                    if (self::$verifyCsrf && in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+                        $token = $_POST['_csrf_token'] ?? $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+                        if (!Auth::validateCsrfToken(is_string($token) ? $token : null)) {
+                            self::handleForbidden();
+                            return;
+                        }
+                    }
 
                     // Filter parameter bernama (abaikan index numerik dari preg_match)
                     $params = array_filter($matches, function ($key) {
@@ -339,6 +359,26 @@ class Router
     /**
      * Tampilkan respons 404 ketika rute atau action tidak ditemukan
      */
+    /**
+     * Tampilkan respons 403 ketika akses ditolak (misal: CSRF token tidak valid)
+     */
+    public static function handleForbidden(): void
+    {
+        if (class_exists('TestRuntime', false)) {
+            \TestRuntime::httpResponseCode(403);
+            \TestRuntime::terminate(403);
+        }
+
+        http_response_code(403);
+        $errorFile = dirname(__DIR__) . '/views/errors/403.php';
+        if (file_exists($errorFile)) {
+            require $errorFile;
+        } else {
+            echo '<h1>403 - Akses Ditolak</h1>';
+        }
+        exit;
+    }
+
     public static function handleNotFound(): void
     {
         if (is_callable(self::$fallbackHandler)) {

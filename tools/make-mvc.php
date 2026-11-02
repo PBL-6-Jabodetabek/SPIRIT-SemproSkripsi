@@ -223,6 +223,7 @@ $indexViewTemplate = <<<'EOT'
                             </a>
                             <form action="<?= BASE_URL ?>/{{SLUG}}/<?= $row['id'] ?>/delete" method="POST" class="d-inline"
                                   onsubmit="return confirm('Are you sure?')">
+                                <?= Auth::csrfField() ?>
                                 <button type="submit" class="btn btn-outline-danger btn-sm">
                                     <i class="bi bi-trash"></i>
                                 </button>
@@ -256,6 +257,7 @@ require_once __DIR__ . '/../layout/header.php';
 
             <div class="card-body">
                 <form action="<?= $isEdit ? BASE_URL . '/{{SLUG}}/' . $id . '/update' : BASE_URL . '/{{SLUG}}/store' ?>" method="POST">
+                    <?= Auth::csrfField() ?>
 
                     <div class="mb-3">
                         <label class="form-label">Name</label>

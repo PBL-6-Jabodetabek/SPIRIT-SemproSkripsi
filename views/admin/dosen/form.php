@@ -67,6 +67,7 @@ $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : B
   <?php endif; ?>
 
   <form id="dosen-form" action="<?= $actionUrl ?>" method="POST" autocomplete="off" novalidate class="flex flex-col gap-6">
+    <?= Auth::csrfField() ?>
 
       <!-- Section: Data Pribadi & Akademik Dosen -->
       <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden order-2">
