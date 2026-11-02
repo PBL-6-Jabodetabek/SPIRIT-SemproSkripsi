@@ -13,6 +13,7 @@ require_once __DIR__ . '/../layout/header.php';
 
             <div class="card-body">
                 <form action="<?= $isEdit ? BASE_URL . '/login/' . $id . '/update' : BASE_URL . '/login/store' ?>" method="POST">
+                    <?= Auth::csrfField() ?>
 
                     <div class="mb-3">
                         <label class="form-label">Name</label>

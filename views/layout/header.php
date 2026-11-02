@@ -502,6 +502,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
     <!-- Sidebar Bottom: Tombol Logout (Sticky Bottom) -->
     <div class="p-4 border-t border-white/10 shrink-0">
       <form action="<?= BASE_URL ?>/logout" method="POST" class="w-full">
+        <?= Auth::csrfField() ?>
         <button type="submit"
                 class="flex items-center justify-center gap-2.5 w-full px-4 py-2.5 rounded-xl border border-red-400 text-red-300
                        hover:bg-red-600 hover:text-white hover:border-red-600 font-semibold text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-400/50">

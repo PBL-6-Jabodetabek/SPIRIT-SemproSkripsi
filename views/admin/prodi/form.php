@@ -62,6 +62,7 @@ $actionUrl = $isEdit
   <?php endif; ?>
 
   <form id="prodi-form" action="<?= $actionUrl ?>" method="POST" autocomplete="off" novalidate class="flex flex-col gap-6">
+    <?= Auth::csrfField() ?>
 
     <!-- Section: Data Utama Program Studi -->
     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">

@@ -42,6 +42,7 @@ $formatTanggal = function(?string $date): string {
       </a>
       <form action="<?= BASE_URL ?>/admin/mahasiswa/<?= $mahasiswa['id'] ?>/delete" method="POST" class="inline"
          onsubmit="return confirm('Yakin ingin menghapus akun mahasiswa ini? Tindakan ini tidak dapat diurungkan.')">
+        <?= Auth::csrfField() ?>
         <button type="submit"
                 class="inline-flex items-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-300 font-semibold text-sm px-4 py-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-300">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

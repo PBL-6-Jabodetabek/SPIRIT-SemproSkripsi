@@ -67,6 +67,7 @@ $isActive = !empty($dosen['is_active']);
 
       <!-- Tombol Hapus Akun -->
       <form action="<?= BASE_URL ?>/admin/dosen/<?= $dosen['id'] ?>/delete" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun dosen <?= htmlspecialchars(addslashes($dosen['nama_lengkap'])) ?>? Data yang dihapus tidak dapat dipulihkan kembali.');">
+        <?= Auth::csrfField() ?>
         <button type="submit" class="inline-flex items-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-300 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors duration-150">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6"></polyline>

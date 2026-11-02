@@ -66,6 +66,7 @@ require_once __DIR__ . '/../layout/header.php';
 
     <!-- Form Edit Profil -->
     <form action="<?= BASE_URL ?>/profil/update" method="POST" enctype="multipart/form-data" class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8">
+        <?= Auth::csrfField() ?>
         <input type="hidden" name="from_page" value="edit">
 
         <?php if ($role === 'dosen'): ?>
