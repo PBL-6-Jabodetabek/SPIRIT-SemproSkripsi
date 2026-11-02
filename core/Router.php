@@ -237,7 +237,7 @@ class Router
         $method = strtoupper($method);
         $cleanUri = '/' . trim(parse_url($uri, PHP_URL_PATH), '/');
 
-        $methodMatched = false;
+        $allowedMethods = [];
 
         foreach (self::$routes as $route) {
             if (preg_match($route['pattern'], $cleanUri, $matches)) {
@@ -263,11 +263,16 @@ class Router
                     return;
                 }
 
-                $methodMatched = true;
+                $allowedMethods = array_merge($allowedMethods, $route['methods']);
             }
         }
 
-        // Jika path ditemukan tapi method tidak sesuai atau path sama sekali tidak ada
+        // Jika URI dikenal tetapi metodenya tidak didukung, kembalikan 405.
+        if ($allowedMethods !== []) {
+            self::handleMethodNotAllowed($allowedMethods);
+            return;
+        }
+
         self::handleNotFound();
     }
 
@@ -375,6 +380,26 @@ class Router
             require $errorFile;
         } else {
             echo '<h1>403 - Akses Ditolak</h1>';
+        }
+        exit;
+    }
+
+    public static function handleMethodNotAllowed(array $allowedMethods): void
+    {
+        $allowedMethods = array_values(array_unique($allowedMethods));
+        if (class_exists('TestRuntime', false)) {
+            \TestRuntime::header('Allow: ' . implode(', ', $allowedMethods));
+            \TestRuntime::httpResponseCode(405);
+            \TestRuntime::terminate(405);
+        }
+
+        header('Allow: ' . implode(', ', $allowedMethods));
+        http_response_code(405);
+        $errorFile = dirname(__DIR__) . '/views/errors/405.php';
+        if (file_exists($errorFile)) {
+            require $errorFile;
+        } else {
+            echo '<h1>405 - Method Not Allowed</h1>';
         }
         exit;
     }
