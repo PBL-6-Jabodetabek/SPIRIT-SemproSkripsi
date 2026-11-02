@@ -349,7 +349,6 @@ class Profile
                                 'name'        => $names[$i],
                                 'size'        => $sizes[$i],
                                 'mime'        => $mime,
-                                'url'         => S3::getUrl($s3CertKey),
                                 'uploaded_at' => date('Y-m-d H:i:s'),
                             ];
                         } catch (Throwable $e) {

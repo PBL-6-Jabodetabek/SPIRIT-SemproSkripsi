@@ -128,7 +128,7 @@ class S3
     /**
      * Buat pre-signed URL untuk unduh sementara
      */
-    public static function getPresignedUrl(string $key, string $expires = '+20 minutes'): string
+    public static function getPresignedUrl(string $key, string $expires = '+1 hour'): string
     {
         $cmd = self::client()->getCommand('GetObject', [
             'Bucket' => self::bucket(),
