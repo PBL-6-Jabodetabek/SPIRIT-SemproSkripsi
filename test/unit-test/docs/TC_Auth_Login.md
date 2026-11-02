@@ -33,6 +33,10 @@
 | `TC-AUTH-014` | Proteksi akses `Dashboard::index()` bagi pengguna belum login | RBAC | P0 (Critical) | `GET /dashboard` (`Dashboard::index()`) |
 | `TC-AUTH-015` | Pengguna yang sudah login mengakses `GET /login` diarahkan ke `/dashboard` | RBAC | P2 (Medium) | `GET /login` (`Login::index()`) |
 | `TC-AUTH-016` | Penegakan metode HTTP Front Controller untuk aksi POST-only & `/logout` | Boundary | P1 (High) | `index.php` (`$postOnlyActions`) |
+| `TC-AUTH-017` | `Auth::generateCsrfToken()` membuat token acak 64-hex dan tersimpan dalam session | Positif | P0 (Critical) | `Auth::generateCsrfToken()` |
+| `TC-AUTH-018` | `Auth::validateCsrfToken()` memvalidasi kesesuaian token dan menolak token tidak sah | Keamanan | P0 (Critical) | `Auth::validateCsrfToken()` |
+| `TC-AUTH-019` | `Auth::csrfField()` merender input hidden `_csrf_token` dengan benar | Positif | P1 (High) | `Auth::csrfField()` |
+| `TC-AUTH-020` | `Router::dispatch()` menolak request mutasi (POST) tanpa token CSRF valid dengan HTTP 403 | Keamanan | P0 (Critical) | `Router::dispatch()`, `core/Router.php` |
 
 ---
 
@@ -304,3 +308,52 @@
 - **Hasil yang Diharapkan (*Expected Result*):**
   - Akses `GET` pada action `authenticate`, `store`, `update`, `delete` ditolak dengan HTTP 404.
   - Catatan QA: Pada `index.php`, `POST /logout` menghasilkan `$action = 'index'` (`$expectsPost = false`) sehingga ditolak 404 kecuali diakses via `GET /logout` atau `POST /logout/logout`.
+
+
+### `TC-AUTH-017` — `Auth::generateCsrfToken()` membuat token acak 64-hex dan tersimpan dalam session
+- **Kategori:** Positif
+- **Prioritas:** P0 (Critical)
+- **Source Role:** `[security, backend]`
+- **Trace:** `SEC-HIGH-002: Ketiadaan Token Anti-CSRF`
+- **Langkah Pengujian (*Test Steps*):**
+  1. Panggil `Auth::generateCsrfToken()`.
+  2. Periksa panjang string dan kecocokan terhadap `$_SESSION['_csrf_token']`.
+  3. Panggil kembali untuk memverifikasi idempotensi token selama sesi yang sama.
+- **Hasil yang Diharapkan (*Expected Result*):**
+  - Token berupa string 64 hex characters (32 bytes random).
+  - Nilai tersimpan di `$_SESSION['_csrf_token']` dan tidak berubah pada pemanggilan berikutnya.
+
+### `TC-AUTH-018` — `Auth::validateCsrfToken()` memvalidasi kesesuaian token dan menolak token tidak sah
+- **Kategori:** Keamanan
+- **Prioritas:** P0 (Critical)
+- **Source Role:** `[security, backend]`
+- **Trace:** `SEC-HIGH-002: CWE-352 Anti-CSRF`
+- **Langkah Pengujian (*Test Steps*):**
+  1. Panggil `Auth::validateCsrfToken()` dengan token yang cocok (`true`).
+  2. Panggil dengan token salah, string kosong, dan null (`false`).
+  3. Hapus session token lalu validasi token lama (`false`).
+- **Hasil yang Diharapkan (*Expected Result*):**
+  - Hanya token yang cocok secara kriptografis (`hash_equals`) yang diterima.
+
+### `TC-AUTH-019` — `Auth::csrfField()` merender input hidden `_csrf_token` dengan benar
+- **Kategori:** Positif
+- **Prioritas:** P1 (High)
+- **Source Role:** `[security, frontend]`
+- **Trace:** `SEC-HIGH-002: Form CSRF Protection`
+- **Langkah Pengujian (*Test Steps*):**
+  1. Panggil `Auth::csrfField()`.
+  2. Periksa struktur HTML yang dihasilkan (`type="hidden"`, `name="_csrf_token"`, `value="<token>"`).
+- **Hasil yang Diharapkan (*Expected Result*):**
+  - Tag HTML input hidden ter-render dengan aman (escaped UTF-8).
+
+### `TC-AUTH-020` — `Router::dispatch()` menolak request mutasi (POST) tanpa token CSRF valid dengan HTTP 403
+- **Kategori:** Keamanan
+- **Prioritas:** P0 (Critical)
+- **Source Role:** `[security, backend]`
+- **Trace:** `SEC-HIGH-002: Centralized Router CSRF Middleware`
+- **Langkah Pengujian (*Test Steps*):**
+  1. Eksekusi request POST ke rute terdaftar tanpa `_csrf_token`.
+  2. Eksekusi request POST ke rute terdaftar dengan `_csrf_token` yang valid.
+- **Hasil yang Diharapkan (*Expected Result*):**
+  - Request tanpa token ditolak dengan HTTP 403 Forbidden.
+  - Request dengan token valid diproses dan diarahkan sesuai alur normal.

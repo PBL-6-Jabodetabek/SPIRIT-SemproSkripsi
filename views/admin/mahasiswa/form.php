@@ -51,6 +51,7 @@ require_once __DIR__ . '/../../layout/header.php';
   <?php endif; ?>
 
   <form id="mahasiswa-form" action="<?= BASE_URL ?>/admin/mahasiswa/<?= $isEdit ? $mahasiswa['id'] . '/update' : 'store' ?>" method="POST" novalidate class="space-y-6">
+    <?= Auth::csrfField() ?>
 
     <!-- ─────────────────────────────────────── -->
     <!-- 1. INFORMASI AKUN -->

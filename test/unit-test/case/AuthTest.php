@@ -382,6 +382,100 @@ function getAuthTestCases(): array
                 BackendTestCase::assertEquals('/login', $res->redirectUrl, 'POST /logout harus mengarahkan ke /login');
             },
         ],
+        [
+            'id'       => 'TC-AUTH-017',
+            'group'    => 'auth',
+            'category' => 'Positif',
+            'priority' => 'P0',
+            'title'    => 'Auth::generateCsrfToken() membuat token acak 64-hex dan tersimpan dalam session',
+            'target'   => 'Auth::generateCsrfToken()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                $token1 = Auth::generateCsrfToken();
+                BackendTestCase::assertEquals(64, strlen($token1), 'Token CSRF harus berupa string hex 64 karakter (32 bytes)');
+                BackendTestCase::assertEquals($token1, $_SESSION['_csrf_token'] ?? null, 'Token harus tersimpan di $_SESSION["_csrf_token"]');
+
+                $token2 = Auth::generateCsrfToken();
+                BackendTestCase::assertEquals($token1, $token2, 'Token tidak boleh berubah selama sesi yang sama');
+            },
+        ],
+        [
+            'id'       => 'TC-AUTH-018',
+            'group'    => 'auth',
+            'category' => 'Keamanan',
+            'priority' => 'P0',
+            'title'    => 'Auth::validateCsrfToken() memvalidasi kesesuaian token dan menolak token tidak sah',
+            'target'   => 'Auth::validateCsrfToken()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                $token = Auth::generateCsrfToken();
+
+                BackendTestCase::assertTrue(Auth::validateCsrfToken($token), 'Token yang cocok harus bernilai true');
+
+                BackendTestCase::assertFalse(Auth::validateCsrfToken('wrong_token_value'), 'Token salah harus bernilai false');
+                BackendTestCase::assertFalse(Auth::validateCsrfToken(''), 'Token string kosong harus bernilai false');
+                BackendTestCase::assertFalse(Auth::validateCsrfToken(null), 'Token null harus bernilai false');
+
+                unset($_SESSION['_csrf_token']);
+                BackendTestCase::assertFalse(Auth::validateCsrfToken($token), 'Validasi harus gagal jika token sesi kosong');
+            },
+        ],
+        [
+            'id'       => 'TC-AUTH-019',
+            'group'    => 'auth',
+            'category' => 'Positif',
+            'priority' => 'P1',
+            'title'    => 'Auth::csrfField() merender input hidden _csrf_token dengan benar',
+            'target'   => 'Auth::csrfField()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                $html = Auth::csrfField();
+                $expectedToken = $_SESSION['_csrf_token'];
+
+                BackendTestCase::assertTrue(strpos($html, 'name="_csrf_token"') !== false, 'HTML harus memiliki atribut name="_csrf_token"');
+                BackendTestCase::assertTrue(strpos($html, 'type="hidden"') !== false, 'HTML harus berupa input type="hidden"');
+                BackendTestCase::assertTrue(strpos($html, 'value="' . $expectedToken . '"') !== false, 'HTML harus memuat nilai token CSRF');
+            },
+        ],
+        [
+            'id'       => 'TC-AUTH-020',
+            'group'    => 'auth',
+            'category' => 'Keamanan',
+            'priority' => 'P0',
+            'title'    => 'Router::dispatch() menolak request mutasi (POST) tanpa token CSRF valid dengan HTTP 403',
+            'target'   => 'Router::dispatch(), core/Router.php Anti-CSRF protection',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                require_once dirname(__DIR__, 3) . '/core/Router.php';
+                require_once dirname(__DIR__, 3) . '/routes/web.php';
+
+                // 1. Request POST tanpa token CSRF harus ditolak 403 Forbidden
+                $_SERVER['REQUEST_METHOD'] = 'POST';
+                $_POST = ['email' => 'admin@spirit.ac.id', 'password' => 'admin#123'];
+
+                $res = TestRuntime::run(function () {
+                    Router::dispatch('/login/authenticate', 'POST');
+                });
+
+                BackendTestCase::assertEquals(403, $res->statusCode, 'POST tanpa token CSRF wajib ditolak dengan HTTP 403 Forbidden');
+
+                // 2. Request POST dengan token CSRF valid harus diizinkan
+                BackendTestCase::resetState();
+                $validToken = Auth::generateCsrfToken();
+                $_SERVER['REQUEST_METHOD'] = 'POST';
+                $_POST = [
+                    '_csrf_token' => $validToken,
+                    'email'       => 'admin@spirit.ac.id',
+                    'password'    => 'admin#123',
+                ];
+
+                $res2 = TestRuntime::run(function () {
+                    Router::dispatch('/login/authenticate', 'POST');
+                });
+
+                BackendTestCase::assertEquals('/dashboard', $res2->redirectUrl, 'POST dengan token CSRF valid harus berhasil lolos validasi router');
+            },
+        ],
     ];
 }
 

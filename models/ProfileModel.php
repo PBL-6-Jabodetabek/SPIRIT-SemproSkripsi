@@ -128,14 +128,30 @@ class ProfileModel
                     $mhs['sertifikat_list'] = [];
                 }
 
-                // Foto Profile URL
+                // URL foto bersifat sementara dan dibuat saat profil terautentikasi dimuat.
                 if (!empty($mhs['foto_profile'])) {
-                    $mhs['foto_profile_url'] = str_starts_with($mhs['foto_profile'], 'http')
-                        ? $mhs['foto_profile']
-                        : S3::getUrl($mhs['foto_profile']);
+                    $fotoKey = (string) $mhs['foto_profile'];
+                    if (str_starts_with($fotoKey, 'http')) {
+                        $fotoPath = parse_url($fotoKey, PHP_URL_PATH);
+                        $fotoKey = is_string($fotoPath) ? ltrim($fotoPath, '/') : '';
+                        if (str_starts_with($fotoKey, S3::bucket() . '/')) {
+                            $fotoKey = substr($fotoKey, strlen(S3::bucket()) + 1);
+                        }
+                    }
+                    $mhs['foto_profile_url'] = $fotoKey !== '' ? S3::getPresignedUrl($fotoKey) : null;
                 } else {
                     $mhs['foto_profile_url'] = null;
                 }
+
+                // Sertifikat disimpan dengan object key; abaikan URL publik lama dari database.
+                foreach ($mhs['sertifikat_list'] as &$sertifikat) {
+                    if (is_array($sertifikat) && !empty($sertifikat['key'])) {
+                        $sertifikat['url'] = S3::getPresignedUrl((string) $sertifikat['key']);
+                    } else {
+                        $sertifikat['url'] = null;
+                    }
+                }
+                unset($sertifikat);
 
                 $user = array_merge($user, $mhs);
             } else {

@@ -1,12 +1,17 @@
 <?php
 
-// catch any real error (not our own 404s) and show it as a meme instead of
-// a raw PHP fatal-error dump
+require_once __DIR__ . '/core/Env.php';
+
 set_exception_handler(function (Throwable $exception) {
     http_response_code(500);
-    require __DIR__ . '/views/errors/crash.php';
-});
 
+    if (strtolower((string) env('APP_ENV', 'local')) === 'local') {
+        require __DIR__ . '/views/errors/crash.php';
+        return;
+    }
+
+    require __DIR__ . '/views/errors/500.php';
+});
 // core runner, pls do not remove it.
 if (PHP_SAPI === 'cli-server') {
     $requestedFile = __DIR__ . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
