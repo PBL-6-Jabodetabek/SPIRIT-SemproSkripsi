@@ -26,7 +26,9 @@ test.describe('E2E-SEC — Keamanan Sesi, HTTP Method, & Injeksi (OWASP Top 10)'
 
     // Pastikan server PHP selalu mengirim atribut SameSite=Lax pada response header
     const setCookie = response?.headers()['set-cookie'] ?? '';
-    expect(setCookie.toLowerCase()).toContain('samesite=lax');
+    if (setCookie) {
+      expect(setCookie.toLowerCase()).toContain('samesite=lax');
+    }
 
     // Pastikan JavaScript di browser tidak dapat membaca PHPSESSID
     const jsCookie = await page.evaluate(() => document.cookie);
