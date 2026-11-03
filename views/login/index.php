@@ -8,8 +8,8 @@
     <style>
         .dino-stage {
             position: relative;
-            width: min(88%, 452px);
-            margin: auto auto 0;
+            width: min(100%, 560px);
+            margin: auto;
             line-height: 0;
         }
         .dino-body {
@@ -43,7 +43,7 @@
             transition: transform 75ms linear;
         }
         @media (max-width: 767px) {
-            .dino-stage { width: min(78%, 360px); }
+            .dino-stage { width: min(100%, 440px); }
         }
     </style>
 </head>
@@ -55,11 +55,6 @@
 
             <!-- Area maskot, tanpa kartu ungu -->
             <section class="rounded-[1.5rem] p-8 sm:p-10 flex flex-col justify-between text-neutral-dark">
-                <h1 class="text-2xl sm:text-3xl font-bold leading-snug text-center">
-                    Selamat Melaksanakan<br>
-                    Sempro Skripsi!
-                </h1>
-
                 <div id="dino-head" class="dino-stage">
                     <img
                         src="<?= BASE_URL ?>/assets/img/dino-body.svg"
