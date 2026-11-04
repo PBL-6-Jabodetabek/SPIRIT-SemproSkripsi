@@ -5,6 +5,17 @@ return new class {
     {
         $pdo->exec("
             CREATE TYPE enum_type_pengajuan AS ENUM ( 'judul_dosen', 'judul_sendiri' );
+            CREATE TYPE enum_status_tugas_akhir AS ENUM (
+                'pengajuan_judul',
+                'bimbingan_proposal',
+                'seminar_proposal',
+                'revisi_proposal',
+                'bimbingan_skripsi',
+                'sidang_skripsi',
+                'revisi_skripsi',
+                'lulus',
+                'tidak_lulus'
+            );
 
             CREATE TABLE tugas_akhir (
                 id UUID NOT NULL,
@@ -18,7 +29,7 @@ return new class {
                 dosen_pembimbing_id UUID DEFAULT NULL,
                 tahun_akademik_id UUID NOT NULL,
 
-                status VARCHAR(50) NOT NULL,
+                status enum_status_tugas_akhir NOT NULL DEFAULT 'pengajuan_judul',
                 sub_judul VARCHAR(255) NOT NULL,
                 abstrak TEXT NOT NULL,
                 studi_kasus TEXT NOT NULL,
@@ -40,6 +51,7 @@ return new class {
     public function down(PDO $pdo): void
     {
         $pdo->exec("DROP TABLE IF EXISTS tugas_akhir");
+        $pdo->exec('DROP TYPE IF EXISTS enum_status_tugas_akhir');
         $pdo->exec('DROP TYPE IF EXISTS enum_type_pengajuan');
     }
 };
