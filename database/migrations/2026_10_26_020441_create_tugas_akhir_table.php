@@ -4,7 +4,7 @@ return new class {
     public function up(PDO $pdo): void
     {
         $pdo->exec("
-            CREATE TYPE enum_type_pengajuan AS ENUM ( 'judul_dosen', 'judul_sendiri' );
+            CREATE TYPE enum_type_pengajuan AS ENUM ( 'topik_dosen', 'topik_sendiri' );
             CREATE TYPE enum_status_tugas_akhir AS ENUM (
                 'pengajuan_judul',
                 'bimbingan_proposal',
@@ -21,10 +21,10 @@ return new class {
                 id UUID NOT NULL,
                 
                 mahasiswa_id UUID NOT NULL,
-                topik_dosen_id UUID NOT NULL,
+                topik_dosen_id UUID DEFAULT NULL,
 
                 judul VARCHAR(255) NOT NULL,
-                type enum_type_pengajuan NOT NULL DEFAULT 'judul_sendiri',
+                type enum_type_pengajuan NOT NULL DEFAULT 'topik_sendiri',
 
                 dosen_pembimbing_id UUID DEFAULT NULL,
                 tahun_akademik_id UUID NOT NULL,
@@ -33,7 +33,7 @@ return new class {
                 sub_judul VARCHAR(255) NOT NULL,
                 abstrak TEXT NOT NULL,
                 studi_kasus TEXT NOT NULL,
-                sumber_referensi JSONB NOT NULL,
+                sumber_referensi JSONB DEFAULT NULL,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
