@@ -212,9 +212,9 @@ require_once __DIR__ . '/../layout/header.php';
                     >
                 </div>
 
-                <!-- Nama Orang Tua -->
+                <!-- Nama Orang Tua / Wali -->
                 <div>
-                    <label for="nama_ortu" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nama Orang Tua</label>
+                    <label for="nama_ortu" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nama Orang Tua / Wali</label>
                     <input
                         type="text"
                         id="nama_ortu"
@@ -226,9 +226,9 @@ require_once __DIR__ . '/../layout/header.php';
                     >
                 </div>
 
-                <!-- No. Telepon Orang Tua -->
+                <!-- No. Telepon Orang Tua / Wali -->
                 <div>
-                    <label for="no_telp_ortu" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">No. Telepon Orang Tua</label>
+                    <label for="no_telp_ortu" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">No. Telepon Orang Tua / Wali</label>
                     <input
                         type="text"
                         id="no_telp_ortu"

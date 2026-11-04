@@ -330,15 +330,15 @@ require_once __DIR__ . '/../layout/header.php';
                             <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($display($user, 'no_telp')) ?></p>
                         </div>
 
-                        <!-- Nama Orang Tua -->
+                        <!-- Nama Orang Tua / Wali -->
                         <div class="border-b border-slate-100 pb-3">
-                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nama Orang Tua</p>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Nama Orang Tua / Wali</p>
                             <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($display($user, 'nama_ortu')) ?></p>
                         </div>
 
-                        <!-- No. Telepon Orang Tua -->
+                        <!-- No. Telepon Orang Tua / Wali -->
                         <div class="border-b border-slate-100 pb-3">
-                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">No. Telepon Orang Tua</p>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">No. Telepon Orang Tua / Wali</p>
                             <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($display($user, 'no_telp_ortu')) ?></p>
                         </div>
                     <?php else: ?>
