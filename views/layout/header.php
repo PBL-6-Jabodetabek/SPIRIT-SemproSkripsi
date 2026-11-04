@@ -10,6 +10,7 @@ $isTopikPage = str_contains($requestPath, '/admin/dosen/topik');
 $isDosenPage = str_contains($requestPath, '/admin/dosen') && !$isTopikPage;
 $isMahasiswaPage = str_contains($requestPath, '/admin/mahasiswa');
 $isProdiPage = str_contains($requestPath, '/admin/prodi');
+$isRubrikPage = str_contains($requestPath, '/admin/rubrik');
 $isTahunAkademikPage = str_contains($requestPath, '/admin/tahun-akademik');
 $isJejakAuditPage = str_contains($requestPath, '/admin/jejak-audit');
 $isDashboardPage = in_array($requestPath, ['/', '/dashboard'], true);
@@ -44,7 +45,7 @@ $dashboardTitles = [
     'mahasiswa' => 'Dashboard Mahasiswa',
 ];
 $pageTitles['dashboard'] = $dashboardTitles[$role] ?? 'Dashboard Overview';
-$pageTitle = $isJejakAuditPage ? $pageTitles['jejakAudit'] : ($isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))))));
+$pageTitle = $isRubrikPage ? 'Rubrik Penilaian' : ($isJejakAuditPage ? $pageTitles['jejakAudit'] : ($isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic'))))))));
 
 $userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
 
@@ -278,6 +279,17 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
           <polyline points="9 22 9 12 15 12 15 22"></polyline>
         </svg>
         <span>Program Studi</span>
+      </a>
+
+      <!-- Rubrik Penilaian -->
+      <a href="<?= BASE_URL ?>/admin/rubrik"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= $isRubrikPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 4h12v17H8z"></path>
+          <path d="M4 7v13h12M11 9h6M11 13h6M11 17h4"></path>
+        </svg>
+        <span>Rubrik Penilaian</span>
       </a>
 
       <!-- ─── SECTION LABEL ─── -->

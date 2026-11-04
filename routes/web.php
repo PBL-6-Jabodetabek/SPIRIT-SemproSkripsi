@@ -116,7 +116,27 @@ Route::group('/admin/prodi', function () {
 });
 
 // ----------------------------------------------------------------------------
-// 8. Modul Admin: Tahun Akademik (/admin/tahun-akademik)
+// 8. Modul Admin: Rubrik Penilaian (/admin/rubrik)
+// ----------------------------------------------------------------------------
+Route::group('/admin/rubrik', function () {
+    Route::get('/', 'admin/Rubrik@index');
+    Route::get('/create', 'admin/Rubrik@create');
+    Route::post('/store', 'admin/Rubrik@store');
+
+    Route::get('/{id}', 'admin/Rubrik@detail');
+    Route::get('/{id}/edit', 'admin/Rubrik@edit');
+    Route::post('/{id}/update', 'admin/Rubrik@update');
+    Route::post('/{id}/delete', 'admin/Rubrik@delete');
+
+    Route::get('/{rubrikId}/komponen/create', 'admin/Rubrik@createComponent');
+    Route::post('/{rubrikId}/komponen/store', 'admin/Rubrik@storeComponent');
+    Route::get('/{rubrikId}/komponen/{id}/edit', 'admin/Rubrik@editComponent');
+    Route::post('/{rubrikId}/komponen/{id}/update', 'admin/Rubrik@updateComponent');
+    Route::post('/{rubrikId}/komponen/{id}/delete', 'admin/Rubrik@deleteComponent');
+});
+
+// ----------------------------------------------------------------------------
+// 9. Modul Admin: Tahun Akademik (/admin/tahun-akademik)
 // ----------------------------------------------------------------------------
 Route::group('/admin/tahun-akademik', function () {
     Route::get('/', 'admin/TahunAkademik@index');
@@ -132,7 +152,7 @@ Route::group('/admin/tahun-akademik', function () {
 });
 
 // ----------------------------------------------------------------------------
-// 9. Modul Admin: Jejak Audit / Audit Trail (/admin/jejak-audit)
+// 10. Modul Admin: Jejak Audit / Audit Trail (/admin/jejak-audit)
 // ----------------------------------------------------------------------------
 Route::group('/admin/jejak-audit', function () {
     Route::get('/', 'admin/AuditTrail@index');
@@ -142,7 +162,7 @@ Route::group('/admin/jejak-audit', function () {
 
 
 // ----------------------------------------------------------------------------
-// 10. Halaman Khusus / Error System
+// 11. Halaman Khusus / Error System
 // ----------------------------------------------------------------------------
 Route::get('/forbidden', 'Forbidden@index');
 
