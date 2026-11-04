@@ -4,7 +4,7 @@ return new class {
     public function up(PDO $pdo): void
     {
         $pdo->exec("
-            CREATE TYPE enum_type_tugas_akhir AS ENUM ( 'sempro', 'skripsi' );
+            CREATE TYPE enum_type_pengajuan AS ENUM ( 'judul_dosen', 'judul_sendiri' );
 
             CREATE TABLE tugas_akhir (
                 id UUID NOT NULL,
@@ -13,7 +13,7 @@ return new class {
                 topik_dosen_id UUID NOT NULL,
 
                 judul VARCHAR(255) NOT NULL,
-                type enum_type_tugas_akhir NOT NULL DEFAULT 'sempro',
+                type enum_type_pengajuan NOT NULL DEFAULT 'judul_sendiri',
 
                 dosen_pembimbing_id UUID DEFAULT NULL,
                 tahun_akademik_id UUID NOT NULL,
@@ -40,6 +40,6 @@ return new class {
     public function down(PDO $pdo): void
     {
         $pdo->exec("DROP TABLE IF EXISTS tugas_akhir");
-        $pdo->exec('DROP TYPE IF EXISTS enum_type_tugas_akhir');
+        $pdo->exec('DROP TYPE IF EXISTS enum_type_pengajuan');
     }
 };
