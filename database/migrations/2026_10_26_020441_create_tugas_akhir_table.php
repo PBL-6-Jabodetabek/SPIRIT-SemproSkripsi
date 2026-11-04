@@ -9,14 +9,13 @@ return new class {
             CREATE TABLE tugas_akhir (
                 id UUID NOT NULL,
                 
-                jadwal_id UUID NOT NULL,
                 mahasiswa_id UUID NOT NULL,
                 topik_dosen_id UUID NOT NULL,
 
                 judul VARCHAR(255) NOT NULL,
                 type enum_type_tugas_akhir NOT NULL DEFAULT 'sempro',
 
-                dosen_pembimbing_id UUID NOT NULL,
+                dosen_pembimbing_id UUID DEFAULT NULL,
                 tahun_akademik_id UUID NOT NULL,
 
                 status VARCHAR(50) NOT NULL,
@@ -30,7 +29,6 @@ return new class {
                 deleted_at TIMESTAMP DEFAULT NULL,
                 
                 PRIMARY KEY (id),
-                FOREIGN KEY (jadwal_id) REFERENCES jadwal (id),
                 FOREIGN KEY (mahasiswa_id) REFERENCES mahasiswa (id),
                 FOREIGN KEY (topik_dosen_id) REFERENCES topik_dosen (id),
                 FOREIGN KEY (dosen_pembimbing_id) REFERENCES dosen (id),
