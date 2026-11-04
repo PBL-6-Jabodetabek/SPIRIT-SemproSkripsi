@@ -10,6 +10,8 @@ return new class {
                 dosen_id UUID NOT NULL,
                 mahasiswa_id UUID NOT NULL,
 
+                urutan INT NOT NULL,
+
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,

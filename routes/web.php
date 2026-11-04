@@ -100,7 +100,21 @@ Route::group('/admin/mahasiswa', function () {
 });
 
 // ----------------------------------------------------------------------------
-// 7. Modul Admin: Program Studi (/admin/prodi)
+// 7. Modul Admin: Pengajuan Judul (/admin/pengajuan-judul)
+// ----------------------------------------------------------------------------
+Route::group('/admin/pengajuan-judul', function () {
+    Route::get('/', 'admin/PengajuanJudul@index');
+    Route::get('/create', 'admin/PengajuanJudul@create');
+    Route::post('/store', 'admin/PengajuanJudul@store');
+
+    Route::get('/{id}', 'admin/PengajuanJudul@detail');
+    Route::get('/{id}/edit', 'admin/PengajuanJudul@edit');
+    Route::post('/{id}/update', 'admin/PengajuanJudul@update');
+    Route::post('/{id}/delete', 'admin/PengajuanJudul@delete');
+});
+
+// ----------------------------------------------------------------------------
+// 8. Modul Admin: Program Studi (/admin/prodi)
 // ----------------------------------------------------------------------------
 Route::group('/admin/prodi', function () {
     Route::get('/', 'admin/Prodi@index');
@@ -116,7 +130,7 @@ Route::group('/admin/prodi', function () {
 });
 
 // ----------------------------------------------------------------------------
-// 8. Modul Admin: Rubrik Penilaian (/admin/rubrik)
+// 9. Modul Admin: Rubrik Penilaian (/admin/rubrik)
 // ----------------------------------------------------------------------------
 Route::group('/admin/rubrik', function () {
     Route::get('/', 'admin/Rubrik@index');
@@ -136,7 +150,7 @@ Route::group('/admin/rubrik', function () {
 });
 
 // ----------------------------------------------------------------------------
-// 9. Modul Admin: Tahun Akademik (/admin/tahun-akademik)
+// 10. Modul Admin: Tahun Akademik (/admin/tahun-akademik)
 // ----------------------------------------------------------------------------
 Route::group('/admin/tahun-akademik', function () {
     Route::get('/', 'admin/TahunAkademik@index');
@@ -152,7 +166,7 @@ Route::group('/admin/tahun-akademik', function () {
 });
 
 // ----------------------------------------------------------------------------
-// 10. Modul Admin: Jejak Audit / Audit Trail (/admin/jejak-audit)
+// 11. Modul Admin: Jejak Audit / Audit Trail (/admin/jejak-audit)
 // ----------------------------------------------------------------------------
 Route::group('/admin/jejak-audit', function () {
     Route::get('/', 'admin/AuditTrail@index');
@@ -162,7 +176,7 @@ Route::group('/admin/jejak-audit', function () {
 
 
 // ----------------------------------------------------------------------------
-// 11. Halaman Khusus / Error System
+// 12. Halaman Khusus / Error System
 // ----------------------------------------------------------------------------
 Route::get('/forbidden', 'Forbidden@index');
 

@@ -8,6 +8,9 @@ return new class {
 
             CREATE TABLE jadwal (
                 id UUID NOT NULL,
+
+                tugas_akhir_id UUID DEFAULT NULL,
+
                 status BOOLEAN NOT NULL DEFAULT TRUE,
                 type enum_type_jadwal NOT NULL DEFAULT 'sempro',
                 tahun_akademik_id UUID NOT NULL,
