@@ -3,29 +3,171 @@ $page = 'rubrik';
 $isEdit = !empty($isEdit);
 $title = ($isEdit ? 'Edit Rubrik' : 'Tambah Rubrik') . ' - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
-$val = static function (string $key, $default = '') use ($old): string {
-    return (string) ($old[$key] ?? $default);
-};
-$action = $isEdit ? BASE_URL . '/admin/rubrik/' . rawurlencode($rubrik['id']) . '/update' : BASE_URL . '/admin/rubrik/store';
+$old = $old ?? [];
+$rubrik = $rubrik ?? [];
+$components = $components ?? [];
+$val = static fn(string $key, $default = ''): string => (string) ($old[$key] ?? $default);
+$action = $isEdit ? BASE_URL . '/admin/rubrik/' . rawurlencode((string) $rubrik['id']) . '/update' : BASE_URL . '/admin/rubrik/store';
+$academicLabel = $isEdit
+    ? (($rubrik['tahun'] ?? '-') . ' / ' . ucfirst((string) ($rubrik['semester'] ?? '-')))
+    : (($tahunAktif['tahun'] ?? '-') . ' / ' . ucfirst((string) ($tahunAktif['semester'] ?? '-')));
+$componentNames = $old['komponen_nama'] ?? array_column($components, 'nama');
+$componentWeights = $old['komponen_bobot'] ?? array_map(static fn($item) => (string) ((float) ($item['bobot'] ?? 0) * 100), $components);
+if (!$componentNames) $componentNames = [''];
+if (!$componentWeights) $componentWeights = array_fill(0, count($componentNames), '');
+$selectedType = $val('tipe', $rubrik['tipe'] ?? 'sempro');
+$inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition';
 ?>
-<main>
-    <h1><?= $isEdit ? 'Edit Rubrik' : 'Tambah Rubrik' ?></h1>
-    <p><a href="<?= BASE_URL ?>/admin/rubrik">Kembali ke daftar rubrik</a></p>
-    <?php if (!empty($errors)): ?><ul><?php foreach ($errors as $message): ?><li><?= htmlspecialchars($message) ?></li><?php endforeach; ?></ul><?php endif; ?>
-    <form action="<?= $action ?>" method="post">
-        <?= Auth::csrfField() ?>
-        <p>
-            <label for="nama">Nama rubrik</label>
-            <input id="nama" name="nama" type="text" maxlength="150" required value="<?= htmlspecialchars($val('nama', $isEdit ? $rubrik['nama'] : '')) ?>">
-        </p>
-        <p>
-            <label for="tipe">Tipe penilaian</label>
-            <?php $selectedType = $val('tipe', $isEdit ? $rubrik['tipe'] : 'sempro'); ?>
-            <select id="tipe" name="tipe" required>
-                <option value="sempro" <?= $selectedType === 'sempro' ? 'selected' : '' ?>>Sempro</option>
-                <option value="skripsi" <?= $selectedType === 'skripsi' ? 'selected' : '' ?>>Skripsi</option>
-            </select>
-        </p>
-        <button type="submit"><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Rubrik' ?></button>
-    </form>
+<main class="font-sans max-w-4xl mx-auto space-y-6">
+  <header class="flex items-center gap-3">
+    <a href="<?= BASE_URL ?>/admin/rubrik" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300" aria-label="Kembali ke daftar rubrik">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <div><h1 class="text-xl font-bold text-slate-800"><?= $isEdit ? 'Edit Rubrik Penilaian' : 'Tambah Rubrik Penilaian' ?></h1><p class="text-sm text-slate-500 mt-0.5">Atur informasi rubrik dan komponen penilaian.</p></div>
+  </header>
+
+  <?php if (!empty($errors)): ?>
+    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm shadow-sm" role="alert"><ul class="list-disc list-inside space-y-1"><?php foreach ($errors as $message): ?><li><?= htmlspecialchars($message) ?></li><?php endforeach; ?></ul></div>
+  <?php endif; ?>
+
+  <form id="rubrik-form" action="<?= $action ?>" method="POST" class="space-y-6" novalidate>
+    <?= Auth::csrfField() ?>
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+      <h2 class="text-base font-bold text-slate-800 mb-5">Informasi Rubrik</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="flex flex-col gap-1.5 md:col-span-2">
+          <label for="tahun_akademik_display" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tahun Akademik</label>
+          <input id="tahun_akademik_display" type="text" readonly value="<?= htmlspecialchars($academicLabel) ?>" class="<?= $inputClass ?> bg-slate-50 text-slate-500 cursor-not-allowed" aria-describedby="tahun-hint">
+          <p id="tahun-hint" class="text-xs text-slate-400">Otomatis mengikuti tahun akademik aktif.</p>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="nama" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nama Rubrik <span class="text-red-500">*</span></label>
+          <input id="nama" name="nama" type="text" maxlength="150" required value="<?= htmlspecialchars($val('nama', $rubrik['nama'] ?? '')) ?>" placeholder="Contoh: Rubrik Penilaian Proposal" class="<?= $inputClass ?>">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="tipe" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tipe <span class="text-red-500">*</span></label>
+          <select id="tipe" name="tipe" required class="<?= $inputClass ?>">
+            <option value="sempro" <?= $selectedType === 'sempro' ? 'selected' : '' ?>>Sempro</option>
+            <option value="skripsi" <?= $selectedType === 'skripsi' ? 'selected' : '' ?>>Skripsi</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-5">
+        <div><h2 class="text-base font-bold text-slate-800">Komponen Penilaian</h2><p class="text-xs text-slate-500 mt-1">Tambahkan komponen yang digunakan dalam rubrik.</p></div>
+        <div id="total-bobot-wrap" class="text-sm font-semibold text-slate-600">Total Bobot: <span id="total-bobot">0</span>%</div>
+      </div>
+      <div id="component-list" class="space-y-3">
+        <?php foreach ($componentNames as $i => $name): ?>
+          <div class="component-row grid grid-cols-1 md:grid-cols-[2.5rem_minmax(0,1fr)_9rem_9rem_2.5rem] gap-3 items-center rounded-xl border border-slate-200 bg-white p-3">
+            <span class="component-number flex items-center justify-center w-10 h-10 rounded-lg bg-slate-100 text-sm font-bold text-slate-600"><?= $i + 1 ?></span>
+            <input name="komponen_nama[]" type="text" maxlength="150" required value="<?= htmlspecialchars((string) $name) ?>" placeholder="Nama komponen" aria-label="Nama komponen <?= $i + 1 ?>" class="component-name <?= $inputClass ?>">
+            <div class="weight-field relative">
+              <input name="komponen_bobot[]" type="number" min="0" max="100" step="0.01" value="<?= htmlspecialchars((string) ($componentWeights[$i] ?? '')) ?>" placeholder="Bobot" aria-label="Bobot komponen <?= $i + 1 ?>" class="component-weight <?= $inputClass ?> pr-8">
+              <span class="absolute inset-y-0 right-3 flex items-center text-sm text-slate-400">%</span>
+            </div>
+            <input name="komponen_max_nilai[]" type="number" value="100" readonly aria-label="Nilai maksimal komponen <?= $i + 1 ?>" class="<?= $inputClass ?> bg-slate-50 text-slate-500 cursor-not-allowed">
+            <button type="button" class="remove-component inline-flex items-center justify-center w-10 h-10 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus komponen">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5"/></svg>
+            </button>
+          </div>
+        <?php endforeach; ?>
+      </div>
+      <template id="component-template">
+        <div class="component-row grid grid-cols-1 md:grid-cols-[2.5rem_minmax(0,1fr)_9rem_9rem_2.5rem] gap-3 items-center rounded-xl border border-slate-200 bg-white p-3">
+          <span class="component-number flex items-center justify-center w-10 h-10 rounded-lg bg-slate-100 text-sm font-bold text-slate-600"></span>
+          <input name="komponen_nama[]" type="text" maxlength="150" required placeholder="Nama komponen" class="component-name <?= $inputClass ?>">
+          <div class="weight-field relative"><input name="komponen_bobot[]" type="number" min="0" max="100" step="0.01" placeholder="Bobot" class="component-weight <?= $inputClass ?> pr-8"><span class="absolute inset-y-0 right-3 flex items-center text-sm text-slate-400">%</span></div>
+          <input name="komponen_max_nilai[]" type="number" value="100" readonly class="<?= $inputClass ?> bg-slate-50 text-slate-500 cursor-not-allowed">
+          <button type="button" class="remove-component inline-flex items-center justify-center w-10 h-10 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus komponen"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5"/></svg></button>
+        </div>
+      </template>
+      <button id="add-component" type="button" class="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 text-sm font-semibold text-slate-600 hover:border-primary hover:text-primary hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors"><span class="text-lg leading-none">+</span> Tambah Komponen</button>
+      <p id="sempro-note" class="hidden mt-3 text-xs text-slate-500">Bobot komponen Sempro akan dibagi rata otomatis saat disimpan.</p>
+    </section>
+
+    <div class="flex justify-end gap-3">
+      <a href="<?= BASE_URL ?>/admin/rubrik" class="inline-flex items-center px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Batal</a>
+      <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary hover:bg-primaryhover text-sm font-semibold text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Rubrik' ?></button>
+    </div>
+  </form>
 </main>
+
+<script>
+(function () {
+  var form = document.getElementById('rubrik-form');
+  var list = document.getElementById('component-list');
+  var template = document.getElementById('component-template');
+  var type = document.getElementById('tipe');
+  var totalWrap = document.getElementById('total-bobot-wrap');
+  var totalOutput = document.getElementById('total-bobot');
+  var semproNote = document.getElementById('sempro-note');
+
+  function renumber() {
+    var rows = list.querySelectorAll('.component-row');
+    rows.forEach(function (row, index) {
+      row.querySelector('.component-number').textContent = index + 1;
+      row.querySelector('.remove-component').disabled = rows.length <= 1;
+      row.querySelector('.remove-component').classList.toggle('opacity-40', rows.length <= 1);
+      row.querySelector('.remove-component').classList.toggle('cursor-not-allowed', rows.length <= 1);
+    });
+  }
+
+  function updateTypeUI() {
+    var isSempro = type.value === 'sempro';
+    list.querySelectorAll('.weight-field').forEach(function (field) { field.classList.toggle('hidden', isSempro); });
+    totalWrap.classList.toggle('hidden', isSempro);
+    semproNote.classList.toggle('hidden', !isSempro);
+    updateTotal();
+  }
+
+  function updateTotal() {
+    var total = Array.from(list.querySelectorAll('.component-weight')).reduce(function (sum, input) { return sum + (parseFloat(input.value) || 0); }, 0);
+    total = Math.round(total * 100) / 100;
+    totalOutput.textContent = Number.isInteger(total) ? String(total) : total.toFixed(2);
+    totalOutput.classList.toggle('text-emerald-700', total === 100);
+    totalOutput.classList.toggle('text-red-600', total !== 100);
+  }
+
+  document.getElementById('add-component').addEventListener('click', function () {
+    list.appendChild(template.content.firstElementChild.cloneNode(true));
+    renumber();
+    updateTypeUI();
+    list.lastElementChild.querySelector('.component-name').focus();
+  });
+
+  list.addEventListener('click', function (event) {
+    var button = event.target.closest('.remove-component');
+    if (!button || list.querySelectorAll('.component-row').length <= 1) return;
+    button.closest('.component-row').remove();
+    renumber();
+    updateTotal();
+  });
+  list.addEventListener('input', function (event) { if (event.target.matches('.component-weight')) updateTotal(); });
+  type.addEventListener('change', updateTypeUI);
+
+  form.addEventListener('submit', function (event) {
+    if (type.value === 'skripsi' && Math.abs(parseFloat(totalOutput.textContent) - 100) > 0.000001) {
+      event.preventDefault();
+      alert('Total bobot harus tepat 100%!');
+      return;
+    }
+    if (type.value === 'sempro') {
+      var rows = list.querySelectorAll('.component-row');
+      var base = Math.floor((1 / rows.length) * 10000) / 10000;
+      var assigned = 0;
+      rows.forEach(function (row, index) {
+        var weight = index === rows.length - 1 ? 1 - assigned : base;
+        row.querySelector('.component-weight').value = (weight * 100).toFixed(2);
+        assigned += weight;
+      });
+    }
+  });
+
+  renumber();
+  updateTypeUI();
+})();
+</script>
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
