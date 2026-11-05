@@ -164,7 +164,6 @@ class PengajuanJudul
             'status' => trim((string) ($_POST['status'] ?? '')),
             'sub_judul' => trim((string) ($_POST['sub_judul'] ?? '')),
             'abstrak' => trim((string) ($_POST['abstrak'] ?? '')),
-            'studi_kasus' => trim((string) ($_POST['studi_kasus'] ?? '')),
             'sumber_referensi' => trim((string) ($_POST['sumber_referensi'] ?? '')),
         ];
     }
@@ -209,7 +208,6 @@ class PengajuanJudul
         if ($data['sub_judul'] === '') $errors[] = 'Subjudul wajib diisi.';
         elseif (mb_strlen($data['sub_judul']) > 255) $errors[] = 'Subjudul maksimal 255 karakter.';
         if ($data['abstrak'] === '') $errors[] = 'Abstrak wajib diisi.';
-        if ($data['studi_kasus'] === '') $errors[] = 'Studi kasus wajib diisi.';
 
         $references = json_decode($data['sumber_referensi'], true);
         if (json_last_error() !== JSON_ERROR_NONE || !is_array($references)) {

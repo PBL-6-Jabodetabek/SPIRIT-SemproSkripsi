@@ -32,7 +32,6 @@ return new class {
                 status enum_status_tugas_akhir NOT NULL DEFAULT 'pengajuan_judul',
                 sub_judul VARCHAR(255) NOT NULL,
                 abstrak TEXT NOT NULL,
-                studi_kasus TEXT NOT NULL,
                 sumber_referensi JSONB DEFAULT NULL,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,

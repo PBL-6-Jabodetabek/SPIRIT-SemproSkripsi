@@ -176,10 +176,6 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
                     <label for="abstrak" class="<?= $labelClass ?>">Abstrak <span class="text-red-500">*</span></label>
                     <textarea id="abstrak" name="abstrak" rows="7" required placeholder="Tuliskan ringkasan latar belakang, tujuan, metode, dan hasil yang diharapkan." class="<?= $inputClass ?> resize-y"><?= htmlspecialchars($val('abstrak', $current['abstrak'] ?? '')) ?></textarea>
                 </div>
-                <div class="flex flex-col gap-1.5">
-                    <label for="studi_kasus" class="<?= $labelClass ?>">Studi Kasus <span class="text-red-500">*</span></label>
-                    <textarea id="studi_kasus" name="studi_kasus" rows="5" required placeholder="Jelaskan objek atau lokasi yang menjadi studi kasus penelitian." class="<?= $inputClass ?> resize-y"><?= htmlspecialchars($val('studi_kasus', $current['studi_kasus'] ?? '')) ?></textarea>
-                </div>
             </div>
         </section>
 
