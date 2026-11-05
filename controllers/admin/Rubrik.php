@@ -44,7 +44,6 @@ class Rubrik
     {
         $this->load->view('views/admin/rubrik/form.php', [
             'isEdit' => false,
-            'academicYears' => $this->model->getActiveAcademicYears(),
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'old' => json_decode((string) Auth::pullFlash('old'), true) ?: [],
             'currentUser' => Auth::user(),
@@ -54,6 +53,8 @@ class Rubrik
     public function store(): void
     {
         $data = $this->rubrikInput();
+        $currentAcademicYear = $this->model->getCurrentAcademicYear();
+        $data['tahun_akademik_id'] = $currentAcademicYear['id'] ?? '';
         $errors = $this->validateRubrik($data);
         if ($errors) {
             $this->backWithErrors($errors, $_POST, '/admin/rubrik/create');
@@ -97,7 +98,6 @@ class Rubrik
         $this->load->view('views/admin/rubrik/form.php', [
             'isEdit' => true,
             'rubrik' => $rubrik,
-            'academicYears' => $this->model->getActiveAcademicYears(),
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'old' => json_decode((string) Auth::pullFlash('old'), true) ?: [],
             'currentUser' => Auth::user(),
@@ -106,12 +106,14 @@ class Rubrik
 
     public function update(string $id): void
     {
-        if ($this->model->getById($id) === null) {
+        $rubrik = $this->model->getById($id);
+        if ($rubrik === null) {
             http_response_code(404);
             require __DIR__ . '/../../views/errors/404.php';
             return;
         }
         $data = $this->rubrikInput();
+        $data['tahun_akademik_id'] = $rubrik['tahun_akademik_id'];
         $errors = $this->validateRubrik($data);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $id . '/edit');
         try {
@@ -145,6 +147,11 @@ class Rubrik
     {
         $rubrik = $this->requireRubrik($rubrikId);
         if ($rubrik === null) return;
+        if ($rubrik['tipe'] === 'skripsi' && $this->componentWeightTotal($rubrikId) >= 100) {
+            Auth::flash('error', 'Total bobot komponen sudah mencapai 100%. Komponen baru tidak dapat ditambahkan.');
+            header('Location: ' . BASE_URL . '/admin/rubrik/' . $rubrikId);
+            exit;
+        }
         $this->componentForm($rubrik, false);
     }
 
@@ -152,11 +159,20 @@ class Rubrik
     {
         $rubrik = $this->requireRubrik($rubrikId);
         if ($rubrik === null) return;
+        if ($rubrik['tipe'] === 'skripsi' && $this->componentWeightTotal($rubrikId) >= 100) {
+            Auth::flash('error', 'Total bobot komponen sudah mencapai 100%. Komponen baru tidak dapat ditambahkan.');
+            header('Location: ' . BASE_URL . '/admin/rubrik/' . $rubrikId);
+            exit;
+        }
         $data = $this->componentInput();
-        $errors = $this->validateComponent($data);
+        if ($rubrik['tipe'] === 'sempro') $data['bobot'] = 1.0;
+        $data['max_nilai'] = '100';
+        $errors = $this->validateComponent($data, $rubrik, $rubrikId);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $rubrikId . '/komponen/create');
+        if ($rubrik['tipe'] === 'skripsi') $data['bobot'] = (float) $data['bobot'] / 100;
         try {
             $this->model->createComponent($rubrikId, $data);
+            if ($rubrik['tipe'] === 'sempro') $this->model->rebalanceSemproComponents($rubrikId);
             Auth::flash('success', 'Komponen penilaian berhasil ditambahkan.');
         } catch (Throwable $e) {
             Auth::flash('error', 'Gagal menyimpan komponen penilaian.');
@@ -186,10 +202,14 @@ class Rubrik
             return;
         }
         $data = $this->componentInput();
-        $errors = $this->validateComponent($data);
+        if ($rubrik['tipe'] === 'sempro') $data['bobot'] = 1.0;
+        $data['max_nilai'] = '100';
+        $errors = $this->validateComponent($data, $rubrik, $rubrikId, $id);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $rubrikId . '/komponen/' . $id . '/edit');
+        if ($rubrik['tipe'] === 'skripsi') $data['bobot'] = (float) $data['bobot'] / 100;
         try {
             $this->model->updateComponent($id, $rubrikId, $data);
+            if ($rubrik['tipe'] === 'sempro') $this->model->rebalanceSemproComponents($rubrikId);
             Auth::flash('success', 'Komponen penilaian berhasil diperbarui.');
         } catch (Throwable $e) {
             Auth::flash('error', 'Gagal memperbarui komponen penilaian.');
@@ -200,13 +220,15 @@ class Rubrik
 
     public function deleteComponent(string $rubrikId, string $id): void
     {
-        if ($this->requireRubrik($rubrikId) === null || $this->model->getComponent($id, $rubrikId) === null) {
+        $rubrik = $this->requireRubrik($rubrikId);
+        if ($rubrik === null || $this->model->getComponent($id, $rubrikId) === null) {
             http_response_code(404);
             require __DIR__ . '/../../views/errors/404.php';
             return;
         }
         try {
             $this->model->deleteComponent($id, $rubrikId);
+            if ($rubrik['tipe'] === 'sempro') $this->model->rebalanceSemproComponents($rubrikId);
             Auth::flash('success', 'Komponen penilaian berhasil dihapus.');
         } catch (Throwable $e) {
             Auth::flash('error', 'Gagal menghapus komponen penilaian.');
@@ -229,6 +251,7 @@ class Rubrik
     {
         $this->load->view('views/admin/rubrik/komponen-form.php', [
             'rubrik' => $rubrik, 'component' => $component, 'isEdit' => $isEdit,
+            'bobotTotal' => array_sum(array_map(static fn($item) => (float) $item['bobot'] * 100, $this->model->getComponents($rubrik['id']))),
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'old' => json_decode((string) Auth::pullFlash('old'), true) ?: [],
             'currentUser' => Auth::user(),
@@ -263,14 +286,31 @@ class Rubrik
         return $errors;
     }
 
-    private function validateComponent(array $data): array
+    private function validateComponent(array $data, array $rubrik, string $rubrikId, ?string $editingId = null): array
     {
         $errors = [];
         if ($data['nama'] === '') $errors[] = 'Nama komponen wajib diisi.';
         elseif (mb_strlen($data['nama']) > 150) $errors[] = 'Nama komponen maksimal 150 karakter.';
-        if ($data['bobot'] === '' || !is_numeric($data['bobot']) || (float) $data['bobot'] < 0 || !is_finite((float) $data['bobot'])) $errors[] = 'Bobot harus berupa angka nol atau lebih.';
-        if ($data['max_nilai'] === '' || !ctype_digit($data['max_nilai']) || (int) $data['max_nilai'] < 1) $errors[] = 'Nilai maksimum harus berupa bilangan bulat positif.';
+        if ($rubrik['tipe'] === 'skripsi') {
+            if ($data['bobot'] === '' || !is_numeric($data['bobot']) || (float) $data['bobot'] <= 0 || !is_finite((float) $data['bobot'])) {
+                $errors[] = 'Bobot harus berupa angka lebih dari nol.';
+            } else {
+                $total = 0.0;
+                foreach ($this->model->getComponents($rubrikId) as $component) {
+                    if ($component['id'] !== $editingId) $total += (float) $component['bobot'] * 100;
+                }
+                if ($total + (float) $data['bobot'] > 100.000001) $errors[] = 'Total bobot komponen tidak boleh lebih dari 100%.';
+            }
+        }
         return $errors;
+    }
+
+    private function componentWeightTotal(string $rubrikId): float
+    {
+        return array_sum(array_map(
+            static fn($component) => (float) $component['bobot'] * 100,
+            $this->model->getComponents($rubrikId)
+        ));
     }
 
     private function backWithErrors(array $errors, array $old, string $path): void

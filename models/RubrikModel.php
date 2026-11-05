@@ -54,12 +54,30 @@ class RubrikModel
                                     FROM komponen_penilaian
                                     WHERE rubrik_id = ? AND deleted_at IS NULL ORDER BY nama');
         $stmt->execute([$rubrikId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $components = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Data lama menyimpan bobot dalam satuan persen (misalnya 30),
+        // sedangkan format sekarang menyimpannya sebagai pecahan (0.30).
+        $legacyTotal = array_sum(array_map(static fn($item) => (float) $item['bobot'], $components));
+        if ($legacyTotal > 1.000001) {
+            $normalize = $this->db->prepare('UPDATE komponen_penilaian SET bobot = bobot / 100 WHERE rubrik_id = ? AND deleted_at IS NULL');
+            $normalize->execute([$rubrikId]);
+            foreach ($components as &$item) $item['bobot'] = (float) $item['bobot'] / 100;
+            unset($item);
+        }
+        return $components;
     }
 
     public function getActiveAcademicYears(): array
     {
-        return $this->db->query('SELECT id, tahun, semester FROM tahun_akademik WHERE deleted_at IS NULL ORDER BY tahun DESC, semester')->fetchAll(PDO::FETCH_ASSOC);
+        return $this->db->query('SELECT id, tahun, semester, is_active FROM tahun_akademik WHERE deleted_at IS NULL ORDER BY tahun DESC, semester')->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getCurrentAcademicYear(): ?array
+    {
+        $stmt = $this->db->query('SELECT id, tahun, semester FROM tahun_akademik WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY tahun DESC LIMIT 1');
+        $year = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $year === false ? null : $year;
     }
 
     public function academicYearExists(string $id): bool
@@ -115,6 +133,7 @@ class RubrikModel
     public function getComponent(string $id, string $rubrikId): ?array
     {
         if (!Uuid::isValid($id) || !Uuid::isValid($rubrikId)) return null;
+        $this->getComponents($rubrikId);
         $stmt = $this->db->prepare('SELECT id, rubrik_id, nama, bobot, max_nilai FROM komponen_penilaian WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL LIMIT 1');
         $stmt->execute([$id, $rubrikId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -148,5 +167,23 @@ class RubrikModel
         $ok = $stmt->execute([$id, $rubrikId]);
         if ($ok) AuditTrailModel::log('DELETE', 'komponen_penilaian', ['deleted_at' => date('Y-m-d H:i:s')], $old, null, $this->db);
         return $ok;
+    }
+
+    public function rebalanceSemproComponents(string $rubrikId): void
+    {
+        $stmt = $this->db->prepare('SELECT id FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL ORDER BY created_at, id');
+        $stmt->execute([$rubrikId]);
+        $ids = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $count = count($ids);
+        if ($count === 0) return;
+
+        $update = $this->db->prepare('UPDATE komponen_penilaian SET bobot = ?, max_nilai = 100, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+        $baseWeight = floor((1 / $count) * 10000) / 10000;
+        $assigned = 0.0;
+        foreach ($ids as $index => $id) {
+            $weight = $index === $count - 1 ? 1 - $assigned : $baseWeight;
+            $update->execute([$weight, $id]);
+            $assigned += $weight;
+        }
     }
 }
