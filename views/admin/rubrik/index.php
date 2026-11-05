@@ -2,32 +2,76 @@
 $page = 'rubrik';
 $title = 'Rubrik Penilaian - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
+$rubrikList = $rubrikList ?? [];
+$search = (string) ($search ?? '');
+$perPage = 10;
+$currentPage = max(1, (int) ($_GET['page'] ?? 1));
+$totalData = count($rubrikList);
+$totalPages = max(1, (int) ceil($totalData / $perPage));
+$currentPage = min($currentPage, $totalPages);
+$pageRows = array_slice($rubrikList, ($currentPage - 1) * $perPage, $perPage);
+$buildPageUrl = static function (int $page) use ($search): string {
+    $params = ['page' => $page];
+    if ($search !== '') $params['q'] = $search;
+    return BASE_URL . '/admin/rubrik?' . http_build_query($params);
+};
 ?>
-<main>
-    <h1>Rubrik Penilaian</h1>
-    <?php if (!empty($success)): ?><p><?= htmlspecialchars($success) ?></p><?php endif; ?>
-    <?php if (!empty($error)): ?><p><?= htmlspecialchars($error) ?></p><?php endif; ?>
-    <p><a href="<?= BASE_URL ?>/admin/rubrik/create">Tambah Rubrik</a></p>
-    <form action="<?= BASE_URL ?>/admin/rubrik" method="get">
-        <label for="q">Cari rubrik</label>
-        <input id="q" name="q" type="search" value="<?= htmlspecialchars($search ?? '') ?>">
-        <button type="submit">Cari</button>
+<main class="font-sans max-w-7xl mx-auto space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div><h1 class="text-xl font-bold text-slate-800 tracking-tight">Rubrik Penilaian</h1><p class="text-sm text-slate-500 mt-1">Kelola rubrik dan komponen penilaian akademik.</p></div>
+    <a href="<?= BASE_URL ?>/admin/rubrik/create" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold rounded-lg px-4 py-2.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>Tambah Rubrik
+    </a>
+  </div>
+
+  <?php if (!empty($success)): ?><div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium shadow-sm" role="status"><?= htmlspecialchars($success) ?></div><?php endif; ?>
+  <?php if (!empty($error)): ?><div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium shadow-sm" role="alert"><?= htmlspecialchars($error) ?></div><?php endif; ?>
+
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <form action="<?= BASE_URL ?>/admin/rubrik" method="GET" class="relative w-full sm:w-80">
+      <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div>
+      <input id="q" name="q" type="search" value="<?= htmlspecialchars($search) ?>" placeholder="Cari nama rubrik..." class="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm">
     </form>
-    <table>
-        <thead><tr><th>Nama</th><th>Tipe</th><th>Tahun Akademik</th><th>Komponen</th><th>Aksi</th></tr></thead>
-        <tbody>
-        <?php foreach ($rubrikList as $rubrik): ?>
-            <tr>
-                <td><?= htmlspecialchars($rubrik['nama']) ?></td>
-                <td><?= htmlspecialchars(ucfirst($rubrik['tipe'])) ?></td>
-                <td><?= htmlspecialchars($rubrik['tahun'] . ' / ' . $rubrik['semester']) ?></td>
-                <td><?= (int) $rubrik['total_komponen'] ?></td>
-                <td>
-                    <a href="<?= BASE_URL ?>/admin/rubrik/<?= rawurlencode($rubrik['id']) ?>">Detail</a>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-        <?php if (!$rubrikList): ?><tr><td colspan="5">Belum ada rubrik penilaian.</td></tr><?php endif; ?>
+    <span class="text-xs text-slate-500 font-medium bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm">Total Data: <strong class="text-slate-800"><?= $totalData ?></strong> Rubrik</span>
+  </div>
+
+  <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm border-collapse">
+        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-bold border-b border-slate-200"><tr>
+          <th class="py-3.5 px-4 text-center w-14">No</th><th class="py-3.5 px-6">Nama Rubrik</th><th class="py-3.5 px-6">Tipe</th><th class="py-3.5 px-6">Tahun Akademik</th><th class="py-3.5 px-6 text-center">Jumlah Komponen</th><th class="py-3.5 px-6 text-right w-36">Aksi</th>
+        </tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          <?php if (!$pageRows): ?><tr><td colspan="6" class="py-12 px-6 text-center"><p class="text-sm font-medium text-slate-600">Belum ada rubrik penilaian.</p><p class="text-xs text-slate-400 mt-1">Tambahkan rubrik baru atau ubah kata kunci pencarian.</p></td></tr><?php else: ?>
+            <?php foreach ($pageRows as $index => $rubrik): $isSempro = ($rubrik['tipe'] ?? '') === 'sempro'; ?>
+              <tr class="hover:bg-slate-50/50 transition-colors">
+                <td class="py-4 px-4 text-center text-slate-500 font-medium"><?= ($currentPage - 1) * $perPage + $index + 1 ?></td>
+                <td class="py-4 px-6"><span class="font-semibold text-slate-800"><?= htmlspecialchars($rubrik['nama'] ?? '-') ?></span></td>
+                <td class="py-4 px-6"><span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold <?= $isSempro ? 'bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-600/20' : 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20' ?>"><?= htmlspecialchars(ucfirst((string) ($rubrik['tipe'] ?? '-'))) ?></span></td>
+                <td class="py-4 px-6 text-slate-700 whitespace-nowrap"><?= htmlspecialchars(($rubrik['tahun'] ?? '-') . ' / ' . ucfirst((string) ($rubrik['semester'] ?? '-'))) ?></td>
+                <td class="py-4 px-6 text-center text-slate-700"><?= (int) ($rubrik['total_komponen'] ?? 0) ?></td>
+                <td class="py-4 px-6 text-right whitespace-nowrap"><div class="inline-flex items-center justify-end gap-2">
+                  <a href="<?= BASE_URL ?>/admin/rubrik/<?= rawurlencode((string) $rubrik['id']) ?>" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg" title="Detail" aria-label="Detail rubrik"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></a>
+                  <a href="<?= BASE_URL ?>/admin/rubrik/<?= rawurlencode((string) $rubrik['id']) ?>/edit" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg" title="Edit" aria-label="Edit rubrik"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></a>
+                  <form action="<?= BASE_URL ?>/admin/rubrik/<?= rawurlencode((string) $rubrik['id']) ?>/delete" method="POST" data-confirm="Yakin ingin menghapus rubrik <?= htmlspecialchars($rubrik['nama'] ?? '', ENT_QUOTES, 'UTF-8') ?>?"><?= Auth::csrfField() ?><button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg" title="Hapus" aria-label="Hapus rubrik"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5"/></svg></button></form>
+                </div></td>
+              </tr>
+            <?php endforeach; ?>
+          <?php endif; ?>
         </tbody>
-    </table>
+      </table>
+    </div>
+    <?php if ($totalData > 0): ?>
+      <div class="px-6 py-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <p class="text-xs text-slate-500">Menampilkan <strong class="text-slate-700"><?= ($currentPage - 1) * $perPage + 1 ?></strong>–<strong class="text-slate-700"><?= min($currentPage * $perPage, $totalData) ?></strong> dari <strong class="text-slate-700"><?= $totalData ?></strong> rubrik</p>
+        <?php if ($totalPages > 1): ?><nav class="inline-flex items-center gap-1" aria-label="Navigasi halaman">
+          <?php if ($currentPage > 1): ?><a href="<?= htmlspecialchars($buildPageUrl($currentPage - 1)) ?>" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50">Sebelumnya</a><?php endif; ?>
+          <?php for ($p = max(1, $currentPage - 2); $p <= min($totalPages, $currentPage + 2); $p++): ?><?php if ($p === $currentPage): ?><span class="w-8 h-8 flex items-center justify-center rounded-lg bg-primary text-white text-xs font-bold"><?= $p ?></span><?php else: ?><a href="<?= htmlspecialchars($buildPageUrl($p)) ?>" class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50"><?= $p ?></a><?php endif; ?><?php endfor; ?>
+          <?php if ($currentPage < $totalPages): ?><a href="<?= htmlspecialchars($buildPageUrl($currentPage + 1)) ?>" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50">Selanjutnya</a><?php endif; ?>
+        </nav><?php endif; ?>
+      </div>
+    <?php endif; ?>
+  </section>
 </main>
+<script>document.querySelectorAll('form[data-confirm]').forEach(function(form){form.addEventListener('submit',function(event){if(!window.confirm(form.dataset.confirm))event.preventDefault();});});</script>
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
