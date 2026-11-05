@@ -91,10 +91,10 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="type" class="<?= $labelClass ?>">Jenis Pengajuan <span class="text-red-500">*</span></label>
-                    <?php $selectedType = $val('type', $current['type'] ?? 'judul_sendiri'); ?>
+                    <?php $selectedType = $val('type', $current['type'] ?? 'topik_sendiri'); ?>
                     <select id="type" name="type" required class="<?= $selectClass ?>">
-                        <option value="judul_sendiri" <?= $selectedType === 'judul_sendiri' ? 'selected' : '' ?>>Judul sendiri</option>
-                        <option value="judul_dosen" <?= $selectedType === 'judul_dosen' ? 'selected' : '' ?>>Judul dosen</option>
+                        <option value="topik_sendiri" <?= $selectedType === 'topik_sendiri' ? 'selected' : '' ?>>Judul sendiri</option>
+                        <option value="topik_dosen" <?= $selectedType === 'topik_dosen' ? 'selected' : '' ?>>Judul dosen</option>
                     </select>
                 </div>
                 <div class="flex flex-col gap-1.5">

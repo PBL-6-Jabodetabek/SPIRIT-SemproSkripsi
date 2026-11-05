@@ -192,7 +192,7 @@ class PengajuanJudul
         }
         if ($data['judul'] === '') $errors[] = 'Judul wajib diisi.';
         elseif (mb_strlen($data['judul']) > 255) $errors[] = 'Judul maksimal 255 karakter.';
-        if (!in_array($data['type'], ['judul_dosen', 'judul_sendiri'], true)) $errors[] = 'Jenis pengajuan harus judul dosen atau judul sendiri.';
+        if (!in_array($data['type'], ['topik_dosen', 'topik_sendiri'], true)) $errors[] = 'Jenis pengajuan harus topik dosen atau topik sendiri.';
         if (!in_array($data['status'], [
             'pengajuan_judul',
             'bimbingan_proposal',
