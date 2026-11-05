@@ -51,6 +51,15 @@ Route::post('/profil/update', 'Profile@update');
 Route::post('/profil/update/{id}', 'Profile@update');
 
 // ----------------------------------------------------------------------------
+// Pengajuan Judul Mahasiswa
+// ----------------------------------------------------------------------------
+Route::get('/mahasiswa/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@index');
+Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@store');
+// Alias lama yang digunakan menu mahasiswa.
+Route::get('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@index');
+Route::post('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@store');
+
+// ----------------------------------------------------------------------------
 // 4. Modul Admin: Topik Dosen (/admin/dosen/topik)
 // Didefinisikan SEBELUM /admin/dosen/{id} agar tidak tertangkap oleh parameter wildcard dosen
 // ----------------------------------------------------------------------------
