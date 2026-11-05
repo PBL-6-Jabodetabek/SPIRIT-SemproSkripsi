@@ -78,10 +78,22 @@ $detailUrl = BASE_URL . '/admin/pengajuan-judul/' . rawurlencode((string) ($peng
     </div>
 
     <?php if (!empty($success)): ?>
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium shadow-sm" role="status"><?= htmlspecialchars($success) ?></div>
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center justify-between shadow-sm" role="status">
+            <div class="flex items-center gap-2">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                </svg>
+                <span><?= htmlspecialchars($success) ?></span>
+            </div>
+        </div>
     <?php endif; ?>
     <?php if (!empty($error)): ?>
-        <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium shadow-sm" role="alert"><?= htmlspecialchars($error) ?></div>
+        <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium flex items-center justify-between shadow-sm" role="alert">
+            <div class="flex items-center gap-2">
+                <svg class="w-5 h-5 text-red-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span><?= htmlspecialchars($error) ?></span>
+            </div>
+        </div>
     <?php endif; ?>
 
     <!-- Layout utama: konten penelitian dua pertiga, ringkasan sepertiga -->
