@@ -65,12 +65,12 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
             <span class="component-number flex items-center justify-center w-10 h-10 rounded-lg bg-slate-100 text-sm font-bold text-slate-600"><?= $i + 1 ?></span>
             <input name="komponen_nama[]" type="text" maxlength="150" required value="<?= htmlspecialchars((string) $name) ?>" placeholder="Nama komponen" aria-label="Nama komponen <?= $i + 1 ?>" class="component-name <?= $inputClass ?>">
             <div class="weight-field relative">
-              <input name="komponen_bobot[]" type="number" min="0" max="100" step="0.01" value="<?= htmlspecialchars((string) ($componentWeights[$i] ?? '')) ?>" placeholder="Bobot" aria-label="Bobot komponen <?= $i + 1 ?>" class="component-weight <?= $inputClass ?> pr-8">
-              <span class="absolute inset-y-0 right-3 flex items-center text-sm text-slate-400">%</span>
+              <input name="komponen_bobot[]" type="number" min="0" max="100" step="any" value="<?= htmlspecialchars((string) ($componentWeights[$i] ?? '')) ?>" placeholder="Bobot" aria-label="Bobot komponen <?= $i + 1 ?>" class="component-weight <?= $inputClass ?> appearance-none pr-20">
+              <div class="absolute inset-y-0 right-2 flex items-center gap-1"><span class="text-sm text-slate-400 mr-1">%</span><div class="flex flex-col"><button type="button" data-weight-step="1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Naikkan bobot 1"><svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button><button type="button" data-weight-step="-1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Turunkan bobot 1"><svg class="h-3 w-3 rotate-180" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button></div></div>
             </div>
             <input name="komponen_max_nilai[]" type="number" value="100" readonly aria-label="Nilai maksimal komponen <?= $i + 1 ?>" class="<?= $inputClass ?> bg-slate-50 text-slate-500 cursor-not-allowed">
             <button type="button" class="remove-component inline-flex items-center justify-center w-10 h-10 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus komponen">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5"/></svg>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
             </button>
           </div>
         <?php endforeach; ?>
@@ -79,9 +79,9 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
         <div class="component-row grid grid-cols-1 md:grid-cols-[2.5rem_minmax(0,1fr)_9rem_9rem_2.5rem] gap-3 items-center rounded-xl border border-slate-200 bg-white p-3">
           <span class="component-number flex items-center justify-center w-10 h-10 rounded-lg bg-slate-100 text-sm font-bold text-slate-600"></span>
           <input name="komponen_nama[]" type="text" maxlength="150" required placeholder="Nama komponen" class="component-name <?= $inputClass ?>">
-          <div class="weight-field relative"><input name="komponen_bobot[]" type="number" min="0" max="100" step="0.01" placeholder="Bobot" class="component-weight <?= $inputClass ?> pr-8"><span class="absolute inset-y-0 right-3 flex items-center text-sm text-slate-400">%</span></div>
+          <div class="weight-field relative"><input name="komponen_bobot[]" type="number" min="0" max="100" step="any" placeholder="Bobot" class="component-weight <?= $inputClass ?> appearance-none pr-20"><div class="absolute inset-y-0 right-2 flex items-center gap-1"><span class="text-sm text-slate-400 mr-1">%</span><div class="flex flex-col"><button type="button" data-weight-step="1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Naikkan bobot 1"><svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button><button type="button" data-weight-step="-1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Turunkan bobot 1"><svg class="h-3 w-3 rotate-180" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button></div></div></div>
           <input name="komponen_max_nilai[]" type="number" value="100" readonly class="<?= $inputClass ?> bg-slate-50 text-slate-500 cursor-not-allowed">
-          <button type="button" class="remove-component inline-flex items-center justify-center w-10 h-10 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus komponen"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5"/></svg></button>
+          <button type="button" class="remove-component inline-flex items-center justify-center w-10 h-10 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus komponen"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>
         </div>
       </template>
       <button id="add-component" type="button" class="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 text-sm font-semibold text-slate-600 hover:border-primary hover:text-primary hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors"><span class="text-lg leading-none">+</span> Tambah Komponen</button>
@@ -146,6 +146,16 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
     updateTotal();
   });
   list.addEventListener('input', function (event) { if (event.target.matches('.component-weight')) updateTotal(); });
+  list.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-weight-step]');
+    if (!button) return;
+    var input = button.closest('.weight-field').querySelector('.component-weight');
+    var current = parseFloat(input.value);
+    if (!Number.isFinite(current)) current = 0;
+    var next = Math.max(0, Math.min(100, current + Number(button.dataset.weightStep)));
+    input.value = Number.isInteger(next) ? String(next) : String(Number(next.toFixed(2)));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   type.addEventListener('change', updateTypeUI);
 
   form.addEventListener('submit', function (event) {

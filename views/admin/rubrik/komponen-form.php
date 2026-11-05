@@ -49,8 +49,14 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
                 <div class="flex flex-col gap-1.5">
                     <label for="bobot" class="<?= $labelClass ?>">Bobot <span class="text-red-500">*</span></label>
                     <div class="relative">
-                        <input id="bobot" name="bobot" type="number" min="0.01" max="<?= htmlspecialchars((string) $remainingWeight) ?>" step="0.01" required value="<?= htmlspecialchars($val('bobot', $isEdit ? (string) $componentWeight : '')) ?>" placeholder="Masukkan bobot komponen" class="<?= $inputClass ?> pr-10">
-                        <span class="absolute inset-y-0 right-4 flex items-center text-sm font-semibold text-slate-400" aria-hidden="true">%</span>
+                        <input id="bobot" name="bobot" type="number" min="0.01" max="<?= htmlspecialchars((string) $remainingWeight) ?>" step="any" required value="<?= htmlspecialchars($val('bobot', $isEdit ? (string) $componentWeight : '')) ?>" placeholder="Masukkan bobot komponen" class="<?= $inputClass ?> appearance-none pr-20">
+                        <div class="absolute inset-y-0 right-2 flex items-center gap-1">
+                            <span class="text-sm font-semibold text-slate-400 mr-1" aria-hidden="true">%</span>
+                            <div class="flex flex-col">
+                                <button type="button" data-weight-step="1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Naikkan bobot 1"><svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button>
+                                <button type="button" data-weight-step="-1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Turunkan bobot 1"><svg class="h-3 w-3 rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button>
+                            </div>
+                        </div>
                     </div>
                     <p class="text-xs text-slate-500">Total bobot saat ini <?= number_format((float) ($bobotTotal ?? 0), 2) ?>%; sisa bobot <?= number_format($remainingWeight, 2) ?>%.</p>
                 </div>
@@ -76,5 +82,19 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
         </div>
     </form>
 </main>
+
+<script>
+  document.querySelectorAll('[data-weight-step]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var input = document.getElementById('bobot');
+      var current = parseFloat(input.value);
+      if (!Number.isFinite(current)) current = 0;
+      var next = Math.max(parseFloat(input.min) || 0, Math.min(parseFloat(input.max) || 100, current + Number(button.dataset.weightStep)));
+      input.value = Number.isInteger(next) ? String(next) : String(Number(next.toFixed(2)));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
+</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
