@@ -116,10 +116,6 @@ $detailUrl = BASE_URL . '/admin/pengajuan-judul/' . rawurlencode((string) ($peng
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Abstrak</h3>
                         <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"><?= htmlspecialchars($pengajuan['abstrak'] ?? '-') ?></p>
                     </div>
-                    <div class="pt-5 border-t border-slate-100">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Studi Kasus</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"><?= htmlspecialchars($pengajuan['studi_kasus'] ?? '-') ?></p>
-                    </div>
                 </div>
             </section>
 

@@ -71,7 +71,7 @@ class PengajuanJudulModel
         $stmt = $this->db->prepare('
             SELECT ta.id, ta.mahasiswa_id, ta.topik_dosen_id, ta.judul, ta.type,
                    ta.dosen_pembimbing_id, ta.tahun_akademik_id, ta.status,
-                   ta.sub_judul, ta.abstrak, ta.studi_kasus,
+                   ta.sub_judul, ta.abstrak,
                    ta.sumber_referensi::TEXT AS sumber_referensi_json,
                    ta.created_at, ta.updated_at,
                    m.nama_lengkap AS mahasiswa_nama, m.nim,
@@ -189,14 +189,14 @@ class PengajuanJudulModel
         $stmt = $this->db->prepare('
             INSERT INTO tugas_akhir (
                 id, mahasiswa_id, topik_dosen_id, judul, type, dosen_pembimbing_id,
-                tahun_akademik_id, status, sub_judul, abstrak, studi_kasus,
+                tahun_akademik_id, status, sub_judul, abstrak,
                 sumber_referensi, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSONB), CURRENT_TIMESTAMP)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSONB), CURRENT_TIMESTAMP)
         ');
         $stmt->execute([
             $id, $data['mahasiswa_id'], $data['topik_dosen_id'], $data['judul'], $data['type'],
             $data['dosen_pembimbing_id'] ?: null, $data['tahun_akademik_id'], $data['status'],
-            $data['sub_judul'], $data['abstrak'], $data['studi_kasus'], $data['sumber_referensi'],
+            $data['sub_judul'], $data['abstrak'], $data['sumber_referensi'],
         ]);
         AuditTrailModel::log('INSERT', 'tugas_akhir', ['id' => $id] + $data, [], null, $this->db);
         return $id;
@@ -210,14 +210,14 @@ class PengajuanJudulModel
             UPDATE tugas_akhir SET
                 mahasiswa_id = ?, topik_dosen_id = ?, judul = ?, type = ?,
                 dosen_pembimbing_id = ?, tahun_akademik_id = ?, status = ?,
-                sub_judul = ?, abstrak = ?, studi_kasus = ?,
+                sub_judul = ?, abstrak = ?,
                 sumber_referensi = CAST(? AS JSONB), updated_at = CURRENT_TIMESTAMP
             WHERE id = ? AND deleted_at IS NULL
         ');
         $ok = $stmt->execute([
             $data['mahasiswa_id'], $data['topik_dosen_id'], $data['judul'], $data['type'],
             $data['dosen_pembimbing_id'] ?: null, $data['tahun_akademik_id'], $data['status'],
-            $data['sub_judul'], $data['abstrak'], $data['studi_kasus'], $data['sumber_referensi'], $id,
+            $data['sub_judul'], $data['abstrak'], $data['sumber_referensi'], $id,
         ]);
         if ($ok) AuditTrailModel::log('UPDATE', 'tugas_akhir', ['id' => $id] + $data, $old, null, $this->db);
         return $ok;
