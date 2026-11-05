@@ -128,6 +128,7 @@ class MahasiswaPengajuanJudul
             Auth::flash('success', 'Pengajuan judul berhasil dikirim.');
             header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
         } catch (Throwable $e) {
+            error_log('MahasiswaPengajuanJudul::store gagal: ' . $e->getMessage());
             Auth::flash('error', 'Pengajuan judul gagal disimpan. Silakan coba kembali.');
             header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
         }

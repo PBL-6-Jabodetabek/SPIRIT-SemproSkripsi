@@ -127,9 +127,9 @@ class MahasiswaPengajuanJudulModel
             $stmt = $this->db->prepare('
                 INSERT INTO tugas_akhir (
                     id, mahasiswa_id, topik_dosen_id, judul, type, dosen_pembimbing_id,
-                    tahun_akademik_id, status, sub_judul, abstrak, studi_kasus,
+                    tahun_akademik_id, status, sub_judul, abstrak,
                     sumber_referensi, created_at
-                ) VALUES (?, ?, ?, ?, ?, NULL, ?, \'pengajuan_judul\', ?, ?, \'\', CAST(? AS JSONB), CURRENT_TIMESTAMP)
+                ) VALUES (?, ?, ?, ?, ?, NULL, ?, \'pengajuan_judul\', ?, ?, CAST(? AS JSONB), CURRENT_TIMESTAMP)
             ');
             $stmt->execute([
                 $id,
