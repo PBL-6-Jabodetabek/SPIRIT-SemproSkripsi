@@ -18,14 +18,23 @@ $action = $isEdit
     : BASE_URL . '/admin/pengajuan-judul/store';
 $references = $val('sumber_referensi', $current['sumber_referensi_json'] ?? '[]');
 $decodedReferences = json_decode($references, true);
-if (json_last_error() === JSON_ERROR_NONE) {
-    $references = json_encode($decodedReferences, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$referenceItems = [];
+if (is_array($decodedReferences)) {
+    foreach ($decodedReferences as $reference) {
+        if (is_array($reference)) {
+            $referenceItems[] = [
+                'judul' => (string) ($reference['judul'] ?? ''),
+                'penulis' => (string) ($reference['penulis'] ?? ''),
+                'tahun' => (string) ($reference['tahun'] ?? ''),
+                'doi' => (string) ($reference['doi'] ?? ''),
+            ];
+        } else {
+            // Pertahankan data referensi lama yang sebelumnya disimpan sebagai string.
+            $referenceItems[] = ['judul' => (string) $reference, 'penulis' => '', 'tahun' => '', 'doi' => ''];
+        }
+    }
 }
-$referenceItems = is_array($decodedReferences) ? array_values(array_map(static function ($reference): string {
-    if (is_string($reference) || is_numeric($reference)) return (string) $reference;
-    return json_encode($reference, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
-}, $decodedReferences)) : [];
-if (!$referenceItems) $referenceItems = [''];
+if (!$referenceItems) $referenceItems = [['judul' => '', 'penulis' => '', 'tahun' => '', 'doi' => '']];
 $selectedMahasiswa = $val('mahasiswa_id', $current['mahasiswa_id'] ?? '');
 $selectedTopik = $val('topik_dosen_id', $current['topik_dosen_id'] ?? '');
 $selectedDosen = $val('dosen_pembimbing_id', $current['dosen_pembimbing_id'] ?? '');
@@ -157,25 +166,52 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
 
         <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100"><h2 class="text-sm font-bold text-slate-800">Referensi</h2></div>
-            <div class="p-6 flex flex-col gap-1.5">
-                <label class="<?= $labelClass ?>">Sumber Referensi <span class="text-red-500">*</span></label>
-                <div id="referensi-container" class="space-y-3">
+            <div class="p-6">
+                <p class="text-xs text-slate-500 mb-4">Tambahkan detail sumber pustaka yang digunakan dalam penelitian.</p>
+                <div id="reference-list">
                     <?php foreach ($referenceItems as $reference): ?>
-                        <div class="referensi-row flex items-center gap-2">
-                            <input type="text" value="<?= htmlspecialchars($reference) ?>" placeholder="Contoh: https://doi.org/... atau Judul, Penulis (Tahun)" class="referensi-input <?= $inputClass ?>" autocomplete="off">
-                            <button type="button" class="referensi-hapus hidden shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-300 text-slate-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-colors" aria-label="Hapus referensi" title="Hapus referensi">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        <div class="reference-card bg-slate-50 border border-slate-200 rounded-xl p-4 relative mb-4">
+                            <button type="button" onclick="hapusReferensi(this)" class="reference-delete hidden absolute top-3 right-3 inline-flex items-center justify-center w-8 h-8 rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 transition-colors" aria-label="Hapus referensi" title="Hapus referensi">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                             </button>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pr-8">
+                                <div class="md:col-span-2 flex flex-col gap-1.5">
+                                    <label class="<?= $labelClass ?>">Judul</label>
+                                    <input type="text" class="ref-judul <?= $inputClass ?>" value="<?= htmlspecialchars($reference['judul']) ?>" placeholder="Judul buku, artikel, atau publikasi">
+                                </div>
+                                <div class="flex flex-col gap-1.5">
+                                    <label class="<?= $labelClass ?>">Penulis</label>
+                                    <input type="text" class="ref-penulis <?= $inputClass ?>" value="<?= htmlspecialchars($reference['penulis']) ?>" placeholder="Nama penulis">
+                                </div>
+                                <div class="flex flex-col gap-1.5">
+                                    <label class="<?= $labelClass ?>">Tahun</label>
+                                    <input type="number" min="1000" max="9999" class="ref-tahun <?= $inputClass ?>" value="<?= htmlspecialchars($reference['tahun']) ?>" placeholder="Contoh: 2024">
+                                </div>
+                                <div class="md:col-span-2 flex flex-col gap-1.5">
+                                    <label class="<?= $labelClass ?>">DOI / Link</label>
+                                    <input type="text" class="ref-doi <?= $inputClass ?>" value="<?= htmlspecialchars($reference['doi']) ?>" placeholder="https://doi.org/... atau tautan sumber">
+                                </div>
+                            </div>
                         </div>
                     <?php endforeach; ?>
                 </div>
-                <input type="hidden" name="sumber_referensi" id="sumber_referensi_hidden" value="">
-                <div>
-                    <button type="button" id="tambah-referensi" class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary text-sm font-semibold text-primary hover:bg-primary/5 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        <span class="text-lg leading-none">+</span><span>Tambah Referensi</span>
-                    </button>
-                </div>
-                <p class="text-xs text-slate-400">Tambahkan satu sumber pada setiap baris. Minimal satu baris input tersedia.</p>
+                <template id="reference-template">
+                    <div class="reference-card bg-slate-50 border border-slate-200 rounded-xl p-4 relative mb-4">
+                        <button type="button" onclick="hapusReferensi(this)" class="reference-delete absolute top-3 right-3 inline-flex items-center justify-center w-8 h-8 rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 transition-colors" aria-label="Hapus referensi" title="Hapus referensi">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                        </button>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pr-8">
+                            <div class="md:col-span-2 flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Judul</label><input type="text" class="ref-judul <?= $inputClass ?>" placeholder="Judul buku, artikel, atau publikasi"></div>
+                            <div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Penulis</label><input type="text" class="ref-penulis <?= $inputClass ?>" placeholder="Nama penulis"></div>
+                            <div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Tahun</label><input type="number" min="1000" max="9999" class="ref-tahun <?= $inputClass ?>" placeholder="Contoh: 2024"></div>
+                            <div class="md:col-span-2 flex flex-col gap-1.5"><label class="<?= $labelClass ?>">DOI / Link</label><input type="text" class="ref-doi <?= $inputClass ?>" placeholder="https://doi.org/... atau tautan sumber"></div>
+                        </div>
+                    </div>
+                </template>
+                <input type="hidden" name="sumber_referensi" id="sumber_referensi_input" value="">
+                <button type="button" onclick="tambahReferensi()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary text-sm font-semibold text-primary hover:bg-primary/5 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <span class="text-lg leading-none">+</span><span>Tambah Referensi</span>
+                </button>
             </div>
         </section>
 
@@ -191,56 +227,42 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
 
 <script>
   (function () {
-    var container = document.getElementById('referensi-container');
-    var addButton = document.getElementById('tambah-referensi');
+    var referenceList = document.getElementById('reference-list');
+    var referenceTemplate = document.getElementById('reference-template');
     var form = document.getElementById('pengajuan-form');
-    var hiddenInput = document.getElementById('sumber_referensi_hidden');
+    var hiddenInput = document.getElementById('sumber_referensi_input');
 
     function syncDeleteButtons() {
-      var rows = container.querySelectorAll('.referensi-row');
-      rows.forEach(function (row) {
-        row.querySelector('.referensi-hapus').classList.toggle('hidden', rows.length <= 1);
+      var cards = referenceList.querySelectorAll('.reference-card');
+      cards.forEach(function (card) {
+        card.querySelector('.reference-delete').classList.toggle('hidden', cards.length <= 1);
       });
     }
 
-    function createReferenceRow() {
-      var row = document.createElement('div');
-      row.className = 'referensi-row flex items-center gap-2';
-      var input = document.createElement('input');
-      input.type = 'text';
-      input.placeholder = 'Contoh: https://doi.org/... atau Judul, Penulis (Tahun)';
-      input.autocomplete = 'off';
-      input.className = 'referensi-input <?= $inputClass ?>';
-      var button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'referensi-hapus shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-300 text-slate-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-colors';
-      button.setAttribute('aria-label', 'Hapus referensi');
-      button.title = 'Hapus referensi';
-      button.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
-      row.appendChild(input);
-      row.appendChild(button);
-      return row;
+    window.tambahReferensi = function () {
+      var card = referenceTemplate.content.firstElementChild.cloneNode(true);
+      referenceList.appendChild(card);
+      syncDeleteButtons();
+      card.querySelector('.ref-judul').focus();
     }
 
-    addButton.addEventListener('click', function () {
-      var row = createReferenceRow();
-      container.appendChild(row);
+    window.hapusReferensi = function (button) {
+      var cards = referenceList.querySelectorAll('.reference-card');
+      if (cards.length <= 1) return;
+      button.closest('.reference-card').remove();
       syncDeleteButtons();
-      row.querySelector('input').focus();
-    });
-
-    container.addEventListener('click', function (event) {
-      var button = event.target.closest('.referensi-hapus');
-      if (!button || container.querySelectorAll('.referensi-row').length <= 1) return;
-      button.closest('.referensi-row').remove();
-      syncDeleteButtons();
-    });
+    }
 
     form.addEventListener('submit', function () {
-      var references = Array.from(container.querySelectorAll('.referensi-input'))
-        .map(function (input) { return input.value.trim(); })
-        .filter(function (value) { return value !== ''; });
-      hiddenInput.value = JSON.stringify(references);
+      var referensiArray = Array.from(referenceList.querySelectorAll('.reference-card')).map(function (card) {
+        return {
+          judul: card.querySelector('.ref-judul').value.trim(),
+          penulis: card.querySelector('.ref-penulis').value.trim(),
+          tahun: card.querySelector('.ref-tahun').value.trim(),
+          doi: card.querySelector('.ref-doi').value.trim()
+        };
+      });
+      hiddenInput.value = JSON.stringify(referensiArray);
     });
 
     syncDeleteButtons();
