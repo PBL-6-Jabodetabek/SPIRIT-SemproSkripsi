@@ -161,7 +161,7 @@ class MahasiswaPengajuanJudulModel
                 Uuid::uuid4()->toString(),
                 $id,
                 $data['user_id'],
-                'pengajuan',
+                'lainnya',
                 'Pengajuan judul dibuat',
                 'belum_ada',
                 'pengajuan_judul',
