@@ -143,7 +143,7 @@ class MahasiswaPengajuanJudul
         if ($data['abstrak'] === '') $errors[] = 'Abstrak wajib diisi.';
         if (!$data['references_valid']) $errors[] = 'Sumber referensi tidak valid.';
         if (!$data['advisors_valid']) $errors[] = 'Pilihan dosen pembimbing tidak valid.';
-        if (count($data['pembimbing_ids']) > 3) $errors[] = 'Maksimal tiga pilihan dosen pembimbing.';
+        if (count($data['pembimbing_ids']) !== 3) $errors[] = 'Pilih tepat tiga dosen pembimbing.';
         if (count($data['pembimbing_ids']) !== count(array_unique($data['pembimbing_ids']))) $errors[] = 'Dosen pembimbing tidak boleh dipilih lebih dari satu kali.';
         foreach ($data['pembimbing_ids'] as $advisorId) {
             if (!$this->model->dosenExists($advisorId)) {

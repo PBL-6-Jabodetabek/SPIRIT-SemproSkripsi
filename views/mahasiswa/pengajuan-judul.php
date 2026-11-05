@@ -77,11 +77,11 @@ $submittedReferences = array_values(array_filter($submittedReferences, 'is_scala
 
         <fieldset>
             <legend>Pilihan Dosen Pembimbing</legend>
-            <p>Pilih hingga tiga dosen sesuai urutan prioritas. Dosen tidak dapat dipilih lebih dari satu kali.</p>
+            <p>Wajib memilih tepat tiga dosen sesuai urutan prioritas. Dosen tidak dapat dipilih lebih dari satu kali.</p>
             <?php for ($i = 0; $i < 3; $i++): ?>
                 <p>
                     <label for="pembimbing_<?= $i + 1 ?>">Prioritas <?= $i + 1 ?><?= $i === 0 ? ' (utama)' : '' ?></label><br>
-                    <select id="pembimbing_<?= $i + 1 ?>" name="pembimbing_ids[]" data-advisor-select>
+                    <select id="pembimbing_<?= $i + 1 ?>" name="pembimbing_ids[]" data-advisor-select required>
                         <option value="">Tidak dipilih</option>
                         <?php foreach ($dosenOptions as $dosen): ?>
                             <?php $label = trim(($dosen['nama_lengkap'] ?? '') . (!empty($dosen['nidn']) ? ' — NIDN ' . $dosen['nidn'] : (!empty($dosen['nip']) ? ' — NIP ' . $dosen['nip'] : ''))); ?>
