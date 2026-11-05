@@ -9,6 +9,7 @@ return new class {
                 
                 dosen_id UUID NOT NULL,
                 mahasiswa_id UUID NOT NULL,
+                tugas_akhir_id UUID NOT NULL,
 
                 urutan INT NOT NULL,
 

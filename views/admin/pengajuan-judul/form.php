@@ -84,9 +84,9 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
                     </select>
                 </div>
                 <div class="flex flex-col gap-1.5">
-                    <label for="topik_dosen_id" class="<?= $labelClass ?>">Topik Dosen <span class="text-red-500">*</span></label>
-                    <select id="topik_dosen_id" name="topik_dosen_id" required class="<?= $selectClass ?>">
-                        <option value="">Pilih topik dosen</option>
+                    <label for="topik_dosen_id" class="<?= $labelClass ?>">Topik Dosen <span class="text-slate-400">(opsional)</span></label>
+                    <select id="topik_dosen_id" name="topik_dosen_id" class="<?= $selectClass ?>">
+                        <option value="">Tidak memilih topik dosen</option>
                         <?php $topicFound = false; foreach ($topikOptions as $topic): ?>
                             <?php $topicId = (string) ($topic['id'] ?? ''); if ($topicId === $selectedTopik) $topicFound = true; ?>
                             <option value="<?= htmlspecialchars($topicId) ?>" <?= $topicId === $selectedTopik ? 'selected' : '' ?>><?= htmlspecialchars(($topic['judul'] ?? 'Topik') . ' — ' . ($topic['dosen_nama'] ?? 'Dosen') . ' (' . ($topic['tahun'] ?? '-') . '/' . ($topic['semester'] ?? '-') . ')') ?></option>

@@ -194,7 +194,7 @@ class PengajuanJudulModel
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSONB), CURRENT_TIMESTAMP)
         ');
         $stmt->execute([
-            $id, $data['mahasiswa_id'], $data['topik_dosen_id'], $data['judul'], $data['type'],
+            $id, $data['mahasiswa_id'], $data['topik_dosen_id'] ?: null, $data['judul'], $data['type'],
             $data['dosen_pembimbing_id'] ?: null, $data['tahun_akademik_id'], $data['status'],
             $data['sub_judul'], $data['abstrak'], $data['studi_kasus'], $data['sumber_referensi'],
         ]);
@@ -215,7 +215,7 @@ class PengajuanJudulModel
             WHERE id = ? AND deleted_at IS NULL
         ');
         $ok = $stmt->execute([
-            $data['mahasiswa_id'], $data['topik_dosen_id'], $data['judul'], $data['type'],
+            $data['mahasiswa_id'], $data['topik_dosen_id'] ?: null, $data['judul'], $data['type'],
             $data['dosen_pembimbing_id'] ?: null, $data['tahun_akademik_id'], $data['status'],
             $data['sub_judul'], $data['abstrak'], $data['studi_kasus'], $data['sumber_referensi'], $id,
         ]);

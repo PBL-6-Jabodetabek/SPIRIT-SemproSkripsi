@@ -177,13 +177,13 @@ class PengajuanJudul
         if (!$this->model->mahasiswaExists($data['mahasiswa_id']) && !$sameAsCurrent('mahasiswa_id', $data['mahasiswa_id'])) {
             $errors[] = 'Mahasiswa wajib dipilih dan harus valid.';
         }
-        if (!$this->model->topikExists($data['topik_dosen_id']) && !$sameAsCurrent('topik_dosen_id', $data['topik_dosen_id'])) {
-            $errors[] = 'Topik dosen wajib dipilih dan harus valid.';
+        if ($data['topik_dosen_id'] !== '' && !$this->model->topikExists($data['topik_dosen_id']) && !$sameAsCurrent('topik_dosen_id', $data['topik_dosen_id'])) {
+            $errors[] = 'Topik dosen tidak valid.';
         }
         if (!$this->model->tahunAkademikExists($data['tahun_akademik_id']) && !$sameAsCurrent('tahun_akademik_id', $data['tahun_akademik_id'])) {
             $errors[] = 'Tahun akademik wajib dipilih dan harus valid.';
         }
-        if (!$this->model->topicMatchesAcademicYear($data['topik_dosen_id'], $data['tahun_akademik_id'])
+        if ($data['topik_dosen_id'] !== '' && !$this->model->topicMatchesAcademicYear($data['topik_dosen_id'], $data['tahun_akademik_id'])
             && !($sameAsCurrent('topik_dosen_id', $data['topik_dosen_id']) && $sameAsCurrent('tahun_akademik_id', $data['tahun_akademik_id']))) {
             $errors[] = 'Topik dosen harus terdaftar pada tahun akademik yang dipilih.';
         }

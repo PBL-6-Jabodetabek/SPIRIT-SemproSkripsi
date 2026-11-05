@@ -9,7 +9,7 @@ $requestPath = '/' . trim($requestPath, '/');
 $isTopikPage = str_contains($requestPath, '/admin/dosen/topik');
 $isDosenPage = str_contains($requestPath, '/admin/dosen') && !$isTopikPage;
 $isMahasiswaPage = str_contains($requestPath, '/admin/mahasiswa');
-$isPengajuanJudulPage = str_contains($requestPath, '/admin/pengajuan-judul');
+$isPengajuanJudulPage = str_contains($requestPath, '/pengajuan-judul');
 $isProdiPage = str_contains($requestPath, '/admin/prodi');
 $isRubrikPage = str_contains($requestPath, '/admin/rubrik');
 $isTahunAkademikPage = str_contains($requestPath, '/admin/tahun-akademik');
@@ -382,7 +382,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
         <!-- Sub-menu Proposal -->
         <div class="<?= $isProposalOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
-            <a href="<?= BASE_URL ?>/pengajuan-judul"
+            <a href="<?= BASE_URL ?>/mahasiswa/pengajuan-judul"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
                       <?= str_contains($requestPath, '/pengajuan-judul') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Pengajuan Judul
