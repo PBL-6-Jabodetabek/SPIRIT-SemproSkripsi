@@ -21,6 +21,11 @@ $decodedReferences = json_decode($references, true);
 if (json_last_error() === JSON_ERROR_NONE) {
     $references = json_encode($decodedReferences, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
+$referenceItems = is_array($decodedReferences) ? array_values(array_map(static function ($reference): string {
+    if (is_string($reference) || is_numeric($reference)) return (string) $reference;
+    return json_encode($reference, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
+}, $decodedReferences)) : [];
+if (!$referenceItems) $referenceItems = [''];
 $selectedMahasiswa = $val('mahasiswa_id', $current['mahasiswa_id'] ?? '');
 $selectedTopik = $val('topik_dosen_id', $current['topik_dosen_id'] ?? '');
 $selectedDosen = $val('dosen_pembimbing_id', $current['dosen_pembimbing_id'] ?? '');
@@ -153,9 +158,24 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
         <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100"><h2 class="text-sm font-bold text-slate-800">Referensi</h2></div>
             <div class="p-6 flex flex-col gap-1.5">
-                <label for="sumber_referensi" class="<?= $labelClass ?>">Sumber Referensi (JSON Array) <span class="text-red-500">*</span></label>
-                <textarea id="sumber_referensi" name="sumber_referensi" rows="9" required placeholder="Pisahkan dengan koma, atau gunakan format JSON array. Contoh:\n[\n  &quot;https://contoh.ac.id/referensi-1&quot;,\n  &quot;Nama Penulis (2024), Judul Referensi&quot;\n]" class="<?= $inputClass ?> resize-y font-mono leading-relaxed"><?= htmlspecialchars($references ?: '[]') ?></textarea>
-                <p class="text-xs text-slate-400">Masukkan sumber sebagai JSON array, misalnya [&quot;Referensi 1&quot;, &quot;Referensi 2&quot;].</p>
+                <label class="<?= $labelClass ?>">Sumber Referensi <span class="text-red-500">*</span></label>
+                <div id="referensi-container" class="space-y-3">
+                    <?php foreach ($referenceItems as $reference): ?>
+                        <div class="referensi-row flex items-center gap-2">
+                            <input type="text" value="<?= htmlspecialchars($reference) ?>" placeholder="Contoh: https://doi.org/... atau Judul, Penulis (Tahun)" class="referensi-input <?= $inputClass ?>" autocomplete="off">
+                            <button type="button" class="referensi-hapus hidden shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-300 text-slate-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-colors" aria-label="Hapus referensi" title="Hapus referensi">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            </button>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <input type="hidden" name="sumber_referensi" id="sumber_referensi_hidden" value="">
+                <div>
+                    <button type="button" id="tambah-referensi" class="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-primary text-sm font-semibold text-primary hover:bg-primary/5 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20">
+                        <span class="text-lg leading-none">+</span><span>Tambah Referensi</span>
+                    </button>
+                </div>
+                <p class="text-xs text-slate-400">Tambahkan satu sumber pada setiap baris. Minimal satu baris input tersedia.</p>
             </div>
         </section>
 
@@ -168,5 +188,63 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
         </div>
     </form>
 </div>
+
+<script>
+  (function () {
+    var container = document.getElementById('referensi-container');
+    var addButton = document.getElementById('tambah-referensi');
+    var form = document.getElementById('pengajuan-form');
+    var hiddenInput = document.getElementById('sumber_referensi_hidden');
+
+    function syncDeleteButtons() {
+      var rows = container.querySelectorAll('.referensi-row');
+      rows.forEach(function (row) {
+        row.querySelector('.referensi-hapus').classList.toggle('hidden', rows.length <= 1);
+      });
+    }
+
+    function createReferenceRow() {
+      var row = document.createElement('div');
+      row.className = 'referensi-row flex items-center gap-2';
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = 'Contoh: https://doi.org/... atau Judul, Penulis (Tahun)';
+      input.autocomplete = 'off';
+      input.className = 'referensi-input <?= $inputClass ?>';
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'referensi-hapus shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-300 text-slate-500 hover:text-red-600 hover:border-red-300 hover:bg-red-50 transition-colors';
+      button.setAttribute('aria-label', 'Hapus referensi');
+      button.title = 'Hapus referensi';
+      button.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+      row.appendChild(input);
+      row.appendChild(button);
+      return row;
+    }
+
+    addButton.addEventListener('click', function () {
+      var row = createReferenceRow();
+      container.appendChild(row);
+      syncDeleteButtons();
+      row.querySelector('input').focus();
+    });
+
+    container.addEventListener('click', function (event) {
+      var button = event.target.closest('.referensi-hapus');
+      if (!button || container.querySelectorAll('.referensi-row').length <= 1) return;
+      button.closest('.referensi-row').remove();
+      syncDeleteButtons();
+    });
+
+    form.addEventListener('submit', function () {
+      var references = Array.from(container.querySelectorAll('.referensi-input'))
+        .map(function (input) { return input.value.trim(); })
+        .filter(function (value) { return value !== ''; });
+      hiddenInput.value = JSON.stringify(references);
+    });
+
+    syncDeleteButtons();
+  })();
+</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
