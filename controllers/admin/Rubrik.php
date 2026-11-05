@@ -98,6 +98,7 @@ class Rubrik
         $this->load->view('views/admin/rubrik/form.php', [
             'isEdit' => true,
             'rubrik' => $rubrik,
+            'components' => $this->model->getComponents($id),
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'old' => json_decode((string) Auth::pullFlash('old'), true) ?: [],
             'currentUser' => Auth::user(),

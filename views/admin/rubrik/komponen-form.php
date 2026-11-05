@@ -1,40 +1,80 @@
 <?php
 $page = 'rubrik';
 $isEdit = !empty($isEdit);
-$title = ($isEdit ? 'Edit Komponen' : 'Tambah Komponen') . ' - SPIRIT Academic';
+$title = ($isEdit ? 'Edit Komponen Penilaian' : 'Tambah Komponen Penilaian') . ' - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
-$val = static function (string $key, $default = '') use ($old): string {
-    return (string) ($old[$key] ?? $default);
-};
-$default = $component ?? [];
-$isSempro = $rubrik['tipe'] === 'sempro';
-$componentWeight = (float) ($default['bobot'] ?? 0) * 100;
+
+$old = $old ?? [];
+$rubrik = $rubrik ?? [];
+$component = $component ?? [];
+$val = static fn(string $key, $default = ''): string => (string) ($old[$key] ?? $default);
+$isSempro = ($rubrik['tipe'] ?? '') === 'sempro';
+$componentWeight = (float) ($component['bobot'] ?? 0) * 100;
 $weightUsed = (float) ($bobotTotal ?? 0) - ($isEdit ? $componentWeight : 0);
 $remainingWeight = max(0, 100 - $weightUsed);
 $action = $isEdit
-    ? BASE_URL . '/admin/rubrik/' . rawurlencode($rubrik['id']) . '/komponen/' . rawurlencode($component['id']) . '/update'
-    : BASE_URL . '/admin/rubrik/' . rawurlencode($rubrik['id']) . '/komponen/store';
+    ? BASE_URL . '/admin/rubrik/' . rawurlencode((string) ($rubrik['id'] ?? '')) . '/komponen/' . rawurlencode((string) ($component['id'] ?? '')) . '/update'
+    : BASE_URL . '/admin/rubrik/' . rawurlencode((string) ($rubrik['id'] ?? '')) . '/komponen/store';
+$inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition';
+$labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
 ?>
-<main>
-    <h1><?= $isEdit ? 'Edit Komponen Penilaian' : 'Tambah Komponen Penilaian' ?></h1>
-    <p>Rubrik: <?= htmlspecialchars($rubrik['nama']) ?></p>
-    <p><a href="<?= BASE_URL ?>/admin/rubrik/<?= rawurlencode($rubrik['id']) ?>">Kembali ke rubrik</a></p>
-    <?php if (!empty($errors)): ?><ul><?php foreach ($errors as $message): ?><li><?= htmlspecialchars($message) ?></li><?php endforeach; ?></ul><?php endif; ?>
-    <form action="<?= $action ?>" method="post">
+
+<main class="font-sans max-w-3xl mx-auto space-y-6">
+    <header class="flex items-center gap-3">
+        <a href="<?= BASE_URL ?>/admin/rubrik/<?= rawurlencode((string) ($rubrik['id'] ?? '')) ?>" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 transition-colors" aria-label="Kembali ke rubrik">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"></path></svg>
+        </a>
+        <div>
+            <h1 class="text-xl font-bold text-slate-800 tracking-tight"><?= $isEdit ? 'Edit Komponen Penilaian' : 'Tambah Komponen Penilaian' ?></h1>
+            <p class="text-sm text-slate-500 mt-1">Untuk Rubrik: <span class="font-semibold text-slate-700"><?= htmlspecialchars($rubrik['nama'] ?? '-') ?></span></p>
+        </div>
+    </header>
+
+    <?php if (!empty($errors)): ?>
+        <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm shadow-sm" role="alert">
+            <p class="font-bold mb-1">Periksa kembali data komponen:</p>
+            <ul class="list-disc list-inside space-y-1 text-xs"><?php foreach ($errors as $message): ?><li><?= htmlspecialchars($message) ?></li><?php endforeach; ?></ul>
+        </div>
+    <?php endif; ?>
+
+    <form action="<?= $action ?>" method="POST" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
         <?= Auth::csrfField() ?>
-        <?php if ($isSempro): ?>
-            <p><label for="nama">Nama komponen</label>
-                <input id="nama" name="nama" type="text" maxlength="150" required value="<?= htmlspecialchars($val('nama', $default['nama'] ?? '')) ?>"></p>
-            <p class="text-sm text-slate-500">Bobot dibagi rata otomatis dan tidak digunakan untuk rubrik Sempro.</p>
-        <?php else: ?>
-            <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_12rem] gap-4">
-                <p><label for="nama">Nama komponen</label>
-                    <input id="nama" name="nama" type="text" maxlength="150" required value="<?= htmlspecialchars($val('nama', $default['nama'] ?? '')) ?>"></p>
-                <p><label for="bobot">Bobot (%)</label>
-                    <input id="bobot" name="bobot" type="number" min="0.01" max="<?= htmlspecialchars((string) $remainingWeight) ?>" step="0.01" required value="<?= htmlspecialchars($val('bobot', $isEdit ? (string) $componentWeight : '')) ?>">
-                    <small>Total saat ini <?= number_format((float) ($bobotTotal ?? 0), 2) ?>%; tersedia <?= number_format($remainingWeight, 2) ?>%.</small></p>
+        <div class="space-y-5">
+            <div class="flex flex-col gap-1.5">
+                <label for="nama" class="<?= $labelClass ?>">Nama Komponen <span class="text-red-500">*</span></label>
+                <input id="nama" name="nama" type="text" maxlength="150" required value="<?= htmlspecialchars($val('nama', $component['nama'] ?? '')) ?>" placeholder="Contoh: Penguasaan Materi" class="<?= $inputClass ?>">
             </div>
-        <?php endif; ?>
-        <button type="submit"><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Komponen' ?></button>
+
+            <?php if (!$isSempro): ?>
+                <div class="flex flex-col gap-1.5">
+                    <label for="bobot" class="<?= $labelClass ?>">Bobot <span class="text-red-500">*</span></label>
+                    <div class="relative">
+                        <input id="bobot" name="bobot" type="number" min="0.01" max="<?= htmlspecialchars((string) $remainingWeight) ?>" step="0.01" required value="<?= htmlspecialchars($val('bobot', $isEdit ? (string) $componentWeight : '')) ?>" placeholder="Masukkan bobot komponen" class="<?= $inputClass ?> pr-10">
+                        <span class="absolute inset-y-0 right-4 flex items-center text-sm font-semibold text-slate-400" aria-hidden="true">%</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Total bobot saat ini <?= number_format((float) ($bobotTotal ?? 0), 2) ?>%; sisa bobot <?= number_format($remainingWeight, 2) ?>%.</p>
+                </div>
+            <?php else: ?>
+                <div class="rounded-xl border border-violet-100 bg-violet-50 px-4 py-3">
+                    <p class="text-sm font-medium text-violet-800">Bobot komponen Sempro dibagi rata secara otomatis.</p>
+                </div>
+            <?php endif; ?>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="max_nilai" class="<?= $labelClass ?>">Max Nilai</label>
+                <input id="max_nilai" name="max_nilai" type="number" value="<?= htmlspecialchars($val('max_nilai', $component['max_nilai'] ?? 100)) ?>" readonly class="<?= $inputClass ?> bg-slate-50 text-slate-500 cursor-not-allowed">
+                <p class="text-xs text-slate-400">Nilai maksimal komponen ditetapkan sebesar 100.</p>
+            </div>
+        </div>
+
+        <div class="mt-8 pt-5 border-t border-slate-100 flex items-center justify-end gap-3">
+            <a href="<?= BASE_URL ?>/admin/rubrik/<?= rawurlencode((string) ($rubrik['id'] ?? '')) ?>" class="inline-flex items-center justify-center px-5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-300 transition-colors">Batal</a>
+            <button type="submit" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary hover:bg-primaryhover text-sm font-semibold text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11z"></path><path d="M17 21v-8H7v8M7 3v5h8"></path></svg>
+                <?= $isEdit ? 'Simpan Perubahan' : 'Simpan Komponen' ?>
+            </button>
+        </div>
     </form>
 </main>
+
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
