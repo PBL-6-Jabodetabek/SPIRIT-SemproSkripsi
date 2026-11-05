@@ -151,6 +151,23 @@ class MahasiswaPengajuanJudulModel
                 $advisorStmt->execute([Uuid::uuid4()->toString(), $advisorId, $data['mahasiswa_id'], $id, $index + 1]);
             }
 
+            $logStmt = $this->db->prepare('
+                INSERT INTO log_tugas_akhir (
+                    id, tugas_akhir_id, user_id, tipe, aktivitas,
+                    status_lama, status_baru, keterangan, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ');
+            $logStmt->execute([
+                Uuid::uuid4()->toString(),
+                $id,
+                $data['user_id'],
+                'pengajuan',
+                'Pengajuan judul dibuat',
+                'belum_ada',
+                'pengajuan_judul',
+                'Mahasiswa mengirim pengajuan judul tugas akhir.',
+            ]);
+
             AuditTrailModel::log('INSERT', 'tugas_akhir', ['id' => $id] + $data, [], null, $this->db);
             $this->db->commit();
             return $id;

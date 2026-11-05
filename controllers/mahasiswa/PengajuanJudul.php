@@ -85,6 +85,7 @@ class MahasiswaPengajuanJudul
         }
         $data = [
             'mahasiswa_id' => $mahasiswaId,
+            'user_id' => (string) ($user['id'] ?? ''),
             'tahun_akademik_id' => $year['id'],
             'judul' => trim((string) ($_POST['judul'] ?? '')),
             'sub_judul' => trim((string) ($_POST['sub_judul'] ?? '')),
