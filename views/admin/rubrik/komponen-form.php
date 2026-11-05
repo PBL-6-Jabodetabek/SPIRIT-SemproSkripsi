@@ -7,6 +7,10 @@ $val = static function (string $key, $default = '') use ($old): string {
     return (string) ($old[$key] ?? $default);
 };
 $default = $component ?? [];
+$isSempro = $rubrik['tipe'] === 'sempro';
+$componentWeight = (float) ($default['bobot'] ?? 0) * 100;
+$weightUsed = (float) ($bobotTotal ?? 0) - ($isEdit ? $componentWeight : 0);
+$remainingWeight = max(0, 100 - $weightUsed);
 $action = $isEdit
     ? BASE_URL . '/admin/rubrik/' . rawurlencode($rubrik['id']) . '/komponen/' . rawurlencode($component['id']) . '/update'
     : BASE_URL . '/admin/rubrik/' . rawurlencode($rubrik['id']) . '/komponen/store';
@@ -18,12 +22,19 @@ $action = $isEdit
     <?php if (!empty($errors)): ?><ul><?php foreach ($errors as $message): ?><li><?= htmlspecialchars($message) ?></li><?php endforeach; ?></ul><?php endif; ?>
     <form action="<?= $action ?>" method="post">
         <?= Auth::csrfField() ?>
-        <p><label for="nama">Nama komponen</label>
-            <input id="nama" name="nama" type="text" maxlength="150" required value="<?= htmlspecialchars($val('nama', $default['nama'] ?? '')) ?>"></p>
-        <p><label for="bobot">Bobot</label>
-            <input id="bobot" name="bobot" type="number" min="0" step="any" required value="<?= htmlspecialchars($val('bobot', $default['bobot'] ?? '')) ?>"></p>
-        <p><label for="max_nilai">Nilai maksimum</label>
-            <input id="max_nilai" name="max_nilai" type="number" min="1" step="1" required value="<?= htmlspecialchars($val('max_nilai', $default['max_nilai'] ?? '')) ?>"></p>
+        <?php if ($isSempro): ?>
+            <p><label for="nama">Nama komponen</label>
+                <input id="nama" name="nama" type="text" maxlength="150" required value="<?= htmlspecialchars($val('nama', $default['nama'] ?? '')) ?>"></p>
+            <p class="text-sm text-slate-500">Bobot dibagi rata otomatis dan tidak digunakan untuk rubrik Sempro.</p>
+        <?php else: ?>
+            <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_12rem] gap-4">
+                <p><label for="nama">Nama komponen</label>
+                    <input id="nama" name="nama" type="text" maxlength="150" required value="<?= htmlspecialchars($val('nama', $default['nama'] ?? '')) ?>"></p>
+                <p><label for="bobot">Bobot (%)</label>
+                    <input id="bobot" name="bobot" type="number" min="0.01" max="<?= htmlspecialchars((string) $remainingWeight) ?>" step="0.01" required value="<?= htmlspecialchars($val('bobot', $isEdit ? (string) $componentWeight : '')) ?>">
+                    <small>Total saat ini <?= number_format((float) ($bobotTotal ?? 0), 2) ?>%; tersedia <?= number_format($remainingWeight, 2) ?>%.</small></p>
+            </div>
+        <?php endif; ?>
         <button type="submit"><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Komponen' ?></button>
     </form>
 </main>

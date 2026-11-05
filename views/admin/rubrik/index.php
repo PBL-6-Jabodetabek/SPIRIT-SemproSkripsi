@@ -22,7 +22,9 @@ require_once __DIR__ . '/../../layout/header.php';
                 <td><?= htmlspecialchars(ucfirst($rubrik['tipe'])) ?></td>
                 <td><?= htmlspecialchars($rubrik['tahun'] . ' / ' . $rubrik['semester']) ?></td>
                 <td><?= (int) $rubrik['total_komponen'] ?></td>
-                <td><a href="<?= BASE_URL ?>/admin/rubrik/<?= rawurlencode($rubrik['id']) ?>">Detail</a></td>
+                <td>
+                    <a href="<?= BASE_URL ?>/admin/rubrik/<?= rawurlencode($rubrik['id']) ?>">Detail</a>
+                </td>
             </tr>
         <?php endforeach; ?>
         <?php if (!$rubrikList): ?><tr><td colspan="5">Belum ada rubrik penilaian.</td></tr><?php endif; ?>
