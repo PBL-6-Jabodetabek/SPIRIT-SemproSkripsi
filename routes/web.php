@@ -57,6 +57,12 @@ Route::get('/mahasiswa/dosen/topik', 'mahasiswa/MahasiswaTopikDosen@index');
 Route::get('/mahasiswa/dosen/topik/{id}', 'mahasiswa/MahasiswaTopikDosen@detail');
 Route::get('/mahasiswa/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@index');
 Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@store');
+// ----------------------------------------------------------------------------
+// Bimbingan Mahasiswa
+// ----------------------------------------------------------------------------
+Route::get('/mahasiswa/bimbingan', 'mahasiswa/MahasiswaBimbingan@index');
+Route::get('/bimbingan-sempro', 'mahasiswa/MahasiswaBimbingan@sempro');
+Route::get('/bimbingan-skripsi', 'mahasiswa/MahasiswaBimbingan@skripsi');
 // Alias lama yang digunakan menu mahasiswa.
 Route::get('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@index');
 Route::post('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@store');
