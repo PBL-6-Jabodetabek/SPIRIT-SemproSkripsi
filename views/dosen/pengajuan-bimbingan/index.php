@@ -1,10 +1,10 @@
 <?php
 $page = 'pengajuan-bimbingan';
-$title = 'Pengajuan Dosen Pembimbing - SPIRIT Academic';
+$title = 'Daftar Pengajuan Pembimbing - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 ?>
-<main>
-    <h1>Pengajuan Dosen Pembimbing</h1>
+<main class="space-y-6">
+    <h1 class="text-xl font-bold">Daftar Pengajuan Mahasiswa Menunggu Keputusan</h1>
     <p>Pengajuan ditampilkan saat giliran Anda menjadi prioritas pembimbing.</p>
     <?php if (!empty($success)): ?><p><?= htmlspecialchars($success) ?></p><?php endif; ?>
     <?php if (!empty($error)): ?><p><?= htmlspecialchars($error) ?></p><?php endif; ?>
@@ -51,3 +51,4 @@ require_once __DIR__ . '/../../layout/header.php';
         </table>
     </div>
 </main>
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>

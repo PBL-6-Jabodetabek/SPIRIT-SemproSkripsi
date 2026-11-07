@@ -59,6 +59,12 @@ Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@sto
 Route::get('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@index');
 Route::post('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@store');
 
+// Pengajuan pembimbing untuk dosen
+Route::get('/dosen/pengajuan-bimbingan', 'dosen/PengajuanBimbingan@index');
+Route::get('/dosen/pengajuan-bimbingan/{id}', 'dosen/PengajuanBimbingan@detail');
+Route::post('/dosen/pengajuan-bimbingan/{id}/terima', 'dosen/PengajuanBimbingan@accept');
+Route::post('/dosen/pengajuan-bimbingan/{id}/tolak', 'dosen/PengajuanBimbingan@reject');
+
 // ----------------------------------------------------------------------------
 // 4. Modul Admin: Topik Dosen (/admin/dosen/topik)
 // Didefinisikan SEBELUM /admin/dosen/{id} agar tidak tertangkap oleh parameter wildcard dosen
