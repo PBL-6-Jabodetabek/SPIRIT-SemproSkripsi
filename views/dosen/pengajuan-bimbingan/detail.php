@@ -27,12 +27,13 @@ $statusLabels = [
 $taskStatusLabel = $statusLabels[strtolower($taskStatus)] ?? ($taskStatus !== '' ? ucwords(str_replace('_', ' ', $taskStatus)) : 'Menunggu');
 
 $decodeReferences = static function ($json): array {
+    if (is_array($json)) return array_values($json);
     if (!is_string($json) || trim($json) === '') return [];
     $decoded = json_decode($json, true);
     if (!is_array($decoded)) return [];
-    // Mendukung satu object referensi yang tersimpan tanpa pembungkus array.
+    // Kolom dapat berisi satu object, array object, atau array string JSON lama.
     if (isset($decoded['judul']) || isset($decoded['penulis']) || isset($decoded['doi'])) return [$decoded];
-    return array_values(array_filter($decoded, 'is_array'));
+    return array_values($decoded);
 };
 ?>
 <main class="mx-auto max-w-5xl space-y-6 font-sans">
@@ -123,10 +124,18 @@ $decodeReferences = static function ($json): array {
                     <ol class="space-y-2">
                         <?php foreach ($references as $referenceIndex => $reference): ?>
                             <?php
-                            $referenceTitle = trim((string) ($reference['judul'] ?? ''));
-                            $author = trim((string) ($reference['penulis'] ?? ''));
-                            $year = trim((string) ($reference['tahun'] ?? ''));
-                            $doi = trim((string) ($reference['doi'] ?? ''));
+                            // Mendukung format baru (object) dan format lama (string JSON per referensi).
+                            $referenceData = is_array($reference) ? $reference : json_decode((string) $reference, true);
+                            if (!is_array($referenceData) && is_string($reference)) {
+                                $nestedReference = json_decode($reference, true);
+                                if (json_last_error() === JSON_ERROR_NONE && is_array($nestedReference)) $referenceData = $nestedReference;
+                            }
+                            $referenceTitle = is_array($referenceData)
+                                ? trim((string) ($referenceData['judul'] ?? ''))
+                                : trim(is_scalar($reference) ? (string) $reference : '');
+                            $author = is_array($referenceData) ? trim((string) ($referenceData['penulis'] ?? '')) : '';
+                            $year = is_array($referenceData) ? trim((string) ($referenceData['tahun'] ?? '')) : '';
+                            $doi = is_array($referenceData) ? trim((string) ($referenceData['doi'] ?? '')) : '';
                             $doiUrl = $doi !== '' && preg_match('~^https?://~i', $doi) ? $doi : ($doi !== '' ? 'https://doi.org/' . ltrim($doi, '/') : '');
                             ?>
                             <li class="flex gap-3 rounded-lg border border-slate-100 bg-slate-50 p-3">
