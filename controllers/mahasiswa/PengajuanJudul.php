@@ -38,6 +38,7 @@ class MahasiswaPengajuanJudul
 
         $year = $this->model->getCurrentAcademicYear();
         $submission = $this->model->getSubmissionForMahasiswa($mahasiswaId);
+        $groupContext = $submission === null ? $this->model->getGroupContext($mahasiswaId) : null;
         $this->load->view('views/mahasiswa/pengajuan-judul.php', [
             'mahasiswaId' => $mahasiswaId,
             'hasSubmitted' => $submission !== null,
@@ -45,6 +46,9 @@ class MahasiswaPengajuanJudul
             'academicYear' => $year,
             'topics' => $year ? $this->model->getTopics($year['id']) : [],
             'dosenOptions' => $this->model->getDosen(),
+            'mahasiswaOptions' => $this->model->getMahasiswaOptions($mahasiswaId),
+            'groupMembers' => $this->model->getGroupMembers($mahasiswaId),
+            'groupContext' => $groupContext,
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'error' => Auth::pullFlash('error'),
             'success' => Auth::pullFlash('success'),
@@ -58,7 +62,8 @@ class MahasiswaPengajuanJudul
         $user = Auth::user();
         $mahasiswaId = $this->model->mahasiswaIdForUser((string) ($user['id'] ?? ''));
         $year = $this->model->getCurrentAcademicYear();
-        if ($mahasiswaId === null || $year === null) {
+        $groupContext = $mahasiswaId === null ? null : $this->model->getGroupContext($mahasiswaId);
+        if ($mahasiswaId === null || ($year === null && $groupContext === null)) {
             Auth::flash('error', $year === null ? 'Tahun akademik aktif belum tersedia.' : 'Profil mahasiswa tidak ditemukan.');
             header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
             exit;
@@ -71,6 +76,7 @@ class MahasiswaPengajuanJudul
 
         $references = $_POST['sumber_referensi'] ?? [];
         $advisorIds = $_POST['pembimbing_ids'] ?? [];
+        $memberIds = $_POST['anggota_ids'] ?? [];
         $referencesAreValid = is_array($references);
         if ($referencesAreValid) {
             foreach ($references as $reference) {
@@ -83,10 +89,16 @@ class MahasiswaPengajuanJudul
                 if (!is_scalar($advisorId)) { $advisorsAreValid = false; break; }
             }
         }
+        $membersAreValid = is_array($memberIds);
+        if ($membersAreValid) foreach ($memberIds as $memberId) if (!is_scalar($memberId)) { $membersAreValid = false; break; }
         $data = [
             'mahasiswa_id' => $mahasiswaId,
             'user_id' => (string) ($user['id'] ?? ''),
-            'tahun_akademik_id' => $year['id'],
+            'member_ids' => $membersAreValid ? array_values(array_filter(array_map(static fn($id) => trim((string) $id), $memberIds))) : [],
+            'members_valid' => $membersAreValid,
+            'member_options' => array_column($this->model->getMahasiswaOptions($mahasiswaId), 'id'),
+            'group_id' => $groupContext['kelompok_id'] ?? null,
+            'tahun_akademik_id' => $groupContext['tahun_akademik_id'] ?? $year['id'],
             'judul' => trim((string) ($_POST['judul'] ?? '')),
             'sub_judul' => trim((string) ($_POST['sub_judul'] ?? '')),
             'abstrak' => trim((string) ($_POST['abstrak'] ?? '')),
@@ -97,13 +109,24 @@ class MahasiswaPengajuanJudul
             'advisors_valid' => $advisorsAreValid,
         ];
 
-        if ($data['topik_dosen_id'] !== '') {
-            $topicOwner = $this->model->getTopicOwner($data['topik_dosen_id'], $year['id']);
+        if ($groupContext !== null) {
+            $data['judul'] = $groupContext['judul'];
+            $data['topik_dosen_id'] = $groupContext['topik_dosen_id'] ?? '';
+            $data['type'] = $groupContext['type'];
+            $data['tahun_akademik_id'] = $groupContext['tahun_akademik_id'];
+            $data['pembimbing_ids'] = array_column($groupContext['advisors'], 'dosen_id');
+            $data['member_ids'] = [];
+            $data['members_valid'] = true;
+            $data['advisors_valid'] = true;
+        }
+
+        if ($groupContext === null && $data['topik_dosen_id'] !== '') {
+            $topicOwner = $this->model->getTopicOwner($data['topik_dosen_id'], $data['tahun_akademik_id']);
             if ($topicOwner !== null) {
                 $data['pembimbing_ids'] = array_values(array_unique(array_merge([$topicOwner], $data['pembimbing_ids'])));
             }
         }
-        $data['type'] = $data['topik_dosen_id'] === '' ? 'topik_sendiri' : 'topik_dosen';
+        if ($groupContext === null) $data['type'] = $data['topik_dosen_id'] === '' ? 'topik_sendiri' : 'topik_dosen';
         $data['sumber_referensi'] = $referencesAreValid
             ? array_values(array_filter(array_map(static fn($item) => trim((string) $item), $references), static fn($item) => $item !== ''))
             : [];
@@ -117,7 +140,7 @@ class MahasiswaPengajuanJudul
         }
 
         $data['sumber_referensi'] = json_encode($data['sumber_referensi'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        unset($data['references_valid'], $data['advisors_valid']);
+        unset($data['references_valid'], $data['advisors_valid'], $data['members_valid'], $data['member_options']);
         try {
             $id = $this->model->create($data);
             if ($id === null) {
@@ -141,9 +164,13 @@ class MahasiswaPengajuanJudul
         if ($data['judul'] === '') $errors[] = 'Judul wajib diisi.';
         elseif (mb_strlen($data['judul']) > 255) $errors[] = 'Judul maksimal 255 karakter.';
         if (mb_strlen($data['sub_judul']) > 255) $errors[] = 'Subjudul maksimal 255 karakter.';
+        if (!empty($data['group_id']) && $data['sub_judul'] === '') $errors[] = 'Subjudul wajib diisi untuk anggota kelompok.';
         if ($data['abstrak'] === '') $errors[] = 'Abstrak wajib diisi.';
         if (!$data['references_valid']) $errors[] = 'Sumber referensi tidak valid.';
         if (!$data['advisors_valid']) $errors[] = 'Pilihan dosen pembimbing tidak valid.';
+        if (!$data['members_valid']) $errors[] = 'Pilihan anggota kelompok tidak valid.';
+        if (count($data['member_ids']) !== count(array_unique($data['member_ids']))) $errors[] = 'Anggota kelompok tidak boleh dipilih lebih dari satu kali.';
+        foreach ($data['member_ids'] as $memberId) if (!in_array($memberId, $data['member_options'], true)) { $errors[] = 'Anggota kelompok tidak tersedia atau sudah memiliki pengajuan.'; break; }
         if (count($data['pembimbing_ids']) !== 3) $errors[] = 'Pilih tepat tiga dosen pembimbing.';
         if (count($data['pembimbing_ids']) !== count(array_unique($data['pembimbing_ids']))) $errors[] = 'Dosen pembimbing tidak boleh dipilih lebih dari satu kali.';
         foreach ($data['pembimbing_ids'] as $advisorId) {
