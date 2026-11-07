@@ -21,6 +21,13 @@ $decodedReferences = json_decode($references, true);
 $referenceItems = [];
 if (is_array($decodedReferences)) {
     foreach ($decodedReferences as $reference) {
+        // Pengajuan dari form mahasiswa tersimpan sebagai JSON string di dalam array JSON.
+        if (is_string($reference)) {
+            $nestedReference = json_decode($reference, true);
+            if (json_last_error() === JSON_ERROR_NONE && is_array($nestedReference)) {
+                $reference = $nestedReference;
+            }
+        }
         if (is_array($reference)) {
             $referenceItems[] = [
                 'judul' => (string) ($reference['judul'] ?? ''),
