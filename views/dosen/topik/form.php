@@ -11,8 +11,9 @@ $val = static fn(string $key, $default = '') => $old[$key] ?? ($isEdit ? ($topic
 $action = $isEdit ? BASE_URL . '/dosen/topik/' . rawurlencode((string) ($id ?? '')) . '/update' : BASE_URL . '/dosen/topik/store';
 $inputClass = 'block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
 $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700';
-$activeValue = $val('is_active', $topic['is_active'] ?? '1');
-$isActive = in_array((string) $activeValue, ['1', 'true', 'on'], true);
+$isActive = array_key_exists('is_active', $topic)
+    ? filter_var($topic['is_active'], FILTER_VALIDATE_BOOLEAN)
+    : true;
 ?>
 
 <main class="mx-auto max-w-4xl space-y-6 font-sans">
@@ -94,14 +95,9 @@ $isActive = in_array((string) $activeValue, ['1', 'true', 'on'], true);
                 <div class="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <p class="text-sm font-semibold text-slate-800">Status Aktif</p>
-                        <p class="mt-0.5 text-xs text-slate-500">Topik aktif dapat dilihat oleh mahasiswa.</p>
+                        <p class="mt-0.5 text-xs text-slate-500">Status mengikuti kondisi topik yang belum dihapus.</p>
                     </div>
-                    <label for="is_active" class="inline-flex cursor-pointer items-center gap-3 self-start sm:self-auto">
-                        <span class="text-xs font-medium text-slate-600">Nonaktif</span>
-                        <input type="hidden" name="is_active" value="0">
-                        <input id="is_active" name="is_active" type="checkbox" value="1" <?= $isActive ? 'checked' : '' ?> class="h-5 w-5 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary/20">
-                        <span class="text-xs font-semibold text-slate-700">Aktif</span>
-                    </label>
+                    <span class="inline-flex items-center self-start rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset <?= $isActive ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-slate-100 text-slate-600 ring-slate-500/10' ?>"><?= $isActive ? 'Aktif' : 'Nonaktif' ?></span>
                 </div>
             </div>
         </section>
