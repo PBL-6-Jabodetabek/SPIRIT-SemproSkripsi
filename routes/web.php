@@ -53,6 +53,8 @@ Route::post('/profil/update/{id}', 'Profile@update');
 // ----------------------------------------------------------------------------
 // Pengajuan Judul Mahasiswa
 // ----------------------------------------------------------------------------
+Route::get('/mahasiswa/dosen/topik', 'mahasiswa/MahasiswaTopikDosen@index');
+Route::get('/mahasiswa/dosen/topik/{id}', 'mahasiswa/MahasiswaTopikDosen@detail');
 Route::get('/mahasiswa/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@index');
 Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@store');
 // Alias lama yang digunakan menu mahasiswa.
@@ -64,6 +66,15 @@ Route::get('/dosen/pengajuan-bimbingan', 'dosen/PengajuanBimbingan@index');
 Route::get('/dosen/pengajuan-bimbingan/{id}', 'dosen/PengajuanBimbingan@detail');
 Route::post('/dosen/pengajuan-bimbingan/{id}/terima', 'dosen/PengajuanBimbingan@accept');
 Route::post('/dosen/pengajuan-bimbingan/{id}/tolak', 'dosen/PengajuanBimbingan@reject');
+
+// Pengelolaan topik dosen oleh dosen pemiliknya
+Route::get('/dosen/topik', 'dosen/TopikDosen@index');
+Route::get('/dosen/topik/create', 'dosen/TopikDosen@create');
+Route::post('/dosen/topik/store', 'dosen/TopikDosen@store');
+Route::get('/dosen/topik/{id}/edit', 'dosen/TopikDosen@edit');
+Route::post('/dosen/topik/{id}/update', 'dosen/TopikDosen@update');
+Route::post('/dosen/topik/{id}/delete', 'dosen/TopikDosen@delete');
+Route::get('/dosen/topik/{id}', 'dosen/TopikDosen@detail');
 
 // ----------------------------------------------------------------------------
 // 4. Modul Admin: Topik Dosen (/admin/dosen/topik)

@@ -34,7 +34,10 @@ class MahasiswaPengajuanJudulModel
     public function getTopics(string $academicYearId): array
     {
         $stmt = $this->db->prepare('
-            SELECT td.id, td.judul, td.dosen_id, d.nama_lengkap AS dosen_nama
+            SELECT td.id, td.judul, td.dosen_id, td.kuota_min, td.kuota_max,
+                   d.gelar_depan, d.gelar_belakang,
+                   (SELECT COUNT(DISTINCT kt.mahasiswa_id) FROM kuota_topik kt WHERE kt.topik_dosen_id = td.id) AS kuota_terpakai,
+                   d.nama_lengkap AS dosen_nama
             FROM topik_dosen td
             JOIN dosen d ON d.id = td.dosen_id AND d.deleted_at IS NULL
             JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL
@@ -43,6 +46,15 @@ class MahasiswaPengajuanJudulModel
         ');
         $stmt->execute([$academicYearId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getTopicDetail(string $topicId, string $academicYearId): ?array
+    {
+        if (!Uuid::isValid($topicId) || !Uuid::isValid($academicYearId)) return null;
+        $stmt = $this->db->prepare('SELECT td.id, td.judul, td.uraian, td.kuota_min, td.kuota_max, d.nama_lengkap, d.gelar_depan, d.gelar_belakang, d.nip, d.nidn, p.nama_prodi, ta.tahun, ta.semester, (SELECT COUNT(DISTINCT kt.mahasiswa_id) FROM kuota_topik kt WHERE kt.topik_dosen_id = td.id) AS kuota_terisi FROM topik_dosen td JOIN dosen d ON d.id = td.dosen_id JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL LEFT JOIN prodi p ON p.id = d.prodi_id JOIN tahun_akademik ta ON ta.id = td.tahun_akademik_id WHERE td.id = ? AND td.tahun_akademik_id = ? AND td.deleted_at IS NULL AND d.deleted_at IS NULL AND ta.is_active = TRUE AND ta.deleted_at IS NULL LIMIT 1');
+        $stmt->execute([$topicId, $academicYearId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row === false ? null : $row;
     }
 
     public function getDosen(): array
@@ -165,6 +177,15 @@ class MahasiswaPengajuanJudulModel
                 $inheritedStmt->execute([$anchorTask['id']]);
                 foreach ($inheritedStmt->fetchAll(PDO::FETCH_ASSOC) as $choice) $inheritedAdvisorStatuses[$choice['dosen_id']] = $choice['status'];
             }
+            $quotaMembers = $members;
+            if ($data['group_id']) {
+                $groupStudents = $this->db->prepare('SELECT id FROM mahasiswa WHERE kelompok_id = ? AND deleted_at IS NULL ORDER BY id');
+                $groupStudents->execute([$data['group_id']]);
+                $quotaMembers = $groupStudents->fetchAll(PDO::FETCH_COLUMN);
+            }
+            if (!empty($data['topik_dosen_id'])) {
+                $this->reserveTopicQuota($data['topik_dosen_id'], $data['tahun_akademik_id'], $quotaMembers);
+            }
             $stmt = $this->db->prepare('
                 INSERT INTO tugas_akhir (
                     id, mahasiswa_id, topik_dosen_id, judul, type, dosen_pembimbing_id,
@@ -214,5 +235,48 @@ class MahasiswaPengajuanJudulModel
         $stmt = $this->db->prepare('SELECT user_id FROM mahasiswa WHERE id = ?');
         $stmt->execute([$mahasiswaId]);
         return (string) $stmt->fetchColumn();
+    }
+
+    private function reserveTopicQuota(string $topicId, string $academicYearId, array $studentIds): void
+    {
+        $topicStmt = $this->db->prepare('SELECT kuota_min, kuota_max FROM topik_dosen WHERE id = ? AND tahun_akademik_id = ? AND deleted_at IS NULL FOR UPDATE');
+        $topicStmt->execute([$topicId, $academicYearId]);
+        $topic = $topicStmt->fetch(PDO::FETCH_ASSOC);
+        if ($topic === false) throw new DomainException('Topik dosen tidak tersedia pada tahun akademik ini.');
+
+        $studentIds = array_values(array_unique(array_map('strval', $studentIds)));
+        $count = count($studentIds);
+        if ($count < (int) $topic['kuota_min']) {
+            throw new DomainException('Jumlah anggota kelompok untuk topik ini minimal ' . (int) $topic['kuota_min'] . ' mahasiswa.');
+        }
+        if ($count > (int) $topic['kuota_max']) {
+            throw new DomainException('Jumlah anggota kelompok melebihi kuota maksimum topik (' . (int) $topic['kuota_max'] . ' mahasiswa).');
+        }
+        if ($studentIds === []) return;
+
+        $placeholders = implode(',', array_fill(0, count($studentIds), '?'));
+        $existingStmt = $this->db->prepare("SELECT mahasiswa_id, topik_dosen_id FROM kuota_topik WHERE mahasiswa_id IN ({$placeholders})");
+        $existingStmt->execute($studentIds);
+        $existingByStudent = [];
+        foreach ($existingStmt->fetchAll(PDO::FETCH_ASSOC) as $row) $existingByStudent[(string) $row['mahasiswa_id']] = (string) $row['topik_dosen_id'];
+
+        foreach ($studentIds as $studentId) {
+            if (isset($existingByStudent[$studentId]) && $existingByStudent[$studentId] !== $topicId) {
+                throw new DomainException('Anggota kelompok sudah tercatat pada kuota topik lain.');
+            }
+        }
+
+        $usedStmt = $this->db->prepare('SELECT COUNT(DISTINCT mahasiswa_id) FROM kuota_topik WHERE topik_dosen_id = ?');
+        $usedStmt->execute([$topicId]);
+        $used = (int) $usedStmt->fetchColumn();
+        $missing = count(array_filter($studentIds, static fn($studentId) => !isset($existingByStudent[$studentId])));
+        if ($used + $missing > (int) $topic['kuota_max']) {
+            throw new DomainException('Kuota topik dosen sudah penuh. Sisa kuota: ' . max(0, (int) $topic['kuota_max'] - $used) . ' mahasiswa.');
+        }
+
+        $insert = $this->db->prepare('INSERT INTO kuota_topik (id, mahasiswa_id, topik_dosen_id, created_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)');
+        foreach ($studentIds as $studentId) {
+            if (!isset($existingByStudent[$studentId])) $insert->execute([Uuid::uuid4()->toString(), $studentId, $topicId]);
+        }
     }
 }

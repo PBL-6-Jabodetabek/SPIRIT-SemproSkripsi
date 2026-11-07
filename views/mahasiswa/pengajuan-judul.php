@@ -219,7 +219,8 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
               <select id="topik_dosen_id" name="topik_dosen_id" class="<?= $inputClass ?>">
                 <option value="">Ajukan judul sendiri</option>
                 <?php foreach ($topics as $topic): ?>
-                  <option value="<?= htmlspecialchars($topic['id']) ?>" data-advisor="<?= htmlspecialchars($topic['dosen_id']) ?>" <?= $oldValue('topik_dosen_id') === $topic['id'] ? 'selected' : '' ?>><?= htmlspecialchars($topic['judul'] . ' — ' . $topic['dosen_nama']) ?></option>
+                  <?php $topicQuotaText = ' (anggota ' . (int) $topic['kuota_min'] . '–' . (int) $topic['kuota_max'] . '; terpakai ' . (int) $topic['kuota_terpakai'] . '/' . (int) $topic['kuota_max'] . ')'; ?>
+                  <option value="<?= htmlspecialchars($topic['id']) ?>" data-advisor="<?= htmlspecialchars($topic['dosen_id']) ?>" <?= $oldValue('topik_dosen_id') === $topic['id'] ? 'selected' : '' ?>><?= htmlspecialchars($topic['judul'] . ' — ' . $topic['dosen_nama'] . $topicQuotaText) ?></option>
                 <?php endforeach; ?>
               </select>
               <p class="mt-1.5 text-xs text-slate-400">Jika memilih topik dosen, dosen pemilik topik akan otomatis menjadi pilihan pertama.</p>
