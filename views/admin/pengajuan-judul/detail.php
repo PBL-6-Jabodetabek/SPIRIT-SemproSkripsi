@@ -173,6 +173,23 @@ $detailUrl = BASE_URL . '/admin/pengajuan-judul/' . rawurlencode((string) ($peng
                     </ol>
                 <?php endif; ?>
             </section>
+
+            <?php if (!empty($pengajuan['anggota_kelompok'])): ?>
+            <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+                <h2 class="text-base font-bold text-slate-800 mb-4">Anggota Kelompok</h2>
+                <ol class="space-y-3">
+                    <?php foreach ($pengajuan['anggota_kelompok'] as $index => $anggota): ?>
+                        <li class="flex items-center gap-3 rounded-lg bg-slate-50 border border-slate-100 p-3">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-500"><?= $index + 1 ?></span>
+                            <div>
+                                <p class="text-sm font-semibold text-slate-700"><?= htmlspecialchars($anggota['nama_lengkap']) ?></p>
+                                <p class="text-xs text-slate-500">NIM <?= htmlspecialchars($anggota['nim']) ?></p>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            </section>
+            <?php endif; ?>
         </div>
 
         <aside class="space-y-6">
@@ -221,7 +238,7 @@ $detailUrl = BASE_URL . '/admin/pengajuan-judul/' . rawurlencode((string) ($peng
             </section>
 
             <section class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
-                <h2 class="text-base font-bold text-slate-800 mb-4">Dosen Pilihan</h2>
+                <h2 class="text-base font-bold text-slate-800 mb-4">Dosen Pembimbing Pilihan</h2>
                 <ol class="space-y-3">
                     <?php for ($urutan = 1; $urutan <= 3; $urutan++): ?>
                         <?php
@@ -229,20 +246,27 @@ $detailUrl = BASE_URL . '/admin/pengajuan-judul/' . rawurlencode((string) ($peng
                         $namaDosen = is_array($pilihan)
                             ? (string) ($pilihan['dosen_nama'] ?? $pilihan['nama_lengkap'] ?? 'Belum dipilih')
                             : (is_string($pilihan) ? $pilihan : 'Belum dipilih');
-                        $disetujui = is_array($pilihan) && !empty($pilihan['disetujui']);
+                        $statusPilihan = is_array($pilihan) ? (string) ($pilihan['status'] ?? '') : '';
+                        $statusPilihanLabel = [
+                            'pending' => 'Pending',
+                            'diterima' => 'Diterima',
+                            'ditolak' => 'Ditolak',
+                        ][$statusPilihan] ?? 'Belum ditentukan';
+                        $statusPilihanClass = [
+                            'pending' => 'bg-amber-50 text-amber-700 ring-amber-600/20',
+                            'diterima' => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+                            'ditolak' => 'bg-red-50 text-red-700 ring-red-600/20',
+                        ][$statusPilihan] ?? 'bg-slate-100 text-slate-600 ring-slate-500/10';
                         ?>
                         <li class="flex items-start gap-3">
                             <span class="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 text-xs font-bold text-slate-600"><?= $urutan ?></span>
                             <div class="flex-1 min-w-0">
-                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pilihan <?= $urutan ?></p>
-                                <p class="text-sm font-medium <?= $namaDosen === 'Belum dipilih' ? 'text-slate-400' : 'text-slate-700' ?> mt-0.5"><?= htmlspecialchars($namaDosen) ?></p>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Prioritas <?= $urutan ?></p>
+                                <div class="mt-0.5 flex flex-wrap items-center gap-2">
+                                    <p class="text-sm font-medium <?= $namaDosen === 'Belum dipilih' ? 'text-slate-400' : 'text-slate-700' ?>"><?= htmlspecialchars($namaDosen) ?></p>
+                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset <?= $statusPilihanClass ?>"><?= htmlspecialchars($statusPilihanLabel) ?></span>
+                                </div>
                             </div>
-                            <?php if ($disetujui): ?>
-                                <span class="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700" title="Disetujui">
-                                    <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.414l-7.25 7.25a1 1 0 01-1.414 0l-3.25-3.25a1 1 0 111.414-1.414l2.543 2.543 6.543-6.543a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                                    Disetujui
-                                </span>
-                            <?php endif; ?>
                         </li>
                     <?php endfor; ?>
                 </ol>

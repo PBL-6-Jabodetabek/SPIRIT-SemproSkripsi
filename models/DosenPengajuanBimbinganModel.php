@@ -32,7 +32,28 @@ class DosenPengajuanBimbinganModel
                      ta.created_at DESC, ta.judul ASC';
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$dosenId, $dosenId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $shownGroups = [];
+        $members = $this->db->prepare('SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, p.nama_prodi FROM mahasiswa m LEFT JOIN prodi p ON p.id = m.prodi_id WHERE m.kelompok_id = ? AND m.deleted_at IS NULL ORDER BY m.nama_lengkap');
+        $uniqueRequests = [];
+        foreach ($requests as &$request) {
+            if (!empty($request['kelompok_id'])) {
+                if (isset($shownGroups[$request['kelompok_id']])) continue;
+                $shownGroups[$request['kelompok_id']] = true;
+                $members->execute([$request['kelompok_id']]);
+                $request['anggota_kelompok'] = $members->fetchAll(PDO::FETCH_ASSOC);
+            } else {
+                $request['anggota_kelompok'] = [[
+                    'mahasiswa_nama' => $request['mahasiswa_nama'],
+                    'nim' => $request['nim'],
+                    'kelas' => $request['kelas'],
+                    'nama_prodi' => $request['nama_prodi'],
+                ]];
+            }
+            $uniqueRequests[] = $request;
+        }
+        unset($request);
+        return $uniqueRequests;
     }
 
     public function getDetailForDosen(string $taskId, string $dosenId): ?array
@@ -51,6 +72,30 @@ class DosenPengajuanBimbinganModel
         ');
         $advisorStmt->execute([$taskId]);
         $task['pembimbing_diajukan'] = $advisorStmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!empty($task['kelompok_id'])) {
+            $memberStmt = $this->db->prepare('
+                SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, p.nama_prodi, u.email,
+                       ta.id AS pengajuan_id, ta.sub_judul, ta.abstrak,
+                       ta.sumber_referensi::TEXT AS sumber_referensi_json, ta.created_at,
+                       ta.status AS status_tugas_akhir
+                FROM mahasiswa m
+                LEFT JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+                LEFT JOIN prodi p ON p.id = m.prodi_id
+                LEFT JOIN tugas_akhir ta ON ta.mahasiswa_id = m.id AND ta.deleted_at IS NULL
+                WHERE m.kelompok_id = ? AND m.deleted_at IS NULL
+                ORDER BY m.nama_lengkap
+            ');
+            $memberStmt->execute([$task['kelompok_id']]);
+            $task['anggota_pengajuan'] = $memberStmt->fetchAll(PDO::FETCH_ASSOC);
+        } else {
+            $task['anggota_pengajuan'] = [[
+                'mahasiswa_nama' => $task['mahasiswa_nama'], 'nim' => $task['nim'],
+                'kelas' => $task['kelas'], 'nama_prodi' => $task['nama_prodi'], 'email' => $task['email'],
+                'pengajuan_id' => $task['id'], 'sub_judul' => $task['sub_judul'],
+                'abstrak' => $task['abstrak'], 'sumber_referensi_json' => $task['sumber_referensi_json'],
+                'created_at' => $task['created_at'], 'status_tugas_akhir' => $task['status'],
+            ]];
+        }
         return $task;
     }
 
@@ -59,7 +104,7 @@ class DosenPengajuanBimbinganModel
         return '
             SELECT ta.id, ta.judul, ta.sub_judul, ta.abstrak, ta.sumber_referensi::TEXT AS sumber_referensi_json,
                    ta.type, ta.status, ta.created_at,
-                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas,
+                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, m.kelompok_id,
                    u.email, p.nama_prodi,
                    td.judul AS topik_dosen_judul, td.dosen_id AS topik_owner_id
             FROM tugas_akhir ta
@@ -93,23 +138,33 @@ class DosenPengajuanBimbinganModel
         if (!Uuid::isValid($taskId) || !Uuid::isValid($dosenId) || !Uuid::isValid($userId)) return false;
         $this->db->beginTransaction();
         try {
-            $lock = $this->db->prepare('SELECT id, mahasiswa_id, status FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL AND dosen_pembimbing_id IS NULL FOR UPDATE');
+            $lock = $this->db->prepare('SELECT ta.id, ta.mahasiswa_id, ta.status, m.kelompok_id FROM tugas_akhir ta JOIN mahasiswa m ON m.id = ta.mahasiswa_id WHERE ta.id = ? AND ta.deleted_at IS NULL AND ta.dosen_pembimbing_id IS NULL FOR UPDATE OF ta');
             $lock->execute([$taskId]);
-            $task = $lock->fetch(PDO::FETCH_ASSOC);
-            if ($task === false || $this->getDetailForDosen($taskId, $dosenId) === null) {
+            $selectedTask = $lock->fetch(PDO::FETCH_ASSOC);
+            if ($selectedTask === false) {
                 $this->db->rollBack();
                 return false;
             }
-
-            if ($accept) {
-                $update = $this->db->prepare('UPDATE tugas_akhir SET dosen_pembimbing_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND dosen_pembimbing_id IS NULL');
-                $update->execute([$dosenId, $taskId]);
-                if ($update->rowCount() !== 1) {
+            if ($selectedTask['kelompok_id'] !== null) {
+                $lockGroup = $this->db->prepare('SELECT ta.id, ta.mahasiswa_id, ta.status FROM tugas_akhir ta JOIN mahasiswa m ON m.id = ta.mahasiswa_id WHERE m.kelompok_id = ? AND ta.deleted_at IS NULL AND ta.dosen_pembimbing_id IS NULL ORDER BY ta.id FOR UPDATE OF ta');
+                $lockGroup->execute([$selectedTask['kelompok_id']]);
+                $tasks = $lockGroup->fetchAll(PDO::FETCH_ASSOC);
+            } else {
+                $tasks = [$selectedTask];
+            }
+            if (!$tasks) {
+                $this->db->rollBack();
+                return false;
+            }
+            foreach ($tasks as $task) {
+                if ($this->getDetailForDosen($task['id'], $dosenId) === null) {
                     $this->db->rollBack();
                     return false;
                 }
+            }
 
-                $insertAdvisor = $this->db->prepare('
+            $updateTask = $this->db->prepare("UPDATE tugas_akhir SET dosen_pembimbing_id = ?, status = 'bimbingan_proposal', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND dosen_pembimbing_id IS NULL");
+            $insertAdvisor = $this->db->prepare('
                     INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at)
                     SELECT ?, ?, ?, CURRENT_TIMESTAMP
                     WHERE NOT EXISTS (
@@ -117,32 +172,35 @@ class DosenPengajuanBimbinganModel
                         WHERE dosen_id = ? AND mahasiswa_id = ? AND deleted_at IS NULL
                     )
                 ');
-                $insertAdvisor->execute([
-                    Uuid::uuid4()->toString(), $dosenId, $task['mahasiswa_id'],
-                    $dosenId, $task['mahasiswa_id'],
-                ]);
-            }
+            $decision = $accept
+                ? $this->db->prepare("UPDATE pembimbing_diajukan SET status = CASE WHEN dosen_id = ? THEN 'diterima'::status_pembimbing_diajukan ELSE 'ditolak'::status_pembimbing_diajukan END, updated_at = CURRENT_TIMESTAMP WHERE tugas_akhir_id = ? AND status = 'pending' AND deleted_at IS NULL")
+                : $this->db->prepare("UPDATE pembimbing_diajukan SET status = 'ditolak', updated_at = CURRENT_TIMESTAMP WHERE tugas_akhir_id = ? AND dosen_id = ? AND status = 'pending' AND deleted_at IS NULL");
 
-            $decisionStatus = $accept ? 'diterima' : 'ditolak';
-            $decision = $this->db->prepare("UPDATE pembimbing_diajukan SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE tugas_akhir_id = ? AND dosen_id = ? AND status = 'pending' AND deleted_at IS NULL");
-            $decision->execute([$decisionStatus, $taskId, $dosenId]);
-            if ($decision->rowCount() !== 1) {
-                $this->db->rollBack();
-                return false;
-            }
-
+            $isGroup = $selectedTask['kelompok_id'] !== null;
             $activity = $accept ? 'Pengajuan pembimbing diterima' : 'Pengajuan pembimbing ditolak';
             $note = $accept
-                ? 'Dosen menerima diri sebagai pembimbing tugas akhir.'
-                : 'Dosen menolak permohonan pembimbing; pengajuan diteruskan ke prioritas berikutnya.';
+                ? ($isGroup ? 'Dosen menerima diri sebagai pembimbing tugas akhir untuk kelompok.' : 'Dosen menerima diri sebagai pembimbing tugas akhir.')
+                : ($isGroup ? 'Dosen menolak permohonan pembimbing; pengajuan kelompok diteruskan ke prioritas berikutnya.' : 'Dosen menolak permohonan pembimbing; pengajuan diteruskan ke prioritas berikutnya.');
+
             $log = $this->db->prepare('
                 INSERT INTO log_tugas_akhir (id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at)
                 VALUES (?, ?, ?, \'lainnya\', ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
-            $log->execute([
-                Uuid::uuid4()->toString(), $taskId, $userId, $activity,
-                (string) $task['status'], (string) $task['status'], $note,
-            ]);
+
+            foreach ($tasks as $task) {
+                if ($accept) {
+                    $updateTask->execute([$dosenId, $task['id']]);
+                    if ($updateTask->rowCount() !== 1) { $this->db->rollBack(); return false; }
+                    $insertAdvisor->execute([Uuid::uuid4()->toString(), $dosenId, $task['mahasiswa_id'], $dosenId, $task['mahasiswa_id']]);
+                }
+                $decision->execute($accept ? [$dosenId, $task['id']] : [$task['id'], $dosenId]);
+                if ($decision->rowCount() < 1) { $this->db->rollBack(); return false; }
+
+                $log->execute([
+                    Uuid::uuid4()->toString(), $task['id'], $userId, $activity,
+                    (string) $task['status'], $accept ? 'bimbingan_proposal' : (string) $task['status'], $note,
+                ]);
+            }
             $this->db->commit();
             return true;
         } catch (Throwable $e) {

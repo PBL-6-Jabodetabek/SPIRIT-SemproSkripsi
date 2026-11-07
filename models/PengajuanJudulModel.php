@@ -88,7 +88,27 @@ class PengajuanJudulModel
         ');
         $stmt->execute([$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row === false ? null : $row;
+        if ($row === false) return null;
+        $choices = $this->db->prepare('
+            SELECT pd.urutan, pd.status, d.nama_lengkap AS dosen_nama
+            FROM pembimbing_diajukan pd
+            JOIN dosen d ON d.id = pd.dosen_id
+            WHERE pd.tugas_akhir_id = ? AND pd.deleted_at IS NULL
+            ORDER BY pd.urutan ASC
+        ');
+        $choices->execute([$id]);
+        $row['dosen_pilihan'] = $choices->fetchAll(PDO::FETCH_ASSOC);
+        $members = $this->db->prepare('
+            SELECT anggota.id, anggota.nama_lengkap, anggota.nim
+            FROM mahasiswa pemilik
+            JOIN mahasiswa anggota ON anggota.kelompok_id = pemilik.kelompok_id
+            WHERE pemilik.id = ? AND pemilik.kelompok_id IS NOT NULL
+              AND pemilik.deleted_at IS NULL AND anggota.deleted_at IS NULL
+            ORDER BY anggota.nama_lengkap ASC
+        ');
+        $members->execute([$row['mahasiswa_id']]);
+        $row['anggota_kelompok'] = $members->fetchAll(PDO::FETCH_ASSOC);
+        return $row;
     }
 
     public function getMahasiswaOptions(): array

@@ -7,6 +7,11 @@ $old = $old ?? [];
 $submission = $submission ?? [];
 $topics = $topics ?? [];
 $dosenOptions = $dosenOptions ?? [];
+$mahasiswaOptions = $mahasiswaOptions ?? [];
+$groupMembers = $groupMembers ?? [];
+$groupContext = $groupContext ?? null;
+$academicYear = $academicYear ?? null;
+
 $oldValue = static fn(string $key, string $default = ''): string => (string) ($old[$key] ?? $default);
 $oldReferences = $old['sumber_referensi'] ?? [''];
 if (!is_array($oldReferences) || $oldReferences === []) $oldReferences = [''];
@@ -22,6 +27,8 @@ foreach ($oldReferences as $reference) {
 if (!$referenceItems) $referenceItems[] = ['judul' => '', 'penulis' => '', 'tahun' => '', 'doi' => ''];
 $oldAdvisors = $old['pembimbing_ids'] ?? [];
 if (!is_array($oldAdvisors)) $oldAdvisors = [];
+$oldMembers = $old['anggota_ids'] ?? [];
+if (!is_array($oldMembers)) $oldMembers = [];
 $submittedReferences = json_decode((string) ($submission['sumber_referensi_json'] ?? '[]'), true);
 if (!is_array($submittedReferences)) $submittedReferences = [];
 $submittedReferences = array_values(array_filter($submittedReferences, static fn($reference) => is_scalar($reference) || is_array($reference)));
@@ -71,12 +78,30 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
       <div class="space-y-6 lg:col-span-2">
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div class="flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-start sm:justify-between">
-            <div class="min-w-0"><p class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Judul Penelitian</p><h2 class="text-xl font-bold leading-snug text-slate-800"><?= htmlspecialchars($submission['judul'] ?? '-') ?></h2><?php if (!empty($submission['sub_judul'])): ?><p class="mt-1 text-sm text-slate-500"><?= htmlspecialchars($submission['sub_judul']) ?></p><?php endif; ?></div>
+            <div class="min-w-0">
+              <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Judul Penelitian</p>
+              <h2 class="text-xl font-bold leading-snug text-slate-800"><?= htmlspecialchars($submission['judul'] ?? '-') ?></h2>
+              <?php if (!empty($submission['sub_judul'])): ?>
+                <p class="mt-1 text-sm text-slate-500"><?= htmlspecialchars($submission['sub_judul']) ?></p>
+              <?php endif; ?>
+            </div>
             <span class="inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset <?= $statusClass ?>"><?= htmlspecialchars($statusLabel) ?></span>
           </div>
           <div class="mt-5 space-y-5">
-            <div><h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Abstrak</h3><p class="whitespace-pre-line text-sm leading-relaxed text-slate-600"><?= htmlspecialchars($submission['abstrak'] ?? '-') ?></p></div>
-            <div><h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Topik</h3><p class="text-sm font-medium text-slate-700"><?= htmlspecialchars(!empty($submission['topik_dosen_judul']) ? $submission['topik_dosen_judul'] : 'Judul Sendiri') ?></p></div>
+            <div>
+              <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Abstrak</h3>
+              <p class="whitespace-pre-line text-sm leading-relaxed text-slate-600"><?= htmlspecialchars($submission['abstrak'] ?? '-') ?></p>
+            </div>
+            <div>
+              <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Topik</h3>
+              <p class="text-sm font-medium text-slate-700"><?= htmlspecialchars(!empty($submission['topik_dosen_judul']) ? $submission['topik_dosen_judul'] : 'Judul Sendiri') ?></p>
+            </div>
+            <?php if (!empty($groupMembers)): ?>
+              <div>
+                <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Anggota Kelompok</h3>
+                <p class="text-sm font-medium text-slate-700"><?= htmlspecialchars(implode(', ', array_map(static fn($member) => $member['nama_lengkap'] . ' (' . $member['nim'] . ')', $groupMembers))) ?></p>
+              </div>
+            <?php endif; ?>
           </div>
         </section>
 
@@ -99,18 +124,111 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><h2 class="border-b border-slate-100 pb-4 text-base font-bold text-slate-800">Dosen Pilihan</h2><?php if (!empty($submission['pembimbing'])): ?><ol class="mt-4 space-y-3"><?php foreach ($submission['pembimbing'] as $index => $advisor): ?><li class="flex items-start gap-3"><span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600"><?= $index + 1 ?></span><div><p class="text-sm font-semibold text-slate-800"><?= htmlspecialchars($advisor) ?></p><p class="mt-0.5 text-xs text-slate-500">Prioritas <?= $index + 1 ?></p></div></li><?php endforeach; ?></ol><?php else: ?><p class="mt-4 text-sm text-slate-500">Belum ada dosen pilihan.</p><?php endif; ?></section>
       </aside>
     </div>
-  <?php elseif ($academicYear === null): ?>
+  <?php elseif ($academicYear === null && empty($groupContext)): ?>
     <section class="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">Tahun akademik aktif belum tersedia. Pengajuan belum dapat dikirim.</section>
   <?php else: ?>
     <form id="student-submission-form" action="<?= BASE_URL ?>/mahasiswa/pengajuan-judul" method="post" class="space-y-6" novalidate>
       <?= Auth::csrfField() ?>
+
+      <?php if (!empty($groupContext)): ?>
+        <section class="rounded-2xl border border-sky-200 bg-sky-50/50 p-6 shadow-sm">
+          <div class="border-b border-sky-100 pb-4">
+            <span class="inline-flex items-center rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">Pengajuan Kelompok</span>
+            <h2 class="mt-2 text-base font-bold text-slate-800">Informasi Kelompok</h2>
+            <p class="mt-1 text-xs text-slate-600">Anda tergabung dalam pengajuan kelompok yang telah diinisiasi oleh rekan Anda. Judul utama dan dosen pembimbing telah ditentukan.</p>
+          </div>
+          <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Anggota Kelompok</dt>
+              <dd class="mt-1 text-sm font-medium text-slate-800"><?= htmlspecialchars(implode(', ', array_map(static fn($member) => $member['nama_lengkap'] . ' (' . $member['nim'] . ')', $groupContext['members']))) ?></dd>
+            </div>
+            <div>
+              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tahun Akademik</dt>
+              <dd class="mt-1 text-sm font-medium text-slate-800"><?= htmlspecialchars($groupContext['tahun'] . ' / ' . ucfirst((string) $groupContext['semester'])) ?></dd>
+            </div>
+            <div class="sm:col-span-2">
+              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Judul Utama</dt>
+              <dd class="mt-1 text-sm font-bold text-slate-800"><?= htmlspecialchars($groupContext['judul']) ?></dd>
+            </div>
+            <div>
+              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Topik Dosen</dt>
+              <dd class="mt-1 text-sm font-medium text-slate-800"><?= htmlspecialchars($groupContext['topik_dosen_judul'] ?? 'Judul sendiri') ?></dd>
+            </div>
+            <div>
+              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Pembimbing (Pilihan Inisiator)</dt>
+              <dd class="mt-1 text-sm font-medium text-slate-800"><?= htmlspecialchars(implode(', ', array_column($groupContext['advisors'], 'nama_lengkap'))) ?></dd>
+            </div>
+          </dl>
+          <input type="hidden" name="judul" value="<?= htmlspecialchars($groupContext['judul']) ?>">
+          <input type="hidden" name="topik_dosen_id" value="<?= htmlspecialchars($groupContext['topik_dosen_id'] ?? '') ?>">
+          <?php foreach ($groupContext['advisors'] as $advisor): ?>
+            <input type="hidden" name="pembimbing_ids[]" value="<?= htmlspecialchars($advisor['dosen_id']) ?>">
+          <?php endforeach; ?>
+        </section>
+      <?php else: ?>
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="border-b border-slate-100 pb-4">
+            <h2 class="text-base font-bold text-slate-800">Anggota Kelompok</h2>
+            <p class="mt-1 text-xs text-slate-500">Anda otomatis menjadi anggota utama. Tambahkan anggota lain jika pengajuan dilakukan secara berkelompok (opsional).</p>
+          </div>
+          <div class="mt-4">
+            <div id="group-members" class="space-y-3">
+              <?php foreach ($oldMembers ?: [''] as $memberId): ?>
+                <div class="group-member-row flex items-center gap-3">
+                  <select name="anggota_ids[]" data-member-select class="<?= $inputClass ?>">
+                    <option value="">Pilih anggota mahasiswa (opsional)</option>
+                    <?php foreach ($mahasiswaOptions as $option): ?>
+                      <option value="<?= htmlspecialchars($option['id']) ?>" <?= $memberId === $option['id'] ? 'selected' : '' ?>><?= htmlspecialchars($option['nama_lengkap'] . ' (' . $option['nim'] . ')') ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                  <button type="button" data-remove-member class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200" title="Hapus anggota" aria-label="Hapus anggota">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                  </button>
+                </div>
+              <?php endforeach; ?>
+            </div>
+            <button id="add-member" type="button" class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-primary hover:bg-primary/5 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+              <span class="text-sm font-bold leading-none">+</span> Tambah Anggota
+            </button>
+          </div>
+        </section>
+      <?php endif; ?>
+
       <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div class="border-b border-slate-100 pb-4"><h2 class="text-base font-bold text-slate-800">Informasi Penelitian</h2><p class="mt-1 text-xs text-slate-500">Lengkapi informasi judul tugas akhir yang diajukan.</p></div>
+        <div class="border-b border-slate-100 pb-4">
+          <h2 class="text-base font-bold text-slate-800">Informasi Penelitian</h2>
+          <p class="mt-1 text-xs text-slate-500">Lengkapi informasi judul tugas akhir yang diajukan.</p>
+        </div>
         <div class="mt-5 grid grid-cols-1 gap-5">
-          <div><label for="judul" class="<?= $labelClass ?>">Judul <span class="text-red-500">*</span></label><input id="judul" name="judul" type="text" maxlength="255" required value="<?= htmlspecialchars($oldValue('judul')) ?>" placeholder="Masukkan judul tugas akhir" class="<?= $inputClass ?>"></div>
-          <div><label for="sub_judul" class="<?= $labelClass ?>">Sub-Judul <span class="font-normal normal-case tracking-normal text-slate-400">(opsional)</span></label><input id="sub_judul" name="sub_judul" type="text" maxlength="255" value="<?= htmlspecialchars($oldValue('sub_judul')) ?>" placeholder="Masukkan sub-judul bila ada" class="<?= $inputClass ?>"></div>
-          <div><label for="topik_dosen_id" class="<?= $labelClass ?>">Topik Dosen</label><select id="topik_dosen_id" name="topik_dosen_id" class="<?= $inputClass ?>"><option value="">Ajukan judul sendiri</option><?php foreach ($topics as $topic): ?><option value="<?= htmlspecialchars($topic['id']) ?>" data-advisor="<?= htmlspecialchars($topic['dosen_id']) ?>" <?= $oldValue('topik_dosen_id') === $topic['id'] ? 'selected' : '' ?>><?= htmlspecialchars($topic['judul'] . ' — ' . $topic['dosen_nama']) ?></option><?php endforeach; ?></select><p class="mt-1.5 text-xs text-slate-400">Jika memilih topik dosen, dosen pemilik topik akan otomatis menjadi pilihan pertama.</p></div>
-          <div><label for="abstrak" class="<?= $labelClass ?>">Abstrak <span class="text-red-500">*</span></label><textarea id="abstrak" name="abstrak" rows="7" required placeholder="Tuliskan ringkasan penelitian, tujuan, dan metode yang digunakan." class="<?= $inputClass ?> resize-y"><?= htmlspecialchars($oldValue('abstrak')) ?></textarea></div>
+          <?php if (empty($groupContext)): ?>
+            <div>
+              <label for="judul" class="<?= $labelClass ?>">Judul <span class="text-red-500">*</span></label>
+              <input id="judul" name="judul" type="text" maxlength="255" required value="<?= htmlspecialchars($oldValue('judul')) ?>" placeholder="Masukkan judul tugas akhir" class="<?= $inputClass ?>">
+            </div>
+          <?php endif; ?>
+          <div>
+            <label for="sub_judul" class="<?= $labelClass ?>">Sub-Judul <?= !empty($groupContext) ? '<span class="text-red-500">*</span>' : '<span class="font-normal normal-case tracking-normal text-slate-400">(opsional)</span>' ?></label>
+            <input id="sub_judul" name="sub_judul" type="text" maxlength="255" <?= !empty($groupContext) ? 'required' : '' ?> value="<?= htmlspecialchars($oldValue('sub_judul')) ?>" placeholder="Masukkan sub-judul bila ada" class="<?= $inputClass ?>">
+            <?php if (!empty($groupContext)): ?>
+              <p class="mt-1 text-xs text-slate-400">Sebagai anggota kelompok, sub-judul wajib diisi untuk membedakan fokus tugas akhir Anda.</p>
+            <?php endif; ?>
+          </div>
+          <?php if (empty($groupContext)): ?>
+            <div>
+              <label for="topik_dosen_id" class="<?= $labelClass ?>">Topik Dosen <span class="font-normal normal-case tracking-normal text-slate-400">(opsional)</span></label>
+              <select id="topik_dosen_id" name="topik_dosen_id" class="<?= $inputClass ?>">
+                <option value="">Ajukan judul sendiri</option>
+                <?php foreach ($topics as $topic): ?>
+                  <option value="<?= htmlspecialchars($topic['id']) ?>" data-advisor="<?= htmlspecialchars($topic['dosen_id']) ?>" <?= $oldValue('topik_dosen_id') === $topic['id'] ? 'selected' : '' ?>><?= htmlspecialchars($topic['judul'] . ' — ' . $topic['dosen_nama']) ?></option>
+                <?php endforeach; ?>
+              </select>
+              <p class="mt-1.5 text-xs text-slate-400">Jika memilih topik dosen, dosen pemilik topik akan otomatis menjadi pilihan pertama.</p>
+            </div>
+          <?php endif; ?>
+          <div>
+            <label for="abstrak" class="<?= $labelClass ?>">Abstrak <span class="text-red-500">*</span></label>
+            <textarea id="abstrak" name="abstrak" rows="7" required placeholder="Tuliskan ringkasan penelitian, tujuan, dan metode yang digunakan." class="<?= $inputClass ?> resize-y"><?= htmlspecialchars($oldValue('abstrak')) ?></textarea>
+          </div>
         </div>
       </section>
 
@@ -122,7 +240,7 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
             <div class="reference-card relative mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
               <button type="button" data-remove-reference class="reference-delete absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus referensi" title="Hapus referensi"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
               <div class="grid grid-cols-1 gap-4 pr-8 md:grid-cols-2">
-                <div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">Judul</label><input type="text" class="ref-judul <?= $inputClass ?>" value="<?= htmlspecialchars($reference['judul']) ?>" placeholder="Judul buku, artikel, atau publikasi"></div>
+                <div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">Judul <span class="text-red-500">*</span></label><input type="text" class="ref-judul <?= $inputClass ?>" value="<?= htmlspecialchars($reference['judul']) ?>" placeholder="Judul buku, artikel, atau publikasi"></div>
                 <div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Penulis</label><input type="text" class="ref-penulis <?= $inputClass ?>" value="<?= htmlspecialchars($reference['penulis']) ?>" placeholder="Nama penulis"></div>
                 <div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Tahun</label><input type="number" min="1000" max="9999" class="ref-tahun <?= $inputClass ?>" value="<?= htmlspecialchars($reference['tahun']) ?>" placeholder="Contoh: 2024"></div>
                 <div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">DOI / Link</label><input type="text" class="ref-doi <?= $inputClass ?>" value="<?= htmlspecialchars($reference['doi']) ?>" placeholder="https://doi.org/... atau tautan sumber"></div>
@@ -134,21 +252,36 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
         <template id="reference-template">
           <div class="reference-card relative mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <button type="button" data-remove-reference class="reference-delete absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus referensi" title="Hapus referensi"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
-            <div class="grid grid-cols-1 gap-4 pr-8 md:grid-cols-2"><div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">Judul</label><input type="text" class="ref-judul <?= $inputClass ?>" placeholder="Judul buku, artikel, atau publikasi"></div><div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Penulis</label><input type="text" class="ref-penulis <?= $inputClass ?>" placeholder="Nama penulis"></div><div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Tahun</label><input type="number" min="1000" max="9999" class="ref-tahun <?= $inputClass ?>" placeholder="Contoh: 2024"></div><div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">DOI / Link</label><input type="text" class="ref-doi <?= $inputClass ?>" placeholder="https://doi.org/... atau tautan sumber"></div></div>
+            <div class="grid grid-cols-1 gap-4 pr-8 md:grid-cols-2"><div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">Judul <span class="text-red-500">*</span></label><input type="text" class="ref-judul <?= $inputClass ?>" placeholder="Judul buku, artikel, atau publikasi"></div><div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Penulis</label><input type="text" class="ref-penulis <?= $inputClass ?>" placeholder="Nama penulis"></div><div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Tahun</label><input type="number" min="1000" max="9999" class="ref-tahun <?= $inputClass ?>" placeholder="Contoh: 2024"></div><div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">DOI / Link</label><input type="text" class="ref-doi <?= $inputClass ?>" placeholder="https://doi.org/... atau tautan sumber"></div></div>
             <input type="hidden" name="sumber_referensi[]" class="reference-payload" value="">
           </div>
         </template>
         <button id="add-reference" type="button" class="mt-1 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><span class="text-lg leading-none">+</span> Tambah Referensi</button>
       </section>
 
-      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div class="border-b border-slate-100 pb-4"><h2 class="text-base font-bold text-slate-800">Pilihan Dosen Pembimbing</h2><p class="mt-1 text-xs text-slate-500">Pilih tiga dosen berdasarkan urutan prioritas.</p></div>
-        <div class="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
-          <?php for ($i = 0; $i < 3; $i++): ?><div><label for="pembimbing_<?= $i + 1 ?>" class="<?= $labelClass ?>">Pilihan <?= $i + 1 ?><?= $i === 0 ? ' (utama)' : '' ?></label><select id="pembimbing_<?= $i + 1 ?>" name="pembimbing_ids[]" data-advisor-select required class="<?= $inputClass ?>"><option value="">Pilih dosen</option><?php foreach ($dosenOptions as $dosen): ?><?php $advisorLabel = trim(($dosen['nama_lengkap'] ?? '') . (!empty($dosen['nidn']) ? ' — NIDN ' . $dosen['nidn'] : (!empty($dosen['nip']) ? ' — NIP ' . $dosen['nip'] : ''))); ?><option value="<?= htmlspecialchars($dosen['id']) ?>" <?= ($oldAdvisors[$i] ?? '') === $dosen['id'] ? 'selected' : '' ?>><?= htmlspecialchars($advisorLabel) ?></option><?php endforeach; ?></select></div><?php endfor; ?>
-        </div>
-      </section>
+      <?php if (empty($groupContext)): ?>
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="border-b border-slate-100 pb-4"><h2 class="text-base font-bold text-slate-800">Pilihan Dosen Pembimbing</h2><p class="mt-1 text-xs text-slate-500">Pilih tiga dosen berdasarkan urutan prioritas.</p></div>
+          <div class="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
+            <?php for ($i = 0; $i < 3; $i++): ?>
+              <div>
+                <label for="pembimbing_<?= $i + 1 ?>" class="<?= $labelClass ?>">Pilihan <?= $i + 1 ?><?= $i === 0 ? ' (utama)' : '' ?></label>
+                <select id="pembimbing_<?= $i + 1 ?>" name="pembimbing_ids[]" data-advisor-select required class="<?= $inputClass ?>">
+                  <option value="">Pilih dosen</option>
+                  <?php foreach ($dosenOptions as $dosen): ?>
+                    <?php $advisorLabel = trim(($dosen['nama_lengkap'] ?? '') . (!empty($dosen['nidn']) ? ' — NIDN ' . $dosen['nidn'] : (!empty($dosen['nip']) ? ' — NIP ' . $dosen['nip'] : ''))); ?>
+                    <option value="<?= htmlspecialchars($dosen['id']) ?>" <?= ($oldAdvisors[$i] ?? '') === $dosen['id'] ? 'selected' : '' ?>><?= htmlspecialchars($advisorLabel) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </div>
+            <?php endfor; ?>
+          </div>
+        </section>
+      <?php endif; ?>
 
-      <div class="flex justify-end"><button type="submit" class="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">Kirim Pengajuan</button></div>
+      <div class="flex justify-end">
+        <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">Kirim Pengajuan</button>
+      </div>
     </form>
   <?php endif; ?>
 </main>
@@ -158,6 +291,8 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
   const references = document.getElementById('reference-list');
   const addReference = document.getElementById('add-reference');
   const referenceTemplate = document.getElementById('reference-template');
+  const members = document.getElementById('group-members');
+  const addMember = document.getElementById('add-member');
   const form = document.getElementById('student-submission-form');
   const topic = document.getElementById('topik_dosen_id');
   const advisorSelects = [...document.querySelectorAll('[data-advisor-select]')];
@@ -167,7 +302,9 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
     const cards = [...references.querySelectorAll('.reference-card')];
     cards.forEach((card) => {
       const removeButton = card.querySelector('[data-remove-reference]');
-      removeButton.classList.toggle('hidden', cards.length <= 1);
+      if (removeButton) {
+        removeButton.classList.toggle('hidden', cards.length <= 1);
+      }
     });
   };
 
@@ -176,7 +313,7 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
       const card = referenceTemplate.content.firstElementChild.cloneNode(true);
       references.appendChild(card);
       updateReferenceCards();
-      card.querySelector('.ref-judul').focus();
+      card.querySelector('.ref-judul')?.focus();
     });
     references.addEventListener('click', (event) => {
       const button = event.target.closest('[data-remove-reference]');
@@ -187,52 +324,110 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
     updateReferenceCards();
   }
 
+  if (addMember && members) {
+    addMember.addEventListener('click', () => {
+      const rows = members.querySelectorAll('.group-member-row');
+      if (rows.length > 0) {
+        const row = rows[0].cloneNode(true);
+        const select = row.querySelector('select');
+        if (select) select.value = '';
+        members.appendChild(row);
+      }
+    });
+    members.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-remove-member]');
+      if (button) {
+        const rows = members.querySelectorAll('.group-member-row');
+        if (rows.length > 1) {
+          button.closest('.group-member-row').remove();
+        } else if (rows.length === 1) {
+          const select = rows[0].querySelector('select');
+          if (select) select.value = '';
+        }
+      }
+    });
+  }
+
   const updateUniqueChoices = () => {
     const selected = advisorSelects.map((select) => select.value).filter(Boolean);
     advisorSelects.forEach((select) => [...select.options].forEach((option) => {
       option.disabled = option.value !== '' && selected.includes(option.value) && option.value !== select.value;
     }));
   };
+
   const updateTopicAdvisor = () => {
     const advisorId = topic?.selectedOptions[0]?.dataset.advisor || '';
-    if (advisorId && advisorSelects[0]) advisorSelects[0].value = advisorId;
+    if (advisorId && advisorSelects[0]) {
+      advisorSelects[0].value = advisorId;
+    }
     advisorSelects.forEach((select, index) => {
       if (index > 0 && advisorId && select.value === advisorId) select.value = '';
     });
     updateUniqueChoices();
   };
+
   advisorSelects.forEach((select) => select.addEventListener('change', updateUniqueChoices));
   topic?.addEventListener('change', updateTopicAdvisor);
-  if (topic) updateTopicAdvisor();
+  if (topic && topic.value) updateTopicAdvisor();
+  else updateUniqueChoices();
 
   form?.addEventListener('submit', (event) => {
-    const titles = [...form.querySelectorAll('#judul, #abstrak')];
-    if (titles.some((field) => !field.value.trim())) {
+    const judulInput = form.querySelector('#judul');
+    if (judulInput && !judulInput.value.trim()) {
       event.preventDefault();
-      titles.find((field) => !field.value.trim())?.focus();
-      alert('Judul dan abstrak wajib diisi.');
+      judulInput.focus();
+      alert('Judul tugas akhir wajib diisi.');
       return;
     }
-    if (advisorSelects.some((select) => !select.value)) {
+
+    const subJudulInput = form.querySelector('#sub_judul');
+    if (subJudulInput && subJudulInput.hasAttribute('required') && !subJudulInput.value.trim()) {
       event.preventDefault();
-      alert('Pilih tiga dosen pembimbing sesuai urutan prioritas.');
+      subJudulInput.focus();
+      alert('Sub-judul wajib diisi untuk anggota kelompok.');
       return;
     }
+
+    const abstrakInput = form.querySelector('#abstrak');
+    if (abstrakInput && !abstrakInput.value.trim()) {
+      event.preventDefault();
+      abstrakInput.focus();
+      alert('Abstrak wajib diisi.');
+      return;
+    }
+
+    if (advisorSelects.length > 0) {
+      if (advisorSelects.some((select) => !select.value)) {
+        event.preventDefault();
+        alert('Pilih tiga dosen pembimbing sesuai urutan prioritas.');
+        return;
+      }
+      const chosenAdvisors = advisorSelects.map((s) => s.value);
+      if (new Set(chosenAdvisors).size !== chosenAdvisors.length) {
+        event.preventDefault();
+        alert('Dosen pembimbing pilihan tidak boleh sama.');
+        return;
+      }
+    }
+
     const cards = [...(references?.querySelectorAll('.reference-card') ?? [])];
     for (const [index, card] of cards.entries()) {
-      const reference = {
-        judul: card.querySelector('.ref-judul').value.trim(),
-        penulis: card.querySelector('.ref-penulis').value.trim(),
-        tahun: card.querySelector('.ref-tahun').value.trim(),
-        doi: card.querySelector('.ref-doi').value.trim(),
-      };
-      if (!reference.judul) {
+      const judul = card.querySelector('.ref-judul')?.value.trim() ?? '';
+      const penulis = card.querySelector('.ref-penulis')?.value.trim() ?? '';
+      const tahun = card.querySelector('.ref-tahun')?.value.trim() ?? '';
+      const doi = card.querySelector('.ref-doi')?.value.trim() ?? '';
+
+      if (!judul) {
         event.preventDefault();
-        card.querySelector('.ref-judul').focus();
+        card.querySelector('.ref-judul')?.focus();
         alert('Judul referensi ' + (index + 1) + ' wajib diisi.');
         return;
       }
-      card.querySelector('.reference-payload').value = JSON.stringify(reference);
+
+      const payloadInput = card.querySelector('.reference-payload');
+      if (payloadInput) {
+        payloadInput.value = JSON.stringify({ judul, penulis, tahun, doi });
+      }
     }
   });
 })();
