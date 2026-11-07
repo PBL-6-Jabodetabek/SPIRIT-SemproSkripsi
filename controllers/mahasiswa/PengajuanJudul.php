@@ -39,6 +39,11 @@ class MahasiswaPengajuanJudul
         $year = $this->model->getCurrentAcademicYear();
         $submission = $this->model->getSubmissionForMahasiswa($mahasiswaId);
         $groupContext = $submission === null ? $this->model->getGroupContext($mahasiswaId) : null;
+        $old = json_decode((string) Auth::pullFlash('old'), true) ?: [];
+        if (!isset($old['topik_dosen_id']) && $groupContext === null && isset($_GET['topik_dosen_id'])) {
+            $requestedTopicId = trim((string) $_GET['topik_dosen_id']);
+            if ($year !== null && $this->model->getTopicDetail($requestedTopicId, $year['id']) !== null) $old['topik_dosen_id'] = $requestedTopicId;
+        }
         $this->load->view('views/mahasiswa/pengajuan-judul.php', [
             'mahasiswaId' => $mahasiswaId,
             'hasSubmitted' => $submission !== null,
@@ -52,7 +57,7 @@ class MahasiswaPengajuanJudul
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'error' => Auth::pullFlash('error'),
             'success' => Auth::pullFlash('success'),
-            'old' => json_decode((string) Auth::pullFlash('old'), true) ?: [],
+            'old' => $old,
             'currentUser' => $user,
         ]);
     }
@@ -149,6 +154,9 @@ class MahasiswaPengajuanJudul
                 exit;
             }
             Auth::flash('success', 'Pengajuan judul berhasil dikirim.');
+            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
+        } catch (DomainException $e) {
+            Auth::flash('error', $e->getMessage());
             header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
         } catch (Throwable $e) {
             error_log('MahasiswaPengajuanJudul::store gagal: ' . $e->getMessage());

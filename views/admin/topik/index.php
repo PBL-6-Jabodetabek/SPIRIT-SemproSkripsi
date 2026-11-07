@@ -61,13 +61,14 @@ $buildPageUrl = function (int $targetPage) use ($search, $dosenId, $tahunAkademi
           <th scope="col" class="py-3.5 px-6 font-semibold">Dosen</th>
           <th scope="col" class="py-3.5 px-6 font-semibold">Tahun Akademik</th>
           <th scope="col" class="py-3.5 px-6 font-semibold">Kuota</th>
+          <th scope="col" class="py-3.5 px-6 font-semibold">Terisi</th>
           <th scope="col" class="py-3.5 px-6 font-semibold text-right w-44">Aksi</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
       <?php if (empty($topikList)): ?>
         <tr>
-          <td colspan="6" class="py-12 px-6 text-center text-slate-400">
+          <td colspan="7" class="py-12 px-6 text-center text-slate-400">
             <p class="text-sm font-medium text-slate-600">Tidak ada topik dosen ditemukan.</p>
             <p class="text-xs mt-1">Coba ubah pencarian atau tambahkan topik baru.</p>
           </td>
@@ -79,6 +80,7 @@ $buildPageUrl = function (int $targetPage) use ($search, $dosenId, $tahunAkademi
           <td class="py-4 px-6 text-slate-700"><?= htmlspecialchars($nama) ?></td>
           <td class="py-4 px-6 text-slate-700"><?= htmlspecialchars($ta) ?></td>
           <td class="py-4 px-6 text-slate-700"><?= (int)$t['kuota_min'] ?> – <?= (int)$t['kuota_max'] ?></td>
+          <td class="py-4 px-6 text-slate-700"><span class="font-semibold"><?= (int)($t['kuota_terisi'] ?? 0) ?></span><span class="text-slate-400"> / <?= (int)$t['kuota_max'] ?></span></td>
           <td class="py-4 px-6 text-right whitespace-nowrap">
             <div class="inline-flex items-center justify-end gap-3">
               <!-- Tombol Detail: Icon Mata -->

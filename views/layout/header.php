@@ -7,6 +7,7 @@ if ($basePath !== '' && str_starts_with($requestPath, $basePath)) {
 }
 $requestPath = '/' . trim($requestPath, '/');
 $isTopikPage = str_contains($requestPath, '/admin/dosen/topik');
+$isDosenTopikPage = str_starts_with($requestPath, '/dosen/topik');
 $isDosenPage = str_contains($requestPath, '/admin/dosen') && !$isTopikPage;
 $isMahasiswaPage = str_contains($requestPath, '/admin/mahasiswa');
 $isPengajuanJudulPage = str_contains($requestPath, '/pengajuan-judul');
@@ -46,7 +47,7 @@ $dashboardTitles = [
     'mahasiswa' => 'Dashboard Mahasiswa',
 ];
 $pageTitles['dashboard'] = $dashboardTitles[$role] ?? 'Dashboard Overview';
-$pageTitle = $isPengajuanJudulPage ? 'Pengajuan Judul' : ($isRubrikPage ? 'Rubrik Penilaian' : ($isJejakAuditPage ? $pageTitles['jejakAudit'] : ($isTopikPage ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))))))));
+$pageTitle = $isPengajuanJudulPage ? 'Pengajuan Judul' : ($isRubrikPage ? 'Rubrik Penilaian' : ($isJejakAuditPage ? $pageTitles['jejakAudit'] : (($isTopikPage || $isDosenTopikPage) ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))))))));
 
 $userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
 
@@ -362,9 +363,14 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 <?= str_contains($requestPath, '/dosen/pengajuan-bimbingan') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <span>Pengajuan Pembimbing</span>
       </a>
+      <a href="<?= BASE_URL ?>/dosen/topik"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 <?= $isDosenTopikPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <span>Topik Dosen Saya</span>
+      </a>
       <?php endif; ?>
 
       <?php if ($role === 'mahasiswa'): ?>
+      <a href="<?= BASE_URL ?>/mahasiswa/dosen/topik" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 <?= str_starts_with($requestPath, '/mahasiswa/dosen/topik') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>"><span>Topik Dosen</span></a>
       <!-- ─── SECTION LABEL ─── -->
       <p class="px-4 pt-3 pb-1 text-xs font-semibold text-white/30 uppercase tracking-widest">Akademik</p>
 
