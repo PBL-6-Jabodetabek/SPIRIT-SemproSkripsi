@@ -135,17 +135,26 @@ $detailUrl = BASE_URL . '/admin/pengajuan-judul/' . rawurlencode((string) ($peng
                     <ol class="space-y-3">
                         <?php foreach ($references as $index => $reference): ?>
                             <?php
+                            // Older submissions can contain an array of JSON strings.
+                            if (is_string($reference)) {
+                                $nestedReference = json_decode($reference, true);
+                                if (json_last_error() === JSON_ERROR_NONE && is_array($nestedReference)) {
+                                    $reference = $nestedReference;
+                                }
+                            }
                             if (is_array($reference)) {
-                                $referenceTitle = (string) ($reference['judul'] ?? 'Referensi tanpa judul');
-                                $referenceAuthor = (string) ($reference['penulis'] ?? '');
-                                $referenceYear = (string) ($reference['tahun'] ?? '');
+                                $referenceTitle = trim((string) ($reference['judul'] ?? ''));
+                                $referenceAuthor = trim((string) ($reference['penulis'] ?? ''));
+                                $referenceYear = trim((string) ($reference['tahun'] ?? ''));
                                 $referenceDoi = trim((string) ($reference['doi'] ?? ''));
                             } else {
-                                $referenceTitle = (string) $reference;
+                                $referenceTitle = trim((string) $reference);
                                 $referenceAuthor = '';
                                 $referenceYear = '';
                                 $referenceDoi = '';
                             }
+                            $referenceTitle = $referenceTitle !== '' ? $referenceTitle : '-';
+                            $authorAndYear = implode(', ', array_filter([$referenceAuthor, $referenceYear], static fn($value) => $value !== ''));
                             $doiUrl = '';
                             if ($referenceDoi !== '') {
                                 $doiUrl = preg_match('#^https?://#i', $referenceDoi)
@@ -153,19 +162,13 @@ $detailUrl = BASE_URL . '/admin/pengajuan-judul/' . rawurlencode((string) ($peng
                                     : 'https://doi.org/' . ltrim($referenceDoi, '/');
                             }
                             ?>
-                            <li class="bg-slate-50 border border-slate-100 rounded-lg p-4 flex gap-4">
+                            <li class="relative mb-3 rounded-xl border border-slate-200 bg-white p-4 flex gap-4">
                                 <span class="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-slate-200 text-xs font-bold text-slate-500"><?= $index + 1 ?></span>
                                 <div class="min-w-0 flex-1">
                                     <h3 class="text-sm font-bold text-slate-800"><?= htmlspecialchars($referenceTitle) ?></h3>
-                                    <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                                        <?php if ($referenceAuthor !== ''): ?><span>Penulis: <?= htmlspecialchars($referenceAuthor) ?></span><?php endif; ?>
-                                        <?php if ($referenceYear !== ''): ?><span>Tahun: <?= htmlspecialchars($referenceYear) ?></span><?php endif; ?>
-                                    </div>
+                                    <p class="mt-1 text-sm text-slate-500"><?= htmlspecialchars($authorAndYear !== '' ? $authorAndYear : '-') ?></p>
                                     <?php if ($doiUrl !== ''): ?>
-                                        <a href="<?= htmlspecialchars($doiUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-blue-600 hover:text-blue-800 focus:outline-none focus:underline break-all">
-                                            DOI / Link
-                                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"></path><path d="M10 14 21 3"></path><path d="M21 14v6a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6"></path></svg>
-                                        </a>
+                                        <a href="<?= htmlspecialchars($doiUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="mt-1 block break-all text-sm text-primary hover:underline"><?= htmlspecialchars($referenceDoi) ?></a>
                                     <?php endif; ?>
                                 </div>
                             </li>
