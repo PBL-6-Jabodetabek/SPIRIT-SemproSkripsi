@@ -95,17 +95,6 @@ $dosenGelar = trim(($bimbingan['gelar_depan'] ? $bimbingan['gelar_depan'] . ' ' 
         </p>
       </div>
 
-      <?php if (!empty($bimbingan['file_lampiran'])): ?>
-        <a href="<?= htmlspecialchars($bimbingan['file_lampiran']) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:border-primary hover:text-primary hover:bg-primary/5 transition-colors self-start sm:self-auto shadow-sm">
-          <svg class="w-4 h-4 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <line x1="16" y1="13" x2="8" y2="13"></line>
-            <line x1="16" y1="17" x2="8" y2="17"></line>
-          </svg>
-          <span>Lihat / Unduh Lampiran</span>
-        </a>
-      <?php endif; ?>
     </div>
 
     <!-- Konten Bimbingan -->

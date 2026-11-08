@@ -2,7 +2,8 @@
 $page = 'bimbingan';
 $tipeBimbingan = strtolower((string) ($tipeBimbingan ?? $tipe ?? 'sempro'));
 $tipeBimbingan = in_array($tipeBimbingan, ['sempro', 'skripsi'], true) ? $tipeBimbingan : 'sempro';
-$jenisLabel = $tipeBimbingan === 'skripsi' ? 'Skripsi' : 'Sempro';
+$jenisLabel = $tipeBimbingan === 'skripsi' ? 'Skripsi' : 'Proposal';
+$minimumBimbingan = $tipeBimbingan === 'skripsi' ? 10 : 3;
 $title = 'Log Bimbingan ' . $jenisLabel . ' - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
@@ -21,9 +22,13 @@ $topicSubtitle = (string) ($taskData['sub_judul'] ?? $taskData['subjudul'] ?? ''
         <div class="flex flex-col justify-between gap-5 md:flex-row md:items-center">
             <div>
                 <p class="text-xs font-bold uppercase tracking-wider text-primary">Bimbingan Tugas Akhir · <?= htmlspecialchars($jenisLabel) ?></p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-800">Log Bimbingan Mahasiswa</h1>
-                <p class="mt-1.5 text-sm text-slate-500">Catat waktu, tujuan, dan hasil pertemuan dengan dosen pembimbing.</p>
+                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-800">Log Bimbingan <?= htmlspecialchars($jenisLabel) ?></h1>
+                <p class="mt-1.5 text-sm text-slate-500">Catat waktu, lokasi, dan pembahasan setiap sesi bimbingan.</p>
             </div>
+            <nav class="inline-flex w-fit rounded-xl border border-slate-200 bg-white p-1 shadow-sm" aria-label="Jenis bimbingan">
+                <a href="<?= htmlspecialchars(BASE_URL . '/mahasiswa/bimbingan?tipe=sempro', ENT_QUOTES, 'UTF-8') ?>" class="rounded-lg px-3 py-2 text-sm font-semibold <?= $tipeBimbingan === 'sempro' ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-50' ?>">Proposal</a>
+                <a href="<?= htmlspecialchars(BASE_URL . '/mahasiswa/bimbingan?tipe=skripsi', ENT_QUOTES, 'UTF-8') ?>" class="rounded-lg px-3 py-2 text-sm font-semibold <?= $tipeBimbingan === 'skripsi' ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-50' ?>">Skripsi</a>
+            </nav>
             <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 md:min-w-72">
                 <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Mahasiswa</p>
                 <p class="mt-1 text-sm font-bold text-slate-800"><?= htmlspecialchars($studentName) ?><?= $studentNim !== '' ? ' · ' . htmlspecialchars($studentNim) : '' ?></p>
@@ -38,7 +43,7 @@ $topicSubtitle = (string) ($taskData['sub_judul'] ?? $taskData['subjudul'] ?? ''
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="form-title">
             <div class="border-b border-slate-100 px-6 py-5">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan Pertemuan</p>
-                <h2 id="form-title" class="mt-1 text-lg font-bold text-slate-800">Tambah Log Bimbingan</h2>
+                    <h2 id="form-title" class="mt-1 text-lg font-bold text-slate-800">Tambah Log Bimbingan</h2>
                 <p class="mt-1 text-sm text-slate-500">Isi detail sesi bimbingan yang sudah dilakukan.</p>
             </div>
             <form id="bimbingan-form" class="space-y-5 p-6">
@@ -63,8 +68,9 @@ $topicSubtitle = (string) ($taskData['sub_judul'] ?? $taskData['subjudul'] ?? ''
                     <input id="biaya-bimbingan" name="biaya" type="text" maxlength="50" placeholder="Contoh: Rp50.000" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 </div>
                 <div class="flex justify-end border-t border-slate-100 pt-5">
-                    <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
-                        <span aria-hidden="true">+</span> Tambah Log
+                    <button id="cancel-edit" type="button" class="mr-2 hidden items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Batal Edit</button>
+                    <button id="submit-log" type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
+                        <span id="submit-label">Tambah Log</span>
                     </button>
                 </div>
             </form>
@@ -77,6 +83,14 @@ $topicSubtitle = (string) ($taskData['sub_judul'] ?? $taskData['subjudul'] ?? ''
                     <h2 id="history-title" class="mt-1 text-lg font-bold text-slate-800">Riwayat Bimbingan</h2>
                 </div>
                 <span id="history-count" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">0 log</span>
+            </div>
+            <div class="border-b border-slate-100 p-5 sm:px-6">
+                <div class="flex items-center justify-between gap-3">
+                    <p class="text-sm font-semibold text-slate-700">Progress bimbingan diterima</p>
+                    <p class="text-sm font-bold text-emerald-700"><span id="accepted-count">0</span> / <span id="minimum-count"><?= $minimumBimbingan ?></span></p>
+                </div>
+                <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div id="accepted-progress" class="h-full rounded-full bg-emerald-500 transition-all" style="width: 0%"></div></div>
+                <p class="mt-2 text-xs leading-relaxed text-slate-500">Yang dihitung hanya log berstatus Diterima. Jika seminar atau sidang tidak lulus, target berikutnya dapat bertambah 1 log; pemberitahuan log yang tidak diterima disampaikan di luar sistem.</p>
             </div>
             <div id="history-list" class="space-y-4 p-5 sm:p-6">
                 <div id="history-empty" class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-12 text-center">
@@ -96,16 +110,28 @@ $topicSubtitle = (string) ($taskData['sub_judul'] ?? $taskData['subjudul'] ?? ''
     const list = document.getElementById('history-list');
     const emptyState = document.getElementById('history-empty');
     const count = document.getElementById('history-count');
+    const acceptedCount = document.getElementById('accepted-count');
+    const minimumCount = document.getElementById('minimum-count');
+    const acceptedProgress = document.getElementById('accepted-progress');
     const toast = document.getElementById('mock-toast');
+    const heading = document.getElementById('form-title');
+    const submitLabel = document.getElementById('submit-label');
+    const cancelEdit = document.getElementById('cancel-edit');
+    const minimumBimbingan = Number(minimumCount.textContent) || 0;
+    let editingCard = null;
     let toastTimer;
 
     const updateCount = () => {
         const cards = list.querySelectorAll('.mock-log-card').length;
         count.textContent = `${cards} log`;
         if (emptyState) emptyState.classList.toggle('hidden', cards > 0);
+        const accepted = [...list.querySelectorAll('.mock-log-card')].filter((card) => card.dataset.status === 'diterima').length;
+        acceptedCount.textContent = String(accepted);
+        acceptedProgress.style.width = `${minimumBimbingan > 0 ? Math.min(100, (accepted / minimumBimbingan) * 100) : 0}%`;
     };
 
-    const showToast = () => {
+    const showToast = (message) => {
+        toast.textContent = message;
         toast.classList.remove('translate-y-3', 'opacity-0');
         toast.classList.add('translate-y-0', 'opacity-100');
         window.clearTimeout(toastTimer);
@@ -134,6 +160,12 @@ $topicSubtitle = (string) ($taskData['sub_judul'] ?? $taskData['subjudul'] ?? ''
     const createCard = ({ waktu, lokasi, tujuan, hasil, biaya }) => {
         const card = document.createElement('article');
         card.className = 'mock-log-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm';
+        card.dataset.status = 'pending';
+        card.dataset.waktu = waktu;
+        card.dataset.lokasi = lokasi;
+        card.dataset.tujuan = tujuan;
+        card.dataset.hasil = hasil;
+        card.dataset.biaya = biaya;
 
         const header = document.createElement('div');
         header.className = 'flex flex-wrap items-center justify-between gap-3';
@@ -142,6 +174,10 @@ $topicSubtitle = (string) ($taskData['sub_judul'] ?? $taskData['subjudul'] ?? ''
         const actions = document.createElement('div');
         actions.className = 'flex items-center gap-2';
         actions.append(makeText('span', 'inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20', 'Pending'));
+        const editButton = makeText('button', 'inline-flex items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20', 'Edit');
+        editButton.type = 'button';
+        editButton.dataset.editCard = '';
+        actions.append(editButton);
         const deleteButton = makeText('button', 'inline-flex items-center rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200', 'Hapus');
         deleteButton.type = 'button';
         deleteButton.setAttribute('aria-label', 'Hapus log bimbingan');
@@ -177,6 +213,15 @@ $topicSubtitle = (string) ($taskData['sub_judul'] ?? $taskData['subjudul'] ?? ''
         return card;
     };
 
+    const resetEditor = () => {
+        form.reset();
+        editingCard = null;
+        heading.textContent = 'Tambah Log Bimbingan';
+        submitLabel.textContent = 'Tambah Log';
+        cancelEdit.classList.add('hidden');
+        cancelEdit.classList.remove('inline-flex');
+    };
+
     form.addEventListener('submit', (event) => {
         event.preventDefault();
         if (!form.reportValidity()) return;
@@ -191,18 +236,46 @@ $topicSubtitle = (string) ($taskData['sub_judul'] ?? $taskData['subjudul'] ?? ''
         };
 
         emptyState?.classList.add('hidden');
-        list.prepend(createCard(entry));
-        form.reset();
+        if (editingCard) {
+            const replacement = createCard(entry);
+            editingCard.replaceWith(replacement);
+            resetEditor();
+            showToast('Log bimbingan berhasil diperbarui (Mockup)');
+        } else {
+            list.prepend(createCard(entry));
+            form.reset();
+            showToast('Log bimbingan berhasil ditambahkan (Mockup)');
+        }
         updateCount();
-        showToast();
     });
 
     list.addEventListener('click', (event) => {
+        const editButton = event.target.closest('[data-edit-card]');
+        if (editButton) {
+            editingCard = editButton.closest('.mock-log-card');
+            form.elements.waktu.value = editingCard.dataset.waktu || '';
+            form.elements.lokasi.value = editingCard.dataset.lokasi || '';
+            form.elements.tujuan.value = editingCard.dataset.tujuan || '';
+            form.elements.hasil.value = editingCard.dataset.hasil || '';
+            form.elements.biaya.value = editingCard.dataset.biaya || '';
+            heading.textContent = 'Edit Log Bimbingan';
+            submitLabel.textContent = 'Simpan Perubahan';
+            cancelEdit.classList.remove('hidden');
+            cancelEdit.classList.add('inline-flex');
+            form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            form.elements.waktu.focus({ preventScroll: true });
+            return;
+        }
+
         const button = event.target.closest('[data-delete-card]');
         if (!button) return;
-        button.closest('.mock-log-card')?.remove();
+        const card = button.closest('.mock-log-card');
+        if (editingCard === card) resetEditor();
+        card?.remove();
         updateCount();
     });
+
+    cancelEdit.addEventListener('click', resetEditor);
 
     updateCount();
 })();
