@@ -20,7 +20,7 @@ function getDosenPengajuanJudulTestCases(): array
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $res = TestRuntime::run(function () {
-                    new PengajuanJudul();
+                    new DosenPengajuanJudul();
                 });
                 BackendTestCase::assertEquals('/login', $res->redirectUrl);
             },
@@ -37,7 +37,7 @@ function getDosenPengajuanJudulTestCases(): array
                     BackendTestCase::resetState();
                     BackendTestCase::loginAs($role);
                     $res = TestRuntime::run(function () {
-                        new PengajuanJudul();
+                        new DosenPengajuanJudul();
                     });
                     BackendTestCase::assertEquals(403, $res->statusCode);
                 }
@@ -198,7 +198,7 @@ function getDosenPengajuanJudulTestCases(): array
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
                 $res = TestRuntime::run(function () {
-                    $ctrl = new PengajuanJudul();
+                    $ctrl = new DosenPengajuanJudul();
                     $ctrl->detail('uuid-palsu');
                 });
                 BackendTestCase::assertEquals(404, $res->statusCode);
