@@ -53,8 +53,8 @@ Route::post('/profil/update/{id}', 'Profile@update');
 // ----------------------------------------------------------------------------
 // Pengajuan Judul Mahasiswa
 // ----------------------------------------------------------------------------
-Route::get('/mahasiswa/dosen/topik', 'mahasiswa/MahasiswaTopikDosen@index');
-Route::get('/mahasiswa/dosen/topik/{id}', 'mahasiswa/MahasiswaTopikDosen@detail');
+Route::get('/mahasiswa/dosen/topik', 'mahasiswa/TopikDosen@index');
+Route::get('/mahasiswa/dosen/topik/{id}', 'mahasiswa/TopikDosen@detail');
 Route::get('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@index');
 Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 // ----------------------------------------------------------------------------

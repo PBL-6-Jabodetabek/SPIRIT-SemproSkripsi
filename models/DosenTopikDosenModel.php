@@ -15,6 +15,15 @@ class DosenTopikDosenModel
         $this->db = $conn;
     }
 
+    public function dosenIdForUser(string $userId): ?string
+    {
+        if (!Uuid::isValid($userId)) return null;
+        $stmt = $this->db->prepare('SELECT id FROM dosen WHERE user_id = ? AND deleted_at IS NULL LIMIT 1');
+        $stmt->execute([$userId]);
+        $id = $stmt->fetchColumn();
+        return $id === false ? null : (string) $id;
+    }
+
     public function getAllForDosen(string $dosenId): array
     {
         $stmt = $this->db->prepare('

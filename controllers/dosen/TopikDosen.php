@@ -2,7 +2,6 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/DosenPengajuanJudulModel.php';
 require_once __DIR__ . '/../../models/DosenTopikDosenModel.php';
 
 use Ramsey\Uuid\Uuid;
@@ -29,8 +28,7 @@ class TopikDosen
         $this->model = new DosenTopikDosenModel();
         $this->load = new Loader();
         $user = Auth::user();
-        $lookup = new DosenPengajuanJudulModel();
-        $this->dosenId = $lookup->dosenIdForUser((string) ($user['id'] ?? '')) ?? '';
+        $this->dosenId = $this->model->dosenIdForUser((string) ($user['id'] ?? '')) ?? '';
         if ($this->dosenId === '') {
             http_response_code(403);
             require __DIR__ . '/../../views/errors/403.php';
