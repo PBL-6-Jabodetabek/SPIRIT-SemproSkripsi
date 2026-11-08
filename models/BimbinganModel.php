@@ -242,3 +242,4 @@ class BimbinganModel
         return $status !== 'diterima';
     }
 }
+

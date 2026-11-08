@@ -161,3 +161,4 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
 </div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+

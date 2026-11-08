@@ -222,3 +222,4 @@ $dosenGelar = trim(($bimbingan['gelar_depan'] ? $bimbingan['gelar_depan'] . ' ' 
 </div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+
