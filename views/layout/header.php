@@ -150,10 +150,10 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       $isAdminDosenOpen     = $isDosenPage || $isTopikPage;
 
       // Grup menu Mahasiswa
-      $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'hasil-sempro'];
-      $skripsiGroup   = ['pengajuan-skripsi', 'bimbingan-skripsi', 'hasil-skripsi'];
-      $isProposalOpen = str_contains($requestPath, '/pengajuan-judul') || str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/hasil-sempro');
-      $isSkripsiOpen  = str_contains($requestPath, '/pengajuan-skripsi') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi');
+      $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'sempro/bimbingan', 'hasil-sempro'];
+      $skripsiGroup   = ['pengajuan-skripsi', 'bimbingan-skripsi', 'skripsi/bimbingan', 'hasil-skripsi'];
+      $isProposalOpen = str_contains($requestPath, '/pengajuan-judul') || str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/hasil-sempro');
+      $isSkripsiOpen  = str_contains($requestPath, '/pengajuan-skripsi') || str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi');
 
       // Grup menu Dosen
       $bimbinganGroup  = ['bimbingan-sempro', 'bimbingan-skripsi'];
@@ -400,9 +400,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                       <?= str_contains($requestPath, '/pengajuan-judul') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Pengajuan Judul
             </a>
-            <a href="<?= BASE_URL ?>/bimbingan-sempro"
+            <a href="<?= BASE_URL ?>/mahasiswa/sempro/bimbingan"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/bimbingan-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= (str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro')) ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Sempro
             </a>
             <a href="<?= BASE_URL ?>/hasil-sempro"
@@ -437,9 +437,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                       <?= str_contains($requestPath, '/pengajuan-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Pengajuan Skripsi
             </a>
-            <a href="<?= BASE_URL ?>/bimbingan-skripsi"
+            <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/bimbingan-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= (str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi')) ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Skripsi
             </a>
             <a href="<?= BASE_URL ?>/hasil-skripsi"

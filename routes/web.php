@@ -67,6 +67,33 @@ Route::get('/bimbingan-skripsi', 'mahasiswa/MahasiswaBimbingan@skripsi');
 Route::get('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@index');
 Route::post('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@store');
 
+// ----------------------------------------------------------------------------
+// Bimbingan Mahasiswa (Sempro & Skripsi)
+// ----------------------------------------------------------------------------
+Route::group('/mahasiswa/sempro/bimbingan', function () {
+    Route::get('/', 'mahasiswa/BimbinganSempro@index');
+    Route::get('/create', 'mahasiswa/BimbinganSempro@create');
+    Route::post('/store', 'mahasiswa/BimbinganSempro@store');
+    Route::get('/{id}', 'mahasiswa/BimbinganSempro@detail');
+    Route::get('/{id}/detail', 'mahasiswa/BimbinganSempro@detail');
+    Route::get('/{id}/edit', 'mahasiswa/BimbinganSempro@edit');
+    Route::post('/{id}/update', 'mahasiswa/BimbinganSempro@update');
+    Route::post('/{id}/delete', 'mahasiswa/BimbinganSempro@delete');
+});
+Route::get('/bimbingan-sempro', 'mahasiswa/BimbinganSempro@index');
+
+Route::group('/mahasiswa/skripsi/bimbingan', function () {
+    Route::get('/', 'mahasiswa/BimbinganSkripsi@index');
+    Route::get('/create', 'mahasiswa/BimbinganSkripsi@create');
+    Route::post('/store', 'mahasiswa/BimbinganSkripsi@store');
+    Route::get('/{id}', 'mahasiswa/BimbinganSkripsi@detail');
+    Route::get('/{id}/detail', 'mahasiswa/BimbinganSkripsi@detail');
+    Route::get('/{id}/edit', 'mahasiswa/BimbinganSkripsi@edit');
+    Route::post('/{id}/update', 'mahasiswa/BimbinganSkripsi@update');
+    Route::post('/{id}/delete', 'mahasiswa/BimbinganSkripsi@delete');
+});
+Route::get('/bimbingan-skripsi', 'mahasiswa/BimbinganSkripsi@index');
+
 // Pengajuan pembimbing untuk dosen
 Route::get('/dosen/pengajuan-bimbingan', 'dosen/PengajuanBimbingan@index');
 Route::get('/dosen/pengajuan-bimbingan/{id}', 'dosen/PengajuanBimbingan@detail');
