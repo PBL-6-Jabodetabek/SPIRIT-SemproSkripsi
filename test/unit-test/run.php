@@ -16,6 +16,11 @@ require_once __DIR__ . '/case/AdminTopikDosenTest.php';
 require_once __DIR__ . '/case/RubrikTest.php';
 require_once __DIR__ . '/case/MahasiswaPengajuanJudulTest.php';
 require_once __DIR__ . '/case/DosenPengajuanJudulTest.php';
+require_once __DIR__ . '/case/MahasiswaBimbinganSemproTest.php';
+require_once __DIR__ . '/case/MahasiswaBimbinganSkripsiTest.php';
+require_once __DIR__ . '/case/DosenTopikDosenTest.php';
+require_once __DIR__ . '/case/MahasiswaTopikDosenTest.php';
+require_once __DIR__ . '/case/AdminPengajuanJudulTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),
@@ -30,7 +35,12 @@ $allCases = array_merge(
     getAdminTopikDosenTestCases(),
     getRubrikTestCases(),
     getMahasiswaPengajuanJudulTestCases(),
-    getDosenPengajuanJudulTestCases()
+    getDosenPengajuanJudulTestCases(),
+    getMahasiswaBimbinganSemproTestCases(),
+    getMahasiswaBimbinganSkripsiTestCases(),
+    getDosenTopikDosenTestCases(),
+    getMahasiswaTopikDosenTestCases(),
+    getAdminPengajuanJudulTestCases()
 );
 
 $groupAliases = [
@@ -66,7 +76,15 @@ $groupAliases = [
     'judul'                     => 'mahasiswa-pengajuan-judul',
     'dosen-bimbingan'           => 'dosen-bimbingan',
     'bimbingan'                 => 'dosen-bimbingan',
-    'pengajuan-judul'       => 'dosen-bimbingan',
+    'dosen-pengajuan-judul'     => 'dosen-bimbingan',
+    'mahasiswa-bimbingan-sempro'=> 'mahasiswa-bimbingan-sempro',
+    'bimbingan-sempro'          => 'mahasiswa-bimbingan-sempro',
+    'mahasiswa-bimbingan-skripsi'=> 'mahasiswa-bimbingan-skripsi',
+    'bimbingan-skripsi'         => 'mahasiswa-bimbingan-skripsi',
+    'dosen-topik'               => 'dosen-topik',
+    'mahasiswa-topik'           => 'mahasiswa-topik',
+    'admin-pengajuan-judul'     => 'admin-pengajuan-judul',
+    'admin-judul'               => 'admin-pengajuan-judul',
 ];
 
 $groupLabels = [

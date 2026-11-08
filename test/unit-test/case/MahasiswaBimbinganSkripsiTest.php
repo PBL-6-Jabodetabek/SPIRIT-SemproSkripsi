@@ -1,0 +1,261 @@
+<?php
+
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/TestBootstrap.php';
+require_once dirname(__DIR__, 3) . '/controllers/mahasiswa/BimbinganSkripsi.php';
+require_once dirname(__DIR__, 3) . '/models/MahasiswaBimbinganSkripsiModel.php';
+
+function seedSkripsiBimbinganState(): void
+{
+    global $conn;
+    $now = date('Y-m-d H:i:s');
+    $sampleTaId = '77777777-7777-4777-8777-777777777701';
+    $samplePembimbingId = '66666666-6666-4666-8666-666666666601';
+    $dosen1Id = '44444444-4444-4444-8444-444444444401';
+    $mhs1Id = '55555555-5555-4555-8555-555555555501';
+    $topikDosenId = 'bbbbbbb1-bbbb-4bbb-8bbb-bbbbbbbbbb01';
+    $tahunAkademikId = '88888888-8888-4888-8888-888888888801';
+
+    $conn->tables['pembimbing'][$samplePembimbingId] = [
+        'id'           => $samplePembimbingId,
+        'dosen_id'     => $dosen1Id,
+        'mahasiswa_id' => $mhs1Id,
+        'created_at'   => $now,
+        'deleted_at'   => null,
+    ];
+    $conn->tables['tugas_akhir'][$sampleTaId] = [
+        'id'                  => $sampleTaId,
+        'mahasiswa_id'        => $mhs1Id,
+        'topik_dosen_id'      => $topikDosenId,
+        'judul'               => 'Sistem Rekomendasi Topik Skripsi Menggunakan Machine Learning',
+        'sub_judul'           => 'Studi Kasus Jurusan Teknik Informatika',
+        'abstrak'             => 'Abstrak penelitian tugas akhir sistem rekomendasi...',
+        'sumber_referensi'    => json_encode(['https://ieeexplore.ieee.org/document/123456']),
+        'type'                => 'mandiri',
+        'dosen_pembimbing_id' => $dosen1Id,
+        'tahun_akademik_id'   => $tahunAkademikId,
+        'status'              => 'bimbingan_proposal',
+        'created_at'          => $now,
+        'updated_at'          => null,
+        'deleted_at'          => null,
+    ];
+    $sampleBimSkripsiId = '33333333-3333-4333-8333-333333333302';
+    $conn->tables['bimbingan'][$sampleBimSkripsiId] = [
+        'id'                => $sampleBimSkripsiId,
+        'pembimbing_id'     => $samplePembimbingId,
+        'tugas_akhir_id'    => $sampleTaId,
+        'tahun_akademik_id' => $tahunAkademikId,
+        'tahapan'           => 1,
+        'status'            => 'pending',
+        'tipe'              => 'skripsi',
+        'tanggal_bimbingan' => '2026-11-05',
+        'topik_bimbingan'   => 'Diskusi Metodologi Penelitian dan Pengumpulan Dataset',
+        'created_at'        => $now,
+        'updated_at'        => null,
+        'deleted_at'        => null,
+    ];
+}
+
+function getMahasiswaBimbinganSkripsiTestCases(): array
+{
+    return [
+        [
+            'id'       => 'TC-MHS-BIM-SKR-001',
+            'group'    => 'mahasiswa-bimbingan-skripsi',
+            'category' => 'RBAC',
+            'priority' => 'P0',
+            'title'    => 'Akses modul Bimbingan Skripsi tanpa login diarahkan ke /login',
+            'target'   => 'BimbinganSkripsi::__construct() [controllers/mahasiswa/BimbinganSkripsi.php]',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                $res = TestRuntime::run(function () {
+                    new BimbinganSkripsi();
+                });
+                BackendTestCase::assertEquals('/login', $res->redirectUrl);
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-BIM-SKR-002',
+            'group'    => 'mahasiswa-bimbingan-skripsi',
+            'category' => 'RBAC',
+            'priority' => 'P0',
+            'title'    => 'Akses modul Bimbingan Skripsi oleh role non-mahasiswa ditolak dengan HTTP 403',
+            'target'   => 'BimbinganSkripsi::__construct()',
+            'run'      => function (): void {
+                foreach (['admin', 'dosen'] as $role) {
+                    BackendTestCase::resetState();
+                    BackendTestCase::loginAs($role);
+                    $res = TestRuntime::run(function () {
+                        new BimbinganSkripsi();
+                    });
+                    BackendTestCase::assertEquals(403, $res->statusCode);
+                }
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-BIM-SKR-003',
+            'group'    => 'mahasiswa-bimbingan-skripsi',
+            'category' => 'Positif',
+            'priority' => 'P0',
+            'title'    => 'Mahasiswa mengambil data tugas akhir & riwayat bimbingan skripsi',
+            'target'   => 'MahasiswaBimbinganSkripsiModel::getTugasAkhirByMahasiswa(), MahasiswaBimbinganSkripsiModel::getBimbinganList()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                seedSkripsiBimbinganState();
+                $model = new MahasiswaBimbinganSkripsiModel();
+                $mhs1Id = '55555555-5555-4555-8555-555555555501';
+
+                $ta = $model->getTugasAkhirByMahasiswa($mhs1Id);
+                BackendTestCase::assertTrue($ta !== null);
+                BackendTestCase::assertEquals('Sistem Rekomendasi Topik Skripsi Menggunakan Machine Learning', $ta['judul']);
+
+                $list = $model->getBimbinganList((string)$ta['id'], 'skripsi');
+                BackendTestCase::assertTrue(is_array($list));
+                BackendTestCase::assertTrue(count($list) >= 1);
+                BackendTestCase::assertEquals('skripsi', $list[0]['tipe']);
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-BIM-SKR-004',
+            'group'    => 'mahasiswa-bimbingan-skripsi',
+            'category' => 'Positif',
+            'priority' => 'P0',
+            'title'    => 'Perhitungan nomor tahapan bimbingan skripsi bertambah secara otomatis',
+            'target'   => 'MahasiswaBimbinganSkripsiModel::getNextTahapan()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                seedSkripsiBimbinganState();
+                $model = new MahasiswaBimbinganSkripsiModel();
+                $taId = '77777777-7777-4777-8777-777777777701';
+
+                $nextTahapan = $model->getNextTahapan($taId, 'skripsi');
+                BackendTestCase::assertTrue($nextTahapan >= 2);
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-BIM-SKR-005',
+            'group'    => 'mahasiswa-bimbingan-skripsi',
+            'category' => 'Positif',
+            'priority' => 'P0',
+            'title'    => 'Mahasiswa membuat catatan bimbingan skripsi baru berstatus pending',
+            'target'   => 'MahasiswaBimbinganSkripsiModel::create(), BimbinganSkripsi::store()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                seedSkripsiBimbinganState();
+                BackendTestCase::loginAs('mahasiswa');
+                $model = new MahasiswaBimbinganSkripsiModel();
+
+                $newId = $model->create([
+                    'pembimbing_id'     => '66666666-6666-4666-8666-666666666601',
+                    'tugas_akhir_id'    => '77777777-7777-4777-8777-777777777701',
+                    'tahun_akademik_id' => '88888888-8888-4888-8888-888888888801',
+                    'tahapan'           => 2,
+                    'tipe'              => 'skripsi',
+                    'tanggal_bimbingan' => '2026-11-08',
+                    'topik_bimbingan'   => 'Konsultasi Implementasi Arsitektur Model Transformer',
+                ]);
+
+                BackendTestCase::assertTrue(!empty($newId));
+
+                $mhs1Id = '55555555-5555-4555-8555-555555555501';
+                $detail = $model->getBimbinganById($newId, 'skripsi', $mhs1Id);
+                BackendTestCase::assertTrue($detail !== null);
+                BackendTestCase::assertEquals('pending', $detail['status']);
+                BackendTestCase::assertEquals('Konsultasi Implementasi Arsitektur Model Transformer', $detail['topik_bimbingan']);
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-BIM-SKR-006',
+            'group'    => 'mahasiswa-bimbingan-skripsi',
+            'category' => 'Negatif',
+            'priority' => 'P0',
+            'title'    => 'Validasi store() menolak jika tanggal_bimbingan atau topik_bimbingan kosong',
+            'target'   => 'BimbinganSkripsi::store()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                seedSkripsiBimbinganState();
+                BackendTestCase::loginAs('mahasiswa');
+
+                $_POST = [
+                    'tanggal_bimbingan' => '',
+                    'topik_bimbingan'   => '',
+                ];
+
+                $res = TestRuntime::run(function () {
+                    $ctrl = new BimbinganSkripsi();
+                    $ctrl->store();
+                });
+
+                BackendTestCase::assertEquals('/mahasiswa/skripsi/bimbingan/create', $res->redirectUrl);
+                $flashErrors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
+                BackendTestCase::assertTrue(count($flashErrors) >= 2);
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-BIM-SKR-007',
+            'group'    => 'mahasiswa-bimbingan-skripsi',
+            'category' => 'Positif',
+            'priority' => 'P1',
+            'title'    => 'Mahasiswa memperbarui catatan bimbingan skripsi',
+            'target'   => 'MahasiswaBimbinganSkripsiModel::update()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                seedSkripsiBimbinganState();
+                $model = new MahasiswaBimbinganSkripsiModel();
+                $bimId = '33333333-3333-4333-8333-333333333302';
+
+                $ok = $model->update($bimId, [
+                    'topik_bimbingan'   => 'Revisi Bab 3 Metodologi Penelitian & Desain Sistem',
+                    'tanggal_bimbingan' => '2026-11-06',
+                ], 'ditolak');
+
+                BackendTestCase::assertTrue($ok);
+                $mhs1Id = '55555555-5555-4555-8555-555555555501';
+                $detail = $model->getBimbinganById($bimId, 'skripsi', $mhs1Id);
+                BackendTestCase::assertEquals('pending', $detail['status']);
+                BackendTestCase::assertEquals('Revisi Bab 3 Metodologi Penelitian & Desain Sistem', $detail['topik_bimbingan']);
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-BIM-SKR-008',
+            'group'    => 'mahasiswa-bimbingan-skripsi',
+            'category' => 'Boundary',
+            'priority' => 'P0',
+            'title'    => 'canModify() menolak pengubahan catatan bimbingan skripsi yang berstatus diterima',
+            'target'   => 'MahasiswaBimbinganSkripsiModel::canModify()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                BackendTestCase::assertTrue(MahasiswaBimbinganSkripsiModel::canModify('pending'));
+                BackendTestCase::assertTrue(MahasiswaBimbinganSkripsiModel::canModify('ditolak'));
+                BackendTestCase::assertTrue(!MahasiswaBimbinganSkripsiModel::canModify('diterima'));
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-BIM-SKR-009',
+            'group'    => 'mahasiswa-bimbingan-skripsi',
+            'category' => 'Positif',
+            'priority' => 'P1',
+            'title'    => 'Mahasiswa soft delete bimbingan skripsi yang masih pending',
+            'target'   => 'MahasiswaBimbinganSkripsiModel::delete()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                seedSkripsiBimbinganState();
+                $model = new MahasiswaBimbinganSkripsiModel();
+                $bimId = '33333333-3333-4333-8333-333333333302';
+
+                $ok = $model->delete($bimId);
+                BackendTestCase::assertTrue($ok);
+
+                $mhs1Id = '55555555-5555-4555-8555-555555555501';
+                $detail = $model->getBimbinganById($bimId, 'skripsi', $mhs1Id);
+                BackendTestCase::assertEquals(null, $detail);
+            },
+        ],
+    ];
+}
+
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    $_SERVER['argv'][] = '--group=mahasiswa-bimbingan-skripsi';
+    require dirname(__DIR__) . '/run.php';
+}
