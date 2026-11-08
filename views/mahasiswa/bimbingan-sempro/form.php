@@ -37,7 +37,7 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
         <?= $isEdit ? 'Edit Bimbingan Seminar Proposal' : 'Ajukan Bimbingan Seminar Proposal' ?>
       </h1>
       <p class="text-sm text-slate-500 mt-0.5">
-        <?= $isEdit ? 'Perbarui informasi dan dokumen lampiran log bimbingan Anda.' : 'Lengkapi formulir untuk mencatat log bimbingan seminar proposal baru.' ?>
+        <?= $isEdit ? 'Perbarui informasi log bimbingan Anda.' : 'Lengkapi formulir untuk mencatat bimbingan seminar proposal baru.' ?>
       </p>
     </div>
   </div>
@@ -80,7 +80,7 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
 
   <!-- Card Form -->
   <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden p-6 sm:p-8">
-    <form action="<?= $isEdit ? BASE_URL . '/mahasiswa/sempro/bimbingan/' . $bimbingan['id'] . '/update' : BASE_URL . '/mahasiswa/sempro/bimbingan/store' ?>" method="POST" enctype="multipart/form-data" class="space-y-6">
+    <form action="<?= $isEdit ? BASE_URL . '/mahasiswa/sempro/bimbingan/' . $bimbingan['id'] . '/update' : BASE_URL . '/mahasiswa/sempro/bimbingan/store' ?>" method="POST" class="space-y-6">
       <?= Auth::csrfField() ?>
 
       <!-- Info Tahapan & Dosen -->
