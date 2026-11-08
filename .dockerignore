@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.*
+node_modules
+vendor
+test
+.agents
+.artifacts
+*.md
+*.log
