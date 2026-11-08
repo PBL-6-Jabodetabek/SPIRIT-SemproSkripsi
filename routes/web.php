@@ -114,16 +114,16 @@ Route::get('/dosen/topik/{id}', 'dosen/TopikDosen@detail');
 // Didefinisikan SEBELUM /admin/dosen/{id} agar tidak tertangkap oleh parameter wildcard dosen
 // ----------------------------------------------------------------------------
 Route::group('/admin/dosen/topik', function () {
-    Route::get('/', 'admin/AdminTopikDosen@index');
-    Route::get('/create', 'admin/AdminTopikDosen@create');
-    Route::post('/store', 'admin/AdminTopikDosen@store');
+    Route::get('/', 'admin/TopikDosen@index');
+    Route::get('/create', 'admin/TopikDosen@create');
+    Route::post('/store', 'admin/TopikDosen@store');
 
-    Route::get('/{id}', 'admin/AdminTopikDosen@detail');
-    Route::get('/{id}/detail', 'admin/AdminTopikDosen@detail');
+    Route::get('/{id}', 'admin/TopikDosen@detail');
+    Route::get('/{id}/detail', 'admin/TopikDosen@detail');
 
-    Route::get('/{id}/edit', 'admin/AdminTopikDosen@edit');
-    Route::post('/{id}/update', 'admin/AdminTopikDosen@update');
-    Route::post('/{id}/delete', 'admin/AdminTopikDosen@delete'); 
+    Route::get('/{id}/edit', 'admin/TopikDosen@edit');
+    Route::post('/{id}/update', 'admin/TopikDosen@update');
+    Route::post('/{id}/delete', 'admin/TopikDosen@delete'); 
 });
 
 // ----------------------------------------------------------------------------
@@ -238,4 +238,6 @@ Route::group('/admin/jejak-audit', function () {
 // 12. Halaman Khusus / Error System
 // ----------------------------------------------------------------------------
 Route::get('/forbidden', 'Forbidden@index');
+
+
 
