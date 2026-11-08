@@ -3,13 +3,13 @@
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
 require_once __DIR__ . '/../../core/S3.php';
-require_once __DIR__ . '/../../models/BimbinganModel.php';
+require_once __DIR__ . '/../../models/MahasiswaBimbinganSemproModel.php';
 
 use Ramsey\Uuid\Uuid;
 
 class BimbinganSempro
 {
-    private BimbinganModel $model;
+    private MahasiswaBimbinganSemproModel $model;
     private Loader $load;
     private string $tipe = 'sempro';
     private string $baseRoute = '/mahasiswa/sempro/bimbingan';
@@ -27,7 +27,7 @@ class BimbinganSempro
             require __DIR__ . '/../../views/errors/403.php';
             exit;
         }
-        $this->model = new BimbinganModel();
+        $this->model = new MahasiswaBimbinganSemproModel();
         $this->load  = new Loader();
     }
 
@@ -210,7 +210,7 @@ class BimbinganSempro
         }
 
         // Aturan: Jika status sudah diterima, tidak bisa diupdate
-        if (!BimbinganModel::canModify((string) $bimbingan['status'])) {
+        if (!MahasiswaBimbinganSemproModel::canModify((string) $bimbingan['status'])) {
             Auth::flash('error', 'Bimbingan yang sudah diterima tidak dapat diubah.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
@@ -244,7 +244,7 @@ class BimbinganSempro
         }
 
         // Aturan: Jika status sudah diterima, tidak bisa diupdate
-        if (!BimbinganModel::canModify((string) $bimbingan['status'])) {
+        if (!MahasiswaBimbinganSemproModel::canModify((string) $bimbingan['status'])) {
             Auth::flash('error', 'Bimbingan yang sudah diterima tidak dapat diubah.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
@@ -311,7 +311,7 @@ class BimbinganSempro
         }
 
         // Aturan: Jika status sudah diterima, tidak bisa dihapus
-        if (!BimbinganModel::canModify((string) $bimbingan['status'])) {
+        if (!MahasiswaBimbinganSemproModel::canModify((string) $bimbingan['status'])) {
             Auth::flash('error', 'Bimbingan yang sudah diterima tidak dapat dihapus.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
@@ -329,4 +329,7 @@ class BimbinganSempro
         exit;
     }
 }
+
+
+
 
