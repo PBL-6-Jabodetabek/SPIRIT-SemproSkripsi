@@ -89,14 +89,13 @@ $statusLabels = [
             <th scope="col" class="py-3.5 px-6 font-semibold">Topik Bimbingan</th>
             <th scope="col" class="py-3.5 px-6 font-semibold whitespace-nowrap">Tanggal Bimbingan</th>
             <th scope="col" class="py-3.5 px-4 text-center font-semibold w-24">Tahapan</th>
-            <th scope="col" class="py-3.5 px-6 text-center font-semibold w-32">File Lampiran</th>
             <th scope="col" class="py-3.5 px-6 text-right font-semibold w-48">Aksi</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
           <?php if (empty($bimbinganList)): ?>
             <tr>
-              <td colspan="6" class="py-12 px-6 text-center text-slate-400">
+              <td colspan="5" class="py-12 px-6 text-center text-slate-400">
                 <svg class="w-12 h-12 mx-auto text-slate-300 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                   <polyline points="14 2 14 8 20 8"></polyline>
@@ -152,21 +151,6 @@ $statusLabels = [
                   <span class="inline-flex items-center justify-center h-7 w-7 rounded-lg bg-slate-100 text-xs font-bold text-slate-700">
                     <?= htmlspecialchars((string)($row['tahapan'] ?? '1')) ?>
                   </span>
-                </td>
-
-                <!-- File Lampiran -->
-                <td class="py-4 px-6 text-center whitespace-nowrap">
-                  <?php if (!empty($row['file_lampiran'])): ?>
-                    <a href="<?= htmlspecialchars($row['file_lampiran']) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primaryhover underline-offset-2 hover:underline">
-                      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                      </svg>
-                      <span>Lihat</span>
-                    </a>
-                  <?php else: ?>
-                    <span class="text-xs text-slate-400">-</span>
-                  <?php endif; ?>
                 </td>
 
                 <!-- Aksi: Detail, Update, Delete -->
