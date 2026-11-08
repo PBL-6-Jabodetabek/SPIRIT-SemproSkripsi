@@ -20,7 +20,6 @@ return new class {
                 tanggal_bimbingan TIMESTAMP NOT NULL,
                 topik_bimbingan VARCHAR(255) NOT NULL,
                 catatan TEXT DEFAULT NULL,
-                file_lampiran TEXT NOT NULL,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
