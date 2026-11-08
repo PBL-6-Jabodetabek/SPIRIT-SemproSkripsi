@@ -4,7 +4,7 @@ require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
 require_once __DIR__ . '/../../models/MahasiswaPengajuanJudulModel.php';
 
-class MahasiswaPengajuanJudul
+class PengajuanJudul
 {
     private MahasiswaPengajuanJudulModel $model;
     private Loader $load;

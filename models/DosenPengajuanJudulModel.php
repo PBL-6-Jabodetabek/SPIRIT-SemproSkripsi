@@ -6,7 +6,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
-class DosenPengajuanBimbinganModel
+class DosenPengajuanJudulModel
 {
     private PDO $db;
 
@@ -209,3 +209,4 @@ class DosenPengajuanBimbinganModel
         }
     }
 }
+

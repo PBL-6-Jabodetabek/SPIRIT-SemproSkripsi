@@ -15,7 +15,7 @@ require_once __DIR__ . '/case/TahunAkademikTest.php';
 require_once __DIR__ . '/case/AdminTopikDosenTest.php';
 require_once __DIR__ . '/case/RubrikTest.php';
 require_once __DIR__ . '/case/MahasiswaPengajuanJudulTest.php';
-require_once __DIR__ . '/case/DosenPengajuanBimbinganTest.php';
+require_once __DIR__ . '/case/DosenPengajuanJudulTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),
@@ -30,7 +30,7 @@ $allCases = array_merge(
     getAdminTopikDosenTestCases(),
     getRubrikTestCases(),
     getMahasiswaPengajuanJudulTestCases(),
-    getDosenPengajuanBimbinganTestCases()
+    getDosenPengajuanJudulTestCases()
 );
 
 $groupAliases = [
@@ -66,7 +66,7 @@ $groupAliases = [
     'judul'                     => 'mahasiswa-pengajuan-judul',
     'dosen-bimbingan'           => 'dosen-bimbingan',
     'bimbingan'                 => 'dosen-bimbingan',
-    'pengajuan-bimbingan'       => 'dosen-bimbingan',
+    'pengajuan-judul'       => 'dosen-bimbingan',
 ];
 
 $groupLabels = [
@@ -293,3 +293,4 @@ printf(
 echo "================================================================================\n";
 
 exit($failedCount > 0 ? 1 : 0);
+

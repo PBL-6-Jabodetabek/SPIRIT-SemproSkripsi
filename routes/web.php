@@ -55,8 +55,8 @@ Route::post('/profil/update/{id}', 'Profile@update');
 // ----------------------------------------------------------------------------
 Route::get('/mahasiswa/dosen/topik', 'mahasiswa/MahasiswaTopikDosen@index');
 Route::get('/mahasiswa/dosen/topik/{id}', 'mahasiswa/MahasiswaTopikDosen@detail');
-Route::get('/mahasiswa/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@index');
-Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@store');
+Route::get('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@index');
+Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 // ----------------------------------------------------------------------------
 // Bimbingan Mahasiswa
 // ----------------------------------------------------------------------------
@@ -64,8 +64,8 @@ Route::get('/mahasiswa/bimbingan', 'mahasiswa/MahasiswaBimbingan@index');
 Route::get('/bimbingan-sempro', 'mahasiswa/MahasiswaBimbingan@sempro');
 Route::get('/bimbingan-skripsi', 'mahasiswa/MahasiswaBimbingan@skripsi');
 // Alias lama yang digunakan menu mahasiswa.
-Route::get('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@index');
-Route::post('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@store');
+Route::get('/pengajuan-judul', 'mahasiswa/PengajuanJudul@index');
+Route::post('/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 
 // ----------------------------------------------------------------------------
 // Bimbingan Mahasiswa (Sempro & Skripsi)
@@ -95,10 +95,10 @@ Route::group('/mahasiswa/skripsi/bimbingan', function () {
 Route::get('/bimbingan-skripsi', 'mahasiswa/BimbinganSkripsi@index');
 
 // Pengajuan pembimbing untuk dosen
-Route::get('/dosen/pengajuan-bimbingan', 'dosen/PengajuanBimbingan@index');
-Route::get('/dosen/pengajuan-bimbingan/{id}', 'dosen/PengajuanBimbingan@detail');
-Route::post('/dosen/pengajuan-bimbingan/{id}/terima', 'dosen/PengajuanBimbingan@accept');
-Route::post('/dosen/pengajuan-bimbingan/{id}/tolak', 'dosen/PengajuanBimbingan@reject');
+Route::get('/dosen/pengajuan-judul', 'dosen/PengajuanJudul@index');
+Route::get('/dosen/pengajuan-judul/{id}', 'dosen/PengajuanJudul@detail');
+Route::post('/dosen/pengajuan-judul/{id}/terima', 'dosen/PengajuanJudul@accept');
+Route::post('/dosen/pengajuan-judul/{id}/tolak', 'dosen/PengajuanJudul@reject');
 
 // Pengelolaan topik dosen oleh dosen pemiliknya
 Route::get('/dosen/topik', 'dosen/TopikDosen@index');
@@ -238,6 +238,7 @@ Route::group('/admin/jejak-audit', function () {
 // 12. Halaman Khusus / Error System
 // ----------------------------------------------------------------------------
 Route::get('/forbidden', 'Forbidden@index');
+
 
 
 

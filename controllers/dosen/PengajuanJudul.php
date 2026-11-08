@@ -2,11 +2,11 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/DosenPengajuanBimbinganModel.php';
+require_once __DIR__ . '/../../models/DosenPengajuanJudulModel.php';
 
-class PengajuanBimbingan
+class PengajuanJudul
 {
-    private DosenPengajuanBimbinganModel $model;
+    private DosenPengajuanJudulModel $model;
     private Loader $load;
     private string $dosenId;
 
@@ -24,7 +24,7 @@ class PengajuanBimbingan
             exit;
         }
 
-        $this->model = new DosenPengajuanBimbinganModel();
+        $this->model = new DosenPengajuanJudulModel();
         $this->load = new Loader();
         $user = Auth::user();
         $this->dosenId = $this->model->dosenIdForUser((string) ($user['id'] ?? '')) ?? '';
@@ -37,7 +37,7 @@ class PengajuanBimbingan
 
     public function index(): void
     {
-        $this->load->view('views/dosen/pengajuan-bimbingan/index.php', [
+        $this->load->view('views/dosen/pengajuan-judul/index.php', [
             'requests' => $this->model->getAvailableForDosen($this->dosenId),
             'success' => Auth::pullFlash('success'),
             'error' => Auth::pullFlash('error'),
@@ -53,7 +53,7 @@ class PengajuanBimbingan
             require __DIR__ . '/../../views/errors/404.php';
             return;
         }
-        $this->load->view('views/dosen/pengajuan-bimbingan/detail.php', [
+        $this->load->view('views/dosen/pengajuan-judul/detail.php', [
             'request' => $request,
             'success' => Auth::pullFlash('success'),
             'error' => Auth::pullFlash('error'),
@@ -82,10 +82,11 @@ class PengajuanBimbingan
                 ? ($accept ? 'Pengajuan berhasil diterima sebagai dosen pembimbing.' : 'Pengajuan ditolak dan diteruskan ke dosen prioritas berikutnya.')
                 : 'Pengajuan sudah tidak tersedia untuk diproses.');
         } catch (Throwable $e) {
-            error_log('PengajuanBimbingan::decide gagal: ' . $e->getMessage());
+            error_log('PengajuanJudul::decide gagal: ' . $e->getMessage());
             Auth::flash('error', 'Pengajuan gagal diproses. Silakan coba kembali.');
         }
-        header('Location: ' . BASE_URL . '/dosen/pengajuan-bimbingan');
+        header('Location: ' . BASE_URL . '/dosen/pengajuan-judul');
         exit;
     }
 }
+
