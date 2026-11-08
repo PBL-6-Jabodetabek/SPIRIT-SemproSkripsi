@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../models/TopikDosenModel.php';
 
 use Ramsey\Uuid\Uuid;
 
-class AdminTopikDosen
+class TopikDosen
 {
     private TopikDosenModel $model;
     private Loader $load;
@@ -367,3 +367,4 @@ class AdminTopikDosen
         exit;
     }
 }
+

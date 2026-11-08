@@ -359,10 +359,10 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       <?php endif; ?>
 
       <?php if ($role === 'dosen'): ?>
-      <a href="<?= BASE_URL ?>/dosen/pengajuan-bimbingan"
-         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 <?= str_contains($requestPath, '/dosen/pengajuan-bimbingan') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
-        <span>Pengajuan Pembimbing</span>
+      <a href="<?= BASE_URL ?>/dosen/pengajuan-judul" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 <?= str_contains($requestPath, '/dosen/pengajuan-judul') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <span>Pengajuan Judul</span>
       </a>
+
       <a href="<?= BASE_URL ?>/dosen/topik"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 <?= $isDosenTopikPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <span>Topik Dosen Saya</span>
@@ -633,3 +633,4 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
 
     <!-- DYNAMIC VIEW CONTENT WRAPPER (Scrollable Body) -->
     <main class="flex-1 overflow-y-auto p-6 lg:p-8 bg-slate-50">
+

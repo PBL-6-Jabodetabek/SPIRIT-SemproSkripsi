@@ -1,6 +1,6 @@
 <?php
-$page = 'pengajuan-bimbingan';
-$title = 'Daftar Pengajuan Pembimbing - SPIRIT Academic';
+$page = 'pengajuan-judul';
+$title = 'Daftar Pengajuan Judul - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
 $requests = is_array($requests ?? null) ? $requests : [];
@@ -8,8 +8,8 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
 ?>
 <main class="mx-auto max-w-7xl space-y-6 font-sans">
     <header>
-        <h1 class="text-xl font-bold tracking-tight text-slate-800">Daftar Pengajuan Pembimbing</h1>
-        <p class="mt-1 text-sm text-slate-500">Tinjau pengajuan mahasiswa yang sedang menunggu keputusan Anda sebagai calon dosen pembimbing.</p>
+        <h1 class="text-xl font-bold tracking-tight text-slate-800">Daftar Pengajuan Judul</h1>
+        <p class="mt-1 text-sm text-slate-500">Tinjau pengajuan judul mahasiswa yang menunggu keputusan Anda sebagai dosen pembimbing.</p>
     </header>
 
     <?php if (!empty($success)): ?>
@@ -34,7 +34,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
         <p class="text-sm text-slate-500"><span id="request-count" class="font-semibold text-slate-700"><?= count($requests) ?></span> pengajuan</p>
     </div>
 
-    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Tabel pengajuan pembimbing">
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Tabel pengajuan judul">
         <div class="overflow-x-auto">
             <table class="w-full min-w-[850px] border-collapse text-left text-sm">
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -76,7 +76,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
                             $searchParts[] = $member['nim'] ?? '';
                         }
                         $searchText = strtolower(implode(' ', array_map('strval', $searchParts)));
-                        $requestUrl = BASE_URL . '/dosen/pengajuan-bimbingan/' . rawurlencode((string) ($item['id'] ?? ''));
+                        $requestUrl = BASE_URL . '/dosen/pengajuan-judul/' . rawurlencode((string) ($item['id'] ?? ''));
                         ?>
                         <tr class="request-row transition-colors hover:bg-slate-50/70" data-search="<?= $escape($searchText) ?>">
                             <td class="request-number px-4 py-4 text-center font-medium text-slate-500"><?= $index + 1 ?></td>
@@ -123,7 +123,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
                     <?php endforeach; ?>
                     <tr id="empty-row"<?= $requests ? ' class="hidden"' : '' ?>>
                         <td colspan="5" class="px-6 py-14 text-center">
-                            <p class="text-sm font-semibold text-slate-700"><?= $requests ? 'Tidak ada pengajuan yang cocok.' : 'Belum ada pengajuan pembimbing.' ?></p>
+                            <p class="text-sm font-semibold text-slate-700"><?= $requests ? 'Tidak ada pengajuan yang cocok.' : 'Belum ada pengajuan judul.' ?></p>
                             <p class="mt-1 text-xs text-slate-500"><?= $requests ? 'Coba kata kunci pencarian lain.' : 'Pengajuan akan muncul di sini saat giliran Anda menjadi prioritas pembimbing.' ?></p>
                         </td>
                     </tr>
@@ -178,3 +178,4 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
 })();
 </script>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+

@@ -1,6 +1,6 @@
 <?php
-$page = 'pengajuan-bimbingan';
-$title = 'Detail Pengajuan Pembimbing - SPIRIT Academic';
+$page = 'pengajuan-judul';
+$title = 'Detail Pengajuan Judul - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
@@ -38,7 +38,7 @@ $decodeReferences = static function ($json): array {
 ?>
 <main class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="space-y-3">
-        <a href="<?= BASE_URL ?>/dosen/pengajuan-bimbingan" class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-primary">
+        <a href="<?= BASE_URL ?>/dosen/pengajuan-judul" class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-primary">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h12"/></svg>
             Kembali ke Daftar
         </a>
@@ -182,14 +182,15 @@ $decodeReferences = static function ($json): array {
     </section>
 
     <div class="flex flex-col-reverse justify-end gap-3 border-t border-slate-200 pt-5 sm:flex-row">
-        <form action="<?= BASE_URL ?>/dosen/pengajuan-bimbingan/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/tolak" method="post" onsubmit="return confirm('Tolak pengajuan ini<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>? Pengajuan akan diteruskan ke dosen prioritas berikutnya.')">
+        <form action="<?= BASE_URL ?>/dosen/pengajuan-judul/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/tolak" method="post" onsubmit="return confirm('Tolak pengajuan ini<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>? Pengajuan akan diteruskan ke dosen prioritas berikutnya.')">
             <?= Auth::csrfField() ?>
             <button type="submit" class="w-full rounded-lg border border-red-200 bg-red-50 px-6 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100 sm:w-auto">Tolak Pengajuan</button>
         </form>
-        <form action="<?= BASE_URL ?>/dosen/pengajuan-bimbingan/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/terima" method="post" onsubmit="return confirm('Terima pengajuan ini sebagai dosen pembimbing<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>?')">
+        <form action="<?= BASE_URL ?>/dosen/pengajuan-judul/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/terima" method="post" onsubmit="return confirm('Terima pengajuan ini sebagai dosen pembimbing<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>?')">
             <?= Auth::csrfField() ?>
             <button type="submit" class="w-full rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 sm:w-auto">Terima Pembimbing</button>
         </form>
     </div>
 </main>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+

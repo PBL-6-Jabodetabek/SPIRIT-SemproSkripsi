@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
-require_once dirname(__DIR__, 3) . '/controllers/dosen/PengajuanBimbingan.php';
-require_once dirname(__DIR__, 3) . '/models/DosenPengajuanBimbinganModel.php';
+require_once dirname(__DIR__, 3) . '/controllers/dosen/PengajuanJudul.php';
+require_once dirname(__DIR__, 3) . '/models/DosenPengajuanJudulModel.php';
 require_once dirname(__DIR__, 3) . '/models/MahasiswaPengajuanJudulModel.php';
 
-function getDosenPengajuanBimbinganTestCases(): array
+function getDosenPengajuanJudulTestCases(): array
 {
     return [
         [
@@ -16,11 +16,11 @@ function getDosenPengajuanBimbinganTestCases(): array
             'category' => 'RBAC',
             'priority' => 'P0',
             'title'    => 'Akses modul Pengajuan Bimbingan tanpa login diarahkan ke /login',
-            'target'   => 'PengajuanBimbingan::__construct() [controllers/dosen/PengajuanBimbingan.php]',
+            'target'   => 'PengajuanJudul::__construct() [controllers/dosen/PengajuanJudul.php]',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $res = TestRuntime::run(function () {
-                    new PengajuanBimbingan();
+                    new PengajuanJudul();
                 });
                 BackendTestCase::assertEquals('/login', $res->redirectUrl);
             },
@@ -31,13 +31,13 @@ function getDosenPengajuanBimbinganTestCases(): array
             'category' => 'RBAC',
             'priority' => 'P0',
             'title'    => 'Akses modul Pengajuan Bimbingan oleh role non-dosen ditolak dengan HTTP 403',
-            'target'   => 'PengajuanBimbingan::__construct()',
+            'target'   => 'PengajuanJudul::__construct()',
             'run'      => function (): void {
                 foreach (['admin', 'mahasiswa'] as $role) {
                     BackendTestCase::resetState();
                     BackendTestCase::loginAs($role);
                     $res = TestRuntime::run(function () {
-                        new PengajuanBimbingan();
+                        new PengajuanJudul();
                     });
                     BackendTestCase::assertEquals(403, $res->statusCode);
                 }
@@ -49,11 +49,11 @@ function getDosenPengajuanBimbinganTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Mengambil daftar pengajuan bimbingan yang masuk prioritas antrean dosen',
-            'target'   => 'DosenPengajuanBimbinganModel::getAvailableForDosen()',
+            'target'   => 'DosenPengajuanJudulModel::getAvailableForDosen()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $mhsModel = new MahasiswaPengajuanJudulModel();
-                $dosenModel = new DosenPengajuanBimbinganModel();
+                $dosenModel = new DosenPengajuanJudulModel();
                 $dosen1Id = '44444444-4444-4444-8444-444444444401';
                 $mhsId = '55555555-5555-4555-8555-555555555501';
 
@@ -84,11 +84,11 @@ function getDosenPengajuanBimbinganTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Mengambil detail pengajuan bimbingan untuk dosen bersangkutan',
-            'target'   => 'DosenPengajuanBimbinganModel::getDetailForDosen()',
+            'target'   => 'DosenPengajuanJudulModel::getDetailForDosen()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $mhsModel = new MahasiswaPengajuanJudulModel();
-                $dosenModel = new DosenPengajuanBimbinganModel();
+                $dosenModel = new DosenPengajuanJudulModel();
                 $dosen1Id = '44444444-4444-4444-8444-444444444401';
                 $mhsId = '55555555-5555-4555-8555-555555555501';
 
@@ -118,11 +118,11 @@ function getDosenPengajuanBimbinganTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Dosen menerima (accept) pengajuan bimbingan mahasiswa',
-            'target'   => 'DosenPengajuanBimbinganModel::accept()',
+            'target'   => 'DosenPengajuanJudulModel::accept()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $mhsModel = new MahasiswaPengajuanJudulModel();
-                $dosenModel = new DosenPengajuanBimbinganModel();
+                $dosenModel = new DosenPengajuanJudulModel();
                 $dosen1Id = '44444444-4444-4444-8444-444444444401';
                 $mhsId = '55555555-5555-4555-8555-555555555501';
 
@@ -154,11 +154,11 @@ function getDosenPengajuanBimbinganTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Dosen menolak (reject) pengajuan bimbingan dan diteruskan ke prioritas berikutnya',
-            'target'   => 'DosenPengajuanBimbinganModel::reject()',
+            'target'   => 'DosenPengajuanJudulModel::reject()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $mhsModel = new MahasiswaPengajuanJudulModel();
-                $dosenModel = new DosenPengajuanBimbinganModel();
+                $dosenModel = new DosenPengajuanJudulModel();
                 $dosen1Id = '44444444-4444-4444-8444-444444444401';
                 $dosen2Id = '44444444-4444-4444-8444-444444444402';
                 $mhsId = '55555555-5555-4555-8555-555555555501';
@@ -193,12 +193,12 @@ function getDosenPengajuanBimbinganTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P1',
             'title'    => 'Detail pengajuan dengan UUID tidak valid memicu 404',
-            'target'   => 'PengajuanBimbingan::detail()',
+            'target'   => 'PengajuanJudul::detail()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
                 $res = TestRuntime::run(function () {
-                    $ctrl = new PengajuanBimbingan();
+                    $ctrl = new PengajuanJudul();
                     $ctrl->detail('uuid-palsu');
                 });
                 BackendTestCase::assertEquals(404, $res->statusCode);
@@ -211,3 +211,4 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     $_SERVER['argv'][] = '--group=dosen-bimbingan';
     require dirname(__DIR__) . '/run.php';
 }
+
