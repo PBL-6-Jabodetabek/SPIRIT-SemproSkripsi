@@ -78,7 +78,6 @@ Route::group('/mahasiswa/sempro/bimbingan', function () {
     Route::post('/{id}/update', 'mahasiswa/BimbinganSempro@update');
     Route::post('/{id}/delete', 'mahasiswa/BimbinganSempro@delete');
 });
-Route::get('/bimbingan-sempro', 'mahasiswa/BimbinganSempro@index');
 
 Route::group('/mahasiswa/skripsi/bimbingan', function () {
     Route::get('/', 'mahasiswa/BimbinganSkripsi@index');
@@ -90,7 +89,6 @@ Route::group('/mahasiswa/skripsi/bimbingan', function () {
     Route::post('/{id}/update', 'mahasiswa/BimbinganSkripsi@update');
     Route::post('/{id}/delete', 'mahasiswa/BimbinganSkripsi@delete');
 });
-Route::get('/bimbingan-skripsi', 'mahasiswa/BimbinganSkripsi@index');
 
 // Pengajuan pembimbing untuk dosen
 Route::get('/dosen/pengajuan-judul', 'dosen/PengajuanJudul@index');
