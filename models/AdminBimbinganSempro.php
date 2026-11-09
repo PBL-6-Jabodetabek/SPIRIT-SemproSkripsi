@@ -1,0 +1,141 @@
+<?php
+
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../vendor/autoload.php';
+
+use Ramsey\Uuid\Uuid;
+
+class AdminBimbinganSempro
+{
+    protected PDO $db;
+
+    public function __construct()
+    {
+        global $conn;
+        $this->db = $conn;
+    }
+
+    protected function type(): string { return 'sempro'; }
+
+    public function getList(array $filters = []): array
+    {
+        $sql = "SELECT b.id, b.tahapan, b.status, b.tanggal_bimbingan, b.topik_bimbingan, b.catatan,
+                       m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, ta.judul AS judul_penelitian,
+                       d.nama_lengkap AS dosen_nama, d.gelar_depan, d.gelar_belakang
+                FROM bimbingan b
+                JOIN pembimbing p ON p.id = b.pembimbing_id AND p.deleted_at IS NULL
+                JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id AND ta.deleted_at IS NULL
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                JOIN dosen d ON d.id = p.dosen_id AND d.deleted_at IS NULL
+                WHERE b.tipe = ? AND b.deleted_at IS NULL";
+        $params = [$this->type()];
+        if (($filters['nama'] ?? '') !== '') {
+            $sql .= ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ?)';
+            $params[] = '%' . $filters['nama'] . '%';
+            $params[] = '%' . $filters['nama'] . '%';
+        }
+        if (($filters['tanggal'] ?? '') !== '') {
+            $sql .= ' AND b.tanggal_bimbingan::date = ?';
+            $params[] = $filters['tanggal'];
+        }
+        if (($filters['tahapan'] ?? '') !== '') {
+            $sql .= ' AND b.tahapan = ?';
+            $params[] = (int) $filters['tahapan'];
+        }
+        $sql .= ' ORDER BY b.tanggal_bimbingan DESC, b.created_at DESC';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function getById(string $id): ?array
+    {
+        if (!Uuid::isValid($id)) return null;
+        $stmt = $this->db->prepare("SELECT b.*, m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas,
+                    ta.judul AS judul_penelitian, ta.mahasiswa_id, ta.dosen_pembimbing_id,
+                    d.nama_lengkap AS dosen_nama, d.gelar_depan, d.gelar_belakang
+            FROM bimbingan b
+            JOIN pembimbing p ON p.id = b.pembimbing_id AND p.deleted_at IS NULL
+            JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            JOIN dosen d ON d.id = p.dosen_id AND d.deleted_at IS NULL
+            WHERE b.id = ? AND b.tipe = ? AND b.deleted_at IS NULL LIMIT 1");
+        $stmt->execute([$id, $this->type()]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function getOptions(): array
+    {
+        $tasks = $this->db->query("SELECT ta.id, ta.mahasiswa_id, ta.dosen_pembimbing_id, ta.tahun_akademik_id,
+                    ta.judul, m.nama_lengkap AS mahasiswa_nama, m.nim,
+                    d.nama_lengkap AS dosen_nama, d.gelar_depan, d.gelar_belakang
+            FROM tugas_akhir ta JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            WHERE ta.deleted_at IS NULL ORDER BY m.nama_lengkap, ta.created_at DESC")->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $years = $this->db->query('SELECT id, tahun, semester FROM tahun_akademik WHERE deleted_at IS NULL ORDER BY tahun DESC, semester')->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        return ['tasks' => $tasks, 'years' => $years];
+    }
+
+    private function resolveTask(string $taskId): ?array
+    {
+        if (!Uuid::isValid($taskId)) return null;
+        $stmt = $this->db->prepare("SELECT ta.id, ta.mahasiswa_id, ta.dosen_pembimbing_id, ta.tahun_akademik_id
+            FROM tugas_akhir ta JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            WHERE ta.id = ? AND ta.deleted_at IS NULL LIMIT 1");
+        $stmt->execute([$taskId]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    private function ensurePembimbing(array $task): string
+    {
+        $stmt = $this->db->prepare('SELECT id FROM pembimbing WHERE mahasiswa_id = ? AND dosen_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1');
+        $stmt->execute([$task['mahasiswa_id'], $task['dosen_pembimbing_id']]);
+        $id = $stmt->fetchColumn();
+        if ($id !== false) return (string) $id;
+        $id = Uuid::uuid4()->toString();
+        $insert = $this->db->prepare('INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)');
+        $insert->execute([$id, $task['dosen_pembimbing_id'], $task['mahasiswa_id']]);
+        return $id;
+    }
+
+    public function create(array $data): string
+    {
+        $task = $this->resolveTask($data['tugas_akhir_id']);
+        if (!$task) throw new InvalidArgumentException('Tugas akhir tidak memiliki dosen pembimbing aktif.');
+        $id = Uuid::uuid4()->toString();
+        $stmt = $this->db->prepare("INSERT INTO bimbingan
+            (id, pembimbing_id, tugas_akhir_id, tahun_akademik_id, tahapan, status, tipe, tanggal_bimbingan, topik_bimbingan, created_at)
+            VALUES (?, ?, ?, ?, ?, 'pending', ?::enum_type_bimbingan, ?, ?, CURRENT_TIMESTAMP)");
+        $stmt->execute([$id, $this->ensurePembimbing($task), $task['id'], $task['tahun_akademik_id'], (int) $data['tahapan'], $this->type(), $data['tanggal_bimbingan'], $data['topik_bimbingan']]);
+        return $id;
+    }
+
+    public function update(string $id, array $data): bool
+    {
+        if (!Uuid::isValid($id)) return false;
+        $current = $this->getById($id);
+        $task = $this->resolveTask($data['tugas_akhir_id']);
+        if (!$current || !$task) return false;
+        $status = $data['status'] ?? (string) $current['status'];
+        if (!in_array($status, ['pending', 'diterima', 'ditolak'], true)) return false;
+        if ($status === 'ditolak') {
+            $catatan = trim((string) ($data['catatan'] ?? ''));
+            if ($catatan === '') return false;
+            $stmt = $this->db->prepare("UPDATE bimbingan SET pembimbing_id = ?, tugas_akhir_id = ?, tahun_akademik_id = ?, tahapan = ?, tanggal_bimbingan = ?, topik_bimbingan = ?, status = 'ditolak'::status_bimbingan, catatan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tipe = ? AND deleted_at IS NULL");
+            return $stmt->execute([$this->ensurePembimbing($task), $task['id'], $task['tahun_akademik_id'], (int) $data['tahapan'], $data['tanggal_bimbingan'], $data['topik_bimbingan'], $catatan, $id, $this->type()]);
+        }
+        $statusLiteral = $status === 'diterima' ? 'diterima' : 'pending';
+        $stmt = $this->db->prepare("UPDATE bimbingan SET pembimbing_id = ?, tugas_akhir_id = ?, tahun_akademik_id = ?, tahapan = ?, tanggal_bimbingan = ?, topik_bimbingan = ?, status = '{$statusLiteral}'::status_bimbingan, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tipe = ? AND deleted_at IS NULL");
+        return $stmt->execute([$this->ensurePembimbing($task), $task['id'], $task['tahun_akademik_id'], (int) $data['tahapan'], $data['tanggal_bimbingan'], $data['topik_bimbingan'], $id, $this->type()]);
+    }
+
+    public function delete(string $id): bool
+    {
+        if (!Uuid::isValid($id)) return false;
+        $stmt = $this->db->prepare('UPDATE bimbingan SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tipe = ? AND deleted_at IS NULL');
+        $stmt->execute([$id, $this->type()]);
+        return $stmt->rowCount() > 0;
+    }
+
+}

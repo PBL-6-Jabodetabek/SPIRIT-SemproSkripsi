@@ -1,0 +1,71 @@
+<?php
+
+require_once __DIR__ . '/../config/database.php';
+
+class DosenBimbinganSkripsi
+{
+    private PDO $db;
+
+    public function __construct()
+    {
+        global $conn;
+        $this->db = $conn;
+    }
+
+    public function dosenIdForUser(string $userId): ?string
+    {
+        $stmt = $this->db->prepare('SELECT id FROM dosen WHERE user_id = ? AND deleted_at IS NULL LIMIT 1');
+        $stmt->execute([$userId]);
+        $id = $stmt->fetchColumn();
+        return $id ? (string) $id : null;
+    }
+
+    public function getList(string $dosenId, array $filters = []): array
+    {
+        $sql = "SELECT b.id, b.tahapan, b.status, b.tanggal_bimbingan, b.topik_bimbingan, b.catatan,
+                       m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, ta.judul AS judul_penelitian
+                FROM bimbingan b JOIN pembimbing p ON p.id = b.pembimbing_id AND p.deleted_at IS NULL
+                JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id AND ta.deleted_at IS NULL
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                WHERE p.dosen_id = ? AND b.tipe = 'skripsi' AND b.deleted_at IS NULL";
+        $params = [$dosenId];
+        if (($filters['nama'] ?? '') !== '') {
+            $sql .= ' AND (m.nama_lengkap LIKE ? OR m.nim LIKE ?)';
+            $params[] = '%' . $filters['nama'] . '%';
+            $params[] = '%' . $filters['nama'] . '%';
+        }
+        if (($filters['tanggal'] ?? '') !== '') {
+            $sql .= ' AND DATE(b.tanggal_bimbingan) = ?';
+            $params[] = $filters['tanggal'];
+        }
+        if (($filters['tahapan'] ?? '') !== '') {
+            $sql .= ' AND b.tahapan = ?';
+            $params[] = $filters['tahapan'];
+        }
+        $sql .= ' ORDER BY b.tanggal_bimbingan DESC, b.created_at DESC';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function getDetail(string $id, string $dosenId): ?array
+    {
+        $stmt = $this->db->prepare("SELECT b.*, m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas,
+                    ta.judul AS judul_penelitian
+            FROM bimbingan b JOIN pembimbing p ON p.id = b.pembimbing_id AND p.deleted_at IS NULL
+            JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE b.id = ? AND p.dosen_id = ? AND b.tipe = 'skripsi' AND b.deleted_at IS NULL LIMIT 1");
+        $stmt->execute([$id, $dosenId]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function decide(string $id, string $dosenId, string $status, ?string $catatan = null): bool
+    {
+        $stmt = $this->db->prepare("UPDATE bimbingan SET status = ?, catatan = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND tipe = 'skripsi' AND deleted_at IS NULL AND status = 'pending'
+              AND EXISTS (SELECT 1 FROM pembimbing p WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL)");
+        $stmt->execute([$status, $catatan, $id, $dosenId]);
+        return $stmt->rowCount() > 0;
+    }
+}

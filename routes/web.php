@@ -96,6 +96,33 @@ Route::get('/dosen/pengajuan-judul/{id}', 'dosen/PengajuanJudul@detail');
 Route::post('/dosen/pengajuan-judul/{id}/terima', 'dosen/PengajuanJudul@accept');
 Route::post('/dosen/pengajuan-judul/{id}/tolak', 'dosen/PengajuanJudul@reject');
 
+// Manajemen bimbingan oleh admin
+Route::get('/admin/sempro/bimbingan', 'admin/BimbinganSempro@index');
+Route::get('/admin/sempro/bimbingan/create', 'admin/BimbinganSempro@create');
+Route::post('/admin/sempro/bimbingan/store', 'admin/BimbinganSempro@store');
+Route::get('/admin/sempro/bimbingan/{id}/edit', 'admin/BimbinganSempro@edit');
+Route::post('/admin/sempro/bimbingan/{id}/update', 'admin/BimbinganSempro@update');
+Route::post('/admin/sempro/bimbingan/{id}/delete', 'admin/BimbinganSempro@delete');
+Route::get('/admin/sempro/bimbingan/{id}', 'admin/BimbinganSempro@detail');
+
+Route::get('/admin/skripsi/bimbingan', 'admin/BimbinganSkripsi@index');
+Route::get('/admin/skripsi/bimbingan/create', 'admin/BimbinganSkripsi@create');
+Route::post('/admin/skripsi/bimbingan/store', 'admin/BimbinganSkripsi@store');
+Route::get('/admin/skripsi/bimbingan/{id}/edit', 'admin/BimbinganSkripsi@edit');
+Route::post('/admin/skripsi/bimbingan/{id}/update', 'admin/BimbinganSkripsi@update');
+Route::post('/admin/skripsi/bimbingan/{id}/delete', 'admin/BimbinganSkripsi@delete');
+Route::get('/admin/skripsi/bimbingan/{id}', 'admin/BimbinganSkripsi@detail');
+
+// Bimbingan Sempro dan Skripsi untuk dosen pembimbing
+Route::get('/dosen/sempro/bimbingan', 'dosen/BimbinganSempro@index');
+Route::get('/dosen/sempro/bimbingan/{id}', 'dosen/BimbinganSempro@detail');
+Route::post('/dosen/sempro/bimbingan/{id}/terima', 'dosen/BimbinganSempro@accept');
+Route::post('/dosen/sempro/bimbingan/{id}/tolak', 'dosen/BimbinganSempro@reject');
+Route::get('/dosen/skripsi/bimbingan', 'dosen/BimbinganSkripsi@index');
+Route::get('/dosen/skripsi/bimbingan/{id}', 'dosen/BimbinganSkripsi@detail');
+Route::post('/dosen/skripsi/bimbingan/{id}/terima', 'dosen/BimbinganSkripsi@accept');
+Route::post('/dosen/skripsi/bimbingan/{id}/tolak', 'dosen/BimbinganSkripsi@reject');
+
 // Pengelolaan topik dosen oleh dosen pemiliknya
 Route::get('/dosen/topik', 'dosen/TopikDosen@index');
 Route::get('/dosen/topik/create', 'dosen/TopikDosen@create');
