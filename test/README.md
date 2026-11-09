@@ -6,14 +6,20 @@ Dokumen ini menjelaskan arsitektur pengujian **Backend SPIRIT Academic (`SPIRIT-
 
 ## 1. Struktur Direktori Pengujian (`test/`)
 
-Sesuai standar QA proyek SPIRIT Academic, seluruh artefak pengujian diorganisasikan ke dalam direktori berikut:
+Seluruh artefak pengujian diorganisasikan ke dalam direktori berikut:
 
 ```text
 test/
 ├── README.md                          # Dokumentasi & panduan eksekusi pengujian
 ├── unit-test/                         # Direktori Unit & Component Integration Testing (18 Suites, 190 Tests)
-│   ├── TestBootstrap.php              # Test harness, In-Memory Stateful PDO Engine, & runtime interceptor
+│   ├── TestBootstrap.php              # Master bootstrap loader & runtime environment
 │   ├── run.php                        # CLI Test Runner utama (mendukung eksekusi semua, grup, & individual)
+│   ├── harness/                       # Modul Arsitektur Test Harness
+│   │   ├── TestRuntime.php            # HTTP status, header interception, & exit exception trap
+│   │   ├── TestMockPDO.php            # In-Memory Virtual PDO Database Engine
+│   │   ├── TestMockStatement.php      # Virtual PDOStatement implementation
+│   │   ├── TestFileInterceptor.php    # Stream wrapper & controller class aliasing
+│   │   └── BackendTestCase.php        # Test assertions & session/seeder state management
 │   ├── case/                          # Skrip pengujian otomatis backend (PHP)
 │   │   ├── AuthTest.php                       # 1. Autentikasi & RBAC (20 cases)
 │   │   ├── DosenCrudTest.php                  # 2. Admin Dosen CRUD (18 cases)

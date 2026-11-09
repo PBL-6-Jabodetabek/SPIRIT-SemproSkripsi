@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Stream wrapper in-memory untuk:
+ * 1) Menandai config/database.php telah di-include tanpa menyentuh file asli
+ * 2) Menginstrumentasi header(), http_response_code(), dan exit() pada file Controller di memori
+ * 3) Menangani class aliasing agar controller dengan nama identik (contoh: PengajuanJudul, TopikDosen)
+ *    dapat berjalan serentak dalam satu runtime PHP tanpa fatal collision.
+ */
+class TestFileInterceptor
+{
+    public $context;
+    private $handle = null;
+    private ?string $content = null;
+    private int $pos = 0;
+
+    private static function unwrap(): void
+    {
+        @stream_wrapper_restore('file');
+    }
+
+    private static function wrap(): void
+    {
+        @stream_wrapper_unregister('file');
+        @stream_wrapper_register('file', self::class);
+    }
+
+    public function stream_open(string $path, string $mode, int $options, ?string &$opened_path): bool
+    {
+        self::unwrap();
+        $real = realpath($path) ?: $path;
+        $norm = str_replace('\\', '/', $real);
+
+        if (str_ends_with($norm, '/config/database.php')) {
+            $this->content = '<?php global $conn; ';
+            $this->pos     = 0;
+            $opened_path   = $real;
+            self::wrap();
+            return true;
+        }
+
+        if (str_contains($norm, '/models/') && str_ends_with($norm, '.php')) {
+            $raw = (string)file_get_contents($real);
+            $raw = preg_replace('/\bprivate\s+PDO\s+\$db\s*;/', 'private $db;', $raw);
+            $this->content = $raw;
+            $this->pos     = 0;
+            $opened_path   = $real;
+            self::wrap();
+            return true;
+        }
+
+        if (str_contains($norm, '/controllers/') && str_ends_with($norm, '.php')) {
+            $raw = file_get_contents($real);
+            // Rename class Dosen/Mahasiswa di root controllers/ jika bentrok dengan controllers/admin/
+            if (str_ends_with($norm, '/controllers/Dosen.php')) {
+                $raw = preg_replace('/\bclass\s+Dosen\b/', 'class PublicDosenRedirectController', $raw);
+            } elseif (str_ends_with($norm, '/controllers/Mahasiswa.php')) {
+                $raw = preg_replace('/\bclass\s+Mahasiswa\b/', 'class PublicMahasiswaRedirectController', $raw);
+            } elseif (str_ends_with($norm, '/controllers/admin/TopikDosen.php')) {
+                $raw = preg_replace('/\bclass\s+TopikDosen\b/', 'class AdminTopikDosen', $raw);
+                $raw .= "\nif (!class_exists('TopikDosen', false)) { class_alias('AdminTopikDosen', 'TopikDosen'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/dosen/TopikDosen.php')) {
+                $raw = preg_replace('/\bclass\s+TopikDosen\b/', 'class DosenTopikDosen', $raw);
+                $raw .= "\nif (!class_exists('TopikDosen', false)) { class_alias('DosenTopikDosen', 'TopikDosen'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/mahasiswa/TopikDosen.php')) {
+                $raw = preg_replace('/\bclass\s+TopikDosen\b/', 'class MahasiswaTopikDosen', $raw);
+                $raw .= "\nif (!class_exists('TopikDosen', false)) { class_alias('MahasiswaTopikDosen', 'TopikDosen'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/admin/PengajuanJudul.php')) {
+                $raw = preg_replace('/\bclass\s+PengajuanJudul\b/', 'class AdminPengajuanJudul', $raw);
+                $raw .= "\nif (!class_exists('PengajuanJudul', false)) { class_alias('AdminPengajuanJudul', 'PengajuanJudul'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/dosen/PengajuanJudul.php')) {
+                $raw = preg_replace('/\bclass\s+PengajuanJudul\b/', 'class DosenPengajuanJudul', $raw);
+                $raw .= "\nif (!class_exists('PengajuanJudul', false)) { class_alias('DosenPengajuanJudul', 'PengajuanJudul'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/mahasiswa/PengajuanJudul.php')) {
+                $raw = preg_replace('/\bclass\s+PengajuanJudul\b/', 'class MahasiswaPengajuanJudul', $raw);
+                $raw .= "\nif (!class_exists('PengajuanJudul', false)) { class_alias('MahasiswaPengajuanJudul', 'PengajuanJudul'); }\n";
+            }
+            // Instrumentasi header(), http_response_code(), dan exit di memori
+            $raw = preg_replace('/\bheader\s*\(/', '\\TestRuntime::header(', $raw);
+            $raw = preg_replace('/\bhttp_response_code\s*\(/', '\\TestRuntime::httpResponseCode(', $raw);
+            $raw = preg_replace('/\bexit\s*(?:\(\s*([^)]*)\s*\))?\s*;/', '\\TestRuntime::terminate($1);', $raw);
+            $raw = preg_replace(
+                '/catch\s*\(\s*Throwable\s+(\$[a-zA-Z0-9_]+)\s*\)\s*\{/',
+                'catch (Throwable $1) { if ($1 instanceof \\TestExitException) { throw $1; }',
+                $raw
+            );
+
+            $this->content = $raw;
+            $this->pos     = 0;
+            $opened_path   = $real;
+            self::wrap();
+            return true;
+        }
+
+        $this->handle = fopen($path, $mode);
+        if ($this->handle) {
+            $opened_path = $real;
+        }
+        self::wrap();
+        return (bool)$this->handle;
+    }
+
+    public function stream_read(int $count): string|false
+    {
+        if ($this->content !== null) {
+            $chunk     = substr($this->content, $this->pos, $count);
+            $this->pos += strlen($chunk);
+            return $chunk;
+        }
+        return fread($this->handle, $count);
+    }
+
+    public function stream_eof(): bool
+    {
+        if ($this->content !== null) {
+            return $this->pos >= strlen($this->content);
+        }
+        return feof($this->handle);
+    }
+
+    public function stream_stat(): array|false
+    {
+        if ($this->content !== null) {
+            return [
+                'size'  => strlen($this->content),
+                'mode'  => 0100644,
+                'mtime' => time(),
+            ];
+        }
+        return fstat($this->handle);
+    }
+
+    public function url_stat(string $path, int $flags): array|false
+    {
+        self::unwrap();
+        $res = @stat($path);
+        self::wrap();
+        return $res;
+    }
+
+    public function stream_close(): void
+    {
+        if ($this->handle !== null) {
+            fclose($this->handle);
+            $this->handle = null;
+        }
+    }
+
+    public function stream_set_option(int $option, int $arg1, ?int $arg2): bool
+    {
+        return false;
+    }
+
+    public static function install(): void
+    {
+        self::wrap();
+    }
+}
+
