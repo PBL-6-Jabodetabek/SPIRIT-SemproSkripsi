@@ -16,27 +16,24 @@ if (!empty($old['tanggal_bimbingan'])) {
 } else {
     $tglVal = date('Y-m-d\TH:i');
 }
-
-$inputClass = 'block w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
-$labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700';
 ?>
 
-<div class="space-y-6 max-w-4xl mx-auto font-sans">
+<div>
 
   <!-- Header & Back Button -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
+  <div>
     <div>
-      <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary transition-colors">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <line x1="19" y1="12" x2="5" y2="12"></line>
           <polyline points="12 19 5 12 12 5"></polyline>
         </svg>
         <span>Kembali ke Daftar Bimbingan</span>
       </a>
-      <h1 class="text-xl font-bold text-slate-800 tracking-tight mt-2">
+      <h1>
         <?= $isEdit ? 'Edit Bimbingan Skripsi' : 'Ajukan Bimbingan Skripsi' ?>
       </h1>
-      <p class="text-sm text-slate-500 mt-0.5">
+      <p>
         <?= $isEdit ? 'Perbarui informasi log bimbingan skripsi Anda.' : 'Lengkapi formulir untuk mencatat log bimbingan tugas akhir / skripsi baru.' ?>
       </p>
     </div>
@@ -44,8 +41,8 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
 
   <!-- Flash Error / Errors -->
   <?php if (!empty($error)): ?>
-    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium flex items-center gap-2.5 shadow-sm">
-      <svg class="w-5 h-5 text-red-600 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+    <div>
+      <svg viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
       </svg>
       <span><?= htmlspecialchars($error) ?></span>
@@ -53,9 +50,9 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
   <?php endif; ?>
 
   <?php if (!empty($errors)): ?>
-    <div class="p-4 rounded-xl border border-red-200 bg-red-50 text-sm text-red-800 shadow-sm">
-      <p class="mb-1 font-bold">Terdapat kesalahan pengisian data:</p>
-      <ul class="list-inside list-disc space-y-1">
+    <div>
+      <p>Terdapat kesalahan pengisian data:</p>
+      <ul>
         <?php foreach ($errors as $msg): ?>
           <li><?= htmlspecialchars($msg) ?></li>
         <?php endforeach; ?>
@@ -64,42 +61,42 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
   <?php endif; ?>
 
   <?php if ($isEdit && ($bimbingan['status'] ?? '') === 'ditolak'): ?>
-    <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm font-medium flex items-start gap-3 shadow-sm">
-      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+    <div>
+      <svg viewBox="0 0 20 20" fill="currentColor">
         <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
       </svg>
       <div>
-        <p class="font-bold">Bimbingan ini sebelumnya ditolak oleh Dosen.</p>
-        <p class="mt-0.5 text-xs text-amber-700">Jika Anda memperbarui bimbingan ini, status akan otomatis kembali menjadi <strong>Menunggu (Pending)</strong> untuk ditinjau ulang oleh Dosen Pembimbing.</p>
+        <p>Bimbingan ini sebelumnya ditolak oleh Dosen.</p>
+        <p>Jika Anda memperbarui bimbingan ini, status akan otomatis kembali menjadi <strong>Menunggu (Pending)</strong> untuk ditinjau ulang oleh Dosen Pembimbing.</p>
         <?php if (!empty($bimbingan['catatan'])): ?>
-          <p class="mt-2 text-xs text-slate-700 bg-white/80 p-2.5 rounded-lg border border-amber-200"><strong>Catatan Dosen:</strong> <?= htmlspecialchars($bimbingan['catatan']) ?></p>
+          <p><strong>Catatan Dosen:</strong> <?= htmlspecialchars($bimbingan['catatan']) ?></p>
         <?php endif; ?>
       </div>
     </div>
   <?php endif; ?>
 
   <!-- Card Form -->
-  <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden p-6 sm:p-8">
-    <form action="<?= $isEdit ? BASE_URL . '/mahasiswa/skripsi/bimbingan/' . $bimbingan['id'] . '/update' : BASE_URL . '/mahasiswa/skripsi/bimbingan/store' ?>" method="POST" class="space-y-6">
+  <div>
+    <form action="<?= $isEdit ? BASE_URL . '/mahasiswa/skripsi/bimbingan/' . $bimbingan['id'] . '/update' : BASE_URL . '/mahasiswa/skripsi/bimbingan/store' ?>" method="POST">
       <?= Auth::csrfField() ?>
 
       <!-- Info Tahapan & Dosen -->
-      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+      <div>
         <div>
-          <span class="text-slate-400 font-medium uppercase tracking-wider">Tahapan Bimbingan</span>
-          <div class="text-sm font-bold text-slate-800 mt-0.5">
+          <span>Tahapan Bimbingan</span>
+          <div>
             Bimbingan Ke-<?= htmlspecialchars((string)($isEdit ? ($bimbingan['tahapan'] ?? '1') : ($nextTahapan ?? '1'))) ?>
           </div>
         </div>
         <div>
-          <span class="text-slate-400 font-medium uppercase tracking-wider">Dosen Pembimbing</span>
-          <div class="text-sm font-bold text-slate-800 mt-0.5">
+          <span>Dosen Pembimbing</span>
+          <div>
             <?= htmlspecialchars($tugasAkhir['dosen_nama'] ?? 'Dosen Pembimbing') ?>
           </div>
         </div>
         <div>
-          <span class="text-slate-400 font-medium uppercase tracking-wider">Tipe Bimbingan</span>
-          <div class="text-sm font-bold text-primary mt-0.5">
+          <span>Tipe Bimbingan</span>
+          <div>
             Tugas Akhir / Skripsi
           </div>
         </div>
@@ -107,28 +104,28 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
 
       <!-- Topik Bimbingan -->
       <div>
-        <label for="topik_bimbingan" class="<?= $labelClass ?>">
-          Topik Bimbingan <span class="text-red-500">*</span>
+        <label for="topik_bimbingan">
+          Topik Bimbingan <span>*</span>
         </label>
-        <textarea id="topik_bimbingan" name="topik_bimbingan" rows="4" required maxlength="255" placeholder="Tuliskan pokok bahasan atau materi yang dibahas dalam bimbingan skripsi ini..." class="<?= $inputClass ?> resize-y"><?= htmlspecialchars($topikVal) ?></textarea>
-        <p class="mt-1.5 text-xs text-slate-400">Ringkasan pokok bahasan bimbingan skripsi (maksimal 255 karakter).</p>
+        <textarea id="topik_bimbingan" name="topik_bimbingan" rows="4" required maxlength="255" placeholder="Tuliskan pokok bahasan atau materi yang dibahas dalam bimbingan skripsi ini..."><?= htmlspecialchars($topikVal) ?></textarea>
+        <p>Ringkasan pokok bahasan bimbingan skripsi (maksimal 255 karakter).</p>
       </div>
 
       <!-- Tanggal Bimbingan -->
       <div>
-        <label for="tanggal_bimbingan" class="<?= $labelClass ?>">
-          Tanggal &amp; Waktu Bimbingan <span class="text-red-500">*</span>
+        <label for="tanggal_bimbingan">
+          Tanggal &amp; Waktu Bimbingan <span>*</span>
         </label>
-        <input type="datetime-local" id="tanggal_bimbingan" name="tanggal_bimbingan" required value="<?= htmlspecialchars($tglVal) ?>" class="<?= $inputClass ?> sm:max-w-md">
-        <p class="mt-1.5 text-xs text-slate-400">Waktu pelaksanaan pertemuan bimbingan dengan dosen pembimbing.</p>
+        <input type="datetime-local" id="tanggal_bimbingan" name="tanggal_bimbingan" required value="<?= htmlspecialchars($tglVal) ?>">
+        <p>Waktu pelaksanaan pertemuan bimbingan dengan dosen pembimbing.</p>
       </div>
 
       <!-- Tombol Aksi -->
-      <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-        <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors">
+      <div>
+        <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan">
           Batal
         </a>
-        <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
+        <button type="submit">
           <?= $isEdit ? 'Simpan Perubahan' : 'Kirim Bimbingan' ?>
         </button>
       </div>
