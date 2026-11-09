@@ -1,0 +1,134 @@
+<?php
+$currentTipe = str_contains((string) ($basePath ?? ''), 'skripsi') ? 'skripsi' : 'sempro';
+$page = $currentTipe === 'skripsi' ? 'bimbingan-skripsi' : 'bimbingan-sempro';
+$routePath = rtrim((string) ($basePath ?? ($currentTipe === 'skripsi' ? '/dosen/skripsi/bimbingan' : '/dosen/sempro/bimbingan')), '/');
+$isEdit = !empty($request['id']);
+$title = ($isEdit ? 'Edit' : 'Tambah') . ' Bimbingan ' . ($currentTipe === 'skripsi' ? 'Skripsi' : 'Sempro') . ' - SPIRIT Academic';
+require_once __DIR__ . '/../../layout/header.php';
+
+$escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+$data = is_array($request ?? null) ? $request : [];
+$old = is_array($old ?? null) ? $old : [];
+$jenisLabel = $currentTipe === 'skripsi' ? 'Skripsi' : 'Sempro';
+$rawDate = (string) ($old['tanggal_bimbingan'] ?? $data['tanggal_bimbingan'] ?? '');
+$dateValue = $rawDate !== '' ? date('Y-m-d\TH:i', strtotime($rawDate)) : date('Y-m-d\TH:i');
+$status = (string) ($old['status'] ?? $data['status'] ?? 'pending');
+$action = BASE_URL . $routePath . ($isEdit ? '/' . rawurlencode((string) ($data['id'] ?? '')) . '/update' : '/store');
+$inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition';
+$labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
+?>
+
+<div class="space-y-6 max-w-5xl mx-auto">
+
+  <!-- Top Navigation -->
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <a href="<?= BASE_URL . $routePath ?>" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300" title="Kembali">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
+      </a>
+      <div>
+        <h1 class="text-xl font-bold text-slate-800 leading-tight"><?= $escape($isEdit ? 'Edit' : 'Tambah') ?> Bimbingan <?= $escape($jenisLabel) ?></h1>
+        <p class="text-sm text-slate-400 mt-0.5">Lengkapi detail sesi bimbingan mahasiswa.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flash / Errors -->
+  <?php if (!empty($errors)): ?>
+    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm shadow-sm" role="alert">
+      <p class="font-semibold mb-2">Data belum dapat disimpan:</p>
+      <ul class="list-disc list-inside space-y-1">
+        <?php foreach ($errors as $error): ?><li><?= $escape($error) ?></li><?php endforeach; ?>
+      </ul>
+    </div>
+  <?php endif; ?>
+
+  <form method="post" action="<?= $action ?>" class="space-y-6">
+    <?= Auth::csrfField() ?>
+
+    <!-- Card 1: Informasi Mahasiswa -->
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        </div>
+        <h2 class="text-sm font-bold text-slate-800">Informasi Mahasiswa</h2>
+      </div>
+      <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="md:col-span-2">
+          <p class="<?= $labelClass ?> mb-1.5">Nama Mahasiswa</p>
+          <p class="text-sm font-semibold text-slate-800"><?= $escape($data['mahasiswa_nama'] ?? '-') ?></p>
+        </div>
+        <div>
+          <p class="<?= $labelClass ?> mb-1.5">NIM</p>
+          <p class="text-sm font-medium text-slate-700"><?= $escape($data['nim'] ?? '-') ?></p>
+        </div>
+        <div>
+          <p class="<?= $labelClass ?> mb-1.5">Kelas</p>
+          <p class="text-sm font-medium text-slate-700"><?= $escape($data['kelas'] ?? '-') ?></p>
+        </div>
+        <div class="md:col-span-2">
+          <p class="<?= $labelClass ?> mb-1.5">Judul Penelitian</p>
+          <p class="text-sm text-slate-700 leading-relaxed"><?= $escape($data['judul_penelitian'] ?? '-') ?></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card 2: Detail Bimbingan -->
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+        </div>
+        <h2 class="text-sm font-bold text-slate-800">Detail Bimbingan</h2>
+      </div>
+      <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="flex flex-col gap-1.5">
+          <label for="tanggal_bimbingan" class="<?= $labelClass ?>">Tanggal & Waktu <span class="text-red-500">*</span></label>
+          <input id="tanggal_bimbingan" type="datetime-local" name="tanggal_bimbingan" required value="<?= $escape($dateValue) ?>" class="<?= $inputClass ?>">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="tahapan" class="<?= $labelClass ?>">Tahapan <span class="text-red-500">*</span></label>
+          <input id="tahapan" type="number" min="1" name="tahapan" required value="<?= $escape($old['tahapan'] ?? $data['tahapan'] ?? '1') ?>" class="<?= $inputClass ?>">
+        </div>
+        <div class="md:col-span-2 flex flex-col gap-1.5">
+          <label for="topik_bimbingan" class="<?= $labelClass ?>">Topik Bimbingan <span class="text-red-500">*</span></label>
+          <textarea id="topik_bimbingan" name="topik_bimbingan" rows="4" maxlength="255" required placeholder="Tuliskan topik yang dibahas..." class="<?= $inputClass ?>"><?= $escape($old['topik_bimbingan'] ?? $data['topik_bimbingan'] ?? '') ?></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Card 3: Status & Catatan -->
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+        </div>
+        <h2 class="text-sm font-bold text-slate-800">Status & Catatan</h2>
+      </div>
+      <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="flex flex-col gap-1.5">
+          <label for="status" class="<?= $labelClass ?>">Status</label>
+          <select id="status" name="status" class="<?= $inputClass ?>">
+            <option value="pending" <?= $status === 'pending' ? 'selected' : '' ?>>Menunggu</option>
+            <option value="diterima" <?= $status === 'diterima' ? 'selected' : '' ?>>Diterima</option>
+            <option value="ditolak" <?= $status === 'ditolak' ? 'selected' : '' ?>>Ditolak</option>
+          </select>
+        </div>
+        <div class="md:col-span-2 flex flex-col gap-1.5">
+          <label for="catatan" class="<?= $labelClass ?>">Catatan Dosen</label>
+          <textarea id="catatan" name="catatan" rows="3" placeholder="Opsional, wajib diisi jika menolak bimbingan..." class="<?= $inputClass ?>"><?= $escape($old['catatan'] ?? $data['catatan'] ?? '') ?></textarea>
+        </div>
+      </div>
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
+        <a href="<?= BASE_URL . $routePath ?>" class="inline-flex items-center justify-center px-5 py-2.5 bg-white border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 transition">Batal</a>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold px-6 py-2.5 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+          Simpan Bimbingan
+        </button>
+      </div>
+    </section>
+  </form>
+</div>
+
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>

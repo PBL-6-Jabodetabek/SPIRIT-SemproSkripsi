@@ -1,25 +1,213 @@
 <?php
+$currentTipe = str_contains((string) ($basePath ?? ''), 'skripsi') ? 'skripsi' : 'sempro';
 $page = 'bimbingan';
-$title = 'Manajemen Bimbingan Skripsi - SPIRIT Academic';
-$bimbinganRoute = '/admin/skripsi/bimbingan';
+$jenisLabel = $currentTipe === 'skripsi' ? 'Skripsi' : 'Sempro';
+$title = 'Manajemen Bimbingan ' . $jenisLabel . ' - SPIRIT Academic';
+$bimbinganRoute = rtrim((string) ($basePath ?? ($currentTipe === 'skripsi' ? '/admin/skripsi/bimbingan' : '/admin/sempro/bimbingan')), '/');
 require_once __DIR__ . '/../../layout/header.php';
-$requests = is_array($requests ?? null) ? $requests : [];
+
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+$filters = is_array($filters ?? null) ? $filters : [];
+$rows = is_array($requests ?? null) ? $requests : [];
+
+$statusBadge = static function (string $status): string {
+    return match (strtolower($status)) {
+        'diterima'   => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'ditolak'    => 'bg-red-50 text-red-700 border-red-200',
+        'dibatalkan' => 'bg-slate-100 text-slate-500 border-slate-200',
+        default      => 'bg-amber-50 text-amber-700 border-amber-200',
+    };
+};
+$statusLabel = static fn (string $status): string => ucfirst(strtolower($status ?: 'pending'));
+$formatDate = static function (?string $value): string {
+    if (!$value) return '-';
+    $ts = strtotime($value);
+    return $ts ? date('d M Y', $ts) : '-';
+};
+$dosenName = static function (array $row): string {
+    $gelarDepan = trim((string) ($row['gelar_depan'] ?? ''));
+    $nama = trim((string) ($row['dosen_nama'] ?? ''));
+    $gelarBelakang = trim((string) ($row['gelar_belakang'] ?? ''));
+    return trim(($gelarDepan !== '' ? $gelarDepan . ' ' : '') . ($nama !== '' ? $nama : '-') . ($gelarBelakang !== '' ? ', ' . $gelarBelakang : ''));
+};
 ?>
-<main>
-  <header>
-    <div><h1>Manajemen Bimbingan Skripsi</h1><span>Data bimbingan mahasiswa</span></div>
-    <div><span>Total Data: <strong id="total-data"><?= count($requests) ?></strong></span><a href="<?= BASE_URL . $bimbinganRoute ?>/create">Tambah Bimbingan</a></div>
-  </header>
-  <?php foreach (['success' => 'emerald', 'error' => 'red'] as $key => $color): if (!empty($$key)): ?><div><?= $escape($$key) ?></div><?php endif; endforeach; ?>
-  <form method="get"><label for="bimbingan-search">Cari mahasiswa atau dosen</label><input id="bimbingan-search" type="search" placeholder="Cari mahasiswa atau dosen..."><input type="date" name="tanggal" value="<?= $escape($filters['tanggal'] ?? '') ?>"><input type="number" min="1" name="tahapan" value="<?= $escape($filters['tahapan'] ?? '') ?>" placeholder="Tahapan"><div><button>Filter</button><a href="<?= BASE_URL . $bimbinganRoute ?>">Reset</a></div></form>
-  <section aria-label="Daftar bimbingan Skripsi"><div><table><thead><tr><th>No</th><th>Mahasiswa</th><th>Kelas</th><th>Judul Penelitian</th><th>Topik Bimbingan</th><th>Tanggal</th><th>Tahapan</th><th>Dosen Pembimbing</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="bimbingan-rows">
-  <?php foreach ($requests as $index => $row): $status = (string) ($row['status'] ?? 'pending'); $dosen = trim(($row['gelar_depan'] ? $row['gelar_depan'] . ' ' : '') . ($row['dosen_nama'] ?? '') . (!empty($row['gelar_belakang']) ? ', ' . $row['gelar_belakang'] : '')); $search = implode(' ', [$row['mahasiswa_nama'] ?? '', $row['nim'] ?? '', $row['dosen_nama'] ?? '', $row['judul_penelitian'] ?? '', $row['topik_bimbingan'] ?? '']); ?>
-  <tr data-bimbingan-row data-search="<?= $escape($search) ?>"><td data-row-number><?= $index + 1 ?></td><td><p><?= $escape($row['mahasiswa_nama']) ?></p><p>NIM <?= $escape($row['nim']) ?></p></td><td><?= $escape($row['kelas']) ?></td><td><?= $escape($row['judul_penelitian']) ?></td><td><?= $escape($row['topik_bimbingan']) ?></td><td><?= $escape($row['tanggal_bimbingan']) ?></td><td><span>Skripsi · <?= $escape($row['tahapan']) ?></span></td><td><?= $escape($dosen) ?></td><td><span><?= $escape(ucfirst($status)) ?></span></td><td><a href="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($row['id']) ?>">Detail</a> | <a href="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($row['id']) ?>/edit">Edit</a> | <form method="post" action="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($row['id']) ?>/delete" onsubmit="return confirm('Hapus bimbingan ini?')"><?= Auth::csrfField() ?><button type="submit">Hapus</button></form></td></tr>
-  <?php endforeach; ?><tr id="empty-row"<?= $requests ? ' hidden' : '' ?>><td colspan="10">Tidak ada data bimbingan yang ditemukan.</td></tr></tbody></table></div>
-  <footer><p id="pagination-info"></p><nav aria-label="Navigasi halaman"><button id="page-prev" type="button">Sebelumnya</button><span id="page-number"></span><button id="page-next" type="button">Selanjutnya</button></nav></footer></section>
-</main>
+
+<div class="space-y-6 max-w-7xl mx-auto">
+
+  <!-- 1. Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold text-slate-800 tracking-tight">Bimbingan <?= $escape($jenisLabel) ?></h1>
+        <p class="text-sm text-slate-500 mt-0.5">Kelola data bimbingan mahasiswa untuk tahap <?= $escape(strtolower($jenisLabel)) ?>.</p>
+      </div>
+    </div>
+    <a href="<?= BASE_URL . $bimbinganRoute ?>/create" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold rounded-lg px-4 py-2.5 shadow-sm transition-colors duration-150 shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/50">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      <span>Tambah Bimbingan</span>
+    </a>
+  </div>
+
+  <!-- 2. Flash Messages -->
+  <?php if (!empty($success)): ?>
+    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center gap-2 shadow-sm" role="status">
+      <svg class="w-5 h-5 text-emerald-600 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+      <span><?= $escape($success) ?></span>
+    </div>
+  <?php endif; ?>
+  <?php if (!empty($error)): ?>
+    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium flex items-center gap-2 shadow-sm" role="alert">
+      <svg class="w-5 h-5 text-red-600 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+      <span><?= $escape($error) ?></span>
+    </div>
+  <?php endif; ?>
+
+  <!-- 3. Search & Summary -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="relative w-full sm:w-80">
+      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+      </span>
+      <input id="bimbingan-search" type="search" placeholder="Cari mahasiswa atau dosen..."
+             class="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
+    </div>
+    <span class="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs font-semibold text-slate-500 bg-white px-3 py-2 rounded-lg border border-slate-200 shadow-sm">
+      Total Data: <b class="text-slate-800"><?= count($rows) ?></b> bimbingan
+    </span>
+  </div>
+
+  <!-- 4. Table Card -->
+  <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm border-collapse">
+        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-bold border-b border-slate-200">
+          <tr>
+            <th scope="col" class="py-3.5 px-4 text-center font-semibold w-16">No</th>
+            <th scope="col" class="py-3.5 px-6 font-semibold">Mahasiswa</th>
+            <th scope="col" class="py-3.5 px-6 font-semibold">Dosen Pembimbing</th>
+            <th scope="col" class="py-3.5 px-6 font-semibold">Tahap</th>
+            <th scope="col" class="py-3.5 px-6 font-semibold">Status</th>
+            <th scope="col" class="py-3.5 px-6 font-semibold text-right w-40">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="bimbingan-rows" class="divide-y divide-slate-100">
+          <?php if (empty($rows)): ?>
+            <tr>
+              <td colspan="6" class="py-14 px-6 text-center">
+                <svg class="w-12 h-12 mx-auto text-slate-300 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <p class="text-sm font-semibold text-slate-600">Belum ada data bimbingan.</p>
+                <p class="text-xs text-slate-400 mt-1">Data bimbingan akan muncul di sini setelah ditambahkan.</p>
+              </td>
+            </tr>
+          <?php else: ?>
+          <?php foreach ($rows as $index => $row): ?>
+            <?php
+              $id = (string) ($row['id'] ?? '');
+              $status = (string) ($row['status'] ?? 'pending');
+              $search = implode(' ', [
+                  (string) ($row['mahasiswa_nama'] ?? ''),
+                  (string) ($row['nim'] ?? ''),
+                  (string) ($row['dosen_nama'] ?? ''),
+                  (string) ($row['topik_bimbingan'] ?? ''),
+                  (string) ($row['judul_penelitian'] ?? ''),
+              ]);
+            ?>
+            <tr data-bimbingan-row data-search="<?= $escape($search) ?>" class="hover:bg-slate-50/60 transition-colors">
+              <td class="py-4 px-4 text-center text-slate-500 font-medium" data-row-number><?= $index + 1 ?></td>
+              <td class="py-4 px-6">
+                <div class="font-semibold text-slate-800"><?= $escape($row['mahasiswa_nama'] ?? '-') ?></div>
+                <div class="text-xs text-slate-400 mt-0.5">NIM <?= $escape($row['nim'] ?? '-') ?><?= !empty($row['kelas']) ? ' · ' . $escape($row['kelas']) : '' ?></div>
+              </td>
+              <td class="py-4 px-6">
+                <div class="text-slate-700 font-medium"><?= $escape($dosenName($row)) ?></div>
+                <div class="text-xs text-slate-400 mt-0.5 truncate max-w-56" title="<?= $escape($row['judul_penelitian'] ?? '') ?>"><?= $escape($row['judul_penelitian'] ?? '-') ?></div>
+              </td>
+              <td class="py-4 px-6 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                  Tahap <?= $escape($row['tahapan'] ?? '-') ?>
+                </span>
+                <div class="text-[11px] text-slate-400 mt-1"><?= $escape($formatDate($row['tanggal_bimbingan'] ?? null)) ?></div>
+              </td>
+              <td class="py-4 px-6 whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border <?= $statusBadge($status) ?>">
+                  <?= $escape($statusLabel($status)) ?>
+                </span>
+              </td>
+              <td class="py-4 px-6 text-right whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <?php if ($id !== ''): ?>
+                    <a href="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($id) ?>" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" title="Lihat Detail">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    </a>
+                    <a href="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($id) ?>/edit" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" title="Edit Bimbingan">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                    </a>
+                    <form action="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($id) ?>/delete" method="POST" class="inline" onsubmit="return confirm('Hapus bimbingan ini?')">
+                      <?= Auth::csrfField() ?>
+                      <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Bimbingan">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                      </button>
+                    </form>
+                  <?php else: ?>
+                    <span class="text-xs text-slate-400">-</span>
+                  <?php endif; ?>
+                </div>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          <tr id="empty-row" class="hidden">
+            <td colspan="6" class="py-14 px-6 text-center">
+              <p class="text-sm font-semibold text-slate-600">Tidak ada data bimbingan yang cocok.</p>
+              <p class="text-xs text-slate-400 mt-1">Coba gunakan kata kunci pencarian yang lain.</p>
+            </td>
+          </tr>
+          <?php endif; ?>
+        </tbody>
+      </table>
+    </div>
+    <div class="px-6 py-4 border-t border-slate-200 bg-white flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p class="text-xs text-slate-500" id="pagination-info">Menampilkan <?= count($rows) ?> data bimbingan <?= $escape(strtolower($jenisLabel)) ?>.</p>
+      <span class="text-xs text-slate-400">Terakhir diperbarui: <?= date('d M Y') ?></span>
+    </div>
+  </div>
+
+</div>
+
 <script>
-(() => { const body=document.getElementById('bimbingan-rows'), search=document.getElementById('bimbingan-search'), empty=document.getElementById('empty-row'), info=document.getElementById('pagination-info'), pageLabel=document.getElementById('page-number'), prev=document.getElementById('page-prev'), next=document.getElementById('page-next'); const rows=Array.from(body.querySelectorAll('[data-bimbingan-row]')); const perPage=10; let page=1; const render=()=>{const q=search.value.trim().toLocaleLowerCase('id'), matches=rows.filter(r=>(r.dataset.search||'').toLocaleLowerCase('id').includes(q)), pages=Math.max(1,Math.ceil(matches.length/perPage)); page=Math.min(page,pages); const start=(page-1)*perPage; rows.forEach(r=>r.hidden=true); matches.slice(start,start+perPage).forEach((r,i)=>{r.hidden=false;r.querySelector('[data-row-number]').textContent=String(start+i+1)});empty.hidden=matches.length>0;info.textContent=matches.length?`Menampilkan ${start+1}–${Math.min(start+perPage,matches.length)} dari ${matches.length} bimbingan`:'Menampilkan 0 bimbingan';pageLabel.textContent=`${page} / ${pages}`;prev.disabled=page<=1;next.disabled=page>=pages};search.addEventListener('input',()=>{page=1;render()});prev.addEventListener('click',()=>{page--;render()});next.addEventListener('click',()=>{page++;render()});render()})();
+(() => {
+  const search = document.getElementById('bimbingan-search');
+  const rows = Array.from(document.querySelectorAll('[data-bimbingan-row]'));
+  const empty = document.getElementById('empty-row');
+  const info = document.getElementById('pagination-info');
+  if (!search || !rows.length) return;
+
+  const render = () => {
+    const query = search.value.trim().toLowerCase();
+    let visible = 0;
+    rows.forEach((row) => {
+      const match = (row.dataset.search || '').toLowerCase().includes(query);
+      row.classList.toggle('hidden', !match);
+      if (match) {
+        visible++;
+        const number = row.querySelector('[data-row-number]');
+        if (number) number.textContent = String(visible);
+      }
+    });
+    empty.classList.toggle('hidden', visible > 0);
+    info.textContent = visible
+      ? `Menampilkan ${visible} data bimbingan.`
+      : 'Menampilkan 0 data bimbingan.';
+  };
+
+  search.addEventListener('input', render);
+})();
 </script>
+
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
