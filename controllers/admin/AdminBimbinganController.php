@@ -101,27 +101,6 @@ abstract class AdminBimbinganController
         exit;
     }
 
-    public function accept(string $id): void { $this->decide($id, 'diterima'); }
-    public function reject(string $id): void { $this->decide($id, 'ditolak'); }
-
-    private function decide(string $id, string $status): void
-    {
-        $note = trim((string) ($_POST['catatan'] ?? ''));
-        if ($status === 'ditolak' && $note === '') {
-            Auth::flash('error', 'Catatan dosen pembimbing wajib diisi untuk menolak bimbingan.');
-        } else {
-            try {
-                $ok = $this->model->decide($id, $status, $status === 'ditolak' ? $note : null);
-                Auth::flash($ok ? 'success' : 'error', $ok ? 'Status bimbingan berhasil diperbarui.' : 'Bimbingan tidak ditemukan atau sudah diproses.');
-            } catch (Throwable $e) {
-                error_log(static::class . '::decide: ' . $e->getMessage());
-                Auth::flash('error', 'Status bimbingan gagal diperbarui.');
-            }
-        }
-        header('Location: ' . BASE_URL . $this->routePath() . '/' . rawurlencode($id));
-        exit;
-    }
-
     private function form(bool $isEdit, ?array $request = null): void
     {
         $oldJson = Auth::pullFlash('old');
@@ -130,6 +109,7 @@ abstract class AdminBimbinganController
             'title' => ($isEdit ? 'Edit ' : 'Tambah ') . $this->pageTitle(), 'basePath' => $this->routePath(), 'isEdit' => $isEdit,
             'request' => $request ?? [], 'old' => $oldJson ? (json_decode($oldJson, true) ?: []) : [],
             'errors' => $errorsJson ? (json_decode($errorsJson, true) ?: []) : [], 'options' => $this->model->getOptions(),
+            'selectedTaskId' => trim((string) ($_GET['tugas_akhir_id'] ?? '')),
             'currentUser' => Auth::user(),
         ]);
     }
@@ -142,6 +122,8 @@ abstract class AdminBimbinganController
             'tugas_akhir_id' => trim((string) ($_POST['tugas_akhir_id'] ?? '')),
             'tahun_akademik_id' => trim((string) ($_POST['tahun_akademik_id'] ?? '')),
             'tahapan' => trim((string) ($_POST['tahapan'] ?? '')),
+            'status' => trim((string) ($_POST['status'] ?? 'pending')),
+            'catatan' => trim((string) ($_POST['catatan'] ?? '')),
             'tanggal_bimbingan' => $parsed ? $parsed->format('Y-m-d H:i:s') : $date,
             'tanggal_input' => $date,
             'topik_bimbingan' => trim((string) ($_POST['topik_bimbingan'] ?? '')),
@@ -155,6 +137,8 @@ abstract class AdminBimbinganController
         if ($data['tanggal_bimbingan'] === '' || !strtotime($data['tanggal_bimbingan'])) $errors[] = 'Tanggal bimbingan wajib diisi dengan benar.';
         if (!ctype_digit($data['tahapan']) || (int) $data['tahapan'] < 1) $errors[] = 'Tahapan harus berupa angka minimal 1.';
         if ($data['topik_bimbingan'] === '' || mb_strlen($data['topik_bimbingan']) > 255) $errors[] = 'Topik bimbingan wajib diisi maksimal 255 karakter.';
+        if (!in_array($data['status'], ['pending', 'diterima', 'ditolak'], true)) $errors[] = 'Status bimbingan tidak valid.';
+        if ($data['status'] === 'ditolak' && $data['catatan'] === '') $errors[] = 'Catatan dosen pembimbing wajib diisi jika status ditolak.';
         return $errors;
     }
 

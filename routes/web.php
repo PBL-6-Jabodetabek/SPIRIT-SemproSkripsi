@@ -103,8 +103,6 @@ Route::post('/admin/sempro/bimbingan/store', 'admin/BimbinganSempro@store');
 Route::get('/admin/sempro/bimbingan/{id}/edit', 'admin/BimbinganSempro@edit');
 Route::post('/admin/sempro/bimbingan/{id}/update', 'admin/BimbinganSempro@update');
 Route::post('/admin/sempro/bimbingan/{id}/delete', 'admin/BimbinganSempro@delete');
-Route::post('/admin/sempro/bimbingan/{id}/terima', 'admin/BimbinganSempro@accept');
-Route::post('/admin/sempro/bimbingan/{id}/tolak', 'admin/BimbinganSempro@reject');
 Route::get('/admin/sempro/bimbingan/{id}', 'admin/BimbinganSempro@detail');
 
 Route::get('/admin/skripsi/bimbingan', 'admin/BimbinganSkripsi@index');
@@ -113,8 +111,6 @@ Route::post('/admin/skripsi/bimbingan/store', 'admin/BimbinganSkripsi@store');
 Route::get('/admin/skripsi/bimbingan/{id}/edit', 'admin/BimbinganSkripsi@edit');
 Route::post('/admin/skripsi/bimbingan/{id}/update', 'admin/BimbinganSkripsi@update');
 Route::post('/admin/skripsi/bimbingan/{id}/delete', 'admin/BimbinganSkripsi@delete');
-Route::post('/admin/skripsi/bimbingan/{id}/terima', 'admin/BimbinganSkripsi@accept');
-Route::post('/admin/skripsi/bimbingan/{id}/tolak', 'admin/BimbinganSkripsi@reject');
 Route::get('/admin/skripsi/bimbingan/{id}', 'admin/BimbinganSkripsi@detail');
 
 // Bimbingan Sempro dan Skripsi untuk dosen pembimbing

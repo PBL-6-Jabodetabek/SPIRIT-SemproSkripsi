@@ -117,7 +117,16 @@ class AdminBimbinganSempro
         $current = $this->getById($id);
         $task = $this->resolveTask($data['tugas_akhir_id']);
         if (!$current || !$task) return false;
-        $stmt = $this->db->prepare('UPDATE bimbingan SET pembimbing_id = ?, tugas_akhir_id = ?, tahun_akademik_id = ?, tahapan = ?, tanggal_bimbingan = ?, topik_bimbingan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tipe = ? AND deleted_at IS NULL');
+        $status = $data['status'] ?? (string) $current['status'];
+        if (!in_array($status, ['pending', 'diterima', 'ditolak'], true)) return false;
+        if ($status === 'ditolak') {
+            $catatan = trim((string) ($data['catatan'] ?? ''));
+            if ($catatan === '') return false;
+            $stmt = $this->db->prepare("UPDATE bimbingan SET pembimbing_id = ?, tugas_akhir_id = ?, tahun_akademik_id = ?, tahapan = ?, tanggal_bimbingan = ?, topik_bimbingan = ?, status = 'ditolak'::status_bimbingan, catatan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tipe = ? AND deleted_at IS NULL");
+            return $stmt->execute([$this->ensurePembimbing($task), $task['id'], $task['tahun_akademik_id'], (int) $data['tahapan'], $data['tanggal_bimbingan'], $data['topik_bimbingan'], $catatan, $id, $this->type()]);
+        }
+        $statusLiteral = $status === 'diterima' ? 'diterima' : 'pending';
+        $stmt = $this->db->prepare("UPDATE bimbingan SET pembimbing_id = ?, tugas_akhir_id = ?, tahun_akademik_id = ?, tahapan = ?, tanggal_bimbingan = ?, topik_bimbingan = ?, status = '{$statusLiteral}'::status_bimbingan, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tipe = ? AND deleted_at IS NULL");
         return $stmt->execute([$this->ensurePembimbing($task), $task['id'], $task['tahun_akademik_id'], (int) $data['tahapan'], $data['tanggal_bimbingan'], $data['topik_bimbingan'], $id, $this->type()]);
     }
 
@@ -129,11 +138,4 @@ class AdminBimbinganSempro
         return $stmt->rowCount() > 0;
     }
 
-    public function decide(string $id, string $status, ?string $catatan = null): bool
-    {
-        if (!Uuid::isValid($id)) return false;
-        $stmt = $this->db->prepare('UPDATE bimbingan SET status = ?::status_bimbingan, catatan = CASE WHEN ? = \'ditolak\' THEN ? ELSE catatan END, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tipe = ? AND status = \'pending\' AND deleted_at IS NULL');
-        $stmt->execute([$status, $status, $catatan, $id, $this->type()]);
-        return $stmt->rowCount() > 0;
-    }
 }
