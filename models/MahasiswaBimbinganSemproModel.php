@@ -4,7 +4,7 @@ require_once __DIR__ . '/../config/database.php';
 
 use Ramsey\Uuid\Uuid;
 
-class BimbinganModel
+class MahasiswaBimbinganSemproModel
 {
     private PDO $db;
 
@@ -175,9 +175,8 @@ class BimbinganModel
                 tipe,
                 tanggal_bimbingan,
                 topik_bimbingan,
-                file_lampiran,
                 created_at
-            ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, CURRENT_TIMESTAMP)
         ");
         $stmt->execute([
             $id,
@@ -188,7 +187,6 @@ class BimbinganModel
             $data['tipe'],
             $data['tanggal_bimbingan'],
             $data['topik_bimbingan'],
-            $data['file_lampiran'],
         ]);
         return $id;
     }
@@ -212,11 +210,6 @@ class BimbinganModel
             $data['tanggal_bimbingan'],
             $newStatus,
         ];
-
-        if (!empty($data['file_lampiran'])) {
-            $fields[] = 'file_lampiran = ?';
-            $params[] = $data['file_lampiran'];
-        }
 
         $params[] = $id;
 
@@ -242,4 +235,6 @@ class BimbinganModel
         return $status !== 'diterima';
     }
 }
+
+
 

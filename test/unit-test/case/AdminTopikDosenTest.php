@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
-require_once dirname(__DIR__, 3) . '/controllers/admin/AdminTopikDosen.php';
+require_once dirname(__DIR__, 3) . '/controllers/admin/TopikDosen.php';
 require_once dirname(__DIR__, 3) . '/models/TopikDosenModel.php';
 
 function getAdminTopikDosenTestCases(): array

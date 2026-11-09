@@ -3,13 +3,13 @@
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
 require_once __DIR__ . '/../../core/S3.php';
-require_once __DIR__ . '/../../models/BimbinganModel.php';
+require_once __DIR__ . '/../../models/MahasiswaBimbinganSemproModel.php';
 
 use Ramsey\Uuid\Uuid;
 
 class BimbinganSempro
 {
-    private BimbinganModel $model;
+    private MahasiswaBimbinganSemproModel $model;
     private Loader $load;
     private string $tipe = 'sempro';
     private string $baseRoute = '/mahasiswa/sempro/bimbingan';
@@ -27,7 +27,7 @@ class BimbinganSempro
             require __DIR__ . '/../../views/errors/403.php';
             exit;
         }
-        $this->model = new BimbinganModel();
+        $this->model = new MahasiswaBimbinganSemproModel();
         $this->load  = new Loader();
     }
 
@@ -144,38 +144,8 @@ class BimbinganSempro
             }
         }
 
-        if (!isset($_FILES['file_lampiran']) || $_FILES['file_lampiran']['error'] !== UPLOAD_ERR_OK) {
-            $errors[] = 'File lampiran wajib diunggah.';
-        } else {
-            $file = $_FILES['file_lampiran'];
-            $allowedExts = ['pdf', 'doc', 'docx', 'zip', 'rar'];
-            $ext = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
-            if (!in_array($ext, $allowedExts, true)) {
-                $errors[] = 'Format file lampiran harus berupa PDF, DOC, DOCX, ZIP, atau RAR.';
-            }
-            if ($file['size'] > 10 * 1024 * 1024) {
-                $errors[] = 'Ukuran file lampiran maksimal 10MB.';
-            }
-        }
-
         if (!empty($errors)) {
             Auth::flash('errors', json_encode($errors));
-            Auth::flash('old', json_encode($_POST));
-            header('Location: ' . BASE_URL . $this->baseRoute . '/create');
-            exit;
-        }
-
-        // Upload ke S3
-        $fileUrl = '';
-        try {
-            $ext = strtolower(pathinfo((string) $_FILES['file_lampiran']['name'], PATHINFO_EXTENSION));
-            $objectKey = 'bimbingan/sempro/' . Uuid::uuid4()->toString() . '.' . $ext;
-            $mimeType = $_FILES['file_lampiran']['type'] ?: 'application/octet-stream';
-            S3::uploadFile($objectKey, $_FILES['file_lampiran']['tmp_name'], $mimeType);
-            $fileUrl = S3::getUrl($objectKey);
-        } catch (\Throwable $e) {
-            error_log('BimbinganSempro::store S3 upload error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal mengunggah file lampiran ke server penyimpanan: ' . $e->getMessage());
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . $this->baseRoute . '/create');
             exit;
@@ -192,7 +162,6 @@ class BimbinganSempro
                 'tipe'              => $this->tipe,
                 'tanggal_bimbingan' => $tanggalBimbingan,
                 'topik_bimbingan'   => $topikBimbingan,
-                'file_lampiran'     => $fileUrl,
             ]);
 
             Auth::flash('success', 'Bimbingan seminar proposal berhasil diajukan.');
@@ -241,7 +210,7 @@ class BimbinganSempro
         }
 
         // Aturan: Jika status sudah diterima, tidak bisa diupdate
-        if (!BimbinganModel::canModify((string) $bimbingan['status'])) {
+        if (!MahasiswaBimbinganSemproModel::canModify((string) $bimbingan['status'])) {
             Auth::flash('error', 'Bimbingan yang sudah diterima tidak dapat diubah.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
@@ -275,7 +244,7 @@ class BimbinganSempro
         }
 
         // Aturan: Jika status sudah diterima, tidak bisa diupdate
-        if (!BimbinganModel::canModify((string) $bimbingan['status'])) {
+        if (!MahasiswaBimbinganSemproModel::canModify((string) $bimbingan['status'])) {
             Auth::flash('error', 'Bimbingan yang sudah diterima tidak dapat diubah.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
@@ -302,32 +271,6 @@ class BimbinganSempro
             }
         }
 
-        // Lampiran opsional saat update
-        $fileUrl = null;
-        if (isset($_FILES['file_lampiran']) && $_FILES['file_lampiran']['error'] === UPLOAD_ERR_OK) {
-            $file = $_FILES['file_lampiran'];
-            $allowedExts = ['pdf', 'doc', 'docx', 'zip', 'rar'];
-            $ext = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
-            if (!in_array($ext, $allowedExts, true)) {
-                $errors[] = 'Format file lampiran harus berupa PDF, DOC, DOCX, ZIP, atau RAR.';
-            }
-            if ($file['size'] > 10 * 1024 * 1024) {
-                $errors[] = 'Ukuran file lampiran maksimal 10MB.';
-            }
-
-            if (empty($errors)) {
-                try {
-                    $objectKey = 'bimbingan/sempro/' . Uuid::uuid4()->toString() . '.' . $ext;
-                    $mimeType = $file['type'] ?: 'application/octet-stream';
-                    S3::uploadFile($objectKey, $file['tmp_name'], $mimeType);
-                    $fileUrl = S3::getUrl($objectKey);
-                } catch (\Throwable $e) {
-                    error_log('BimbinganSempro::update S3 upload error: ' . $e->getMessage());
-                    $errors[] = 'Gagal mengunggah file lampiran baru ke server: ' . $e->getMessage();
-                }
-            }
-        }
-
         if (!empty($errors)) {
             Auth::flash('errors', json_encode($errors));
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . $id . '/edit');
@@ -339,10 +282,6 @@ class BimbinganSempro
                 'topik_bimbingan'   => $topikBimbingan,
                 'tanggal_bimbingan' => $tanggalBimbingan,
             ];
-            if ($fileUrl !== null) {
-                $updateData['file_lampiran'] = $fileUrl;
-            }
-
             // Jika status ditolak, otomatis pending kembali
             $this->model->update($id, $updateData, (string) $bimbingan['status']);
 
@@ -372,7 +311,7 @@ class BimbinganSempro
         }
 
         // Aturan: Jika status sudah diterima, tidak bisa dihapus
-        if (!BimbinganModel::canModify((string) $bimbingan['status'])) {
+        if (!MahasiswaBimbinganSemproModel::canModify((string) $bimbingan['status'])) {
             Auth::flash('error', 'Bimbingan yang sudah diterima tidak dapat dihapus.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
@@ -390,4 +329,7 @@ class BimbinganSempro
         exit;
     }
 }
+
+
+
 

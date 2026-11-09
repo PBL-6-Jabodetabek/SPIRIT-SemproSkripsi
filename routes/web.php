@@ -53,19 +53,17 @@ Route::post('/profil/update/{id}', 'Profile@update');
 // ----------------------------------------------------------------------------
 // Pengajuan Judul Mahasiswa
 // ----------------------------------------------------------------------------
-Route::get('/mahasiswa/dosen/topik', 'mahasiswa/MahasiswaTopikDosen@index');
-Route::get('/mahasiswa/dosen/topik/{id}', 'mahasiswa/MahasiswaTopikDosen@detail');
-Route::get('/mahasiswa/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@index');
-Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@store');
+Route::get('/mahasiswa/dosen/topik', 'mahasiswa/TopikDosen@index');
+Route::get('/mahasiswa/dosen/topik/{id}', 'mahasiswa/TopikDosen@detail');
+Route::get('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@index');
+Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 // ----------------------------------------------------------------------------
 // Bimbingan Mahasiswa
 // ----------------------------------------------------------------------------
-Route::get('/mahasiswa/bimbingan', 'mahasiswa/MahasiswaBimbingan@index');
-Route::get('/bimbingan-sempro', 'mahasiswa/MahasiswaBimbingan@sempro');
-Route::get('/bimbingan-skripsi', 'mahasiswa/MahasiswaBimbingan@skripsi');
+Route::get('/mahasiswa/bimbingan', 'mahasiswa/BimbinganSempro@index');
 // Alias lama yang digunakan menu mahasiswa.
-Route::get('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@index');
-Route::post('/pengajuan-judul', 'mahasiswa/MahasiswaPengajuanJudul@store');
+Route::get('/pengajuan-judul', 'mahasiswa/PengajuanJudul@index');
+Route::post('/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 
 // ----------------------------------------------------------------------------
 // Bimbingan Mahasiswa (Sempro & Skripsi)
@@ -95,10 +93,10 @@ Route::group('/mahasiswa/skripsi/bimbingan', function () {
 Route::get('/bimbingan-skripsi', 'mahasiswa/BimbinganSkripsi@index');
 
 // Pengajuan pembimbing untuk dosen
-Route::get('/dosen/pengajuan-bimbingan', 'dosen/PengajuanBimbingan@index');
-Route::get('/dosen/pengajuan-bimbingan/{id}', 'dosen/PengajuanBimbingan@detail');
-Route::post('/dosen/pengajuan-bimbingan/{id}/terima', 'dosen/PengajuanBimbingan@accept');
-Route::post('/dosen/pengajuan-bimbingan/{id}/tolak', 'dosen/PengajuanBimbingan@reject');
+Route::get('/dosen/pengajuan-judul', 'dosen/PengajuanJudul@index');
+Route::get('/dosen/pengajuan-judul/{id}', 'dosen/PengajuanJudul@detail');
+Route::post('/dosen/pengajuan-judul/{id}/terima', 'dosen/PengajuanJudul@accept');
+Route::post('/dosen/pengajuan-judul/{id}/tolak', 'dosen/PengajuanJudul@reject');
 
 // Pengelolaan topik dosen oleh dosen pemiliknya
 Route::get('/dosen/topik', 'dosen/TopikDosen@index');
@@ -114,16 +112,16 @@ Route::get('/dosen/topik/{id}', 'dosen/TopikDosen@detail');
 // Didefinisikan SEBELUM /admin/dosen/{id} agar tidak tertangkap oleh parameter wildcard dosen
 // ----------------------------------------------------------------------------
 Route::group('/admin/dosen/topik', function () {
-    Route::get('/', 'admin/AdminTopikDosen@index');
-    Route::get('/create', 'admin/AdminTopikDosen@create');
-    Route::post('/store', 'admin/AdminTopikDosen@store');
+    Route::get('/', 'admin/TopikDosen@index');
+    Route::get('/create', 'admin/TopikDosen@create');
+    Route::post('/store', 'admin/TopikDosen@store');
 
-    Route::get('/{id}', 'admin/AdminTopikDosen@detail');
-    Route::get('/{id}/detail', 'admin/AdminTopikDosen@detail');
+    Route::get('/{id}', 'admin/TopikDosen@detail');
+    Route::get('/{id}/detail', 'admin/TopikDosen@detail');
 
-    Route::get('/{id}/edit', 'admin/AdminTopikDosen@edit');
-    Route::post('/{id}/update', 'admin/AdminTopikDosen@update');
-    Route::post('/{id}/delete', 'admin/AdminTopikDosen@delete'); 
+    Route::get('/{id}/edit', 'admin/TopikDosen@edit');
+    Route::post('/{id}/update', 'admin/TopikDosen@update');
+    Route::post('/{id}/delete', 'admin/TopikDosen@delete'); 
 });
 
 // ----------------------------------------------------------------------------
@@ -238,4 +236,7 @@ Route::group('/admin/jejak-audit', function () {
 // 12. Halaman Khusus / Error System
 // ----------------------------------------------------------------------------
 Route::get('/forbidden', 'Forbidden@index');
+
+
+
 

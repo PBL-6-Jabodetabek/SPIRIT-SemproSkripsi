@@ -37,7 +37,7 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
         <?= $isEdit ? 'Edit Bimbingan Skripsi' : 'Ajukan Bimbingan Skripsi' ?>
       </h1>
       <p class="text-sm text-slate-500 mt-0.5">
-        <?= $isEdit ? 'Perbarui informasi dan dokumen lampiran log bimbingan skripsi Anda.' : 'Lengkapi formulir untuk mencatat log bimbingan tugas akhir / skripsi baru.' ?>
+        <?= $isEdit ? 'Perbarui informasi log bimbingan skripsi Anda.' : 'Lengkapi formulir untuk mencatat log bimbingan tugas akhir / skripsi baru.' ?>
       </p>
     </div>
   </div>
@@ -80,7 +80,7 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
 
   <!-- Card Form -->
   <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden p-6 sm:p-8">
-    <form action="<?= $isEdit ? BASE_URL . '/mahasiswa/skripsi/bimbingan/' . $bimbingan['id'] . '/update' : BASE_URL . '/mahasiswa/skripsi/bimbingan/store' ?>" method="POST" enctype="multipart/form-data" class="space-y-6">
+    <form action="<?= $isEdit ? BASE_URL . '/mahasiswa/skripsi/bimbingan/' . $bimbingan['id'] . '/update' : BASE_URL . '/mahasiswa/skripsi/bimbingan/store' ?>" method="POST" class="space-y-6">
       <?= Auth::csrfField() ?>
 
       <!-- Info Tahapan & Dosen -->
@@ -121,28 +121,6 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
         </label>
         <input type="datetime-local" id="tanggal_bimbingan" name="tanggal_bimbingan" required value="<?= htmlspecialchars($tglVal) ?>" class="<?= $inputClass ?> sm:max-w-md">
         <p class="mt-1.5 text-xs text-slate-400">Waktu pelaksanaan pertemuan bimbingan dengan dosen pembimbing.</p>
-      </div>
-
-      <!-- File Lampiran (Upload ke S3) -->
-      <div>
-        <label for="file_lampiran" class="<?= $labelClass ?>">
-          File Lampiran <?= $isEdit ? '<span class="text-slate-400 font-normal normal-case">(opsional, biarkan kosong jika tidak diganti)</span>' : '<span class="text-red-500">*</span>' ?>
-        </label>
-        <input type="file" id="file_lampiran" name="file_lampiran" <?= $isEdit ? '' : 'required' ?> accept=".pdf,.doc,.docx,.zip,.rar" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:transition-colors file:cursor-pointer border border-slate-300 rounded-xl bg-white p-1.5 focus:outline-none focus:border-primary">
-        <p class="mt-1.5 text-xs text-slate-400">Format yang didukung: PDF, DOC, DOCX, ZIP, atau RAR (Maksimal 10MB). Berkas akan disimpan di server cloud S3.</p>
-
-        <?php if ($isEdit && !empty($bimbingan['file_lampiran'])): ?>
-          <div class="mt-2.5 flex items-center gap-2 text-xs">
-            <span class="text-slate-500">File saat ini:</span>
-            <a href="<?= htmlspecialchars($bimbingan['file_lampiran']) ?>" target="_blank" rel="noopener noreferrer" class="font-semibold text-primary hover:underline inline-flex items-center gap-1">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-              <span>Lihat Dokumen Terlampir</span>
-            </a>
-          </div>
-        <?php endif; ?>
       </div>
 
       <!-- Tombol Aksi -->
