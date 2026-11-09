@@ -96,6 +96,16 @@ Route::get('/dosen/pengajuan-judul/{id}', 'dosen/PengajuanJudul@detail');
 Route::post('/dosen/pengajuan-judul/{id}/terima', 'dosen/PengajuanJudul@accept');
 Route::post('/dosen/pengajuan-judul/{id}/tolak', 'dosen/PengajuanJudul@reject');
 
+// Bimbingan Sempro dan Skripsi untuk dosen pembimbing
+Route::get('/dosen/sempro/bimbingan', 'dosen/BimbinganSempro@index');
+Route::get('/dosen/sempro/bimbingan/{id}', 'dosen/BimbinganSempro@detail');
+Route::post('/dosen/sempro/bimbingan/{id}/terima', 'dosen/BimbinganSempro@accept');
+Route::post('/dosen/sempro/bimbingan/{id}/tolak', 'dosen/BimbinganSempro@reject');
+Route::get('/dosen/skripsi/bimbingan', 'dosen/BimbinganSkripsi@index');
+Route::get('/dosen/skripsi/bimbingan/{id}', 'dosen/BimbinganSkripsi@detail');
+Route::post('/dosen/skripsi/bimbingan/{id}/terima', 'dosen/BimbinganSkripsi@accept');
+Route::post('/dosen/skripsi/bimbingan/{id}/tolak', 'dosen/BimbinganSkripsi@reject');
+
 // Pengelolaan topik dosen oleh dosen pemiliknya
 Route::get('/dosen/topik', 'dosen/TopikDosen@index');
 Route::get('/dosen/topik/create', 'dosen/TopikDosen@create');

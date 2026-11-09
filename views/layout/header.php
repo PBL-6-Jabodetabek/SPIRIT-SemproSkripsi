@@ -156,9 +156,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       $isSkripsiOpen  = str_contains($requestPath, '/pengajuan-skripsi') || str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi');
 
       // Grup menu Dosen
-      $bimbinganGroup  = ['dosen/bimbingan/sempro', 'dosen/bimbingan/skripsi'];
+      $bimbinganGroup  = ['dosen/sempro/bimbingan', 'dosen/skripsi/bimbingan'];
       $penilaianGroup  = ['penilaian-sempro', 'penilaian-skripsi'];
-      $isBimbinganOpen = str_contains($requestPath, '/dosen/bimbingan/sempro') || str_contains($requestPath, '/dosen/bimbingan/skripsi');
+      $isBimbinganOpen = str_contains($requestPath, '/dosen/sempro/bimbingan') || str_contains($requestPath, '/dosen/skripsi/bimbingan');
       $isPenilaianOpen = str_contains($requestPath, '/penilaian-sempro') || str_contains($requestPath, '/penilaian-skripsi');
     ?>
     <nav class="p-3 flex-1 mt-2 overflow-y-auto space-y-0.5 whitespace-nowrap">
@@ -205,9 +205,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                       <?= $isMahasiswaPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Akun Mahasiswa
             </a>
-            <a href="<?= BASE_URL ?>/dosen/bimbingan/sempro"
+            <a href="<?= BASE_URL ?>/dosen/sempro/bimbingan"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/dosen/bimbingan/sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/dosen/sempro/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Sempro
             </a>
             <a href="<?= BASE_URL ?>/revisi-sempro"
@@ -253,9 +253,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                       <?= $isTopikPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Topik Dosen
             </a>
-            <a href="<?= BASE_URL ?>/dosen/bimbingan/skripsi"
+            <a href="<?= BASE_URL ?>/dosen/skripsi/bimbingan"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/dosen/bimbingan/skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/dosen/skripsi/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Skripsi
             </a>
             <a href="<?= BASE_URL ?>/revisi-skripsi"
@@ -475,14 +475,14 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
         <!-- Sub-menu Bimbingan -->
         <div class="<?= $isBimbinganOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
-            <a href="<?= BASE_URL ?>/bimbingan-sempro"
+            <a href="<?= BASE_URL ?>/dosen/sempro/bimbingan"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/bimbingan-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/dosen/sempro/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Sempro
             </a>
-            <a href="<?= BASE_URL ?>/bimbingan-skripsi"
+            <a href="<?= BASE_URL ?>/dosen/skripsi/bimbingan"
                class="flex items-center gap-2 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/bimbingan-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= str_contains($requestPath, '/dosen/skripsi/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               Bimbingan Skripsi
             </a>
           </div>
