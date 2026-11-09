@@ -17,8 +17,6 @@ $isTahunAkademikPage = str_contains($requestPath, '/admin/tahun-akademik');
 $isJejakAuditPage = str_contains($requestPath, '/admin/jejak-audit');
 $isDashboardPage = in_array($requestPath, ['/', '/dashboard'], true);
 $isProfilePage = (str_contains($requestPath, '/profil') || str_contains($requestPath, '/profile'));
-$isMahasiswaBimbingan = $requestPath === '/mahasiswa/bimbingan';
-$mahasiswaBimbinganTipe = strtolower((string) ($_GET['tipe'] ?? 'sempro'));
 
 $role       = strtolower((string) ($currentUser['role'] ?? ''));
 $roleLabels = [
@@ -154,8 +152,8 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       // Grup menu Mahasiswa
       $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'sempro/bimbingan', 'hasil-sempro'];
       $skripsiGroup   = ['pengajuan-skripsi', 'bimbingan-skripsi', 'skripsi/bimbingan', 'hasil-skripsi'];
-      $isProposalOpen = str_contains($requestPath, '/pengajuan-judul') || str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/hasil-sempro') || ($isMahasiswaBimbingan && $mahasiswaBimbinganTipe !== 'skripsi');
-      $isSkripsiOpen  = str_contains($requestPath, '/pengajuan-skripsi') || str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi') || ($isMahasiswaBimbingan && $mahasiswaBimbinganTipe === 'skripsi');
+      $isProposalOpen = str_contains($requestPath, '/pengajuan-judul') || str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/hasil-sempro');
+      $isSkripsiOpen  = str_contains($requestPath, '/pengajuan-skripsi') || str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi');
 
       // Grup menu Dosen
       $bimbinganGroup  = ['dosen/sempro/bimbingan', 'dosen/skripsi/bimbingan'];
@@ -414,9 +412,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8"></path></svg>
               Pengajuan Judul
             </a>
-            <a href="<?= BASE_URL ?>/mahasiswa/bimbingan"
+            <a href="<?= BASE_URL ?>/mahasiswa/sempro/bimbingan"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= (str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro') || ($isMahasiswaBimbingan && $mahasiswaBimbinganTipe !== 'skripsi')) ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= (str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro')) ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
               Bimbingan Sempro
             </a>
@@ -454,9 +452,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8"></path></svg>
               Pengajuan Skripsi
             </a>
-            <a href="<?= BASE_URL ?>/mahasiswa/bimbingan?tipe=skripsi"
+            <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= (str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || ($isMahasiswaBimbingan && $mahasiswaBimbinganTipe === 'skripsi')) ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= (str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi')) ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
               Bimbingan Skripsi
             </a>
