@@ -144,12 +144,22 @@ Playwright menguji aplikasi dari sudut pandang interaksi pengguna di peramban ny
   - Pengajuan Judul (Mahasiswa & Admin)
   - Bimbingan Terpisah Sempro & Skripsi (Mahasiswa)
   - Verifikasi Refactor Attachment Removal (tidak ada file input wajib pada bimbingan sempro/skripsi).
+- **Matriks Perangkat yang Didukung (5 Target Devices):**
+  - **3 Desktop Browser:** Chromium (Chrome/Edge), Mozilla Firefox, Apple Safari (WebKit).
+  - **1 Tablet Device:** Apple iPad Pro 11 (WebKit Touch, 834x1194).
+  - **1 Mobile Smartphone:** Google Pixel 7 (Chromium Touch, 412x839).
 
 ### 3.1 Perintah Eksekusi Playwright E2E
 
 ```bash
-# Menjalankan seluruh test Chromium (81 test cases)
+# Menjalankan seluruh test Chromium Desktop (81 test cases)
 npx playwright test -c test/e2e/playwright.config.ts --project=setup --project=chromium-guest --project=chromium-admin --project=chromium-dosen --project=chromium-mahasiswa
+
+# Menjalankan seluruh test Mobile Viewport (81 test cases)
+npm run test:e2e:mobile
+
+# Menjalankan seluruh test Tablet Viewport
+npm run test:e2e:tablet
 
 # Menjalankan spesifik file spec (contoh: modul bimbingan mahasiswa)
 npx playwright test -c test/e2e/playwright.config.ts specs/mahasiswa/bimbingan.spec.ts --project=chromium-mahasiswa

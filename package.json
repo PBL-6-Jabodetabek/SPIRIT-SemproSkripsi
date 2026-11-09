@@ -12,6 +12,7 @@
     "test:e2e": "playwright test -c test/e2e/playwright.config.ts",
     "test:e2e:desktop": "playwright test -c test/e2e/playwright.config.ts --project=chromium*,firefox*,webkit*",
     "test:e2e:tablet": "playwright test -c test/e2e/playwright.config.ts --project=tablet*",
+    "test:e2e:mobile": "playwright test -c test/e2e/playwright.config.ts --project=mobile*",
     "test:e2e:chromium": "playwright test -c test/e2e/playwright.config.ts --project=chromium*",
     "test:e2e:firefox": "playwright test -c test/e2e/playwright.config.ts --project=firefox*",
     "test:e2e:webkit": "playwright test -c test/e2e/playwright.config.ts --project=webkit*",
@@ -32,6 +33,7 @@
   "homepage": "https://github.com/PBL-6-Jabodetabek/SPIRIT-SemproSkripsi#readme",
   "devDependencies": {
     "@playwright/test": "^1.64.1",
+    "@types/node": "^26.6.6",
     "tailwindcss": "^3.4.19"
   }
 }
