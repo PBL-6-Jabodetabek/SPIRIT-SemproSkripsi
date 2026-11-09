@@ -46,5 +46,11 @@ export class LoginPage {
  * karena session_destroy() di PHP akan menghapus sesi server untuk test berikutnya.
  */
 export async function logout(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /logout|keluar/i }).or(page.locator('form[action$="/logout"] button')).first().click();
+  const logoutBtn = page.getByRole('button', { name: /logout|keluar/i }).or(page.locator('form[action$="/logout"] button')).first();
+  if (await logoutBtn.isVisible()) {
+    await logoutBtn.click();
+  } else {
+    // Pada viewport mobile di mana sidebar disembunyikan (hidden md:flex), submit form logout langsung
+    await page.locator('form[action$="/logout"]').first().evaluate((form: HTMLFormElement) => form.submit());
+  }
 }

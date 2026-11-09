@@ -17,9 +17,8 @@ const PORT = Number(process.env.E2E_PORT ?? 8000);
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://${HOST}:${PORT}`;
 
 /**
- * Matriks Target Perangkat: 3 Desktop Browser (Laptop/Desktop) + 1 Tablet (iPad).
- * Catatan: Aplikasi tidak ditujukan untuk smartphone karena volume data akademik;
- * ukuran layar minimum yang didukung adalah ukuran Tablet (iPad Pro 11).
+ * Matriks Target Perangkat: 3 Desktop Browser (Laptop/Desktop) + 1 Tablet (iPad) + 1 Mobile (Smartphone).
+ * Ukuran layar mobile menggunakan profil Google Pixel 7 (412x839 touch viewport).
  */
 const TARGET_DEVICES = [
   // 3 Desktop Browsers
@@ -29,6 +28,9 @@ const TARGET_DEVICES = [
 
   // Tablet (iPad / Tablet Landscape & Portrait)
   { id: 'tablet', device: devices['iPad Pro 11'] },
+
+  // Mobile (Smartphone Portrait)
+  { id: 'mobile', device: devices['Pixel 7'] },
 ];
 
 export default defineConfig({

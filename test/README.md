@@ -6,14 +6,20 @@ Dokumen ini menjelaskan arsitektur pengujian **Backend SPIRIT Academic (`SPIRIT-
 
 ## 1. Struktur Direktori Pengujian (`test/`)
 
-Sesuai standar QA proyek SPIRIT Academic, seluruh artefak pengujian diorganisasikan ke dalam direktori berikut:
+Seluruh artefak pengujian diorganisasikan ke dalam direktori berikut:
 
 ```text
 test/
 ├── README.md                          # Dokumentasi & panduan eksekusi pengujian
 ├── unit-test/                         # Direktori Unit & Component Integration Testing (18 Suites, 190 Tests)
-│   ├── TestBootstrap.php              # Test harness, In-Memory Stateful PDO Engine, & runtime interceptor
+│   ├── TestBootstrap.php              # Master bootstrap loader & runtime environment
 │   ├── run.php                        # CLI Test Runner utama (mendukung eksekusi semua, grup, & individual)
+│   ├── harness/                       # Modul Arsitektur Test Harness
+│   │   ├── TestRuntime.php            # HTTP status, header interception, & exit exception trap
+│   │   ├── TestMockPDO.php            # In-Memory Virtual PDO Database Engine
+│   │   ├── TestMockStatement.php      # Virtual PDOStatement implementation
+│   │   ├── TestFileInterceptor.php    # Stream wrapper & controller class aliasing
+│   │   └── BackendTestCase.php        # Test assertions & session/seeder state management
 │   ├── case/                          # Skrip pengujian otomatis backend (PHP)
 │   │   ├── AuthTest.php                       # 1. Autentikasi & RBAC (20 cases)
 │   │   ├── DosenCrudTest.php                  # 2. Admin Dosen CRUD (18 cases)
@@ -138,12 +144,22 @@ Playwright menguji aplikasi dari sudut pandang interaksi pengguna di peramban ny
   - Pengajuan Judul (Mahasiswa & Admin)
   - Bimbingan Terpisah Sempro & Skripsi (Mahasiswa)
   - Verifikasi Refactor Attachment Removal (tidak ada file input wajib pada bimbingan sempro/skripsi).
+- **Matriks Perangkat yang Didukung (5 Target Devices):**
+  - **3 Desktop Browser:** Chromium (Chrome/Edge), Mozilla Firefox, Apple Safari (WebKit).
+  - **1 Tablet Device:** Apple iPad Pro 11 (WebKit Touch, 834x1194).
+  - **1 Mobile Smartphone:** Google Pixel 7 (Chromium Touch, 412x839).
 
 ### 3.1 Perintah Eksekusi Playwright E2E
 
 ```bash
-# Menjalankan seluruh test Chromium (81 test cases)
+# Menjalankan seluruh test Chromium Desktop (81 test cases)
 npx playwright test -c test/e2e/playwright.config.ts --project=setup --project=chromium-guest --project=chromium-admin --project=chromium-dosen --project=chromium-mahasiswa
+
+# Menjalankan seluruh test Mobile Viewport (81 test cases)
+npm run test:e2e:mobile
+
+# Menjalankan seluruh test Tablet Viewport
+npm run test:e2e:tablet
 
 # Menjalankan spesifik file spec (contoh: modul bimbingan mahasiswa)
 npx playwright test -c test/e2e/playwright.config.ts specs/mahasiswa/bimbingan.spec.ts --project=chromium-mahasiswa
