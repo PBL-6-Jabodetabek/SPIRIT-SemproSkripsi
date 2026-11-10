@@ -10,8 +10,8 @@ $draftTersedia = false;
 $statusPersetujuanDosen = 'belum_diajukan'; // belum_diajukan | menunggu | disetujui | ditolak
 $semuaAnggotaTerverifikasi = false;
 $anggotaKelompok = [
-    ['nama' => 'Alya Putri', 'nim' => '23.11.0001', 'terverifikasi' => true],
-    ['nama' => 'Bima Pratama', 'nim' => '23.11.0002', 'terverifikasi' => false],
+    ['nama' => 'Alya Putri', 'nim' => '2507411000', 'terverifikasi' => true],
+    ['nama' => 'Bima Pratama', 'nim' => '2507411999', 'terverifikasi' => false],
 ];
 $anggotaSiap = count(array_filter($anggotaKelompok, static fn ($anggota) => $anggota['terverifikasi']));
 $bolehPilihAnggota = $semuaAnggotaTerverifikasi;
