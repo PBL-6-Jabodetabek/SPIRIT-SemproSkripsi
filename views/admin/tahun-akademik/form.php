@@ -18,9 +18,10 @@ $semester = strtolower((string) $readValue('semester', 'ganjil'));
 $active = isset($old['is_active'])
     ? $isChecked($old['is_active'])
     : ($isEdit ? !empty($tahunAkademik['is_active']) : false);
-$regisSkripsi = $isChecked($readValue('is_registrasi_skripsi_open'));
 $tanggalBukaRegisSempro = $readValue('tanggal_buka_regis_sempro');
 $tanggalTutupRegisSempro = $readValue('tanggal_tutup_regis_sempro');
+$tanggalBukaRegisSkripsi = $readValue('tanggal_buka_regis_skripsi');
+$tanggalTutupRegisSkripsi = $readValue('tanggal_tutup_regis_skripsi');
 $nilaiMinimumSempro = $readValue('nilai_minimum_sempro');
 $nilaiMinimumSkripsi = $readValue('nilai_minimum_skripsi');
 $rubrikSempro = $readValue('rubrik_sempro_id');
@@ -101,10 +102,14 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
           <label for="tanggal_tutup_regis_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Tutup Regis Sempro</label>
           <input class="<?= $input ?>" type="date" id="tanggal_tutup_regis_sempro" name="tanggal_tutup_regis_sempro" value="<?= htmlspecialchars((string) $tanggalTutupRegisSempro) ?>">
         </div>
-        <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition-colors hover:border-primary/40 hover:bg-slate-50">
-          <input type="checkbox" name="is_registrasi_skripsi_open" value="1" <?= $regisSkripsi ? 'checked' : '' ?> class="mt-0.5 h-5 w-5 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary">
-          <span><span class="block text-sm font-semibold text-slate-700">Buka Regis Skripsi</span><span class="mt-1 block text-xs text-slate-400">Izinkan mahasiswa mendaftar sidang skripsi.</span></span>
-        </label>
+        <div class="flex flex-col gap-1.5">
+          <label for="tanggal_buka_regis_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Buka Regis Skripsi</label>
+          <input class="<?= $input ?>" type="date" id="tanggal_buka_regis_skripsi" name="tanggal_buka_regis_skripsi" value="<?= htmlspecialchars((string) $tanggalBukaRegisSkripsi) ?>">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="tanggal_tutup_regis_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Tutup Regis Skripsi</label>
+          <input class="<?= $input ?>" type="date" id="tanggal_tutup_regis_skripsi" name="tanggal_tutup_regis_skripsi" value="<?= htmlspecialchars((string) $tanggalTutupRegisSkripsi) ?>">
+        </div>
       </div>
     </section>
 

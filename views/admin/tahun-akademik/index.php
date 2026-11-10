@@ -53,6 +53,7 @@ $displayDate = static function ($value): string {
             <th class="px-6 py-3.5">Tahun Akademik</th>
             <th class="px-6 py-3.5">Semester</th>
             <th class="px-6 py-3.5">Regis Sempro</th>
+            <th class="px-6 py-3.5">Regis Skripsi</th>
             <th class="px-6 py-3.5">Ambang Nilai</th>
             <th class="px-6 py-3.5">Status Aktif</th>
             <th class="px-6 py-3.5 text-right">Aksi</th>
@@ -60,7 +61,7 @@ $displayDate = static function ($value): string {
         </thead>
         <tbody class="divide-y divide-slate-100">
           <?php if (empty($tahunAkademikList)): ?>
-            <tr><td colspan="7" class="px-6 py-12 text-center text-slate-400"><p class="text-sm font-medium text-slate-600">Tidak ada data tahun akademik.</p></td></tr>
+            <tr><td colspan="8" class="px-6 py-12 text-center text-slate-400"><p class="text-sm font-medium text-slate-600">Tidak ada data tahun akademik.</p></td></tr>
           <?php else: ?>
             <?php foreach ($tahunAkademikList as $i => $ta): ?>
               <tr class="transition-colors hover:bg-slate-50/50">
@@ -71,6 +72,12 @@ $displayDate = static function ($value): string {
                   <div class="space-y-1 text-xs">
                     <p class="font-semibold text-slate-700">Buka: <?= $displayDate($ta['tanggal_buka_regis_sempro'] ?? null) ?></p>
                     <p class="text-slate-500">Tutup: <?= $displayDate($ta['tanggal_tutup_regis_sempro'] ?? null) ?></p>
+                  </div>
+                </td>
+                <td class="px-6 py-4">
+                  <div class="space-y-1 text-xs">
+                    <p class="font-semibold text-slate-700">Buka: <?= $displayDate($ta['tanggal_buka_regis_skripsi'] ?? null) ?></p>
+                    <p class="text-slate-500">Tutup: <?= $displayDate($ta['tanggal_tutup_regis_skripsi'] ?? null) ?></p>
                   </div>
                 </td>
                 <td class="px-6 py-4">
