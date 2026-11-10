@@ -210,6 +210,11 @@ Route::group('/admin/prodi', function () {
     Route::post('/{id}/delete', 'admin/Prodi@delete');
 });
 
+// Modul Admin: Tampilan Manajemen Lokasi (read-only / data dummy)
+Route::get('/admin/lokasi', 'admin/Lokasi@index');
+Route::get('/admin/lokasi/create', 'admin/Lokasi@create');
+Route::get('/admin/lokasi/{id}/edit', 'admin/Lokasi@edit');
+
 // ----------------------------------------------------------------------------
 // 9. Modul Admin: Rubrik Penilaian (/admin/rubrik)
 // ----------------------------------------------------------------------------

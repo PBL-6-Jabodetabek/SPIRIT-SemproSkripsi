@@ -3,11 +3,7 @@ $page  = 'lokasi';
 $title = 'Manajemen Lokasi - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
-$lokasiList = [
-    ['id' => 1, 'nama' => 'Ruang A-303', 'tipe' => 'Offline'],
-    ['id' => 2, 'nama' => 'Zoom Meeting', 'tipe' => 'Online'],
-    ['id' => 3, 'nama' => 'Ruang Sidang TIK', 'tipe' => 'Offline'],
-];
+$lokasiList = $lokasiList ?? [];
 ?>
 
 <div class="space-y-6 max-w-7xl mx-auto">

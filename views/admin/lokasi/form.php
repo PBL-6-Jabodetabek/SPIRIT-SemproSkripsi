@@ -3,6 +3,7 @@ $page   = 'lokasi';
 $isEdit = !empty($isEdit);
 $title  = ($isEdit ? 'Edit Lokasi' : 'Tambah Lokasi') . ' - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
+$lokasi = $lokasi ?? [];
 ?>
 
 <div class="space-y-6 max-w-4xl mx-auto">
@@ -27,19 +28,19 @@ require_once __DIR__ . '/../../layout/header.php';
             <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="md:col-span-2 flex flex-col gap-1.5">
                     <label for="nama_lokasi" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Nama Lokasi <span class="text-red-500">*</span></label>
-                    <input type="text" id="nama_lokasi" name="nama_lokasi" value="" placeholder="Contoh: Ruang A-303" required class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition">
+                    <input type="text" id="nama_lokasi" name="nama_lokasi" value="<?= htmlspecialchars($lokasi['nama'] ?? '') ?>" placeholder="Contoh: Ruang A-303" required class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition">
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="tipe" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Tipe Lokasi <span class="text-red-500">*</span></label>
                     <select id="tipe" name="tipe" required class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition">
                         <option value="">Pilih tipe lokasi</option>
-                        <option value="Offline">Offline</option>
-                        <option value="Online">Online</option>
+                        <option value="Offline" <?= ($lokasi['tipe'] ?? '') === 'Offline' ? 'selected' : '' ?>>Offline</option>
+                        <option value="Online" <?= ($lokasi['tipe'] ?? '') === 'Online' ? 'selected' : '' ?>>Online</option>
                     </select>
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="keterangan" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Link / Keterangan Tambahan <span class="text-slate-400 normal-case tracking-normal font-medium">(Opsional)</span></label>
-                    <input type="text" id="keterangan" name="keterangan" value="" placeholder="Contoh: https://meet.google.com/... atau lantai 3" class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition">
+                    <input type="text" id="keterangan" name="keterangan" value="<?= htmlspecialchars($lokasi['keterangan'] ?? '') ?>" placeholder="Contoh: tautan rapat atau lantai 3" class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition">
                 </div>
             </div>
         </section>
