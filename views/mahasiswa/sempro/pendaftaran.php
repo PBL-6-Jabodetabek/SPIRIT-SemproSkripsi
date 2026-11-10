@@ -35,7 +35,6 @@ $bolehDaftarSeminar = $statusBimbinganCukup && $draftTersedia && $statusPersetuj
                     <p class="mt-2 text-sm text-slate-500">Topik: Sistem Informasi Akademik · Tahun Akademik 2025/2026</p>
                 </div>
                 <span class="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
-                    <span class="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true"></span>
                     <?= $pernahDitolakPenguji ? 'Pengajuan ulang diperlukan' : 'Persiapan pendaftaran' ?>
                 </span>
             </div>
