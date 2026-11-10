@@ -3,18 +3,151 @@ $page = 'tahun-akademik';
 $isEdit = !empty($isEdit);
 $title = ($isEdit ? 'Edit Tahun Akademik' : 'Tambah Tahun Akademik') . ' - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
-$tahun = $old['tahun'] ?? ($isEdit ? ($tahunAkademik['tahun'] ?? '') : date('Y'));
-$semester = strtolower((string)($old['semester'] ?? ($isEdit ? ($tahunAkademik['semester'] ?? 'ganjil') : 'ganjil')));
-$active = isset($old['is_active']) ? (string)$old['is_active'] === '1' : ($isEdit ? !empty($tahunAkademik['is_active']) : false);
-$action = $isEdit ? BASE_URL.'/admin/tahun-akademik/'.urlencode($id).'/update' : BASE_URL.'/admin/tahun-akademik/store';
-$input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition';
+
+$old = $old ?? [];
+$tahunAkademik = $tahunAkademik ?? [];
+$readValue = static function (string $key, $default = '') use ($old, $tahunAkademik, $isEdit) {
+    return $old[$key] ?? ($isEdit ? ($tahunAkademik[$key] ?? $default) : $default);
+};
+$isChecked = static function ($value): bool {
+    return $value === true || $value === 1 || $value === '1' || $value === 'on';
+};
+
+$tahun = $readValue('tahun', date('Y'));
+$semester = strtolower((string) $readValue('semester', 'ganjil'));
+$active = isset($old['is_active'])
+    ? $isChecked($old['is_active'])
+    : ($isEdit ? !empty($tahunAkademik['is_active']) : false);
+$regisSempro = $isChecked($readValue('is_registrasi_sempro_open'));
+$regisSkripsi = $isChecked($readValue('is_registrasi_skripsi_open'));
+$nilaiMinimumSempro = $readValue('nilai_minimum_sempro');
+$nilaiMinimumSkripsi = $readValue('nilai_minimum_skripsi');
+$rubrikSempro = $readValue('rubrik_sempro_id');
+$rubrikSkripsi = $readValue('rubrik_skripsi_id');
+$action = $isEdit
+    ? BASE_URL . '/admin/tahun-akademik/' . urlencode($id) . '/update'
+    : BASE_URL . '/admin/tahun-akademik/store';
+$input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition';
 ?>
-<div class="space-y-6 max-w-4xl mx-auto"><div class="flex items-center gap-3"><a href="<?= BASE_URL ?>/admin/tahun-akademik" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50">←</a><div><h2 class="text-xl font-bold text-slate-800"><?= $isEdit?'Edit Tahun Akademik':'Tambah Tahun Akademik' ?></h2><p class="text-sm text-slate-400 mt-0.5">Kelola periode akademik.</p></div></div>
-<?php if (!empty($errors)): ?><div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm shadow-sm"><p class="font-bold mb-1">Terjadi kesalahan:</p><ul class="list-disc list-inside text-xs"><?php foreach($errors as $e): ?><li><?= htmlspecialchars($e) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
-<form action="<?= $action ?>" method="POST" class="flex flex-col gap-6">
-<?= Auth::csrfField() ?>
-<section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"><div class="px-6 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Data Utama</h3></div><div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6"><div class="flex flex-col gap-1.5"><label for="tahun" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tahun <span class="text-red-500">*</span></label><input class="<?= $input ?>" type="number" id="tahun" name="tahun" min="2000" max="2100" placeholder="2025" required value="<?= htmlspecialchars((string)$tahun) ?>"></div><div class="flex flex-col gap-1.5"><label for="semester" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Semester <span class="text-red-500">*</span></label><select class="<?= $input ?>" id="semester" name="semester" required><option value="">-- Pilih Semester --</option><option value="ganjil" <?= $semester==='ganjil'?'selected':'' ?>>Ganjil</option><option value="genap" <?= $semester==='genap'?'selected':'' ?>>Genap</option></select></div></div></section>
-<section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"><div class="px-6 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Pengaturan Periode</h3></div><div class="p-6"><p class="text-sm text-slate-500">Tahun akademik digunakan untuk mengelompokkan kegiatan akademik pada periode yang dipilih.</p></div></section>
-<section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"><div class="px-6 py-4 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-800">Status</h3></div><div class="p-6"><label class="inline-flex items-center gap-3 min-h-11 text-sm font-medium text-slate-700 cursor-pointer"><input type="checkbox" name="is_active" value="1" <?= $active?'checked':'' ?> class="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary focus:ring-2">Status Aktif</label></div></section>
-<div class="flex items-center justify-end gap-3 pb-2"><a href="<?= BASE_URL ?>/admin/tahun-akademik" class="px-5 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50">Batal</a><button class="bg-primary hover:bg-primaryhover text-white font-semibold text-sm px-6 py-2.5 rounded-lg shadow-sm"><?= $isEdit?'Simpan Perubahan':'Simpan Data' ?></button></div></form></div>
+
+<div class="mx-auto max-w-4xl space-y-6">
+  <header class="flex items-center gap-3">
+    <a href="<?= BASE_URL ?>/admin/tahun-akademik"
+       class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300"
+       aria-label="Kembali ke daftar tahun akademik">
+      <span aria-hidden="true">←</span>
+    </a>
+    <div>
+      <h2 class="text-xl font-bold leading-tight text-slate-800"><?= $isEdit ? 'Edit Tahun Akademik' : 'Tambah Tahun Akademik' ?></h2>
+      <p class="mt-0.5 text-sm text-slate-400">Kelola periode dan konfigurasi pendaftaran akademik.</p>
+    </div>
+  </header>
+
+  <?php if (!empty($errors)): ?>
+    <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 shadow-sm" role="alert">
+      <p class="mb-1 font-bold">Terjadi kesalahan:</p>
+      <ul class="list-inside list-disc space-y-1 text-xs">
+        <?php foreach ($errors as $error): ?>
+          <li><?= htmlspecialchars($error) ?></li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+  <?php endif; ?>
+
+  <!-- Struktur form: Data Utama, Pengaturan Registrasi, Ambang Batas Nilai, dan Konfigurasi Rubrik. -->
+  <form action="<?= $action ?>" method="POST" class="flex flex-col gap-6">
+    <?= Auth::csrfField() ?>
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="border-b border-slate-100 px-6 py-4">
+        <h3 class="text-sm font-bold text-slate-800">Data Utama</h3>
+        <p class="mt-0.5 text-xs text-slate-400">Informasi dasar periode akademik.</p>
+      </div>
+      <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label for="tahun" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tahun <span class="text-red-500">*</span></label>
+          <input class="<?= $input ?>" type="number" id="tahun" name="tahun" min="2000" max="2100" placeholder="2025" required value="<?= htmlspecialchars((string) $tahun) ?>">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="semester" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Semester <span class="text-red-500">*</span></label>
+          <select class="<?= $input ?>" id="semester" name="semester" required>
+            <option value="">-- Pilih Semester --</option>
+            <option value="ganjil" <?= $semester === 'ganjil' ? 'selected' : '' ?>>Ganjil</option>
+            <option value="genap" <?= $semester === 'genap' ? 'selected' : '' ?>>Genap</option>
+          </select>
+        </div>
+        <label class="flex cursor-pointer items-center gap-3 text-sm font-medium text-slate-700 md:col-span-2">
+          <input type="checkbox" name="is_active" value="1" <?= $active ? 'checked' : '' ?> class="h-5 w-5 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary">
+          <span>
+            <span class="block">Status Aktif</span>
+            <span class="mt-0.5 block text-xs font-normal text-slate-400">Tandai periode ini sebagai periode akademik aktif.</span>
+          </span>
+        </label>
+      </div>
+    </section>
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="border-b border-slate-100 px-6 py-4">
+        <h3 class="text-sm font-bold text-slate-800">Pengaturan Registrasi</h3>
+        <p class="mt-0.5 text-xs text-slate-400">Atur jenis pendaftaran yang dibuka pada periode ini.</p>
+      </div>
+      <div class="grid grid-cols-1 gap-4 p-6 md:grid-cols-2">
+        <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition-colors hover:border-primary/40 hover:bg-slate-50">
+          <input type="checkbox" name="is_registrasi_sempro_open" value="1" <?= $regisSempro ? 'checked' : '' ?> class="mt-0.5 h-5 w-5 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary">
+          <span><span class="block text-sm font-semibold text-slate-700">Buka Regis Sempro</span><span class="mt-1 block text-xs text-slate-400">Izinkan mahasiswa mendaftar seminar proposal.</span></span>
+        </label>
+        <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition-colors hover:border-primary/40 hover:bg-slate-50">
+          <input type="checkbox" name="is_registrasi_skripsi_open" value="1" <?= $regisSkripsi ? 'checked' : '' ?> class="mt-0.5 h-5 w-5 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary">
+          <span><span class="block text-sm font-semibold text-slate-700">Buka Regis Skripsi</span><span class="mt-1 block text-xs text-slate-400">Izinkan mahasiswa mendaftar sidang skripsi.</span></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="border-b border-slate-100 px-6 py-4">
+        <h3 class="text-sm font-bold text-slate-800">Ambang Batas Nilai</h3>
+        <p class="mt-0.5 text-xs text-slate-400">Tetapkan nilai minimum untuk setiap tahap pendaftaran.</p>
+      </div>
+      <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label for="nilai_minimum_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Sempro</label>
+          <input class="<?= $input ?>" type="number" id="nilai_minimum_sempro" name="nilai_minimum_sempro" placeholder="Contoh: 400" value="<?= htmlspecialchars((string) $nilaiMinimumSempro) ?>">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="nilai_minimum_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Skripsi</label>
+          <input class="<?= $input ?>" type="number" id="nilai_minimum_skripsi" name="nilai_minimum_skripsi" max="100" placeholder="Maksimal 100" value="<?= htmlspecialchars((string) $nilaiMinimumSkripsi) ?>">
+        </div>
+      </div>
+    </section>
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="border-b border-slate-100 px-6 py-4">
+        <h3 class="text-sm font-bold text-slate-800">Konfigurasi Rubrik</h3>
+        <p class="mt-0.5 text-xs text-slate-400">Pilih rubrik penilaian untuk masing-masing tahap.</p>
+      </div>
+      <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label for="rubrik_sempro_id" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Rubrik Penilaian Sempro</label>
+          <select class="<?= $input ?>" id="rubrik_sempro_id" name="rubrik_sempro_id">
+            <option value="">-- Pilih Rubrik --</option>
+            <option value="standar-sempro" <?= $rubrikSempro === 'standar-sempro' ? 'selected' : '' ?>>Rubrik Standar Sempro</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="rubrik_skripsi_id" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Rubrik Penilaian Skripsi</label>
+          <select class="<?= $input ?>" id="rubrik_skripsi_id" name="rubrik_skripsi_id">
+            <option value="">-- Pilih Rubrik --</option>
+            <option value="standar-skripsi" <?= $rubrikSkripsi === 'standar-skripsi' ? 'selected' : '' ?>>Rubrik Standar Skripsi</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <div class="flex items-center justify-end gap-3 pb-2">
+      <a href="<?= BASE_URL ?>/admin/tahun-akademik" class="rounded-lg border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Batal</a>
+      <button type="submit" class="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30"><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Data' ?></button>
+    </div>
+  </form>
+</div>
+
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
