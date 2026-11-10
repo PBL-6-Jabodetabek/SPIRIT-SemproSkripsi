@@ -57,21 +57,21 @@ class MahasiswaBimbinganSemproModel
      */
     public function getPembimbingId(string $mahasiswaId, ?string $dosenId = null): ?string
     {
-        // 1. Cek apakah sudah ada record di tabel pembimbing
-        $stmt = $this->db->prepare("
-            SELECT id FROM pembimbing
-            WHERE mahasiswa_id = ? AND deleted_at IS NULL
-            ORDER BY created_at DESC
-            LIMIT 1
-        ");
-        $stmt->execute([$mahasiswaId]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($row) {
-            return (string) $row['id'];
-        }
-
-        // 2. Jika belum ada di tabel pembimbing tapi dosen_pembimbing_id diketahui dari tugas_akhir
         if (!empty($dosenId)) {
+            // 1. Cek apakah sudah ada record di tabel pembimbing dengan dosen_id yang sesuai
+            $stmt = $this->db->prepare("
+                SELECT id FROM pembimbing
+                WHERE mahasiswa_id = ? AND dosen_id = ? AND deleted_at IS NULL
+                ORDER BY created_at DESC
+                LIMIT 1
+            ");
+            $stmt->execute([$mahasiswaId, $dosenId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row) {
+                return (string) $row['id'];
+            }
+
+            // 2. Jika belum ada di tabel pembimbing tapi dosen_pembimbing_id diketahui dari tugas_akhir
             $newId = Uuid::uuid4()->toString();
             $insert = $this->db->prepare("
                 INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at)
@@ -81,7 +81,16 @@ class MahasiswaBimbinganSemproModel
             return $newId;
         }
 
-        return null;
+        // Jika dosenId tidak diberikan, cari pembimbing aktif apapun milik mahasiswa
+        $stmt = $this->db->prepare("
+            SELECT id FROM pembimbing
+            WHERE mahasiswa_id = ? AND deleted_at IS NULL
+            ORDER BY created_at DESC
+            LIMIT 1
+        ");
+        $stmt->execute([$mahasiswaId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? (string) $row['id'] : null;
     }
 
     /**
