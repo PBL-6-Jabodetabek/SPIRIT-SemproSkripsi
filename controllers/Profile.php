@@ -316,7 +316,8 @@ class Profile
                             $newFotoKey = $s3FotoKey;
                             $updateData['foto_profile'] = $s3FotoKey;
                         } catch (Throwable $e) {
-                            $errors[] = 'Gagal mengunggah foto profil ke S3: ' . $e->getMessage();
+                            error_log('Profile::update foto S3 upload error: ' . $e->getMessage());
+                            $errors[] = 'Gagal mengunggah foto profil ke penyimpanan cloud. Silakan coba kembali.';
                         }
                     }
                 }
@@ -375,7 +376,8 @@ class Profile
                                 'uploaded_at' => date('Y-m-d H:i:s'),
                             ];
                         } catch (Throwable $e) {
-                            $errors[] = 'Gagal mengunggah sertifikat "' . htmlspecialchars($names[$i]) . '" ke S3: ' . $e->getMessage();
+                            error_log('Profile::update sertifikat S3 upload error: ' . $e->getMessage());
+                            $errors[] = 'Gagal mengunggah sertifikat "' . htmlspecialchars($names[$i]) . '" ke penyimpanan cloud. Silakan coba kembali.';
                         }
                     }
                 }
@@ -461,7 +463,8 @@ class Profile
                 }
             }
 
-            Auth::flash('errors', json_encode(['Gagal memperbarui profil: ' . $e->getMessage()]));
+            error_log('Profile::update database error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal memperbarui profil. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . $redirectBack);
             exit;
