@@ -46,6 +46,10 @@ class Auth
     {
         self::startSession();
         session_regenerate_id(true);
+        if (isset($user['password_hash'])) {
+            $user['hash_fp'] = substr(hash('sha256', (string) $user['password_hash']), 0, 16);
+            unset($user['password_hash']);
+        }
         $_SESSION['auth'] = $user;
     }
 
@@ -73,7 +77,48 @@ class Auth
     public static function check(): bool
     {
         self::startSession();
-        return isset($_SESSION['auth']['id']);
+        if (!isset($_SESSION['auth']['id'])) {
+            return false;
+        }
+
+        global $conn;
+        $userId = (string) $_SESSION['auth']['id'];
+        $isValidUuid = (bool) preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $userId);
+
+        if ($conn instanceof PDO && $isValidUuid) {
+            try {
+                $stmt = $conn->prepare('
+                    SELECT is_active, deleted_at, password_hash
+                    FROM users
+                    WHERE id = ?
+                    LIMIT 1
+                ');
+                $stmt->execute([$userId]);
+                $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+                if ($user !== false) {
+                    if (empty($user['is_active']) || $user['deleted_at'] !== null) {
+                        self::logout();
+                        return false;
+                    }
+
+                    if (isset($_SESSION['auth']['hash_fp'])) {
+                        $currentFp = substr(hash('sha256', (string) $user['password_hash']), 0, 16);
+                        if (!hash_equals((string) $_SESSION['auth']['hash_fp'], $currentFp)) {
+                            self::logout();
+                            return false;
+                        }
+                    }
+                } elseif (PHP_SAPI !== 'cli') {
+                    self::logout();
+                    return false;
+                }
+            } catch (Throwable $e) {
+                // Abaikan error koneksi database temporer saat pemeriksaan sesi
+            }
+        }
+
+        return true;
     }
 
     public static function user(): ?array

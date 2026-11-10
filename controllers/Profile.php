@@ -418,6 +418,15 @@ class Profile
             // Perbarui email pada session agar tetap sinkron
             $_SESSION['auth']['email'] = $email;
 
+            // Jika password diubah: regenerasi session ID dan perbarui fingerprint sesi saat ini
+            if ($isPasswordChanged) {
+                session_regenerate_id(true);
+                $newHash = $this->model->getPasswordHash($userId);
+                if ($newHash !== null) {
+                    $_SESSION['auth']['hash_fp'] = substr(hash('sha256', $newHash), 0, 16);
+                }
+            }
+
             // Hapus foto profil lama dari S3 jika diganti
             if ($newFotoKey !== null && !empty($profile['foto_profile']) && $profile['foto_profile'] !== $newFotoKey) {
                 try {

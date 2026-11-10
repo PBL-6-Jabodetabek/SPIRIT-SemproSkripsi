@@ -63,9 +63,10 @@ class Login
         $user['role'] = strtolower((string) $user['role']);
 
         Auth::login([
-            'id'    => $user['id'],
-            'email' => $user['email'],
-            'role'  => $user['role'],
+            'id'            => $user['id'],
+            'email'         => $user['email'],
+            'role'          => $user['role'],
+            'password_hash' => $user['password_hash'],
         ]);
 
         header('Location: ' . BASE_URL . '/dashboard');
