@@ -18,6 +18,14 @@ $displayBoolean = static function (array $data, string $key): string {
 
     return !empty($data[$key]) ? 'Dibuka' : 'Ditutup';
 };
+$displayDate = static function ($value): string {
+    if ($value === null || $value === '') {
+        return '-';
+    }
+
+    $timestamp = strtotime((string) $value);
+    return $timestamp === false ? htmlspecialchars((string) $value) : htmlspecialchars(date('d M Y', $timestamp));
+};
 $rubrikSempro = $ta['rubrik_sempro'] ?? ($ta['rubrik_sempro_id'] ?? null);
 $rubrikSkripsi = $ta['rubrik_skripsi'] ?? ($ta['rubrik_skripsi_id'] ?? null);
 ?>
@@ -71,7 +79,8 @@ $rubrikSkripsi = $ta['rubrik_skripsi'] ?? ($ta['rubrik_skripsi_id'] ?? null);
         <h2 class="text-base font-bold text-slate-800">Pengaturan Registrasi</h2>
       </div>
       <dl class="space-y-4">
-        <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Buka Regis Sempro</dt><dd class="mt-1 text-sm font-bold text-slate-800"><?= $displayBoolean($ta, 'is_registrasi_sempro_open') ?></dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tanggal Buka Regis Sempro</dt><dd class="mt-1 text-sm font-bold text-slate-800"><?= $displayDate($ta['tanggal_buka_regis_sempro'] ?? null) ?></dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tanggal Tutup Regis Sempro</dt><dd class="mt-1 text-sm font-bold text-slate-800"><?= $displayDate($ta['tanggal_tutup_regis_sempro'] ?? null) ?></dd></div>
         <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Buka Regis Skripsi</dt><dd class="mt-1 text-sm font-bold text-slate-800"><?= $displayBoolean($ta, 'is_registrasi_skripsi_open') ?></dd></div>
       </dl>
     </section>

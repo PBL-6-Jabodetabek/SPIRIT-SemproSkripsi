@@ -18,8 +18,9 @@ $semester = strtolower((string) $readValue('semester', 'ganjil'));
 $active = isset($old['is_active'])
     ? $isChecked($old['is_active'])
     : ($isEdit ? !empty($tahunAkademik['is_active']) : false);
-$regisSempro = $isChecked($readValue('is_registrasi_sempro_open'));
 $regisSkripsi = $isChecked($readValue('is_registrasi_skripsi_open'));
+$tanggalBukaRegisSempro = $readValue('tanggal_buka_regis_sempro');
+$tanggalTutupRegisSempro = $readValue('tanggal_tutup_regis_sempro');
 $nilaiMinimumSempro = $readValue('nilai_minimum_sempro');
 $nilaiMinimumSkripsi = $readValue('nilai_minimum_skripsi');
 $rubrikSempro = $readValue('rubrik_sempro_id');
@@ -89,13 +90,17 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div class="border-b border-slate-100 px-6 py-4">
         <h3 class="text-sm font-bold text-slate-800">Pengaturan Registrasi</h3>
-        <p class="mt-0.5 text-xs text-slate-400">Atur jenis pendaftaran yang dibuka pada periode ini.</p>
+        <p class="mt-0.5 text-xs text-slate-400">Atur periode pendaftaran untuk setiap tahap akademik.</p>
       </div>
-      <div class="grid grid-cols-1 gap-4 p-6 md:grid-cols-2">
-        <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition-colors hover:border-primary/40 hover:bg-slate-50">
-          <input type="checkbox" name="is_registrasi_sempro_open" value="1" <?= $regisSempro ? 'checked' : '' ?> class="mt-0.5 h-5 w-5 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary">
-          <span><span class="block text-sm font-semibold text-slate-700">Buka Regis Sempro</span><span class="mt-1 block text-xs text-slate-400">Izinkan mahasiswa mendaftar seminar proposal.</span></span>
-        </label>
+      <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label for="tanggal_buka_regis_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Buka Regis Sempro</label>
+          <input class="<?= $input ?>" type="date" id="tanggal_buka_regis_sempro" name="tanggal_buka_regis_sempro" value="<?= htmlspecialchars((string) $tanggalBukaRegisSempro) ?>">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="tanggal_tutup_regis_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Tutup Regis Sempro</label>
+          <input class="<?= $input ?>" type="date" id="tanggal_tutup_regis_sempro" name="tanggal_tutup_regis_sempro" value="<?= htmlspecialchars((string) $tanggalTutupRegisSempro) ?>">
+        </div>
         <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 transition-colors hover:border-primary/40 hover:bg-slate-50">
           <input type="checkbox" name="is_registrasi_skripsi_open" value="1" <?= $regisSkripsi ? 'checked' : '' ?> class="mt-0.5 h-5 w-5 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary">
           <span><span class="block text-sm font-semibold text-slate-700">Buka Regis Skripsi</span><span class="mt-1 block text-xs text-slate-400">Izinkan mahasiswa mendaftar sidang skripsi.</span></span>
