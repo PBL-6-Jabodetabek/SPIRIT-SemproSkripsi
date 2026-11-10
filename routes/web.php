@@ -60,7 +60,6 @@ Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 // ----------------------------------------------------------------------------
 // Bimbingan Mahasiswa
 // ----------------------------------------------------------------------------
-Route::get('/mahasiswa/bimbingan', 'mahasiswa/BimbinganSempro@index');
 // Alias lama yang digunakan menu mahasiswa.
 Route::get('/pengajuan-judul', 'mahasiswa/PengajuanJudul@index');
 Route::post('/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
