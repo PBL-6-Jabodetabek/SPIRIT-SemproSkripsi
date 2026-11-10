@@ -4,6 +4,9 @@ $title = 'Tinjau Pengajuan Sempro - SPIRIT Academic';
 require_once __DIR__ . '/../../../layout/header.php';
 $request = $request ?? [];
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
+$status = (string) ($request['status'] ?? 'Menunggu Tinjauan');
+$isPending = $status === 'Menunggu Tinjauan';
+$statusClass = $isPending ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800';
 ?>
 
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
@@ -11,7 +14,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'
         <a href="<?= BASE_URL ?>/dosen/sempro/pengajuan" class="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold text-slate-500 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"></path></svg>Kembali ke Daftar Pengajuan
         </a>
-        <span class="inline-flex self-start rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 sm:self-auto">Menunggu Tinjauan</span>
+        <span class="inline-flex self-start rounded-full border px-3 py-1.5 text-xs font-semibold <?= $statusClass ?> sm:self-auto"><?= $escape($status) ?></span>
     </header>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
@@ -34,6 +37,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-5 border-b border-slate-100 pb-4"><h2 class="text-base font-bold text-slate-800">Keputusan Pembimbing</h2><p class="mt-1 text-sm text-slate-500">Persetujuan akan memberi tahu mahasiswa bahwa mereka dapat melanjutkan proses pendaftaran setelah verifikasi sistem selesai.</p></div>
             <div class="space-y-4">
+                <?php if ($isPending): ?>
                 <label for="catatan" class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Catatan untuk mahasiswa <span class="normal-case font-medium text-slate-400">(opsional jika menyetujui)</span></label>
                 <textarea id="catatan" rows="4" placeholder="Tulis catatan atau arahan untuk mahasiswa..." class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
                 <p class="text-xs leading-relaxed text-slate-500">Jika menolak, tindak lanjut proses dilakukan mahasiswa dan pembimbing di luar sistem. Mahasiswa dapat mengajukan ulang setelah persyaratannya siap.</p>
@@ -42,6 +46,9 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'
                     <button type="button" class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Tolak Pengajuan</button>
                 </div>
                 <p class="text-xs text-slate-500">Tampilan mockup. Keputusan belum dikirim atau disimpan.</p>
+                <?php else: ?>
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-relaxed text-emerald-900" role="status">Pengajuan ini sudah disetujui. Mahasiswa dapat melanjutkan ke pendaftaran jadwal setelah seluruh verifikasi sistem selesai.</div>
+                <?php endif; ?>
             </div>
         </section>
     </div>

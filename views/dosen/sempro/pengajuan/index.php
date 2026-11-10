@@ -48,7 +48,8 @@ $escape = static fn ($value): string => htmlspecialchars((string)    ($value ?? 
                                 <td class="px-6 py-4"><p class="font-semibold text-slate-800"><?= $escape($request['nama']) ?></p><p class="mt-0.5 text-xs text-slate-500">NIM <?= $escape($request['nim']) ?></p></td>
                                 <td class="max-w-sm px-6 py-4 text-slate-700"><?= $escape($request['judul']) ?></td>
                                 <td class="whitespace-nowrap px-6 py-4 text-slate-600"><?= $escape($request['tanggal']) ?></td>
-                                <td class="px-6 py-4"><span class="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700"><?= $escape($request['status']) ?></span></td>
+                                <?php $statusClass = ($request['status'] ?? '') === 'Disetujui' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'; ?>
+                                <td class="px-6 py-4"><span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold <?= $statusClass ?>"><?= $escape($request['status']) ?></span></td>
                                 <td class="whitespace-nowrap px-6 py-4 text-right"><a href="<?= BASE_URL ?>/dosen/sempro/pengajuan/<?= urlencode((string) $request['id']) ?>" class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">Tinjau</a></td>
                             </tr>
                         <?php endforeach; ?>
