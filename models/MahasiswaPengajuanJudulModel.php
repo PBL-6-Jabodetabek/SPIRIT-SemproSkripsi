@@ -154,25 +154,39 @@ class MahasiswaPengajuanJudulModel
     public function create(array $data): ?string
     {
         $id = Uuid::uuid4()->toString();
-        $this->db->beginTransaction();
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) $this->db->beginTransaction();
         try {
             $members = array_values(array_unique(array_merge([$data['mahasiswa_id']], $data['member_ids'] ?? [])));
             $lockStudent = $this->db->prepare($data['group_id'] ? 'SELECT id FROM mahasiswa WHERE id = ? AND kelompok_id = ? AND deleted_at IS NULL FOR UPDATE' : 'SELECT id FROM mahasiswa WHERE id = ? AND kelompok_id IS NULL AND deleted_at IS NULL FOR UPDATE');
             $lockStudent->execute($data['group_id'] ? [$data['mahasiswa_id'], $data['group_id']] : [$data['mahasiswa_id']]);
-            if (!$lockStudent->fetchColumn() || $this->hasSubmitted($data['mahasiswa_id'])) { $this->db->rollBack(); return null; }
+            if (!$lockStudent->fetchColumn() || $this->hasSubmitted($data['mahasiswa_id'])) {
+                if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
+                return null;
+            }
             if (!$data['group_id']) foreach ($members as $memberId) {
                 if ($memberId === $data['mahasiswa_id']) continue;
                 $lockStudent->execute([$memberId]);
-                if (!$lockStudent->fetchColumn() || $this->hasSubmitted($memberId)) { $this->db->rollBack(); return null; }
+                if (!$lockStudent->fetchColumn() || $this->hasSubmitted($memberId)) {
+                    if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
+                    return null;
+                }
             }
             $inheritedAdvisorStatuses = [];
             $assignedAdvisorId = null;
+            $taskStatus = 'pengajuan_judul';
             if ($data['group_id']) {
-                $anchor = $this->db->prepare('SELECT ta.id, ta.dosen_pembimbing_id FROM kelompok k JOIN tugas_akhir ta ON ta.id = k.tugas_akhir_id WHERE k.id = ? AND k.deleted_at IS NULL FOR UPDATE OF ta');
+                $anchor = $this->db->prepare('SELECT ta.id, ta.dosen_pembimbing_id, ta.status FROM kelompok k JOIN tugas_akhir ta ON ta.id = k.tugas_akhir_id WHERE k.id = ? AND k.deleted_at IS NULL FOR UPDATE OF ta');
                 $anchor->execute([$data['group_id']]);
                 $anchorTask = $anchor->fetch(PDO::FETCH_ASSOC);
-                if ($anchorTask === false) { $this->db->rollBack(); return null; }
+                if ($anchorTask === false) {
+                    if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
+                    return null;
+                }
                 $assignedAdvisorId = $anchorTask['dosen_pembimbing_id'];
+                if ($assignedAdvisorId !== null) {
+                    $taskStatus = 'bimbingan_proposal';
+                }
                 $inheritedStmt = $this->db->prepare('SELECT dosen_id, status FROM pembimbing_diajukan WHERE tugas_akhir_id = ? AND deleted_at IS NULL');
                 $inheritedStmt->execute([$anchorTask['id']]);
                 foreach ($inheritedStmt->fetchAll(PDO::FETCH_ASSOC) as $choice) $inheritedAdvisorStatuses[$choice['dosen_id']] = $choice['status'];
@@ -191,7 +205,7 @@ class MahasiswaPengajuanJudulModel
                     id, mahasiswa_id, topik_dosen_id, judul, type, dosen_pembimbing_id,
                     tahun_akademik_id, status, sub_judul, abstrak,
                     sumber_referensi, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, \'pengajuan_judul\', ?, ?, CAST(? AS JSONB), CURRENT_TIMESTAMP)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSONB), CURRENT_TIMESTAMP)
             ');
             $advisorStmt = $this->db->prepare('
                 INSERT INTO pembimbing_diajukan (id, dosen_id, mahasiswa_id, tugas_akhir_id, urutan, status, created_at)
@@ -204,7 +218,7 @@ class MahasiswaPengajuanJudulModel
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
             $memberId = $data['mahasiswa_id'];
-            $stmt->execute([$id, $memberId, $data['topik_dosen_id'] ?: null, $data['judul'], $data['type'], $assignedAdvisorId, $data['tahun_akademik_id'], $data['sub_judul'], $data['abstrak'], $data['sumber_referensi']]);
+            $stmt->execute([$id, $memberId, $data['topik_dosen_id'] ?: null, $data['judul'], $data['type'], $assignedAdvisorId, $data['tahun_akademik_id'], $taskStatus, $data['sub_judul'], $data['abstrak'], $data['sumber_referensi']]);
             foreach ($data['pembimbing_ids'] as $advisorIndex => $advisorId) {
                 $advisorStatus = $inheritedAdvisorStatuses[$advisorId] ?? 'pending';
                 $advisorStmt->execute([Uuid::uuid4()->toString(), $advisorId, $memberId, $id, $advisorIndex + 1, $advisorStatus]);
@@ -213,8 +227,19 @@ class MahasiswaPengajuanJudulModel
                 $insertAssignedAdvisor = $this->db->prepare('INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at) SELECT ?, ?, ?, CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM pembimbing WHERE dosen_id = ? AND mahasiswa_id = ? AND deleted_at IS NULL)');
                 $insertAssignedAdvisor->execute([Uuid::uuid4()->toString(), $assignedAdvisorId, $memberId, $assignedAdvisorId, $memberId]);
             }
-            $logStmt->execute([Uuid::uuid4()->toString(), $id, $data['user_id'], 'lainnya', 'Pengajuan judul dibuat', 'belum_ada', 'pengajuan_judul', 'Mahasiswa mengirim pengajuan judul tugas akhir.']);
-            AuditTrailModel::log('INSERT', 'tugas_akhir', ['id' => $id, 'mahasiswa_id' => $memberId] + $data, [], null, $this->db);
+            $logStmt->execute([
+                Uuid::uuid4()->toString(),
+                $id,
+                $data['user_id'],
+                'lainnya',
+                $taskStatus === 'bimbingan_proposal' ? 'Pengajuan judul dibuat (disetujui otomatis)' : 'Pengajuan judul dibuat',
+                'belum_ada',
+                $taskStatus,
+                $taskStatus === 'bimbingan_proposal'
+                    ? 'Mahasiswa mengirim pengajuan judul tugas akhir (mengikuti dosen pembimbing kelompok yang telah disetujui).'
+                    : 'Mahasiswa mengirim pengajuan judul tugas akhir.'
+            ]);
+            AuditTrailModel::log('INSERT', 'tugas_akhir', ['id' => $id, 'mahasiswa_id' => $memberId, 'status' => $taskStatus] + $data, [], null, $this->db);
             if (!$data['group_id'] && count($members) > 1) {
                 $groupId = Uuid::uuid4()->toString();
                 $groupStmt = $this->db->prepare('INSERT INTO kelompok (id, tugas_akhir_id, created_at) VALUES (?, ?, CURRENT_TIMESTAMP)');
@@ -222,10 +247,10 @@ class MahasiswaPengajuanJudulModel
                 $attach = $this->db->prepare('UPDATE mahasiswa SET kelompok_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
                 foreach ($members as $memberId) $attach->execute([$groupId, $memberId]);
             }
-            $this->db->commit();
+            if (!$hasOuterTx) $this->db->commit();
             return $id;
         } catch (Throwable $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
+            if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
             throw $e;
         }
     }
