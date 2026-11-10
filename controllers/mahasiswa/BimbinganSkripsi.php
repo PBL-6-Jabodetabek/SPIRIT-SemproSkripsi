@@ -201,6 +201,12 @@ class BimbinganSkripsi
      */
     public function detail(string $id): void
     {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
+        }
+
         $mahasiswaId = $this->getMahasiswaId();
         $bimbingan   = $this->model->getBimbinganById($id, $this->tipe, $mahasiswaId);
 
@@ -221,6 +227,12 @@ class BimbinganSkripsi
      */
     public function edit(string $id): void
     {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
+        }
+
         $mahasiswaId = $this->getMahasiswaId();
         $bimbingan   = $this->model->getBimbinganById($id, $this->tipe, $mahasiswaId);
 
@@ -255,6 +267,12 @@ class BimbinganSkripsi
      */
     public function update(string $id): void
     {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
+        }
+
         $mahasiswaId = $this->getMahasiswaId();
         $bimbingan   = $this->model->getBimbinganById($id, $this->tipe, $mahasiswaId);
 
@@ -322,6 +340,12 @@ class BimbinganSkripsi
      */
     public function delete(string $id): void
     {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
+        }
+
         $mahasiswaId = $this->getMahasiswaId();
         $bimbingan   = $this->model->getBimbinganById($id, $this->tipe, $mahasiswaId);
 
