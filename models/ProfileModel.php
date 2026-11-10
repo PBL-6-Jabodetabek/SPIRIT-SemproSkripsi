@@ -288,6 +288,37 @@ class ProfileModel
     }
 
     /**
+     * Mengambil password_hash user untuk keperluan verifikasi.
+     */
+    public function getPasswordHash(string $userId): ?string
+    {
+        if (!Uuid::isValid($userId)) {
+            return null;
+        }
+        $stmt = $this->db->prepare('
+            SELECT password_hash
+            FROM users
+            WHERE id = ? AND deleted_at IS NULL
+            LIMIT 1
+        ');
+        $stmt->execute([$userId]);
+        $hash = $stmt->fetchColumn();
+        return $hash === false ? null : (string) $hash;
+    }
+
+    /**
+     * Memverifikasi password user saat ini.
+     */
+    public function verifyPassword(string $userId, string $password): bool
+    {
+        $hash = $this->getPasswordHash($userId);
+        if ($hash === null || $hash === '') {
+            return false;
+        }
+        return password_verify($password, $hash);
+    }
+
+    /**
      * Memperbarui profil user beserta tabel detail yang sesuai (admin, dosen, mahasiswa).
      */
     public function updateProfile(string $userId, array $data): bool

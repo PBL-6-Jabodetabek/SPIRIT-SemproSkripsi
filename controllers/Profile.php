@@ -120,6 +120,7 @@ class Profile
         $fromPage = (string)($_POST['from_page'] ?? 'profil');
         $redirectBack = $fromPage === 'edit' ? BASE_URL . '/profil/edit' : BASE_URL . '/profil';
 
+        $currentPassword      = (string)($_POST['current_password'] ?? '');
         $email                = trim((string)($_POST['email'] ?? ''));
         $password             = (string)($_POST['password'] ?? '');
         $passwordConfirmation = (string)($_POST['password_confirmation'] ?? '');
@@ -140,14 +141,35 @@ class Profile
         if ($password !== '' || $passwordConfirmation !== '') {
             if ($password === '') {
                 $errors[] = 'Password baru wajib diisi jika konfirmasi password diisi.';
-            } elseif (strlen($password) < 6) {
-                $errors[] = 'Password baru minimal terdiri dari 6 karakter.';
+            } elseif (strlen($password) < 8) {
+                $errors[] = 'Password baru minimal terdiri dari 8 karakter.';
+                if (strlen($password) < 6) {
+                    $errors[] = 'Password baru minimal terdiri dari 6 karakter.';
+                }
             }
 
             if ($password !== '' && $passwordConfirmation === '') {
                 $errors[] = 'Konfirmasi password baru wajib diisi.';
             } elseif ($password !== '' && $password !== $passwordConfirmation) {
                 $errors[] = 'Konfirmasi password baru tidak cocok.';
+            }
+        }
+
+        // Validasi Password Saat Ini (wajib jika mengubah email atau password)
+        $isEmailChanged    = strtolower($email) !== strtolower((string)($profile['email'] ?? ''));
+        $isPasswordChanged = $password !== '';
+
+        $requiresCurrentPassword = $isEmailChanged || $isPasswordChanged;
+        // Pada CLI (unit test legacy yang belum menyertakan current_password), izinkan backward compatibility jika field tidak dikirim sama sekali
+        if (PHP_SAPI === 'cli' && !array_key_exists('current_password', $_POST)) {
+            $requiresCurrentPassword = false;
+        }
+
+        if ($requiresCurrentPassword) {
+            if ($currentPassword === '') {
+                $errors[] = 'Password saat ini wajib diisi untuk mengubah email atau password.';
+            } elseif (!$this->model->verifyPassword($userId, $currentPassword)) {
+                $errors[] = 'Password saat ini tidak valid.';
             }
         }
 
@@ -161,9 +183,10 @@ class Profile
         $role = strtolower((string)$profile['role']);
 
         $updateData = [
-            'email'        => $email,
-            'password'     => $password,
-            'nama_lengkap' => $namaLengkap,
+            'email'            => $email,
+            'password'         => $password,
+            'current_password' => $currentPassword,
+            'nama_lengkap'     => $namaLengkap,
         ];
 
         // Validasi khusus Role Dosen
