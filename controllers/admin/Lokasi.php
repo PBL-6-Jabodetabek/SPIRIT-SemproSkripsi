@@ -7,6 +7,12 @@ class Lokasi
 {
     private Loader $load;
 
+    private array $lokasiList = [
+        1 => ['id' => 1, 'nama' => 'Ruang A-303', 'tipe' => 'Offline', 'keterangan' => 'Gedung A, lantai 3'],
+        2 => ['id' => 2, 'nama' => 'Zoom Meeting', 'tipe' => 'Online', 'keterangan' => 'https://zoom.us/j/1234567890'],
+        3 => ['id' => 3, 'nama' => 'Ruang Sidang TIK', 'tipe' => 'Offline', 'keterangan' => 'Gedung TIK'],
+    ];
+
     public function __construct()
     {
         Auth::startSession();
@@ -28,14 +34,8 @@ class Lokasi
 
     public function index(): void
     {
-        $lokasiList = [
-            ['id' => 1, 'nama' => 'Ruang A-303', 'tipe' => 'Offline'],
-            ['id' => 2, 'nama' => 'Zoom Meeting', 'tipe' => 'Online'],
-            ['id' => 3, 'nama' => 'Ruang Sidang TIK', 'tipe' => 'Offline'],
-        ];
-
         $this->load->view('views/admin/lokasi/index.php', [
-            'lokasiList' => $lokasiList,
+            'lokasiList' => array_values($this->lokasiList),
             'currentUser' => Auth::user(),
         ]);
     }
@@ -49,14 +49,25 @@ class Lokasi
         ]);
     }
 
+    public function detail(string $id): void
+    {
+        $lokasi = $this->lokasiList[(int) $id] ?? null;
+
+        if ($lokasi === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $this->load->view('views/admin/lokasi/detail.php', [
+            'lokasi' => $lokasi,
+            'currentUser' => Auth::user(),
+        ]);
+    }
+
     public function edit(string $id): void
     {
-        $lokasiList = [
-            1 => ['id' => 1, 'nama' => 'Ruang A-303', 'tipe' => 'Offline', 'keterangan' => 'Gedung A, lantai 3'],
-            2 => ['id' => 2, 'nama' => 'Zoom Meeting', 'tipe' => 'Online', 'keterangan' => ''],
-            3 => ['id' => 3, 'nama' => 'Ruang Sidang TIK', 'tipe' => 'Offline', 'keterangan' => 'Gedung TIK'],
-        ];
-        $lokasi = $lokasiList[(int) $id] ?? null;
+        $lokasi = $this->lokasiList[(int) $id] ?? null;
 
         if ($lokasi === null) {
             http_response_code(404);

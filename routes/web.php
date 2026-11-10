@@ -213,6 +213,7 @@ Route::group('/admin/prodi', function () {
 // Modul Admin: Tampilan Manajemen Lokasi (read-only / data dummy)
 Route::get('/admin/lokasi', 'admin/Lokasi@index');
 Route::get('/admin/lokasi/create', 'admin/Lokasi@create');
+Route::get('/admin/lokasi/{id}/detail', 'admin/Lokasi@detail');
 Route::get('/admin/lokasi/{id}/edit', 'admin/Lokasi@edit');
 
 // ----------------------------------------------------------------------------

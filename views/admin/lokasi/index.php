@@ -49,6 +49,11 @@ $lokasiList = $lokasiList ?? [];
                                     <span class="w-2 h-2 rounded-full <?= $lokasi['tipe'] === 'Online' ? 'bg-blue-500' : 'bg-emerald-500' ?>" aria-hidden="true"></span>
                                     <?= htmlspecialchars($lokasi['tipe']) ?>
                                 </span>
+                                <?php if ($lokasi['tipe'] === 'Online' && !empty($lokasi['keterangan'])): ?>
+                                    <a href="<?= htmlspecialchars($lokasi['keterangan'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="mt-1 block text-xs font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:text-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30 rounded-sm" aria-label="Buka link <?= htmlspecialchars($lokasi['nama']) ?> di tab baru">
+                                        Buka link rapat <span aria-hidden="true">↗</span>
+                                    </a>
+                                <?php endif; ?>
                             </td>
                             <td class="py-4 px-6 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center justify-end gap-3">
