@@ -1,7 +1,7 @@
 <?php
 $page = 'pengajuan-sempro';
 $title = 'Pengajuan Maju Seminar Proposal - SPIRIT Academic';
-require_once __DIR__ . '/../../layout/header.php';
+require_once __DIR__ . '/../../../layout/header.php';
 
 $requests = $requests ?? [];
 $escape = static fn ($value): string => htmlspecialchars((string)    ($value ?? '-'), ENT_QUOTES, 'UTF-8');
@@ -59,4 +59,4 @@ $escape = static fn ($value): string => htmlspecialchars((string)    ($value ?? 
     </section>
 </div>
 
-<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/../../../layout/footer.php'; ?>
