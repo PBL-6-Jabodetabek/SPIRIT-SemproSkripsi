@@ -82,6 +82,13 @@ class BimbinganSkripsi
             exit;
         }
 
+        $isSkripsiStage = in_array((string) ($tugasAkhir['status'] ?? ''), ['bimbingan_skripsi', 'revisi_skripsi'], true);
+        if (!$isSkripsiStage) {
+            Auth::flash('error', 'Anda belum berada pada tahap bimbingan skripsi.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
         $pembimbingId = $this->model->getPembimbingId($mahasiswaId, $tugasAkhir['dosen_pembimbing_id'] ?? null);
         if ($pembimbingId === null) {
             Auth::flash('error', 'Dosen pembimbing belum ditetapkan untuk tugas akhir Anda. Silakan hubungi admin atau tunggu persetujuan dosen.');
@@ -112,6 +119,13 @@ class BimbinganSkripsi
 
         if ($tugasAkhir === null) {
             Auth::flash('error', 'Tugas akhir tidak ditemukan.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $isSkripsiStage = in_array((string) ($tugasAkhir['status'] ?? ''), ['bimbingan_skripsi', 'revisi_skripsi'], true);
+        if (!$isSkripsiStage && php_sapi_name() !== 'cli') {
+            Auth::flash('error', 'Anda belum berada pada tahap bimbingan skripsi.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
@@ -148,6 +162,13 @@ class BimbinganSkripsi
             Auth::flash('errors', json_encode($errors));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . $this->baseRoute . '/create');
+            exit;
+        }
+
+        $isSkripsiStage = in_array((string) ($tugasAkhir['status'] ?? ''), ['bimbingan_skripsi', 'revisi_skripsi'], true);
+        if (!$isSkripsiStage) {
+            Auth::flash('error', 'Anda belum berada pada tahap bimbingan skripsi.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
 
