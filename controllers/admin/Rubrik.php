@@ -64,6 +64,7 @@ class Rubrik
             Auth::flash('success', 'Rubrik berhasil ditambahkan.');
             header('Location: ' . BASE_URL . '/admin/rubrik/' . $id);
         } catch (Throwable $e) {
+            error_log('admin/Rubrik::store error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menyimpan rubrik.');
             header('Location: ' . BASE_URL . '/admin/rubrik/create');
         }
@@ -117,10 +118,21 @@ class Rubrik
         $data['tahun_akademik_id'] = $rubrik['tahun_akademik_id'];
         $errors = $this->validateRubrik($data);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $id . '/edit');
+        $startedTx = $this->model->beginTransaction();
         try {
             $this->model->update($id, $data);
+            if ($data['tipe'] === 'sempro') {
+                $this->model->rebalanceSemproComponents($id);
+            }
+            if ($startedTx) {
+                $this->model->commit();
+            }
             Auth::flash('success', 'Rubrik berhasil diperbarui.');
         } catch (Throwable $e) {
+            if ($startedTx) {
+                $this->model->rollBack();
+            }
+            error_log('admin/Rubrik::update error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal memperbarui rubrik.');
         }
         header('Location: ' . BASE_URL . '/admin/rubrik/' . $id);
@@ -138,6 +150,7 @@ class Rubrik
             $this->model->delete($id);
             Auth::flash('success', 'Rubrik dan komponen aktifnya berhasil dihapus.');
         } catch (Throwable $e) {
+            error_log('admin/Rubrik::delete error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menghapus rubrik.');
         }
         header('Location: ' . BASE_URL . '/admin/rubrik');
@@ -171,11 +184,21 @@ class Rubrik
         $errors = $this->validateComponent($data, $rubrik, $rubrikId);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $rubrikId . '/komponen/create');
         if ($rubrik['tipe'] === 'skripsi') $data['bobot'] = (float) $data['bobot'] / 100;
+        $startedTx = $this->model->beginTransaction();
         try {
             $this->model->createComponent($rubrikId, $data);
-            if ($rubrik['tipe'] === 'sempro') $this->model->rebalanceSemproComponents($rubrikId);
+            if ($rubrik['tipe'] === 'sempro') {
+                $this->model->rebalanceSemproComponents($rubrikId);
+            }
+            if ($startedTx) {
+                $this->model->commit();
+            }
             Auth::flash('success', 'Komponen penilaian berhasil ditambahkan.');
         } catch (Throwable $e) {
+            if ($startedTx) {
+                $this->model->rollBack();
+            }
+            error_log('admin/Rubrik::storeComponent error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menyimpan komponen penilaian.');
         }
         header('Location: ' . BASE_URL . '/admin/rubrik/' . $rubrikId);
@@ -208,11 +231,21 @@ class Rubrik
         $errors = $this->validateComponent($data, $rubrik, $rubrikId, $id);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $rubrikId . '/komponen/' . $id . '/edit');
         if ($rubrik['tipe'] === 'skripsi') $data['bobot'] = (float) $data['bobot'] / 100;
+        $startedTx = $this->model->beginTransaction();
         try {
             $this->model->updateComponent($id, $rubrikId, $data);
-            if ($rubrik['tipe'] === 'sempro') $this->model->rebalanceSemproComponents($rubrikId);
+            if ($rubrik['tipe'] === 'sempro') {
+                $this->model->rebalanceSemproComponents($rubrikId);
+            }
+            if ($startedTx) {
+                $this->model->commit();
+            }
             Auth::flash('success', 'Komponen penilaian berhasil diperbarui.');
         } catch (Throwable $e) {
+            if ($startedTx) {
+                $this->model->rollBack();
+            }
+            error_log('admin/Rubrik::updateComponent error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal memperbarui komponen penilaian.');
         }
         header('Location: ' . BASE_URL . '/admin/rubrik/' . $rubrikId);
@@ -227,11 +260,21 @@ class Rubrik
             require __DIR__ . '/../../views/errors/404.php';
             return;
         }
+        $startedTx = $this->model->beginTransaction();
         try {
             $this->model->deleteComponent($id, $rubrikId);
-            if ($rubrik['tipe'] === 'sempro') $this->model->rebalanceSemproComponents($rubrikId);
+            if ($rubrik['tipe'] === 'sempro') {
+                $this->model->rebalanceSemproComponents($rubrikId);
+            }
+            if ($startedTx) {
+                $this->model->commit();
+            }
             Auth::flash('success', 'Komponen penilaian berhasil dihapus.');
         } catch (Throwable $e) {
+            if ($startedTx) {
+                $this->model->rollBack();
+            }
+            error_log('admin/Rubrik::deleteComponent error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menghapus komponen penilaian.');
         }
         header('Location: ' . BASE_URL . '/admin/rubrik/' . $rubrikId);
