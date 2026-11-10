@@ -41,26 +41,28 @@ $statusStyles = [
     </div>
 
     <!-- Filter dan pencarian -->
-    <form method="get" action="<?= BASE_URL ?>/admin/sempro/pendaftaran" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div class="md:col-span-2">
-                <label for="q" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">Cari Mahasiswa / Judul</label>
-                <input id="q" name="q" type="search" value="<?= $escape($search ?? '') ?>" placeholder="Masukkan nama, NIM, atau judul proposal" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <form method="get" action="<?= BASE_URL ?>/admin/sempro/pendaftaran" class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
+            <label class="relative block min-w-0 flex-1">
+                <span class="sr-only">Cari mahasiswa atau judul proposal</span>
+                <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input id="q" name="q" type="search" value="<?= $escape($search ?? '') ?>" placeholder="Cari mahasiswa, NIM, atau judul..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            </label>
+            <select id="status" name="status" aria-label="Filter status proses" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-56 sm:shrink-0">
+                <option value="">Semua Status</option>
+                <?php foreach (array_keys($statusStyles) as $statusOption): ?>
+                    <option value="<?= $escape($statusOption) ?>" <?= ($selectedStatus ?? '') === $statusOption ? 'selected' : '' ?>><?= $escape($statusOption) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <div class="flex justify-end gap-2 sm:shrink-0">
+                <button type="submit" class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 sm:flex-none">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    Cari
+                </button>
+                <a href="<?= BASE_URL ?>/admin/sempro/pendaftaran" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
             </div>
-            <div>
-                <label for="status" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">Status Proses</label>
-                <select id="status" name="status" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                    <option value="">Semua status</option>
-                    <?php foreach (array_keys($statusStyles) as $statusOption): ?>
-                        <option value="<?= $escape($statusOption) ?>" <?= ($selectedStatus ?? '') === $statusOption ? 'selected' : '' ?>><?= $escape($statusOption) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-        </div>
-        <div class="mt-4 flex justify-end border-t border-slate-100 pt-4">
-            <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">Terapkan Filter</button>
-        </div>
-    </form>
+        </form>
+    </div>
 
     <!-- Tabel pendaftaran -->
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Daftar pendaftaran seminar proposal">
