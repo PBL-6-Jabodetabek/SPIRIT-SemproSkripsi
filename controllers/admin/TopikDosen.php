@@ -306,6 +306,8 @@ class TopikDosen
                 $errors[] = 'Kuota maksimal harus minimal 1.';
             } elseif (isset($kuotaMin) && $kuotaMax < $kuotaMin) {
                 $errors[] = 'Kuota maksimal tidak boleh lebih kecil dari kuota minimal.';
+            } elseif (isset($topik['kuota_terisi']) && $kuotaMax < (int)$topik['kuota_terisi']) {
+                $errors[] = 'Kuota maksimal tidak boleh lebih kecil dari kuota yang sudah terisi (' . (int)$topik['kuota_terisi'] . ').';
             }
         }
 
