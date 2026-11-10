@@ -312,6 +312,20 @@ require_once __DIR__ . '/../layout/header.php';
                 </div>
             <?php endif; ?>
 
+            <!-- Password Saat Ini -->
+            <div class="md:col-span-2">
+                <label for="current_password" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password Saat Ini</label>
+                <input
+                    type="password"
+                    id="current_password"
+                    name="current_password"
+                    autocomplete="current-password"
+                    aria-describedby="current-password-help"
+                    class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+                >
+                <p id="current-password-help" class="text-xs text-slate-400 mt-1.5">Wajib diisi jika Anda ingin mengubah email atau password.</p>
+            </div>
+
             <!-- Password Baru -->
             <div>
                 <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password Baru</label>
@@ -319,12 +333,12 @@ require_once __DIR__ . '/../layout/header.php';
                     type="password"
                     id="password"
                     name="password"
-                    minlength="6"
+                    minlength="8"
                     autocomplete="new-password"
                     aria-describedby="password-help"
                     class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                 >
-                <p id="password-help" class="text-xs text-slate-400 mt-1.5">Kosongkan jika tidak ingin mengubah password.</p>
+                <p id="password-help" class="text-xs text-slate-400 mt-1.5">Kosongkan jika tidak ingin mengubah password (minimal 8 karakter).</p>
             </div>
 
             <!-- Konfirmasi Password Baru -->
@@ -334,7 +348,7 @@ require_once __DIR__ . '/../layout/header.php';
                     type="password"
                     id="password_confirmation"
                     name="password_confirmation"
-                    minlength="6"
+                    minlength="8"
                     autocomplete="new-password"
                     class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                 >

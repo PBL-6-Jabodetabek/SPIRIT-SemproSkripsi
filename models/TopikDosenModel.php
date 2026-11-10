@@ -181,6 +181,7 @@ class TopikDosenModel
                 td.uraian,
                 td.kuota_min,
                 td.kuota_max,
+                (SELECT COUNT(DISTINCT kt.mahasiswa_id) FROM kuota_topik kt WHERE kt.topik_dosen_id = td.id) AS kuota_terisi,
                 td.created_at,
                 td.updated_at,
                 d.nama_lengkap,
@@ -400,7 +401,7 @@ class TopikDosenModel
     }
 
     /**
-     * Mengecek apakah topik dosen sedang digunakan dalam tabel tugas_akhir aktif.
+     * Mengecek apakah topik dosen sedang digunakan dalam tabel tugas_akhir aktif atau kuota_topik.
      */
     public function isReferencedInTugasAkhir(string $id): bool
     {
@@ -409,9 +410,12 @@ class TopikDosenModel
         }
 
         $stmt = $this->db->prepare('
-            SELECT COUNT(*) FROM tugas_akhir WHERE topik_dosen_id = ? AND deleted_at IS NULL
+            SELECT (
+                EXISTS (SELECT 1 FROM tugas_akhir WHERE topik_dosen_id = ? AND deleted_at IS NULL)
+                OR EXISTS (SELECT 1 FROM kuota_topik WHERE topik_dosen_id = ?)
+            ) AS is_used
         ');
-        $stmt->execute([$id]);
-        return ((int) $stmt->fetchColumn()) > 0;
+        $stmt->execute([$id, $id]);
+        return (bool) $stmt->fetchColumn();
     }
 }

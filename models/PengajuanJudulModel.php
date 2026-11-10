@@ -206,52 +206,273 @@ class PengajuanJudulModel
     public function create(array $data): string
     {
         $id = Uuid::uuid4()->toString();
-        $stmt = $this->db->prepare('
-            INSERT INTO tugas_akhir (
-                id, mahasiswa_id, topik_dosen_id, judul, type, dosen_pembimbing_id,
-                tahun_akademik_id, status, sub_judul, abstrak,
-                sumber_referensi, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSONB), CURRENT_TIMESTAMP)
-        ');
-        $stmt->execute([
-            $id, $data['mahasiswa_id'], $data['topik_dosen_id'] ?: null, $data['judul'], $data['type'],
-            $data['dosen_pembimbing_id'] ?: null, $data['tahun_akademik_id'], $data['status'],
-            $data['sub_judul'], $data['abstrak'], $data['sumber_referensi'],
-        ]);
-        AuditTrailModel::log('INSERT', 'tugas_akhir', ['id' => $id] + $data, [], null, $this->db);
-        return $id;
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+        try {
+            $stmt = $this->db->prepare('
+                INSERT INTO tugas_akhir (
+                    id, mahasiswa_id, topik_dosen_id, judul, type, dosen_pembimbing_id,
+                    tahun_akademik_id, status, sub_judul, abstrak,
+                    sumber_referensi, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSONB), CURRENT_TIMESTAMP)
+            ');
+            $stmt->execute([
+                $id, $data['mahasiswa_id'], $data['topik_dosen_id'] ?: null, $data['judul'], $data['type'],
+                $data['dosen_pembimbing_id'] ?: null, $data['tahun_akademik_id'], $data['status'],
+                $data['sub_judul'], $data['abstrak'], $data['sumber_referensi'],
+            ]);
+
+            // Sinkronkan kuota_topik jika menggunakan topik dosen
+            if (!empty($data['topik_dosen_id'])) {
+                $delQuota = $this->db->prepare('DELETE FROM kuota_topik WHERE mahasiswa_id = ? AND topik_dosen_id != ?');
+                $delQuota->execute([$data['mahasiswa_id'], $data['topik_dosen_id']]);
+
+                $insQuota = $this->db->prepare('
+                    INSERT INTO kuota_topik (id, mahasiswa_id, topik_dosen_id, created_at)
+                    SELECT ?, ?, ?, CURRENT_TIMESTAMP
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM kuota_topik WHERE mahasiswa_id = ? AND topik_dosen_id = ?
+                    )
+                ');
+                $insQuota->execute([Uuid::uuid4()->toString(), $data['mahasiswa_id'], $data['topik_dosen_id'], $data['mahasiswa_id'], $data['topik_dosen_id']]);
+            }
+
+            // Sinkronkan pembimbing jika dosen pembimbing ditentukan
+            if (!empty($data['dosen_pembimbing_id'])) {
+                $softDelOldPembimbing = $this->db->prepare('
+                    UPDATE pembimbing
+                    SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                    WHERE mahasiswa_id = ? AND dosen_id != ? AND deleted_at IS NULL
+                ');
+                $softDelOldPembimbing->execute([$data['mahasiswa_id'], $data['dosen_pembimbing_id']]);
+
+                $insPembimbing = $this->db->prepare('
+                    INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at)
+                    SELECT ?, ?, ?, CURRENT_TIMESTAMP
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM pembimbing WHERE dosen_id = ? AND mahasiswa_id = ? AND deleted_at IS NULL
+                    )
+                ');
+                $insPembimbing->execute([Uuid::uuid4()->toString(), $data['dosen_pembimbing_id'], $data['mahasiswa_id'], $data['dosen_pembimbing_id'], $data['mahasiswa_id']]);
+            }
+
+            AuditTrailModel::log('INSERT', 'tugas_akhir', ['id' => $id] + $data, [], null, $this->db);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+            return $id;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function update(string $id, array $data): bool
     {
         $old = $this->getById($id);
         if ($old === null) return false;
-        $stmt = $this->db->prepare('
-            UPDATE tugas_akhir SET
-                mahasiswa_id = ?, topik_dosen_id = ?, judul = ?, type = ?,
-                dosen_pembimbing_id = ?, tahun_akademik_id = ?, status = ?,
-                sub_judul = ?, abstrak = ?,
-                sumber_referensi = CAST(? AS JSONB), updated_at = CURRENT_TIMESTAMP
-            WHERE id = ? AND deleted_at IS NULL
-        ');
-        $ok = $stmt->execute([
-            $data['mahasiswa_id'], $data['topik_dosen_id'] ?: null, $data['judul'], $data['type'],
-            $data['dosen_pembimbing_id'] ?: null, $data['tahun_akademik_id'], $data['status'],
-            $data['sub_judul'], $data['abstrak'], $data['sumber_referensi'], $id,
-        ]);
-        if ($ok) AuditTrailModel::log('UPDATE', 'tugas_akhir', ['id' => $id] + $data, $old, null, $this->db);
-        return $ok;
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+        try {
+            $stmt = $this->db->prepare('
+                UPDATE tugas_akhir SET
+                    mahasiswa_id = ?, topik_dosen_id = ?, judul = ?, type = ?,
+                    dosen_pembimbing_id = ?, tahun_akademik_id = ?, status = ?,
+                    sub_judul = ?, abstrak = ?,
+                    sumber_referensi = CAST(? AS JSONB), updated_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND deleted_at IS NULL
+            ');
+            $ok = $stmt->execute([
+                $data['mahasiswa_id'], $data['topik_dosen_id'] ?: null, $data['judul'], $data['type'],
+                $data['dosen_pembimbing_id'] ?: null, $data['tahun_akademik_id'], $data['status'],
+                $data['sub_judul'], $data['abstrak'], $data['sumber_referensi'], $id,
+            ]);
+
+            if (!$ok) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return false;
+            }
+
+            $oldTopicId = !empty($old['topik_dosen_id']) ? (string) $old['topik_dosen_id'] : null;
+            $newTopicId = !empty($data['topik_dosen_id']) ? (string) $data['topik_dosen_id'] : null;
+            $oldMhsId   = !empty($old['mahasiswa_id']) ? (string) $old['mahasiswa_id'] : null;
+            $newMhsId   = (string) $data['mahasiswa_id'];
+
+            // Jika mahasiswa berubah
+            if ($oldMhsId && $oldMhsId !== $newMhsId) {
+                $delOldMhsQuota = $this->db->prepare('DELETE FROM kuota_topik WHERE mahasiswa_id = ?');
+                $delOldMhsQuota->execute([$oldMhsId]);
+
+                $delOldMhsPembimbing = $this->db->prepare('
+                    UPDATE pembimbing SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                    WHERE mahasiswa_id = ? AND deleted_at IS NULL
+                ');
+                $delOldMhsPembimbing->execute([$oldMhsId]);
+            }
+
+            // Sinkronisasi kuota_topik
+            if ($newTopicId === null) {
+                $delQuota = $this->db->prepare('DELETE FROM kuota_topik WHERE mahasiswa_id = ?');
+                $delQuota->execute([$newMhsId]);
+            } else {
+                if ($oldTopicId !== null && $oldTopicId !== $newTopicId) {
+                    $delOldTopic = $this->db->prepare('DELETE FROM kuota_topik WHERE mahasiswa_id = ? AND topik_dosen_id = ?');
+                    $delOldTopic->execute([$newMhsId, $oldTopicId]);
+                }
+                $delOtherTopic = $this->db->prepare('DELETE FROM kuota_topik WHERE mahasiswa_id = ? AND topik_dosen_id != ?');
+                $delOtherTopic->execute([$newMhsId, $newTopicId]);
+
+                $insQuota = $this->db->prepare('
+                    INSERT INTO kuota_topik (id, mahasiswa_id, topik_dosen_id, created_at)
+                    SELECT ?, ?, ?, CURRENT_TIMESTAMP
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM kuota_topik WHERE mahasiswa_id = ? AND topik_dosen_id = ?
+                    )
+                ');
+                $insQuota->execute([Uuid::uuid4()->toString(), $newMhsId, $newTopicId, $newMhsId, $newTopicId]);
+            }
+
+            // Sinkronisasi pembimbing
+            $newDosenId = !empty($data['dosen_pembimbing_id']) ? (string) $data['dosen_pembimbing_id'] : null;
+            if ($newDosenId === null) {
+                $softDelAll = $this->db->prepare('
+                    UPDATE pembimbing SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                    WHERE mahasiswa_id = ? AND deleted_at IS NULL
+                ');
+                $softDelAll->execute([$newMhsId]);
+            } else {
+                $softDelDiff = $this->db->prepare('
+                    UPDATE pembimbing SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                    WHERE mahasiswa_id = ? AND dosen_id != ? AND deleted_at IS NULL
+                ');
+                $softDelDiff->execute([$newMhsId, $newDosenId]);
+
+                $insPembimbing = $this->db->prepare('
+                    INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at)
+                    SELECT ?, ?, ?, CURRENT_TIMESTAMP
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM pembimbing WHERE dosen_id = ? AND mahasiswa_id = ? AND deleted_at IS NULL
+                    )
+                ');
+                $insPembimbing->execute([Uuid::uuid4()->toString(), $newDosenId, $newMhsId, $newDosenId, $newMhsId]);
+            }
+
+            AuditTrailModel::log('UPDATE', 'tugas_akhir', ['id' => $id] + $data, $old, null, $this->db);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+            return true;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function delete(string $id): bool
     {
         $old = $this->getById($id);
         if ($old === null) return false;
-        $stmt = $this->db->prepare('UPDATE tugas_akhir SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
-        $ok = $stmt->execute([$id]);
-        if ($ok) {
-            AuditTrailModel::log('DELETE', 'tugas_akhir', ['deleted_at' => date('Y-m-d H:i:s')], $old, null, $this->db);
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
         }
-        return $ok;
+        try {
+            $stmt = $this->db->prepare('UPDATE tugas_akhir SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
+            $ok = $stmt->execute([$id]);
+            if (!$ok) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return false;
+            }
+
+            $mahasiswaIds = !empty($old['mahasiswa_id']) ? [(string) $old['mahasiswa_id']] : [];
+
+            // Cari kelompok yang terhubung dengan tugas_akhir ini
+            $groupStmt = $this->db->prepare('SELECT id FROM kelompok WHERE tugas_akhir_id = ?');
+            $groupStmt->execute([$id]);
+            $groupIds = $groupStmt->fetchAll(PDO::FETCH_COLUMN);
+
+            // Periksa juga apakah pemilik memiliki kelompok_id di tabel mahasiswa
+            if (!empty($old['mahasiswa_id'])) {
+                $mhsGroupStmt = $this->db->prepare('SELECT kelompok_id FROM mahasiswa WHERE id = ? AND kelompok_id IS NOT NULL');
+                $mhsGroupStmt->execute([$old['mahasiswa_id']]);
+                $mhsGroupId = $mhsGroupStmt->fetchColumn();
+                if ($mhsGroupId && !in_array($mhsGroupId, $groupIds, true)) {
+                    $groupIds[] = $mhsGroupId;
+                }
+            }
+
+            if (!empty($groupIds)) {
+                $gPlaceholders = implode(',', array_fill(0, count($groupIds), '?'));
+
+                // Ambil semua mahasiswa anggota kelompok
+                $memberStmt = $this->db->prepare("SELECT id FROM mahasiswa WHERE kelompok_id IN ($gPlaceholders)");
+                $memberStmt->execute($groupIds);
+                $memberIds = $memberStmt->fetchAll(PDO::FETCH_COLUMN);
+                $mahasiswaIds = array_values(array_unique(array_merge($mahasiswaIds, $memberIds)));
+
+                // Reset mahasiswa.kelompok_id = NULL
+                $resetMhs = $this->db->prepare("UPDATE mahasiswa SET kelompok_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE kelompok_id IN ($gPlaceholders)");
+                $resetMhs->execute($groupIds);
+
+                // Soft-delete kelompok
+                $delGroup = $this->db->prepare("UPDATE kelompok SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id IN ($gPlaceholders) AND deleted_at IS NULL");
+                $delGroup->execute($groupIds);
+            } elseif (!empty($old['mahasiswa_id'])) {
+                // Pastikan mahasiswa pemilik direset kelompok_id-nya
+                $resetSingle = $this->db->prepare('UPDATE mahasiswa SET kelompok_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+                $resetSingle->execute([$old['mahasiswa_id']]);
+            }
+
+            // Bersihkan reservasi kuota_topik
+            if (!empty($mahasiswaIds)) {
+                $mPlaceholders = implode(',', array_fill(0, count($mahasiswaIds), '?'));
+                $delQuota = $this->db->prepare("DELETE FROM kuota_topik WHERE mahasiswa_id IN ($mPlaceholders)");
+                $delQuota->execute($mahasiswaIds);
+
+                // Soft-delete baris pembimbing aktif untuk mahasiswa terkait
+                $delPembimbing = $this->db->prepare("
+                    UPDATE pembimbing
+                    SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                    WHERE mahasiswa_id IN ($mPlaceholders) AND deleted_at IS NULL
+                ");
+                $delPembimbing->execute($mahasiswaIds);
+            }
+
+            // Soft-delete pembimbing_diajukan
+            $delDiajukan = $this->db->prepare('
+                UPDATE pembimbing_diajukan
+                SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                WHERE tugas_akhir_id = ? AND deleted_at IS NULL
+            ');
+            $delDiajukan->execute([$id]);
+
+            AuditTrailModel::log('DELETE', 'tugas_akhir', ['deleted_at' => date('Y-m-d H:i:s')], $old, null, $this->db);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+            return true;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 }

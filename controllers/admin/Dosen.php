@@ -206,7 +206,8 @@ class Dosen
             header('Location: ' . BASE_URL . '/admin/dosen');
             exit;
         } catch (Throwable $e) {
-            Auth::flash('errors', json_encode(['Gagal menyimpan data: ' . $e->getMessage()]));
+            error_log('admin/Dosen::store error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal menyimpan data. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . '/admin/dosen/create');
             exit;
@@ -352,7 +353,8 @@ class Dosen
             header('Location: ' . BASE_URL . '/admin/dosen');
             exit;
         } catch (Throwable $e) {
-            Auth::flash('errors', json_encode(['Gagal memperbarui data: ' . $e->getMessage()]));
+            error_log('admin/Dosen::update error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal memperbarui data. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . '/admin/dosen/' . $id . '/edit');
             exit;
@@ -376,7 +378,8 @@ class Dosen
             $this->model->delete($id);
             Auth::flash('success_delete', 'Akun dosen ' . $dosen['nama_lengkap'] . ' berhasil dihapus.');
         } catch (Throwable $e) {
-            Auth::flash('error', 'Gagal menghapus dosen: ' . $e->getMessage());
+            error_log('admin/Dosen::delete error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menghapus dosen. Silakan coba kembali.');
         }
 
         header('Location: ' . BASE_URL . '/admin/dosen');

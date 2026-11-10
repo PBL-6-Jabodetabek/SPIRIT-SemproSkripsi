@@ -82,6 +82,12 @@ class BimbinganSempro
             exit;
         }
 
+        if (!in_array((string) ($tugasAkhir['status'] ?? ''), ['bimbingan_proposal', 'revisi_proposal'], true)) {
+            Auth::flash('error', 'Anda belum berada pada tahap bimbingan seminar proposal.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
         $pembimbingId = $this->model->getPembimbingId($mahasiswaId, $tugasAkhir['dosen_pembimbing_id'] ?? null);
         if ($pembimbingId === null) {
             Auth::flash('error', 'Dosen pembimbing belum ditetapkan untuk tugas akhir Anda. Silakan hubungi admin atau tunggu persetujuan dosen.');
@@ -112,6 +118,12 @@ class BimbinganSempro
 
         if ($tugasAkhir === null) {
             Auth::flash('error', 'Tugas akhir tidak ditemukan.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        if (!in_array((string) ($tugasAkhir['status'] ?? ''), ['bimbingan_proposal', 'revisi_proposal'], true)) {
+            Auth::flash('error', 'Anda belum berada pada tahap bimbingan seminar proposal.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
@@ -180,6 +192,12 @@ class BimbinganSempro
      */
     public function detail(string $id): void
     {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
+        }
+
         $mahasiswaId = $this->getMahasiswaId();
         $bimbingan   = $this->model->getBimbinganById($id, $this->tipe, $mahasiswaId);
 
@@ -200,6 +218,12 @@ class BimbinganSempro
      */
     public function edit(string $id): void
     {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
+        }
+
         $mahasiswaId = $this->getMahasiswaId();
         $bimbingan   = $this->model->getBimbinganById($id, $this->tipe, $mahasiswaId);
 
@@ -234,6 +258,12 @@ class BimbinganSempro
      */
     public function update(string $id): void
     {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
+        }
+
         $mahasiswaId = $this->getMahasiswaId();
         $bimbingan   = $this->model->getBimbinganById($id, $this->tipe, $mahasiswaId);
 
@@ -301,6 +331,12 @@ class BimbinganSempro
      */
     public function delete(string $id): void
     {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            exit;
+        }
+
         $mahasiswaId = $this->getMahasiswaId();
         $bimbingan   = $this->model->getBimbinganById($id, $this->tipe, $mahasiswaId);
 

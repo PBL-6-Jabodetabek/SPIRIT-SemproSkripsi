@@ -161,7 +161,8 @@ class TahunAkademik
             header('Location: ' . BASE_URL . '/admin/tahun-akademik');
             exit;
         } catch (Throwable $e) {
-            Auth::flash('errors', json_encode(['Gagal menyimpan data: ' . $e->getMessage()]));
+            error_log('admin/TahunAkademik::store error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal menyimpan data. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . '/admin/tahun-akademik/create');
             exit;
@@ -259,7 +260,8 @@ class TahunAkademik
             header('Location: ' . BASE_URL . '/admin/tahun-akademik');
             exit;
         } catch (Throwable $e) {
-            Auth::flash('errors', json_encode(['Gagal memperbarui data: ' . $e->getMessage()]));
+            error_log('admin/TahunAkademik::update error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal memperbarui data. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . '/admin/tahun-akademik/edit/' . $id);
             exit;
@@ -295,7 +297,8 @@ class TahunAkademik
             $this->model->delete($id);
             Auth::flash('success', 'Tahun akademik berhasil dihapus.');
         } catch (Throwable $e) {
-            Auth::flash('error', 'Gagal menghapus data: ' . $e->getMessage());
+            error_log('admin/TahunAkademik::delete error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menghapus data. Silakan coba kembali.');
         }
 
         header('Location: ' . BASE_URL . '/admin/tahun-akademik');

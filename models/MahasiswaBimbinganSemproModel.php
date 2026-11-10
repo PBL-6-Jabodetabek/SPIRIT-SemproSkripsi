@@ -57,21 +57,21 @@ class MahasiswaBimbinganSemproModel
      */
     public function getPembimbingId(string $mahasiswaId, ?string $dosenId = null): ?string
     {
-        // 1. Cek apakah sudah ada record di tabel pembimbing
-        $stmt = $this->db->prepare("
-            SELECT id FROM pembimbing
-            WHERE mahasiswa_id = ? AND deleted_at IS NULL
-            ORDER BY created_at DESC
-            LIMIT 1
-        ");
-        $stmt->execute([$mahasiswaId]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($row) {
-            return (string) $row['id'];
-        }
-
-        // 2. Jika belum ada di tabel pembimbing tapi dosen_pembimbing_id diketahui dari tugas_akhir
         if (!empty($dosenId)) {
+            // 1. Cek apakah sudah ada record di tabel pembimbing dengan dosen_id yang sesuai
+            $stmt = $this->db->prepare("
+                SELECT id FROM pembimbing
+                WHERE mahasiswa_id = ? AND dosen_id = ? AND deleted_at IS NULL
+                ORDER BY created_at DESC
+                LIMIT 1
+            ");
+            $stmt->execute([$mahasiswaId, $dosenId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row) {
+                return (string) $row['id'];
+            }
+
+            // 2. Jika belum ada di tabel pembimbing tapi dosen_pembimbing_id diketahui dari tugas_akhir
             $newId = Uuid::uuid4()->toString();
             $insert = $this->db->prepare("
                 INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at)
@@ -81,7 +81,16 @@ class MahasiswaBimbinganSemproModel
             return $newId;
         }
 
-        return null;
+        // Jika dosenId tidak diberikan, cari pembimbing aktif apapun milik mahasiswa
+        $stmt = $this->db->prepare("
+            SELECT id FROM pembimbing
+            WHERE mahasiswa_id = ? AND deleted_at IS NULL
+            ORDER BY created_at DESC
+            LIMIT 1
+        ");
+        $stmt->execute([$mahasiswaId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? (string) $row['id'] : null;
     }
 
     /**
@@ -129,33 +138,42 @@ class MahasiswaBimbinganSemproModel
      */
     public function getBimbinganById(string $id, string $tipe, string $mahasiswaId): ?array
     {
-        $stmt = $this->db->prepare("
-            SELECT b.*,
-                   d.nama_lengkap AS dosen_nama,
-                   d.gelar_depan,
-                   d.gelar_belakang,
-                   d.nidn AS dosen_nidn,
-                   d.nip AS dosen_nip,
-                   ta.judul AS tugas_akhir_judul,
-                   ta.sub_judul AS tugas_akhir_sub_judul,
-                   ta.abstrak AS tugas_akhir_abstrak,
-                   ta.status AS tugas_akhir_status,
-                   tak.tahun AS tahun_akademik_tahun,
-                   tak.semester AS tahun_akademik_semester
-            FROM bimbingan b
-            JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id AND ta.deleted_at IS NULL
-            LEFT JOIN tahun_akademik tak ON tak.id = b.tahun_akademik_id
-            LEFT JOIN pembimbing p ON p.id = b.pembimbing_id
-            LEFT JOIN dosen d ON d.id = p.dosen_id AND d.deleted_at IS NULL
-            WHERE b.id = ?
-              AND b.tipe = ?
-              AND ta.mahasiswa_id = ?
-              AND b.deleted_at IS NULL
-            LIMIT 1
-        ");
-        $stmt->execute([$id, $tipe, $mahasiswaId]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row ?: null;
+        if (!Uuid::isValid($id) || !Uuid::isValid($mahasiswaId)) {
+            return null;
+        }
+
+        try {
+            $stmt = $this->db->prepare("
+                SELECT b.*,
+                       d.nama_lengkap AS dosen_nama,
+                       d.gelar_depan,
+                       d.gelar_belakang,
+                       d.nidn AS dosen_nidn,
+                       d.nip AS dosen_nip,
+                       ta.judul AS tugas_akhir_judul,
+                       ta.sub_judul AS tugas_akhir_sub_judul,
+                       ta.abstrak AS tugas_akhir_abstrak,
+                       ta.status AS tugas_akhir_status,
+                       tak.tahun AS tahun_akademik_tahun,
+                       tak.semester AS tahun_akademik_semester
+                FROM bimbingan b
+                JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id AND ta.deleted_at IS NULL
+                LEFT JOIN tahun_akademik tak ON tak.id = b.tahun_akademik_id
+                LEFT JOIN pembimbing p ON p.id = b.pembimbing_id
+                LEFT JOIN dosen d ON d.id = p.dosen_id AND d.deleted_at IS NULL
+                WHERE b.id = ?
+                  AND b.tipe = ?
+                  AND ta.mahasiswa_id = ?
+                  AND b.deleted_at IS NULL
+                LIMIT 1
+            ");
+            $stmt->execute([$id, $tipe, $mahasiswaId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            return $row ?: null;
+        } catch (\Throwable $e) {
+            error_log('MahasiswaBimbinganSemproModel::getBimbinganById error: ' . $e->getMessage());
+            return null;
+        }
     }
 
     /**
@@ -197,6 +215,10 @@ class MahasiswaBimbinganSemproModel
      */
     public function update(string $id, array $data, string $currentStatus): bool
     {
+        if (!Uuid::isValid($id)) {
+            return false;
+        }
+
         $newStatus = ($currentStatus === 'ditolak') ? 'pending' : $currentStatus;
 
         $fields = [
@@ -223,6 +245,10 @@ class MahasiswaBimbinganSemproModel
      */
     public function delete(string $id): bool
     {
+        if (!Uuid::isValid($id)) {
+            return false;
+        }
+
         $stmt = $this->db->prepare("UPDATE bimbingan SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL");
         return $stmt->execute([$id]);
     }
