@@ -115,6 +115,9 @@ Route::post('/admin/skripsi/bimbingan/{id}/delete', 'admin/BimbinganSkripsi@dele
 Route::get('/admin/skripsi/bimbingan/{id}', 'admin/BimbinganSkripsi@detail');
 
 // Bimbingan Sempro dan Skripsi untuk dosen pembimbing
+Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');
+Route::get('/dosen/sempro/pengajuan/{id}', 'dosen/PengajuanSempro@detail');
+
 Route::get('/dosen/sempro/bimbingan', 'dosen/BimbinganSempro@index');
 Route::get('/dosen/sempro/bimbingan/{id}', 'dosen/BimbinganSempro@detail');
 Route::post('/dosen/sempro/bimbingan/{id}/terima', 'dosen/BimbinganSempro@accept');
