@@ -244,6 +244,8 @@ Route::group('/admin/rubrik', function () {
 // ----------------------------------------------------------------------------
 // 10. Modul Admin: Tahun Akademik (/admin/tahun-akademik)
 // ----------------------------------------------------------------------------
+Route::get('/admin/sempro/pendaftaran', 'admin/PendaftaranSempro@index');
+
 Route::group('/admin/tahun-akademik', function () {
     Route::get('/', 'admin/TahunAkademik@index');
     Route::get('/create', 'admin/TahunAkademik@create');
