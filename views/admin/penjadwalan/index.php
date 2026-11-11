@@ -108,7 +108,7 @@ $scheduleRows = [
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label for="schedule-start" class="mb-1 block text-xs font-semibold text-slate-600">Waktu Mulai</label>
-                            <input id="schedule-start" name="waktu_mulai" type="time" max="22:30" class="<?= $inputClass ?>">
+                            <input id="schedule-start" name="waktu_mulai" type="time" max="22:29" class="<?= $inputClass ?>">
                         </div>
                         <div>
                             <label for="schedule-end" class="mb-1 block text-xs font-semibold text-slate-600">Selesai</label>
@@ -175,7 +175,7 @@ $scheduleRows = [
                             <td class="whitespace-nowrap px-5 py-4"><span class="inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $isDone ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800' ?>"><?= htmlspecialchars($row['status'], ENT_QUOTES, 'UTF-8') ?></span></td>
                             <td class="whitespace-nowrap px-5 py-4 text-right">
                                 <div class="inline-flex items-center justify-end gap-2">
-                                    <a href="#" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" title="Lihat detail" aria-label="Lihat jadwal <?= htmlspecialchars($row['nama'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <a href="<?= BASE_URL ?>/admin/penjadwalan/<?= rawurlencode($row['id']) ?>" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" title="Lihat detail" aria-label="Lihat jadwal <?= htmlspecialchars($row['nama'], ENT_QUOTES, 'UTF-8') ?>">
                                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                     </a>
                                     <a href="#" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" title="Edit jadwal" aria-label="Edit jadwal <?= htmlspecialchars($row['nama'], ENT_QUOTES, 'UTF-8') ?>">
