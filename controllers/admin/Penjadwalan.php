@@ -29,7 +29,9 @@ class Penjadwalan
     /** Menampilkan form mockup pengaturan jadwal, tanpa menyimpan data. */
     public function index(): void
     {
-        $this->create();
+        $this->load->view('views/admin/penjadwalan/index.php', [
+            'currentUser' => Auth::user(),
+        ]);
     }
 
     public function create(): void

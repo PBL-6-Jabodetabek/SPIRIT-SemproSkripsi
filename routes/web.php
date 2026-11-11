@@ -254,6 +254,7 @@ Route::group('/admin/rubrik', function () {
 // ----------------------------------------------------------------------------
 Route::get('/admin/sempro/pendaftaran', 'admin/PendaftaranSempro@index');
 Route::get('/penjadwalan', 'admin/Penjadwalan@index');
+Route::get('/admin/penjadwalan', 'admin/Penjadwalan@index');
 Route::get('/admin/penjadwalan/create', 'admin/Penjadwalan@create');
 
 Route::group('/admin/tahun-akademik', function () {
