@@ -5,9 +5,9 @@ require_once __DIR__ . '/../../layout/header.php';
 
 $inputClass = 'block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
 $dummyMahasiswa = [
-    ['nim' => '23.11.0001', 'nama' => 'Alya Putri', 'judul' => 'Sistem Informasi Monitoring Kinerja Akademik'],
-    ['nim' => '23.11.0002', 'nama' => 'Bima Pratama', 'judul' => 'Aplikasi Pengelolaan Dokumen Akademik'],
-    ['nim' => '23.11.0003', 'nama' => 'Citra Lestari', 'judul' => 'Analisis Usability Layanan Akademik'],
+    ['nim' => '2507411000', 'nama' => 'Alya Putri', 'judul' => 'Sistem Informasi Monitoring Kinerja Akademik'],
+    ['nim' => '2507411999', 'nama' => 'Bima Pratama', 'judul' => 'Aplikasi Pengelolaan Dokumen Akademik'],
+    ['nim' => '2507411505', 'nama' => 'Citra Lestari', 'judul' => 'Analisis Usability Layanan Akademik'],
 ];
 $dummyDosen = ['Dr. Ratna Wulandari, M.Kom.', 'Ir. Dedi Saputra, M.T.', 'Nina Kurnia, S.Kom., M.Cs.'];
 $dummyLokasi = ['Ruang A-303', 'Ruang Sidang TIK', 'Ruang B-205'];
@@ -68,8 +68,7 @@ $dummyLokasi = ['Ruang A-303', 'Ruang Sidang TIK', 'Ruang B-205'];
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="waktu_mulai" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Waktu Mulai <span class="text-red-500">*</span></label>
-                    <input class="<?= $inputClass ?>" type="time" id="waktu_mulai" name="waktu_mulai" max="22:30" required>
-                    <p class="text-xs text-slate-500">Pilih waktu mulai paling lambat 22.30.</p>
+                    <input class="<?= $inputClass ?>" type="time" id="waktu_mulai" name="waktu_mulai" max="22:30" required> 
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="waktu_selesai" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Waktu Selesai</label>
