@@ -16,7 +16,7 @@ $dummyLokasi = ['Ruang A-303', 'Ruang Sidang TIK', 'Ruang B-205'];
 <main class="mx-auto max-w-5xl space-y-6 font-sans">
     <!-- Header halaman -->
     <header class="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <a href="<?= BASE_URL ?>/penjadwalan" class="inline-flex w-fit items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30">
+        <a href="<?= BASE_URL ?>/admin/sempro/pendaftaran" class="inline-flex w-fit items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
             Kembali
         </a>
@@ -122,7 +122,7 @@ $dummyLokasi = ['Ruang A-303', 'Ruang Sidang TIK', 'Ruang B-205'];
 
         <!-- Tombol aksi -->
         <div class="flex flex-col-reverse gap-3 pb-2 sm:flex-row sm:items-center sm:justify-end">
-            <a href="<?= BASE_URL ?>/penjadwalan" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Batal</a>
+            <a href="<?= BASE_URL ?>/admin/sempro/pendaftaran" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Batal</a>
             <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18"></path><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="m9 16 2 2 4-4"></path></svg>
                 Simpan Jadwal
