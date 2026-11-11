@@ -18,10 +18,10 @@ $student = [
     'pembimbing' => 'Risna Sari, S.Kom., M.T.I.',
 ];
 $scheduleRows = [
-    ['id' => 'JDL-4121', 'nama' => 'Muhammad Kaffah', 'nim' => '2507411004', 'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler A', 'pembimbing' => 'Risna Sari, S.Kom., M.T.I.', 'status' => 'Belum Terlaksana'],
-    ['id' => 'JDL-4122', 'nama' => 'Nadia Putri', 'nim' => '2507411019', 'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler A', 'pembimbing' => 'Risna Sari, S.Kom., M.T.I.', 'status' => 'Terlaksana'],
-    ['id' => 'JDL-4123', 'nama' => 'Rafi Akbar', 'nim' => '2507411088', 'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler B', 'pembimbing' => 'Dedi Saputra, M.T.', 'status' => 'Belum Terlaksana'],
-    ['id' => 'JDL-4124', 'nama' => 'Salsa Aulia', 'nim' => '2507411112', 'prodi' => 'Manajemen Informatika', 'kelas' => 'MI Reguler A', 'pembimbing' => 'Nina Kurnia, M.Cs.', 'status' => 'Belum Terlaksana'],
+    ['id' => 'JDL-4121', 'nama' => 'Muhammad Kaffah', 'nim' => '2507411004', 'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler A', 'pembimbing' => 'Risna Sari, S.Kom., M.T.I.', 'judul' => 'Sistem Informasi Monitoring Kinerja Akademik', 'tanggal' => $today->format('Y-m-d'), 'mulai' => '08:00', 'tipe' => 'seminar', 'lokasi' => 'https://meet.google.com/abc-defg-hij', 'status' => 'Belum Terlaksana'],
+    ['id' => 'JDL-4122', 'nama' => 'Nadia Putri', 'nim' => '2507411019', 'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler A', 'pembimbing' => 'Risna Sari, S.Kom., M.T.I.', 'judul' => 'Pengembangan Aplikasi Pendukung Layanan Akademik', 'tanggal' => $today->modify('+1 day')->format('Y-m-d'), 'mulai' => '10:00', 'tipe' => 'skripsi', 'lokasi' => 'Ruang Sidang TIK', 'status' => 'Terlaksana'],
+    ['id' => 'JDL-4123', 'nama' => 'Rafi Akbar', 'nim' => '2507411088', 'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler B', 'pembimbing' => 'Dedi Saputra, M.T.', 'judul' => 'Sistem Rekomendasi Materi Pembelajaran', 'tanggal' => $today->modify('+2 days')->format('Y-m-d'), 'mulai' => '13:00', 'tipe' => 'seminar', 'lokasi' => 'Ruang A-303', 'status' => 'Belum Terlaksana'],
+    ['id' => 'JDL-4124', 'nama' => 'Salsa Aulia', 'nim' => '2507411112', 'prodi' => 'Manajemen Informatika', 'kelas' => 'MI Reguler A', 'pembimbing' => 'Nina Kurnia, M.Cs.', 'judul' => 'Evaluasi Pengalaman Pengguna Portal Akademik', 'tanggal' => $today->modify('+3 days')->format('Y-m-d'), 'mulai' => '09:00', 'tipe' => 'skripsi', 'lokasi' => 'Ruang B-205', 'status' => 'Belum Terlaksana'],
 ];
 ?>
 
@@ -126,10 +126,11 @@ $scheduleRows = [
                         <label for="input-lokasi" class="mb-1 block text-xs font-semibold text-slate-600">Link / Ruangan</label>
                         <input id="input-lokasi" name="lokasi" type="text" placeholder="Masukkan link Zoom/Google Meet" class="<?= $inputClass ?>">
                     </div>
-                    <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">
+                        <button id="schedule-submit" type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
                         Tambah Jadwal
                     </button>
+                        <button id="cancel-edit" type="button" class="hidden w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Batal Edit</button>
                     <p id="schedule-feedback" class="hidden text-xs font-medium text-emerald-700" role="status">Mockup: jadwal belum disimpan ke sistem.</p>
                 </form>
             </section>
@@ -166,7 +167,7 @@ $scheduleRows = [
                 <tbody id="schedule-rows" class="divide-y divide-slate-100">
                     <?php foreach ($scheduleRows as $row): ?>
                         <?php $isDone = $row['status'] === 'Terlaksana'; ?>
-                        <tr data-schedule-row data-search="<?= htmlspecialchars(strtolower($row['nama'] . ' ' . $row['nim']), ENT_QUOTES, 'UTF-8') ?>" class="transition-colors hover:bg-slate-50/60">
+                        <tr data-schedule-row data-id="<?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8') ?>" data-search="<?= htmlspecialchars(strtolower($row['nama'] . ' ' . $row['nim']), ENT_QUOTES, 'UTF-8') ?>" data-nama="<?= htmlspecialchars($row['nama'], ENT_QUOTES, 'UTF-8') ?>" data-nim="<?= htmlspecialchars($row['nim'], ENT_QUOTES, 'UTF-8') ?>" data-prodi="<?= htmlspecialchars($row['prodi'], ENT_QUOTES, 'UTF-8') ?>" data-judul="<?= htmlspecialchars($row['judul'], ENT_QUOTES, 'UTF-8') ?>" data-pembimbing="<?= htmlspecialchars($row['pembimbing'], ENT_QUOTES, 'UTF-8') ?>" data-tanggal="<?= htmlspecialchars($row['tanggal'], ENT_QUOTES, 'UTF-8') ?>" data-mulai="<?= htmlspecialchars($row['mulai'], ENT_QUOTES, 'UTF-8') ?>" data-tipe="<?= htmlspecialchars($row['tipe'], ENT_QUOTES, 'UTF-8') ?>" data-lokasi="<?= htmlspecialchars($row['lokasi'], ENT_QUOTES, 'UTF-8') ?>" class="transition-colors hover:bg-slate-50/60">
                             <td class="whitespace-nowrap px-4 py-4 font-medium text-slate-600"><?= htmlspecialchars($row['id'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="px-5 py-4"><p class="font-semibold text-slate-800"><?= htmlspecialchars($row['nama'], ENT_QUOTES, 'UTF-8') ?></p><p class="mt-0.5 text-xs text-slate-500"><?= htmlspecialchars($row['nim'] . '@student.spirit.ac.id', ENT_QUOTES, 'UTF-8') ?></p></td>
                             <td class="whitespace-nowrap px-5 py-4 text-slate-700"><?= htmlspecialchars($row['nim'], ENT_QUOTES, 'UTF-8') ?></td>
@@ -178,9 +179,9 @@ $scheduleRows = [
                                     <a href="<?= BASE_URL ?>/admin/penjadwalan/<?= rawurlencode($row['id']) ?>" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" title="Lihat detail" aria-label="Lihat jadwal <?= htmlspecialchars($row['nama'], ENT_QUOTES, 'UTF-8') ?>">
                                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                     </a>
-                                    <a href="#" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" title="Edit jadwal" aria-label="Edit jadwal <?= htmlspecialchars($row['nama'], ENT_QUOTES, 'UTF-8') ?>">
+                                    <button type="button" data-edit-schedule class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" title="Edit jadwal" aria-label="Edit jadwal <?= htmlspecialchars($row['nama'], ENT_QUOTES, 'UTF-8') ?>">
                                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>
-                                    </a>
+                                    </button>
                                     <button type="button" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-300" title="Hapus jadwal" aria-label="Hapus jadwal <?= htmlspecialchars($row['nama'], ENT_QUOTES, 'UTF-8') ?>">
                                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"></path></svg>
                                     </button>
@@ -219,6 +220,18 @@ $scheduleRows = [
     var rows = Array.from(document.querySelectorAll('[data-schedule-row]'));
     var emptyRow = document.getElementById('schedule-empty');
     var countLabel = document.getElementById('schedule-count');
+    var formHeading = document.getElementById('form-heading');
+    var submitButton = document.getElementById('schedule-submit');
+    var cancelEditButton = document.getElementById('cancel-edit');
+    var editingScheduleId = null;
+    var initialStudent = {
+      name: document.getElementById('student-name').value,
+      nim: document.getElementById('student-nim').value,
+      prodi: document.getElementById('student-prodi').value,
+      title: document.getElementById('student-title').value,
+      advisor: document.getElementById('student-advisor').value,
+      date: dateInput.value
+    };
 
     function updateEndTime() {
       if (!startInput.value) {
@@ -262,6 +275,49 @@ $scheduleRows = [
       countLabel.querySelector('span').textContent = visibleCount;
     }
 
+    function fillScheduleForm(row) {
+      editingScheduleId = row.dataset.id;
+      document.getElementById('student-name').value = row.dataset.nama;
+      document.getElementById('student-nim').value = row.dataset.nim;
+      document.getElementById('student-prodi').value = row.dataset.prodi;
+      document.getElementById('student-title').value = row.dataset.judul;
+      document.getElementById('student-advisor').value = row.dataset.pembimbing;
+      dateInput.value = row.dataset.tanggal;
+      startInput.value = row.dataset.mulai;
+      typeSelect.value = row.dataset.tipe;
+      locationInput.value = row.dataset.lokasi;
+      formHeading.textContent = 'Edit Jadwal ' + editingScheduleId;
+      submitButton.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>Simpan Perubahan';
+      cancelEditButton.classList.remove('hidden');
+      cancelEditButton.classList.add('flex');
+      feedback.classList.add('hidden');
+      updateEndTime();
+      updateLocationPlaceholder();
+      updateCalendarSelection();
+      document.getElementById('form-heading').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function resetScheduleForm() {
+      editingScheduleId = null;
+      document.getElementById('student-name').value = initialStudent.name;
+      document.getElementById('student-nim').value = initialStudent.nim;
+      document.getElementById('student-prodi').value = initialStudent.prodi;
+      document.getElementById('student-title').value = initialStudent.title;
+      document.getElementById('student-advisor').value = initialStudent.advisor;
+      dateInput.value = initialStudent.date;
+      startInput.value = '';
+      typeSelect.value = 'seminar';
+      locationInput.value = '';
+      formHeading.textContent = 'Tambah Jadwal';
+      submitButton.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Tambah Jadwal';
+      cancelEditButton.classList.add('hidden');
+      cancelEditButton.classList.remove('flex');
+      feedback.classList.add('hidden');
+      updateEndTime();
+      updateLocationPlaceholder();
+      updateCalendarSelection();
+    }
+
     startInput.addEventListener('input', updateEndTime);
     typeSelect.addEventListener('change', updateLocationPlaceholder);
     dateInput.addEventListener('change', updateCalendarSelection);
@@ -274,8 +330,18 @@ $scheduleRows = [
       });
     });
 
+    document.querySelectorAll('[data-edit-schedule]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        fillScheduleForm(button.closest('[data-schedule-row]'));
+      });
+    });
+    cancelEditButton.addEventListener('click', resetScheduleForm);
+
     scheduleForm.addEventListener('submit', function (event) {
       event.preventDefault();
+      feedback.textContent = editingScheduleId
+        ? 'Mockup: perubahan jadwal belum disimpan ke sistem.'
+        : 'Mockup: jadwal belum disimpan ke sistem.';
       feedback.classList.remove('hidden');
     });
 

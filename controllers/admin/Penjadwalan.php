@@ -39,7 +39,7 @@ class Penjadwalan
         $details = [
             'JDL-4121' => [
                 'id' => 'JDL-4121', 'nama' => 'Muhammad Kaffah', 'nim' => '2507411004',
-                'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler A',
+                'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler A', 'angkatan' => '2025', 'email' => 'kaffah@student.spirit.ac.id',
                 'judul' => 'Sistem Informasi Monitoring Kinerja Akademik',
                 'pembimbing' => 'Risna Sari, S.Kom., M.T.I.', 'tahun_akademik' => '2025/2026 Ganjil',
                 'tipe' => 'Seminar Proposal', 'tanggal' => '20 November 2026',
@@ -49,7 +49,7 @@ class Penjadwalan
             ],
             'JDL-4122' => [
                 'id' => 'JDL-4122', 'nama' => 'Nadia Putri', 'nim' => '2507411019',
-                'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler A',
+                'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler A', 'angkatan' => '2025', 'email' => 'nadia.putri@student.spirit.ac.id',
                 'judul' => 'Pengembangan Aplikasi Pendukung Layanan Akademik',
                 'pembimbing' => 'Risna Sari, S.Kom., M.T.I.', 'tahun_akademik' => '2025/2026 Ganjil',
                 'tipe' => 'Sidang Skripsi', 'tanggal' => '2 November 2026',
@@ -59,7 +59,7 @@ class Penjadwalan
             ],
             'JDL-4123' => [
                 'id' => 'JDL-4123', 'nama' => 'Rafi Akbar', 'nim' => '2507411088',
-                'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler B',
+                'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler B', 'angkatan' => '2025', 'email' => 'rafi.akbar@student.spirit.ac.id',
                 'judul' => 'Sistem Rekomendasi Materi Pembelajaran',
                 'pembimbing' => 'Dedi Saputra, M.T.', 'tahun_akademik' => '2025/2026 Ganjil',
                 'tipe' => 'Seminar Proposal', 'tanggal' => '24 November 2026',
@@ -69,7 +69,7 @@ class Penjadwalan
             ],
             'JDL-4124' => [
                 'id' => 'JDL-4124', 'nama' => 'Salsa Aulia', 'nim' => '2507411112',
-                'prodi' => 'Manajemen Informatika', 'kelas' => 'MI Reguler A',
+                'prodi' => 'Manajemen Informatika', 'kelas' => 'MI Reguler A', 'angkatan' => '2025', 'email' => 'salsa.aulia@student.spirit.ac.id',
                 'judul' => 'Evaluasi Pengalaman Pengguna Portal Akademik',
                 'pembimbing' => 'Nina Kurnia, M.Cs.', 'tahun_akademik' => '2025/2026 Ganjil',
                 'tipe' => 'Sidang Skripsi', 'tanggal' => '27 November 2026',
