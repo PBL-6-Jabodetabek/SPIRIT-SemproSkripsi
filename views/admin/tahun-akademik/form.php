@@ -18,12 +18,20 @@ $semester = strtolower((string) $readValue('semester', 'ganjil'));
 $active = isset($old['is_active'])
     ? $isChecked($old['is_active'])
     : ($isEdit ? !empty($tahunAkademik['is_active']) : false);
-$tanggalBukaRegisSempro = $readValue('tanggal_buka_regis_sempro');
-$tanggalTutupRegisSempro = $readValue('tanggal_tutup_regis_sempro');
-$tanggalBukaRegisSkripsi = $readValue('tanggal_buka_regis_skripsi');
-$tanggalTutupRegisSkripsi = $readValue('tanggal_tutup_regis_skripsi');
-$nilaiMinimumSempro = $readValue('nilai_minimum_sempro');
-$nilaiMinimumSkripsi = $readValue('nilai_minimum_skripsi');
+$formatDateTimeInput = static function ($val): string {
+    if ($val === null || $val === '') {
+        return '';
+    }
+    $ts = strtotime((string) $val);
+    return $ts !== false ? date('Y-m-d\TH:i', $ts) : (string) $val;
+};
+
+$openSempro = $formatDateTimeInput($readValue('open_sempro', $readValue('tanggal_buka_regis_sempro')));
+$closeSempro = $formatDateTimeInput($readValue('close_sempro', $readValue('tanggal_tutup_regis_sempro')));
+$openSkripsi = $formatDateTimeInput($readValue('open_skripsi', $readValue('tanggal_buka_regis_skripsi')));
+$closeSkripsi = $formatDateTimeInput($readValue('close_skripsi', $readValue('tanggal_tutup_regis_skripsi')));
+$minSempro = $readValue('min_sempro', $readValue('nilai_minimum_sempro'));
+$minSkripsi = $readValue('min_skripsi', $readValue('nilai_minimum_skripsi'));
 $rubrikSempro = $readValue('rubrik_sempro_id');
 $rubrikSkripsi = $readValue('rubrik_skripsi_id');
 $action = $isEdit
@@ -95,20 +103,20 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
       </div>
       <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
         <div class="flex flex-col gap-1.5">
-          <label for="tanggal_buka_regis_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Buka Regis Sempro</label>
-          <input class="<?= $input ?>" type="date" id="tanggal_buka_regis_sempro" name="tanggal_buka_regis_sempro" value="<?= htmlspecialchars((string) $tanggalBukaRegisSempro) ?>">
+          <label for="open_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Buka Regis Sempro</label>
+          <input class="<?= $input ?>" type="datetime-local" id="open_sempro" name="open_sempro" value="<?= htmlspecialchars((string) $openSempro) ?>">
         </div>
         <div class="flex flex-col gap-1.5">
-          <label for="tanggal_tutup_regis_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Tutup Regis Sempro</label>
-          <input class="<?= $input ?>" type="date" id="tanggal_tutup_regis_sempro" name="tanggal_tutup_regis_sempro" value="<?= htmlspecialchars((string) $tanggalTutupRegisSempro) ?>">
+          <label for="close_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Tutup Regis Sempro</label>
+          <input class="<?= $input ?>" type="datetime-local" id="close_sempro" name="close_sempro" value="<?= htmlspecialchars((string) $closeSempro) ?>">
         </div>
         <div class="flex flex-col gap-1.5">
-          <label for="tanggal_buka_regis_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Buka Regis Skripsi</label>
-          <input class="<?= $input ?>" type="date" id="tanggal_buka_regis_skripsi" name="tanggal_buka_regis_skripsi" value="<?= htmlspecialchars((string) $tanggalBukaRegisSkripsi) ?>">
+          <label for="open_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Buka Regis Skripsi</label>
+          <input class="<?= $input ?>" type="datetime-local" id="open_skripsi" name="open_skripsi" value="<?= htmlspecialchars((string) $openSkripsi) ?>">
         </div>
         <div class="flex flex-col gap-1.5">
-          <label for="tanggal_tutup_regis_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Tutup Regis Skripsi</label>
-          <input class="<?= $input ?>" type="date" id="tanggal_tutup_regis_skripsi" name="tanggal_tutup_regis_skripsi" value="<?= htmlspecialchars((string) $tanggalTutupRegisSkripsi) ?>">
+          <label for="close_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tanggal Tutup Regis Skripsi</label>
+          <input class="<?= $input ?>" type="datetime-local" id="close_skripsi" name="close_skripsi" value="<?= htmlspecialchars((string) $closeSkripsi) ?>">
         </div>
       </div>
     </section>
@@ -120,12 +128,12 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
       </div>
       <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
         <div class="flex flex-col gap-1.5">
-          <label for="nilai_minimum_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Sempro</label>
-          <input class="<?= $input ?>" type="number" id="nilai_minimum_sempro" name="nilai_minimum_sempro" placeholder="Contoh: 400" value="<?= htmlspecialchars((string) $nilaiMinimumSempro) ?>">
+          <label for="min_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Sempro</label>
+          <input class="<?= $input ?>" type="number" id="min_sempro" name="min_sempro" placeholder="Contoh: 400" value="<?= htmlspecialchars((string) $minSempro) ?>">
         </div>
         <div class="flex flex-col gap-1.5">
-          <label for="nilai_minimum_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Skripsi</label>
-          <input class="<?= $input ?>" type="number" id="nilai_minimum_skripsi" name="nilai_minimum_skripsi" max="100" placeholder="Maksimal 100" value="<?= htmlspecialchars((string) $nilaiMinimumSkripsi) ?>">
+          <label for="min_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Skripsi</label>
+          <input class="<?= $input ?>" type="number" step="any" id="min_skripsi" name="min_skripsi" placeholder="Maksimal 100" value="<?= htmlspecialchars((string) $minSkripsi) ?>">
         </div>
       </div>
     </section>
