@@ -108,16 +108,25 @@ class TahunAkademik
     }
 
     /**
-     * Proses Simpan Tahun Akademik Baru (POST)
+     * Memproses input form dan memvalidasinya.
+     * Mengembalikan [array $data, array $errors].
      */
-    public function store(): void
+    private function extractAndValidateInput(?string $excludeId = null): array
     {
-        $tahunRaw  = trim((string)($_POST['tahun'] ?? ''));
-        $semesterInput = trim((string)($_POST['semester'] ?? ''));
-        $semester  = ucfirst(strtolower($semesterInput));
-        $isActive  = isset($_POST['is_active']) && (string)$_POST['is_active'] === '1' ? 1 : 0;
+        $tahunRaw       = trim((string)($_POST['tahun'] ?? ''));
+        $semesterInput  = trim((string)($_POST['semester'] ?? ''));
+        $semester       = ucfirst(strtolower($semesterInput));
+        $isActive       = isset($_POST['is_active']) && (string)$_POST['is_active'] === '1' ? 1 : 0;
+
+        $openSemproRaw   = trim((string)($_POST['open_sempro'] ?? $_POST['tanggal_buka_regis_sempro'] ?? ''));
+        $closeSemproRaw  = trim((string)($_POST['close_sempro'] ?? $_POST['tanggal_tutup_regis_sempro'] ?? ''));
+        $openSkripsiRaw  = trim((string)($_POST['open_skripsi'] ?? $_POST['tanggal_buka_regis_skripsi'] ?? ''));
+        $closeSkripsiRaw = trim((string)($_POST['close_skripsi'] ?? $_POST['tanggal_tutup_regis_skripsi'] ?? ''));
+        $minSemproRaw    = trim((string)($_POST['min_sempro'] ?? $_POST['nilai_minimum_sempro'] ?? ''));
+        $minSkripsiRaw   = trim((string)($_POST['min_skripsi'] ?? $_POST['nilai_minimum_skripsi'] ?? ''));
 
         $errors = [];
+        $tahun  = null;
 
         // Validasi Tahun
         if ($tahunRaw === '' || !ctype_digit($tahunRaw)) {
@@ -136,12 +145,88 @@ class TahunAkademik
         }
 
         // Cek duplikasi
-        if (empty($errors)) {
-            if ($this->model->isDuplicate($tahun, $semester)) {
+        if ($tahun !== null && in_array($semester, $validSemesters, true)) {
+            if ($this->model->isDuplicate($tahun, $semester, $excludeId)) {
                 $nextTahun = $tahun + 1;
                 $errors[] = "Tahun akademik {$tahun}/{$nextTahun} - {$semester} sudah terdaftar.";
             }
         }
+
+        // Helper parse timestamp
+        $parseTimestamp = static function (string $raw, string $label, array &$errs): ?string {
+            if ($raw === '') {
+                return null;
+            }
+            $ts = strtotime($raw);
+            if ($ts === false) {
+                $errs[] = "Format tanggal/waktu {$label} tidak valid.";
+                return null;
+            }
+            return date('Y-m-d H:i:s', $ts);
+        };
+
+        $openSempro   = $parseTimestamp($openSemproRaw, 'buka pendaftaran sempro', $errors);
+        $closeSempro  = $parseTimestamp($closeSemproRaw, 'tutup pendaftaran sempro', $errors);
+        $openSkripsi  = $parseTimestamp($openSkripsiRaw, 'buka pendaftaran skripsi', $errors);
+        $closeSkripsi = $parseTimestamp($closeSkripsiRaw, 'tutup pendaftaran skripsi', $errors);
+
+        // Validasi rentang tanggal sempro
+        if ($openSempro !== null && $closeSempro !== null && strtotime($closeSempro) < strtotime($openSempro)) {
+            $errors[] = 'Tanggal tutup pendaftaran sempro tidak boleh lebih awal dari tanggal buka.';
+        }
+
+        // Validasi rentang tanggal skripsi
+        if ($openSkripsi !== null && $closeSkripsi !== null && strtotime($closeSkripsi) < strtotime($openSkripsi)) {
+            $errors[] = 'Tanggal tutup pendaftaran skripsi tidak boleh lebih awal dari tanggal buka.';
+        }
+
+        // Validasi min_sempro (integer)
+        $minSempro = null;
+        if ($minSemproRaw !== '') {
+            if (!filter_var($minSemproRaw, FILTER_VALIDATE_INT) && $minSemproRaw !== '0') {
+                $errors[] = 'Nilai minimum sempro harus berupa bilangan bulat.';
+            } else {
+                $minSempro = (int)$minSemproRaw;
+                if ($minSempro < 0) {
+                    $errors[] = 'Nilai minimum sempro tidak boleh bernilai negatif.';
+                }
+            }
+        }
+
+        // Validasi min_skripsi (float)
+        $minSkripsi = null;
+        if ($minSkripsiRaw !== '') {
+            if (!is_numeric($minSkripsiRaw)) {
+                $errors[] = 'Nilai minimum skripsi harus berupa angka numerik.';
+            } else {
+                $minSkripsi = (float)$minSkripsiRaw;
+                if ($minSkripsi < 0) {
+                    $errors[] = 'Nilai minimum skripsi tidak boleh bernilai negatif.';
+                }
+            }
+        }
+
+        $data = [
+            'tahun'         => $tahun,
+            'semester'      => strtolower($semester),
+            'is_active'     => $isActive,
+            'open_sempro'   => $openSempro,
+            'close_sempro'  => $closeSempro,
+            'open_skripsi'  => $openSkripsi,
+            'close_skripsi' => $closeSkripsi,
+            'min_sempro'    => $minSempro,
+            'min_skripsi'   => $minSkripsi,
+        ];
+
+        return [$data, $errors];
+    }
+
+    /**
+     * Proses Simpan Tahun Akademik Baru (POST)
+     */
+    public function store(): void
+    {
+        [$data, $errors] = $this->extractAndValidateInput();
 
         if (!empty($errors)) {
             Auth::flash('errors', json_encode($errors));
@@ -151,11 +236,7 @@ class TahunAkademik
         }
 
         try {
-            $this->model->create([
-                'tahun'     => $tahun,
-                'semester'  => strtolower($semester),
-                'is_active' => $isActive,
-            ]);
+            $this->model->create($data);
 
             Auth::flash('success', 'Tahun akademik berhasil ditambahkan.');
             header('Location: ' . BASE_URL . '/admin/tahun-akademik');
@@ -211,50 +292,17 @@ class TahunAkademik
             exit;
         }
 
-        $tahunRaw  = trim((string)($_POST['tahun'] ?? ''));
-        $semesterInput = trim((string)($_POST['semester'] ?? ''));
-        $semester  = ucfirst(strtolower($semesterInput));
-        $isActive  = isset($_POST['is_active']) && (string)$_POST['is_active'] === '1' ? 1 : 0;
-
-        $errors = [];
-
-        // Validasi Tahun
-        if ($tahunRaw === '' || !ctype_digit($tahunRaw)) {
-            $errors[] = 'Tahun wajib diisi berupa 4 digit angka tahun (contoh: 2025).';
-        } else {
-            $tahun = (int)$tahunRaw;
-            if ($tahun < 2000 || $tahun > 2100) {
-                $errors[] = 'Tahun harus berada dalam rentang tahun 2000 hingga 2100.';
-            }
-        }
-
-        // Validasi Semester
-        $validSemesters = ['Ganjil', 'Genap'];
-        if ($semester === '' || !in_array($semester, $validSemesters, true)) {
-            $errors[] = 'Semester wajib dipilih antara Ganjil atau Genap.';
-        }
-
-        // Cek duplikasi dengan mengecualikan ID yang sedang diedit
-        if (empty($errors)) {
-            if ($this->model->isDuplicate($tahun, $semester, $id)) {
-                $nextTahun = $tahun + 1;
-                $errors[] = "Tahun akademik {$tahun}/{$nextTahun} - {$semester} sudah terdaftar.";
-            }
-        }
+        [$data, $errors] = $this->extractAndValidateInput($id);
 
         if (!empty($errors)) {
             Auth::flash('errors', json_encode($errors));
             Auth::flash('old', json_encode($_POST));
-            header('Location: ' . BASE_URL . '/admin/tahun-akademik/edit/' . $id);
+            header('Location: ' . BASE_URL . '/admin/tahun-akademik/' . urlencode($id) . '/edit');
             exit;
         }
 
         try {
-            $this->model->update($id, [
-                'tahun'     => $tahun,
-                'semester'  => strtolower($semester),
-                'is_active' => $isActive,
-            ]);
+            $this->model->update($id, $data);
 
             Auth::flash('success', 'Tahun akademik berhasil diperbarui.');
             header('Location: ' . BASE_URL . '/admin/tahun-akademik');
@@ -263,7 +311,7 @@ class TahunAkademik
             error_log('admin/TahunAkademik::update error: ' . $e->getMessage());
             Auth::flash('errors', json_encode(['Gagal memperbarui data. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
-            header('Location: ' . BASE_URL . '/admin/tahun-akademik/edit/' . $id);
+            header('Location: ' . BASE_URL . '/admin/tahun-akademik/' . urlencode($id) . '/edit');
             exit;
         }
     }

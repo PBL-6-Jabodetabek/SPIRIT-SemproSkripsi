@@ -22,9 +22,15 @@ $displayDate = static function ($value): string {
     }
 
     $timestamp = strtotime((string) $value);
-    return $timestamp === false
-        ? htmlspecialchars((string) $value)
-        : htmlspecialchars(date('d M Y', $timestamp));
+    if ($timestamp === false) {
+        return htmlspecialchars((string) $value);
+    }
+
+    if (date('H:i:s', $timestamp) !== '00:00:00') {
+        return htmlspecialchars(date('d M Y H:i', $timestamp));
+    }
+
+    return htmlspecialchars(date('d M Y', $timestamp));
 };
 ?>
 
@@ -135,22 +141,22 @@ $displayDate = static function ($value): string {
 
                 <td class="px-6 py-4">
                   <div class="space-y-1 text-xs">
-                    <p class="font-semibold text-slate-700">Buka: <?= $displayDate($ta['tanggal_buka_regis_sempro'] ?? null) ?></p>
-                    <p class="text-slate-500">Tutup: <?= $displayDate($ta['tanggal_tutup_regis_sempro'] ?? null) ?></p>
+                    <p class="font-semibold text-slate-700">Buka: <?= $displayDate($ta['open_sempro'] ?? $ta['tanggal_buka_regis_sempro'] ?? null) ?></p>
+                    <p class="text-slate-500">Tutup: <?= $displayDate($ta['close_sempro'] ?? $ta['tanggal_tutup_regis_sempro'] ?? null) ?></p>
                   </div>
                 </td>
 
                 <td class="px-6 py-4">
                   <div class="space-y-1 text-xs">
-                    <p class="font-semibold text-slate-700">Buka: <?= $displayDate($ta['tanggal_buka_regis_skripsi'] ?? null) ?></p>
-                    <p class="text-slate-500">Tutup: <?= $displayDate($ta['tanggal_tutup_regis_skripsi'] ?? null) ?></p>
+                    <p class="font-semibold text-slate-700">Buka: <?= $displayDate($ta['open_skripsi'] ?? $ta['tanggal_buka_regis_skripsi'] ?? null) ?></p>
+                    <p class="text-slate-500">Tutup: <?= $displayDate($ta['close_skripsi'] ?? $ta['tanggal_tutup_regis_skripsi'] ?? null) ?></p>
                   </div>
                 </td>
 
                 <td class="px-6 py-4">
                   <div class="space-y-1 text-xs">
-                    <p class="font-semibold text-slate-700">Sempro: <?= htmlspecialchars((string) ($ta['nilai_minimum_sempro'] ?? '-')) ?></p>
-                    <p class="text-slate-500">Skripsi: <?= htmlspecialchars((string) ($ta['nilai_minimum_skripsi'] ?? '-')) ?></p>
+                    <p class="font-semibold text-slate-700">Sempro: <?= htmlspecialchars((string) ($ta['min_sempro'] ?? $ta['nilai_minimum_sempro'] ?? '-')) ?></p>
+                    <p class="text-slate-500">Skripsi: <?= htmlspecialchars((string) ($ta['min_skripsi'] ?? $ta['nilai_minimum_skripsi'] ?? '-')) ?></p>
                   </div>
                 </td>
 
