@@ -215,11 +215,19 @@ Route::group('/admin/prodi', function () {
     Route::post('/{id}/delete', 'admin/Prodi@delete');
 });
 
-// Modul Admin: Tampilan Manajemen Lokasi (read-only / data dummy)
-Route::get('/admin/lokasi', 'admin/Lokasi@index');
-Route::get('/admin/lokasi/create', 'admin/Lokasi@create');
-Route::get('/admin/lokasi/{id}/detail', 'admin/Lokasi@detail');
-Route::get('/admin/lokasi/{id}/edit', 'admin/Lokasi@edit');
+// Modul Admin: Manajemen Lokasi (/admin/lokasi)
+Route::group('/admin/lokasi', function () {
+    Route::get('/', 'admin/Lokasi@index');
+    Route::get('/create', 'admin/Lokasi@create');
+    Route::post('/store', 'admin/Lokasi@store');
+
+    Route::get('/{id}', 'admin/Lokasi@detail');
+    Route::get('/{id}/detail', 'admin/Lokasi@detail');
+
+    Route::get('/{id}/edit', 'admin/Lokasi@edit');
+    Route::post('/{id}/update', 'admin/Lokasi@update');
+    Route::post('/{id}/delete', 'admin/Lokasi@delete');
+});
 
 // ----------------------------------------------------------------------------
 // 9. Modul Admin: Rubrik Penilaian (/admin/rubrik)

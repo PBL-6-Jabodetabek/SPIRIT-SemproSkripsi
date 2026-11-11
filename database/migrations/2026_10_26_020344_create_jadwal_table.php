@@ -10,6 +10,7 @@ return new class {
                 id UUID NOT NULL,
 
                 tugas_akhir_id UUID DEFAULT NULL,
+                lokasi_id INT NOT NULL,
 
                 status BOOLEAN NOT NULL DEFAULT TRUE,
                 type enum_type_jadwal NOT NULL DEFAULT 'sempro',
@@ -18,9 +19,6 @@ return new class {
                 
                 waktu_mulai VARCHAR(5) NOT NULL,
                 waktu_selesai VARCHAR(5) NOT NULL,
-
-                ruangan VARCHAR(50) NOT NULL,
-                link TEXT DEFAULT NULL,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
