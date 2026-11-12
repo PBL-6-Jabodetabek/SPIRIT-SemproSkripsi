@@ -263,7 +263,16 @@ Route::group('/admin/rubrik', function () {
 // ----------------------------------------------------------------------------
 // 10. Modul Admin: Tahun Akademik (/admin/tahun-akademik)
 // ----------------------------------------------------------------------------
-Route::get('/admin/sempro/pendaftaran', 'admin/PendaftaranSempro@index');
+Route::group('/admin/sempro/pendaftaran', function () {
+    Route::get('/', 'admin/PendaftaranSempro@index');
+    Route::get('/create', 'admin/PendaftaranSempro@create');
+    Route::post('/store', 'admin/PendaftaranSempro@store');
+    Route::get('/{id}/edit', 'admin/PendaftaranSempro@edit');
+    Route::post('/{id}/update', 'admin/PendaftaranSempro@update');
+    Route::post('/{id}/delete', 'admin/PendaftaranSempro@delete');
+    Route::get('/{id}/detail', 'admin/PendaftaranSempro@detail');
+    Route::get('/{id}', 'admin/PendaftaranSempro@detail');
+});
 Route::get('/penjadwalan', 'admin/Penjadwalan@index');
 Route::get('/admin/penjadwalan', 'admin/Penjadwalan@index');
 Route::get('/admin/penjadwalan/{id}', 'admin/Penjadwalan@detail');
