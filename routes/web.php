@@ -68,6 +68,7 @@ Route::post('/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 // Bimbingan Mahasiswa (Sempro & Skripsi)
 // ----------------------------------------------------------------------------
 Route::get('/mahasiswa/sempro/pendaftaran', 'mahasiswa/PendaftaranSempro@index');
+Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
 
 Route::group('/mahasiswa/sempro/bimbingan', function () {
     Route::get('/', 'mahasiswa/BimbinganSempro@index');
