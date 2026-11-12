@@ -2,10 +2,16 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../models/AdminPenjadwalanModel.php';
+require_once __DIR__ . '/../../vendor/autoload.php';
+
+use Ramsey\Uuid\Uuid;
 
 class Penjadwalan
 {
+    private AdminPenjadwalanModel $model;
     private Loader $load;
+    private string $baseRoute = '/admin/penjadwalan';
 
     public function __construct()
     {
@@ -23,63 +29,87 @@ class Penjadwalan
             exit;
         }
 
-        $this->load = new Loader();
+        $this->model = new AdminPenjadwalanModel();
+        $this->load  = new Loader();
     }
 
-    /** Menampilkan halaman daftar dan mockup form jadwal, tanpa menyimpan data. */
+    /**
+     * Menampilkan halaman utama penjadwalan (form tambah/edit dan tabel daftar jadwal).
+     */
     public function index(): void
     {
+        $search = trim((string) ($_GET['q'] ?? ''));
+        $editId = trim((string) ($_GET['edit'] ?? ''));
+        $preselectTaId = trim((string) ($_GET['tugas_akhir_id'] ?? ''));
+
+        $editingSchedule = null;
+        if ($editId !== '' && Uuid::isValid($editId)) {
+            $editingSchedule = $this->model->getById($editId);
+        }
+
+        $oldJson = Auth::pullFlash('old');
+        $errorsJson = Auth::pullFlash('errors');
+
         $this->load->view('views/admin/penjadwalan/index.php', [
-            'currentUser' => Auth::user(),
+            'activeTahunAkademik' => $this->model->getActiveTahunAkademik(),
+            'scheduleRows'        => $this->model->getAll($search),
+            'studentOptions'      => $this->model->getStudentOptions(),
+            'lokasiOptions'       => $this->model->getLokasiOptions(),
+            'editingSchedule'     => $editingSchedule,
+            'preselectTaId'       => Uuid::isValid($preselectTaId) ? $preselectTaId : '',
+            'search'              => $search,
+            'old'                 => $oldJson ? (json_decode($oldJson, true) ?: []) : [],
+            'errors'              => $errorsJson ? (json_decode($errorsJson, true) ?: []) : [],
+            'success'             => Auth::pullFlash('success'),
+            'error'               => Auth::pullFlash('error'),
+            'baseRoute'           => $this->baseRoute,
+            'currentUser'         => Auth::user(),
         ]);
     }
 
+    /**
+     * Menyimpan jadwal baru ke tabel jadwal.
+     */
+    public function store(): void
+    {
+        [$data, $errors] = $this->extractAndValidateInput();
+
+        if (!empty($errors)) {
+            Auth::flash('errors', json_encode($errors));
+            Auth::flash('old', json_encode($_POST));
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        try {
+            $userId = (string) (Auth::user()['id'] ?? '');
+            $this->model->create($data, $userId);
+            Auth::flash('success', 'Jadwal berhasil ditambahkan.');
+        } catch (RuntimeException $e) {
+            Auth::flash('errors', json_encode([$e->getMessage()]));
+            Auth::flash('old', json_encode($_POST));
+        } catch (Throwable $e) {
+            error_log('Admin Penjadwalan::store error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal menyimpan jadwal ke database. Silakan coba kembali.']));
+            Auth::flash('old', json_encode($_POST));
+        }
+
+        header('Location: ' . BASE_URL . $this->baseRoute);
+        exit;
+    }
+
+    /**
+     * Menampilkan halaman detail penjadwalan.
+     */
     public function detail(string $id): void
     {
-        $details = [
-            'JDL-4121' => [
-                'id' => 'JDL-4121', 'nama' => 'Muhammad Kaffah', 'nim' => '2507411004',
-                'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler A', 'angkatan' => '2025', 'email' => 'kaffah@student.spirit.ac.id',
-                'judul' => 'Sistem Informasi Monitoring Kinerja Akademik',
-                'pembimbing' => 'Risna Sari, S.Kom., M.T.I.', 'tahun_akademik' => '2025/2026 Ganjil',
-                'tipe' => 'Seminar Proposal', 'tanggal' => '20 November 2026',
-                'mulai' => '08:00', 'selesai' => '09:30', 'lokasi' => 'https://meet.google.com/abc-defg-hij',
-                'status' => 'Belum Terlaksana', 'penguji' => ['Dr. Ratna Wulandari, M.Kom.', 'Ir. Dedi Saputra, M.T.', 'Nina Kurnia, M.Cs.'],
-                'anggota' => ['Muhammad Kaffah'],
-            ],
-            'JDL-4122' => [
-                'id' => 'JDL-4122', 'nama' => 'Nadia Putri', 'nim' => '2507411019',
-                'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler A', 'angkatan' => '2025', 'email' => 'nadia.putri@student.spirit.ac.id',
-                'judul' => 'Pengembangan Aplikasi Pendukung Layanan Akademik',
-                'pembimbing' => 'Risna Sari, S.Kom., M.T.I.', 'tahun_akademik' => '2025/2026 Ganjil',
-                'tipe' => 'Sidang Skripsi', 'tanggal' => '2 November 2026',
-                'mulai' => '10:00', 'selesai' => '11:30', 'lokasi' => 'Ruang Sidang TIK',
-                'status' => 'Terlaksana', 'penguji' => ['Dr. Ratna Wulandari, M.Kom.', 'Ir. Dedi Saputra, M.T.', 'Nina Kurnia, M.Cs.'],
-                'anggota' => ['Nadia Putri'],
-            ],
-            'JDL-4123' => [
-                'id' => 'JDL-4123', 'nama' => 'Rafi Akbar', 'nim' => '2507411088',
-                'prodi' => 'Teknik Informatika', 'kelas' => 'TI Reguler B', 'angkatan' => '2025', 'email' => 'rafi.akbar@student.spirit.ac.id',
-                'judul' => 'Sistem Rekomendasi Materi Pembelajaran',
-                'pembimbing' => 'Dedi Saputra, M.T.', 'tahun_akademik' => '2025/2026 Ganjil',
-                'tipe' => 'Seminar Proposal', 'tanggal' => '24 November 2026',
-                'mulai' => '13:00', 'selesai' => '14:30', 'lokasi' => 'Ruang A-303',
-                'status' => 'Belum Terlaksana', 'penguji' => ['Nina Kurnia, M.Cs.', 'Dr. Ratna Wulandari, M.Kom.', 'Ir. Dedi Saputra, M.T.'],
-                'anggota' => ['Rafi Akbar', 'Dimas Prakoso'],
-            ],
-            'JDL-4124' => [
-                'id' => 'JDL-4124', 'nama' => 'Salsa Aulia', 'nim' => '2507411112',
-                'prodi' => 'Manajemen Informatika', 'kelas' => 'MI Reguler A', 'angkatan' => '2025', 'email' => 'salsa.aulia@student.spirit.ac.id',
-                'judul' => 'Evaluasi Pengalaman Pengguna Portal Akademik',
-                'pembimbing' => 'Nina Kurnia, M.Cs.', 'tahun_akademik' => '2025/2026 Ganjil',
-                'tipe' => 'Sidang Skripsi', 'tanggal' => '27 November 2026',
-                'mulai' => '09:00', 'selesai' => '10:30', 'lokasi' => 'Ruang B-205',
-                'status' => 'Belum Terlaksana', 'penguji' => ['Dr. Ratna Wulandari, M.Kom.', 'Nina Kurnia, M.Cs.', 'Ir. Dedi Saputra, M.T.'],
-                'anggota' => ['Salsa Aulia'],
-            ],
-        ];
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
 
-        $schedule = $details[$id] ?? null;
+        $schedule = $this->model->getById($id);
         if ($schedule === null) {
             http_response_code(404);
             require __DIR__ . '/../../views/errors/404.php';
@@ -87,8 +117,165 @@ class Penjadwalan
         }
 
         $this->load->view('views/admin/penjadwalan/detail.php', [
-            'schedule' => $schedule,
+            'schedule'    => $schedule,
+            'baseRoute'   => $this->baseRoute,
+            'success'     => Auth::pullFlash('success'),
+            'error'       => Auth::pullFlash('error'),
             'currentUser' => Auth::user(),
         ]);
+    }
+
+    /**
+     * Mengarahkan mode edit ke form di halaman utama penjadwalan.
+     */
+    public function edit(string $id): void
+    {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        header('Location: ' . BASE_URL . $this->baseRoute . '?edit=' . urlencode($id));
+        exit;
+    }
+
+    /**
+     * Memperbarui jadwal yang ada pada tabel jadwal.
+     */
+    public function update(string $id): void
+    {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        [$data, $errors] = $this->extractAndValidateInput();
+
+        if (!empty($errors)) {
+            Auth::flash('errors', json_encode($errors));
+            Auth::flash('old', json_encode($_POST));
+            header('Location: ' . BASE_URL . $this->baseRoute . '?edit=' . urlencode($id));
+            exit;
+        }
+
+        try {
+            $userId = (string) (Auth::user()['id'] ?? '');
+            $updated = $this->model->update($id, $data, $userId);
+            if ($updated) {
+                Auth::flash('success', 'Perubahan jadwal berhasil disimpan.');
+                header('Location: ' . BASE_URL . $this->baseRoute);
+                exit;
+            }
+
+            Auth::flash('error', 'Jadwal tidak ditemukan.');
+        } catch (RuntimeException $e) {
+            Auth::flash('errors', json_encode([$e->getMessage()]));
+            Auth::flash('old', json_encode($_POST));
+            header('Location: ' . BASE_URL . $this->baseRoute . '?edit=' . urlencode($id));
+            exit;
+        } catch (Throwable $e) {
+            error_log('Admin Penjadwalan::update error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal memperbarui jadwal. Silakan coba kembali.']));
+            Auth::flash('old', json_encode($_POST));
+            header('Location: ' . BASE_URL . $this->baseRoute . '?edit=' . urlencode($id));
+            exit;
+        }
+
+        header('Location: ' . BASE_URL . $this->baseRoute);
+        exit;
+    }
+
+    /**
+     * Menghapus jadwal (soft delete) dari tabel jadwal.
+     */
+    public function delete(string $id): void
+    {
+        if (!Uuid::isValid($id)) {
+            Auth::flash('error', 'ID jadwal tidak valid.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        try {
+            $userId = (string) (Auth::user()['id'] ?? '');
+            $deleted = $this->model->delete($id, $userId);
+            Auth::flash(
+                $deleted ? 'success' : 'error',
+                $deleted ? 'Jadwal berhasil dihapus.' : 'Jadwal tidak ditemukan.'
+            );
+        } catch (Throwable $e) {
+            error_log('Admin Penjadwalan::delete error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menghapus jadwal.');
+        }
+
+        header('Location: ' . BASE_URL . $this->baseRoute);
+        exit;
+    }
+
+    /**
+     * Ekstrak dan validasi input form jadwal.
+     *
+     * @return array{0: array<string, mixed>, 1: array<int, string>}
+     */
+    private function extractAndValidateInput(): array
+    {
+        $taId = trim((string) ($_POST['tugas_akhir_id'] ?? ''));
+        $tanggal = trim((string) ($_POST['tanggal'] ?? ''));
+        $waktuMulai = trim((string) ($_POST['waktu_mulai'] ?? ''));
+        $typeRaw = strtolower(trim((string) ($_POST['type'] ?? $_POST['tipe'] ?? '')));
+        $lokasiId = (int) ($_POST['lokasi_id'] ?? 0);
+
+        $type = $typeRaw === 'seminar' ? 'sempro' : $typeRaw;
+
+        $errors = [];
+
+        if ($taId === '' || !Uuid::isValid($taId)) {
+            $errors[] = 'Nama lengkap mahasiswa wajib dipilih.';
+        }
+
+        if ($tanggal === '') {
+            $errors[] = 'Tanggal penjadwalan wajib diisi.';
+        } else {
+            $parsedDate = DateTime::createFromFormat('Y-m-d', $tanggal);
+            if ($parsedDate === false || $parsedDate->format('Y-m-d') !== $tanggal) {
+                $errors[] = 'Format tanggal tidak valid.';
+            }
+        }
+
+        $waktuSelesai = '';
+        if ($waktuMulai === '' || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $waktuMulai)) {
+            $errors[] = 'Waktu mulai wajib diisi dengan format JJ:MM.';
+        } else {
+            [$hours, $minutes] = array_map('intval', explode(':', $waktuMulai));
+            $startTotalMinutes = ($hours * 60) + $minutes;
+            $endTotalMinutes = $startTotalMinutes + 90;
+            if ($endTotalMinutes > (23 * 60 + 59)) {
+                $errors[] = 'Waktu mulai maksimal 22:29 agar durasi 90 menit tidak melewati tengah malam.';
+            } else {
+                $waktuSelesai = sprintf('%02d:%02d', intdiv($endTotalMinutes, 60), $endTotalMinutes % 60);
+            }
+        }
+
+        if (!in_array($type, AdminPenjadwalanModel::VALID_TYPES, true)) {
+            $errors[] = 'Tipe penjadwalan wajib dipilih (Seminar Proposal atau Sidang Skripsi).';
+        }
+
+        if ($lokasiId <= 0) {
+            $errors[] = 'Lokasi wajib dipilih.';
+        }
+
+        return [
+            [
+                'tugas_akhir_id' => $taId,
+                'tanggal'        => $tanggal,
+                'waktu_mulai'    => $waktuMulai,
+                'waktu_selesai'  => $waktuSelesai,
+                'type'           => $type,
+                'lokasi_id'      => $lokasiId,
+            ],
+            $errors,
+        ];
     }
 }
