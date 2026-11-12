@@ -161,6 +161,10 @@ class MahasiswaPendaftaranSemproModel
                     'jumlah_bimbingan'         => 0,
                     'min_bimbingan'            => 3,
                     'jumlah_penolakan'         => 0,
+                    'jumlah_penolakan_dosen'   => 0,
+                    'jumlah_penolakan_penguji' => 0,
+                    'pernah_ditolak'           => false,
+                    'pernah_ditolak_dosen'     => false,
                     'pernah_ditolak_penguji'   => false,
                     'bimbingan_cukup'          => false,
                     'draft_proposal'           => null,
@@ -194,13 +198,18 @@ class MahasiswaPendaftaranSemproModel
             $bimStmt->execute([$taId, $taTahunId]);
             $jumlahBimbingan = (int) $bimStmt->fetchColumn();
 
-            // 2. Cek histori seminar yang ditolak penguji di tahun akademik yang sama
+            // 2. Cek histori penolakan (baik oleh dosen pembimbing maupun penguji) di tahun akademik yang sama
             $rejectionInfo = $this->getRejectionHistory($taId, $taTahunId, $taStatus);
             $jumlahPenolakan = $rejectionInfo['count'];
+            $jumlahPenolakanDosen = $rejectionInfo['advisor_count'];
+            $jumlahPenolakanPenguji = $rejectionInfo['examiner_count'];
             $lastRejectionAt = $rejectionInfo['last_at'];
-            $pernahDitolakPenguji = ($jumlahPenolakan > 0);
+            $lastExaminerRejectionAt = $rejectionInfo['examiner_last_at'];
+            $pernahDitolak = ($jumlahPenolakan > 0);
+            $pernahDitolakDosen = ($jumlahPenolakanDosen > 0);
+            $pernahDitolakPenguji = ($jumlahPenolakanPenguji > 0);
 
-            // Minimum 3 kali + 1 kali untuk setiap penolakan penguji sebelumnya
+            // Minimum 3 kali + 1 kali untuk setiap penolakan (dosen pembimbing / penguji)
             $minBimbingan = 3 + $jumlahPenolakan;
             $bimbinganCukup = ($jumlahBimbingan >= $minBimbingan);
 
@@ -213,7 +222,8 @@ class MahasiswaPendaftaranSemproModel
                 $taId,
                 $taTahunId,
                 $taStatus,
-                $lastRejectionAt
+                $lastRejectionAt,
+                $lastExaminerRejectionAt
             );
 
             $terverifikasi = $bimbinganCukup && $draftTersedia && $draftTerbaru;
@@ -245,6 +255,10 @@ class MahasiswaPendaftaranSemproModel
                 'jumlah_bimbingan'         => $jumlahBimbingan,
                 'min_bimbingan'            => $minBimbingan,
                 'jumlah_penolakan'         => $jumlahPenolakan,
+                'jumlah_penolakan_dosen'   => $jumlahPenolakanDosen,
+                'jumlah_penolakan_penguji' => $jumlahPenolakanPenguji,
+                'pernah_ditolak'           => $pernahDitolak,
+                'pernah_ditolak_dosen'     => $pernahDitolakDosen,
                 'pernah_ditolak_penguji'   => $pernahDitolakPenguji,
                 'bimbingan_cukup'          => $bimbinganCukup,
                 'draft_proposal'           => $draftKey,
@@ -263,11 +277,39 @@ class MahasiswaPendaftaranSemproModel
     }
 
     /**
-     * Menghitung jumlah penolakan seminar proposal oleh penguji pada tahun akademik yang sama.
+     * Membandingkan dua timestamp secara presisi (termasuk mikrodetik PostgreSQL).
+     */
+    private function isAfterTimestamp(string $later, string $earlier): bool
+    {
+        try {
+            return new \DateTimeImmutable($later) > new \DateTimeImmutable($earlier);
+        } catch (\Throwable $e) {
+            return strtotime($later) > strtotime($earlier);
+        }
+    }
+
+    /**
+     * Menghitung jumlah penolakan (baik dari dosen pembimbing maupun penguji) pada tahun akademik yang sama.
      */
     private function getRejectionHistory(string $tugasAkhirId, string $tahunAkademikId, string $currentStatus): array
     {
-        // Cek dari log_tugas_akhir
+        // 1. Hitung penolakan oleh dosen pembimbing
+        $advisorStmt = $this->db->prepare("
+            SELECT COUNT(*) AS cnt, MAX(created_at) AS last_at
+            FROM log_tugas_akhir
+            WHERE tugas_akhir_id = ?
+              AND tipe = 'sempro'
+              AND (
+                  aktivitas ILIKE '%ditolak pembimbing%'
+                  OR (status_lama = 'pengajuan_seminar' AND status_baru = 'bimbingan_proposal')
+              )
+        ");
+        $advisorStmt->execute([$tugasAkhirId]);
+        $advisorRow = $advisorStmt->fetch(PDO::FETCH_ASSOC);
+        $advisorCount = (int) ($advisorRow['cnt'] ?? 0);
+        $advisorLastAt = !empty($advisorRow['last_at']) ? (string) $advisorRow['last_at'] : null;
+
+        // 2. Hitung penolakan oleh penguji (dari log_tugas_akhir & jadwal terdahulu)
         $logStmt = $this->db->prepare("
             SELECT COUNT(*) AS cnt, MAX(created_at) AS last_at
             FROM log_tugas_akhir
@@ -282,9 +324,8 @@ class MahasiswaPendaftaranSemproModel
         $logStmt->execute([$tugasAkhirId]);
         $logRow = $logStmt->fetch(PDO::FETCH_ASSOC);
         $logCount = (int) ($logRow['cnt'] ?? 0);
-        $logLastAt = $logRow['last_at'] ?? null;
+        $logLastAt = !empty($logRow['last_at']) ? (string) $logRow['last_at'] : null;
 
-        // Cek dari jadwal sempro terdahulu di tahun akademik yang sama jika status kembali ke persiapan
         $jadwalSql = "
             SELECT COUNT(*) AS cnt, MAX(created_at) AS last_at
             FROM jadwal
@@ -301,22 +342,30 @@ class MahasiswaPendaftaranSemproModel
         $jadwalStmt->execute([$tugasAkhirId, $tahunAkademikId]);
         $jadwalRow = $jadwalStmt->fetch(PDO::FETCH_ASSOC);
         $jadwalCount = (int) ($jadwalRow['cnt'] ?? 0);
-        $jadwalLastAt = $jadwalRow['last_at'] ?? null;
+        $jadwalLastAt = !empty($jadwalRow['last_at']) ? (string) $jadwalRow['last_at'] : null;
 
-        $count = max($logCount, $jadwalCount);
-        $lastAt = $logLastAt;
-        if ($jadwalLastAt !== null && ($lastAt === null || strtotime((string)$jadwalLastAt) > strtotime((string)$lastAt))) {
-            $lastAt = $jadwalLastAt;
+        $examinerCount = max($logCount, $jadwalCount);
+        $examinerLastAt = $logLastAt;
+        if ($jadwalLastAt !== null && ($examinerLastAt === null || $this->isAfterTimestamp($jadwalLastAt, $examinerLastAt))) {
+            $examinerLastAt = $jadwalLastAt;
+        }
+
+        $lastAt = $advisorLastAt;
+        if ($examinerLastAt !== null && ($lastAt === null || $this->isAfterTimestamp($examinerLastAt, $lastAt))) {
+            $lastAt = $examinerLastAt;
         }
 
         return [
-            'count'   => $count,
-            'last_at' => $lastAt ? (string) $lastAt : null,
+            'count'            => $advisorCount + $examinerCount,
+            'advisor_count'    => $advisorCount,
+            'examiner_count'   => $examinerCount,
+            'last_at'          => $lastAt,
+            'examiner_last_at' => $examinerLastAt,
         ];
     }
 
     /**
-     * Mengecek apakah draft proposal sudah diperbarui setelah penolakan penguji terakhir (jika ada).
+     * Mengecek apakah draft proposal sudah diperbarui setelah penolakan terakhir (pembimbing/penguji).
      */
     private function isDraftLatest(string $tugasAkhirId, ?string $draftKey, ?string $lastRejectionAt, ?string $taUpdatedAt): bool
     {
@@ -339,12 +388,12 @@ class MahasiswaPendaftaranSemproModel
         $lastUploadAt = $uploadStmt->fetchColumn();
 
         if ($lastUploadAt !== false && $lastUploadAt !== null) {
-            return strtotime((string) $lastUploadAt) > strtotime($lastRejectionAt);
+            return $this->isAfterTimestamp((string) $lastUploadAt, $lastRejectionAt);
         }
 
         // Fallback apabila update dilakukan langsung tanpa log unggah
         if ($taUpdatedAt !== null) {
-            return strtotime($taUpdatedAt) > strtotime($lastRejectionAt);
+            return $this->isAfterTimestamp($taUpdatedAt, $lastRejectionAt);
         }
 
         return false;
@@ -359,9 +408,10 @@ class MahasiswaPendaftaranSemproModel
         string $tugasAkhirId,
         string $tahunAkademikId,
         string $taStatus,
-        ?string $lastRejectionAt
+        ?string $lastRejectionAt,
+        ?string $lastExaminerRejectionAt
     ): array {
-        // Cek apakah sudah pernah terdaftar di sesi/jadwal aktif
+        // Cek apakah sudah pernah terdaftar di sesi/jadwal aktif sejak penolakan terakhir
         $regParams = [$tugasAkhirId];
         $regSql = "
             SELECT 1
@@ -408,9 +458,9 @@ class MahasiswaPendaftaranSemproModel
             WHERE tugas_akhir_id = ?
               AND tipe = 'sempro'
         ";
-        if ($lastRejectionAt !== null) {
+        if ($lastExaminerRejectionAt !== null) {
             $logSql .= ' AND created_at > ?';
-            $logParams[] = $lastRejectionAt;
+            $logParams[] = $lastExaminerRejectionAt;
         }
         $logSql .= ' ORDER BY created_at DESC';
         $logStmt = $this->db->prepare($logSql);
@@ -421,6 +471,12 @@ class MahasiswaPendaftaranSemproModel
         foreach ($logs as $log) {
             $aktivitas = strtolower((string) $log['aktivitas']);
             if ($aktivitas === 'pengajuan mau seminar proposal') {
+                break;
+            }
+            if ((string) $log['status_lama'] === 'seminar_proposal' && in_array((string) $log['status_baru'], ['bimbingan_proposal', 'tidak_lulus'], true)) {
+                break;
+            }
+            if (str_contains($aktivitas, 'ditolak penguji') || str_contains($aktivitas, 'tidak diterima')) {
                 break;
             }
             if (str_contains($aktivitas, 'pembimbing') && (str_contains($aktivitas, 'disetujui') || str_contains($aktivitas, 'setuju'))) {

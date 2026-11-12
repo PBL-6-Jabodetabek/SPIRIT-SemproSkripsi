@@ -9,6 +9,7 @@ return new class {
                 'pengajuan_judul',
                 'bimbingan_proposal',
                 'pengajuan_seminar',
+                'seminar_ditolak',
                 'seminar_proposal',
                 'revisi_proposal',
                 'bimbingan_skripsi',

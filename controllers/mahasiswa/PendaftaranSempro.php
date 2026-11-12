@@ -302,8 +302,8 @@ class PendaftaranSempro
                 continue;
             }
 
-            if (!empty($member['pernah_ditolak_penguji']) && empty($member['draft_terbaru'])) {
-                $blockedMessages[] = $member['nama'] . ' (belum unggah draft terbaru setelah penolakan penguji)';
+            if (!empty($member['pernah_ditolak']) && empty($member['draft_terbaru'])) {
+                $blockedMessages[] = $member['nama'] . ' (belum unggah draft terbaru setelah penolakan)';
                 continue;
             }
 

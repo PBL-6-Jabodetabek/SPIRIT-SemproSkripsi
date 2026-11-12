@@ -16,6 +16,9 @@ $statusBimbinganCukup = (bool) ($me['bimbingan_cukup'] ?? false);
 $jumlahBimbingan = (int) ($me['jumlah_bimbingan'] ?? 0);
 $minBimbingan = (int) ($me['min_bimbingan'] ?? 3);
 $jumlahPenolakan = (int) ($me['jumlah_penolakan'] ?? 0);
+$jumlahPenolakanDosen = (int) ($me['jumlah_penolakan_dosen'] ?? 0);
+$jumlahPenolakanPenguji = (int) ($me['jumlah_penolakan_penguji'] ?? 0);
+$pernahDitolak = (bool) ($me['pernah_ditolak'] ?? ($jumlahPenolakan > 0));
 $pernahDitolakPenguji = (bool) ($me['pernah_ditolak_penguji'] ?? false);
 $draftTersedia = (bool) ($me['draft_tersedia'] ?? false);
 $draftTerbaru = (bool) ($me['draft_terbaru'] ?? false);
@@ -51,7 +54,7 @@ foreach ($memberList as $anggota) {
 
         $bisaAjukanAnggota = in_array($appr, ['belum_diajukan', 'ditolak'], true)
             && !empty($anggota['bimbingan_cukup'])
-            && (empty($anggota['pernah_ditolak_penguji']) || !empty($anggota['draft_terbaru']));
+            && (empty($anggota['pernah_ditolak']) || !empty($anggota['draft_terbaru']));
         if ($bisaAjukanAnggota) {
             $adaYangBisaDiajukan = true;
         }
@@ -82,7 +85,7 @@ if ($sudahDaftar || $siapDaftar || $adaYangSiapDaftar) {
 } elseif ($statusPersetujuanDosen === 'menunggu' || $statusPersetujuanDosen === 'disetujui') {
     $stepValue = 3;
     $progressWidthClass = 'w-3/4';
-} elseif ($draftTersedia && (!$pernahDitolakPenguji || $draftTerbaru)) {
+} elseif ($draftTersedia && (!$pernahDitolak || $draftTerbaru)) {
     $stepValue = 2;
     $progressWidthClass = 'w-1/2';
 }
@@ -95,7 +98,7 @@ if ($sudahDaftar) {
 } elseif ($siapDaftar || $adaYangSiapDaftar) {
     $headerBadgeText = 'Siap daftar seminar';
     $headerBadgeClass = 'border-emerald-200 bg-emerald-50 text-emerald-700';
-} elseif ($pernahDitolakPenguji) {
+} elseif ($pernahDitolak) {
     $headerBadgeText = 'Pengajuan ulang diperlukan';
     $headerBadgeClass = 'border-amber-200 bg-amber-50 text-amber-800';
 } elseif ($statusPersetujuanDosen === 'menunggu') {
@@ -182,9 +185,9 @@ if ($sudahDaftar) {
                                     Jumlah bimbingan diterima pada tahun akademik ini baru <?= $jumlahBimbingan ?> dari minimum <?= $minBimbingan ?> kali.
                                 <?php endif; ?>
                             </p>
-                            <?php if ($pernahDitolakPenguji): ?>
+                            <?php if ($pernahDitolak && !$statusBimbinganCukup): ?>
                                 <p class="mt-2 text-xs font-medium text-amber-800">
-                                    Terdapat <?= $jumlahPenolakan ?> hasil seminar sebelumnya yang ditolak penguji pada tahun akademik ini. Syarat minimum bimbingan bertambah (+<?= $jumlahPenolakan ?> menjadi <?= $minBimbingan ?> kali), serta wajib mengunggah draft terbaru dan mengajukan ulang ke pembimbing.
+                                    Terdapat <?= $jumlahPenolakan ?> penolakan sebelumnya pada tahun akademik ini (<?= $jumlahPenolakanDosen ?>x dosen pembimbing, <?= $jumlahPenolakanPenguji ?>x penguji). Proses wajib diulang dari awal: syarat minimum bimbingan bertambah +<?= $jumlahPenolakan ?> menjadi <?= $minBimbingan ?> kali, wajib unggah draft proposal terbaru, lalu ajukan ulang ke pembimbing.
                                 </p>
                             <?php endif; ?>
                         </div>
@@ -192,13 +195,13 @@ if ($sudahDaftar) {
 
                     <!-- Step 2 -->
                     <li class="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full <?= ($draftTersedia && (!$pernahDitolakPenguji || $draftTerbaru)) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' ?> text-sm font-bold" aria-hidden="true">2</span>
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full <?= ($draftTersedia && (!$pernahDitolak || $draftTerbaru)) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' ?> text-sm font-bold" aria-hidden="true">2</span>
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-semibold text-slate-800">Unggah draft proposal</p>
-                            <?php if ($draftTersedia && (!$pernahDitolakPenguji || $draftTerbaru)): ?>
+                            <?php if ($draftTersedia && (!$pernahDitolak || $draftTerbaru)): ?>
                                 <p class="mt-1 text-xs text-emerald-700">Draft proposal sudah diunggah ke penyimpanan cloud.</p>
-                            <?php elseif ($pernahDitolakPenguji && $draftTersedia && !$draftTerbaru): ?>
-                                <p class="mt-1 text-xs font-medium text-amber-800">Draft lama tersedia, namun Anda wajib mengunggah draft proposal terbaru setelah penolakan penguji.</p>
+                            <?php elseif ($pernahDitolak && $draftTersedia && !$draftTerbaru): ?>
+                                <p class="mt-1 text-xs font-medium text-amber-800">Draft lama tersedia, namun Anda wajib mengunggah draft proposal terbaru setelah penolakan.</p>
                             <?php else: ?>
                                 <p class="mt-1 text-xs text-slate-500">Draft proposal terbaru (PDF) belum diunggah.</p>
                             <?php endif; ?>
@@ -248,6 +251,7 @@ if ($sudahDaftar) {
                     </li>
                 </ol>
 
+                <?php if (!in_array($statusPersetujuanDosen, ['menunggu', 'disetujui'], true) && !$sudahDaftar): ?>
                 <!-- Form Upload Draft Proposal ke S3 -->
                 <form action="<?= BASE_URL . $baseRoute ?>/upload-draft" method="POST" enctype="multipart/form-data" class="space-y-3 border-t border-slate-100 pt-5">
                     <?= Auth::csrfField() ?>
@@ -259,7 +263,7 @@ if ($sudahDaftar) {
                             Upload Draft Proposal
                         </button>
                     </div>
-                    <p class="text-xs text-slate-500">Gunakan draft proposal terbaru dalam format PDF (maksimal 10 MB). File akan disimpan aman di penyimpanan cloud S3.</p>
+                    <p class="text-xs text-slate-500">Gunakan draft proposal terbaru dalam format PDF (maksimal 10 MB).</p>
                 </form>
                 <script>
                     (() => {
@@ -275,10 +279,11 @@ if ($sudahDaftar) {
                         });
                     })();
                 </script>
+                <?php endif; ?>
 
                 <div class="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900" role="note">
                     <svg class="mt-0.5 h-5 w-5 shrink-0 text-blue-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10A8 8 0 112 10a8 8 0 0116 0zm-8-4a1 1 0 100 2 1 1 0 000-2zm-1 4a1 1 0 000 2h.5v2a1 1 0 002 0v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
-                    <p>Jika hasil seminar sebelumnya ditolak penguji, ulangi proses dengan menambah bimbingan (+1 kali setiap penolakan), unggah draft terbaru, dan kirim pengajuan ulang ke pembimbing.</p>
+                    <p>Jika pengajuan ditolak dosen pembimbing maupun hasil seminar ditolak penguji, ulangi seluruh proses dari awal: penuhi bimbingan tambahan (+1 kali setiap penolakan), unggah draft proposal terbaru, minta persetujuan pembimbing kembali, lalu daftar seminar proposal.</p>
                 </div>
             </section>
 
@@ -319,7 +324,7 @@ if ($sudahDaftar) {
                             </button>
                             <p class="flex items-start gap-2 text-xs font-medium text-amber-800" role="status">
                                 <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.486 0l6.518 11.59C19.02 16.04 18.045 18 16.518 18H3.482c-1.527 0-2.502-1.96-1.743-3.311l6.518-11.59zM11 14a1 1 0 11-2 0 1 1 0 012 0zm-1-2a1 1 0 01-1-1V8a1 1 0 112 0v3a1 1 0 01-1 1z" clip-rule="evenodd"/></svg>
-                                <span>Pastikan bimbingan minimum (<?= $minBimbingan ?>x) terpenuhi<?= $pernahDitolakPenguji ? ' dan draft terbaru sudah diunggah' : '' ?> sebelum mengirim pengajuan ke pembimbing.</span>
+                                <span>Pastikan bimbingan minimum (<?= $minBimbingan ?>x) terpenuhi<?= $pernahDitolak ? ' dan draft terbaru sudah diunggah' : '' ?> sebelum mengirim pengajuan ke pembimbing.</span>
                             </p>
                         <?php endif; ?>
                     </form>

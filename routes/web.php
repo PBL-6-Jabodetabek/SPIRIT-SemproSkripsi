@@ -126,6 +126,8 @@ Route::get('/dosen/penjadwalan', 'dosen/PenilaianSempro@schedule');
 
 Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');
 Route::get('/dosen/sempro/pengajuan/{id}', 'dosen/PengajuanSempro@detail');
+Route::post('/dosen/sempro/pengajuan/{id}/setujui', 'dosen/PengajuanSempro@approve');
+Route::post('/dosen/sempro/pengajuan/{id}/tolak', 'dosen/PengajuanSempro@reject');
 
 Route::get('/dosen/sempro/bimbingan', 'dosen/BimbinganSempro@index');
 Route::get('/dosen/sempro/bimbingan/{id}', 'dosen/BimbinganSempro@detail');
