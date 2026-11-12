@@ -2,10 +2,15 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../core/S3.php';
+require_once __DIR__ . '/../../models/MahasiswaPendaftaranSemproModel.php';
 
 class PendaftaranSempro
 {
+    private MahasiswaPendaftaranSemproModel $model;
     private Loader $load;
+    private string $baseRoute = '/mahasiswa/sempro/pendaftaran';
+    private const MAX_DRAFT_BYTES = 10 * 1024 * 1024; // 10 MB
 
     public function __construct()
     {
@@ -23,14 +28,401 @@ class PendaftaranSempro
             exit;
         }
 
-        $this->load = new Loader();
+        $this->model = new MahasiswaPendaftaranSemproModel();
+        $this->load  = new Loader();
     }
 
-    /** Menampilkan mockup halaman alur pendaftaran seminar proposal. */
+    /**
+     * Ambil ID mahasiswa milik user yang sedang login.
+     */
+    private function getMahasiswaId(): string
+    {
+        $user        = Auth::user();
+        $mahasiswaId = $this->model->mahasiswaIdForUser((string) ($user['id'] ?? ''));
+
+        if ($mahasiswaId === null) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            exit;
+        }
+
+        return $mahasiswaId;
+    }
+
+    /**
+     * Periksa apakah periode pendaftaran seminar proposal sedang dibuka.
+     *
+     * @return array{is_open: bool, message: ?string}
+     */
+    private function checkRegistrationWindow(?array $tugasAkhir): array
+    {
+        if ($tugasAkhir === null) {
+            return [
+                'is_open' => false,
+                'message' => 'Data tugas akhir aktif belum tersedia.',
+            ];
+        }
+
+        $now = time();
+        $openSempro  = $tugasAkhir['open_sempro'] ?? null;
+        $closeSempro = $tugasAkhir['close_sempro'] ?? null;
+
+        if (!empty($openSempro)) {
+            $openTs = strtotime((string) $openSempro);
+            if ($openTs !== false && $now < $openTs) {
+                return [
+                    'is_open' => false,
+                    'message' => 'Periode pendaftaran seminar proposal baru dibuka pada ' . date('d M Y H:i', $openTs) . '.',
+                ];
+            }
+        }
+
+        if (!empty($closeSempro)) {
+            $closeTs = strtotime((string) $closeSempro);
+            if ($closeTs !== false && $now > $closeTs) {
+                return [
+                    'is_open' => false,
+                    'message' => 'Periode pendaftaran seminar proposal telah ditutup pada ' . date('d M Y H:i', $closeTs) . '.',
+                ];
+            }
+        }
+
+        return [
+            'is_open' => true,
+            'message' => null,
+        ];
+    }
+
+    /**
+     * Menampilkan halaman pendaftaran seminar proposal mahasiswa.
+     */
     public function index(): void
     {
-        $this->load->view('views/mahasiswa/sempro/pendaftaran.php', [
-            'currentUser' => Auth::user(),
+        $mahasiswaId = $this->getMahasiswaId();
+        $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
+
+        $members       = [];
+        $currentMember = null;
+
+        if ($tugasAkhir !== null) {
+            $kelompokId = !empty($tugasAkhir['kelompok_id']) ? (string) $tugasAkhir['kelompok_id'] : null;
+            $members    = $this->model->getGroupMembersWithVerification(
+                $mahasiswaId,
+                $kelompokId,
+                (string) $tugasAkhir['tahun_akademik_id']
+            );
+
+            foreach ($members as $member) {
+                if ((string) $member['mahasiswa_id'] === $mahasiswaId) {
+                    $currentMember = $member;
+                    break;
+                }
+            }
+        }
+
+        $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
+
+        $this->load->view('views/mahasiswa/pendaftaran-sempro/index.php', [
+            'currentUser'   => Auth::user(),
+            'mahasiswaId'   => $mahasiswaId,
+            'tugasAkhir'    => $tugasAkhir,
+            'members'       => $members,
+            'currentMember' => $currentMember,
+            'windowStatus'  => $windowStatus,
+            'baseRoute'     => $this->baseRoute,
+            'success'       => Auth::pullFlash('success'),
+            'error'         => Auth::pullFlash('error'),
         ]);
+    }
+
+    /**
+     * Mengunggah draft proposal PDF ke S3 dan memperbarui tugas_akhir.draft_proposal.
+     */
+    public function uploadDraft(): void
+    {
+        $user        = Auth::user();
+        $userId      = (string) ($user['id'] ?? '');
+        $mahasiswaId = $this->getMahasiswaId();
+        $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
+
+        if ($tugasAkhir === null) {
+            Auth::flash('error', 'Data tugas akhir aktif belum ditemukan.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
+        if (!$windowStatus['is_open']) {
+            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran seminar proposal belum aktif.'));
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        if (!isset($_FILES['draft_proposal']) || $_FILES['draft_proposal']['error'] === UPLOAD_ERR_NO_FILE) {
+            Auth::flash('error', 'Silakan pilih file draft proposal (PDF) terlebih dahulu.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $file = $_FILES['draft_proposal'];
+        if ((int) $file['error'] !== UPLOAD_ERR_OK) {
+            Auth::flash('error', 'Gagal mengunggah draft proposal (kode error: ' . (int) $file['error'] . ').');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $ext  = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = (string) $finfo->file((string) $file['tmp_name']);
+
+        if ($ext !== 'pdf' || $mime !== 'application/pdf') {
+            Auth::flash('error', 'Format draft proposal tidak valid. Hanya file PDF yang diperbolehkan.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        if ((int) $file['size'] > self::MAX_DRAFT_BYTES) {
+            Auth::flash('error', 'Ukuran file draft proposal maksimal 10MB.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $kelompokId = !empty($tugasAkhir['kelompok_id']) ? (string) $tugasAkhir['kelompok_id'] : null;
+        $members    = $this->model->getGroupMembersWithVerification(
+            $mahasiswaId,
+            $kelompokId,
+            (string) $tugasAkhir['tahun_akademik_id']
+        );
+
+        $hasEligibleTarget = false;
+        foreach ($members as $member) {
+            if (empty($member['sudah_daftar'])) {
+                $hasEligibleTarget = true;
+                break;
+            }
+        }
+
+        if (!$hasEligibleTarget) {
+            Auth::flash('error', 'Tidak ada mahasiswa dalam tahap persiapan seminar yang perlu diperbarui draft proposalnya.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $s3Key = 'mahasiswa/draft-proposal/' . (string) $tugasAkhir['id'] . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.pdf';
+
+        try {
+            S3::uploadFile($s3Key, (string) $file['tmp_name'], $mime);
+        } catch (Throwable $e) {
+            error_log('PendaftaranSempro::uploadDraft S3 upload error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal mengunggah draft proposal ke penyimpanan cloud. Silakan coba kembali.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        try {
+            $oldKeys = $this->model->uploadDraftProposal($mahasiswaId, $kelompokId, $userId, $s3Key);
+        } catch (Throwable $e) {
+            error_log('PendaftaranSempro::uploadDraft DB error: ' . $e->getMessage());
+            try {
+                S3::delete($s3Key);
+            } catch (Throwable $cleanupErr) {
+                error_log('PendaftaranSempro::uploadDraft rollback S3 error: ' . $cleanupErr->getMessage());
+            }
+
+            Auth::flash('error', 'Gagal menyimpan data draft proposal. Silakan coba kembali.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        foreach ($oldKeys as $oldKey) {
+            try {
+                S3::delete($oldKey);
+            } catch (Throwable $e) {
+                error_log('PendaftaranSempro::uploadDraft old S3 cleanup warning: ' . $e->getMessage());
+            }
+        }
+
+        Auth::flash('success', 'Draft proposal berhasil diunggah dan diperbarui.');
+        header('Location: ' . BASE_URL . $this->baseRoute);
+        exit;
+    }
+
+    /**
+     * Mengirim notice "Pengajuan Mau Seminar Proposal" ke dosen pembimbing
+     * (mengubah tugas_akhir.status menjadi pengajuan_seminar).
+     */
+    public function ajukan(): void
+    {
+        $user        = Auth::user();
+        $userId      = (string) ($user['id'] ?? '');
+        $mahasiswaId = $this->getMahasiswaId();
+        $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
+
+        if ($tugasAkhir === null) {
+            Auth::flash('error', 'Data tugas akhir aktif belum ditemukan.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
+        if (!$windowStatus['is_open']) {
+            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran seminar proposal belum aktif.'));
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        if (empty($tugasAkhir['dosen_pembimbing_id'])) {
+            Auth::flash('error', 'Dosen pembimbing belum ditetapkan untuk tugas akhir ini.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $kelompokId = !empty($tugasAkhir['kelompok_id']) ? (string) $tugasAkhir['kelompok_id'] : null;
+        $members    = $this->model->getGroupMembersWithVerification(
+            $mahasiswaId,
+            $kelompokId,
+            (string) $tugasAkhir['tahun_akademik_id']
+        );
+
+        $eligibleTaIds   = [];
+        $blockedMessages = [];
+
+        foreach ($members as $member) {
+            if (!empty($member['sudah_daftar'])) {
+                continue;
+            }
+
+            $approvalStatus = (string) ($member['status_persetujuan_dosen'] ?? 'belum_diajukan');
+            if (in_array($approvalStatus, ['menunggu', 'disetujui'], true)) {
+                continue;
+            }
+
+            if (empty($member['bimbingan_cukup'])) {
+                $blockedMessages[] = $member['nama'] . ' (bimbingan ' . $member['jumlah_bimbingan'] . '/' . $member['min_bimbingan'] . ')';
+                continue;
+            }
+
+            if (!empty($member['pernah_ditolak']) && empty($member['draft_terbaru'])) {
+                $blockedMessages[] = $member['nama'] . ' (belum unggah draft terbaru setelah penolakan)';
+                continue;
+            }
+
+            $eligibleTaIds[] = (string) $member['tugas_akhir_id'];
+        }
+
+        if (empty($eligibleTaIds)) {
+            $detail = !empty($blockedMessages)
+                ? ' Syarat belum terpenuhi untuk: ' . implode(', ', $blockedMessages) . '.'
+                : ' Semua anggota yang memenuhi syarat sudah mengajukan atau telah terdaftar.';
+            Auth::flash('error', 'Pengajuan ke dosen pembimbing belum dapat dikirim.' . $detail);
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        try {
+            $this->model->ajukanSeminar($eligibleTaIds, $userId);
+            Auth::flash('success', 'Notice "Pengajuan Mau Seminar Proposal" berhasil dikirim ke dosen pembimbing.');
+        } catch (Throwable $e) {
+            error_log('PendaftaranSempro::ajukan error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal mengirim pengajuan ke dosen pembimbing. Silakan coba kembali.');
+        }
+
+        header('Location: ' . BASE_URL . $this->baseRoute);
+        exit;
+    }
+
+    /**
+     * Memfinalisasi pendaftaran seminar proposal untuk mahasiswa (atau anggota kelompok) yang dipilih & terverifikasi.
+     */
+    public function daftar(): void
+    {
+        $user        = Auth::user();
+        $userId      = (string) ($user['id'] ?? '');
+        $mahasiswaId = $this->getMahasiswaId();
+        $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
+
+        if ($tugasAkhir === null) {
+            Auth::flash('error', 'Data tugas akhir aktif belum ditemukan.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
+        if (!$windowStatus['is_open']) {
+            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran seminar proposal belum aktif.'));
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $selectedRaw = $_POST['anggota_kelompok'] ?? [];
+        if (!is_array($selectedRaw)) {
+            $selectedRaw = [$selectedRaw];
+        }
+
+        $selectedIds = array_values(array_unique(array_filter(
+            array_map(static fn($id): string => trim((string) $id), $selectedRaw),
+            static fn(string $id): bool => $id !== ''
+        )));
+
+        if (empty($selectedIds)) {
+            Auth::flash('error', 'Pilih minimal satu mahasiswa yang telah terverifikasi untuk didaftarkan seminar proposal.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $kelompokId = !empty($tugasAkhir['kelompok_id']) ? (string) $tugasAkhir['kelompok_id'] : null;
+        $members    = $this->model->getGroupMembersWithVerification(
+            $mahasiswaId,
+            $kelompokId,
+            (string) $tugasAkhir['tahun_akademik_id']
+        );
+
+        $membersById = [];
+        foreach ($members as $member) {
+            $membersById[(string) $member['mahasiswa_id']] = $member;
+        }
+
+        $taIdsToRegister = [];
+        $registeredNames = [];
+        $invalidReasons  = [];
+
+        foreach ($selectedIds as $selectedId) {
+            if (!isset($membersById[$selectedId])) {
+                $invalidReasons[] = 'Mahasiswa yang dipilih tidak termasuk dalam kelompok tugas akhir Anda.';
+                continue;
+            }
+
+            $member = $membersById[$selectedId];
+            if (empty($member['siap_daftar'])) {
+                $reason = !empty($member['alasan_belum_siap'])
+                    ? (string) $member['alasan_belum_siap']
+                    : 'komponen verifikasi belum lengkap';
+                $invalidReasons[] = $member['nama'] . ' (' . $reason . ')';
+                continue;
+            }
+
+            $taIdsToRegister[] = (string) $member['tugas_akhir_id'];
+            $registeredNames[] = (string) $member['nama'];
+        }
+
+        if (!empty($invalidReasons)) {
+            Auth::flash('error', 'Pendaftaran tidak dapat diproses: ' . implode('; ', $invalidReasons) . '.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        try {
+            $this->model->daftarSeminar($taIdsToRegister, $userId);
+            Auth::flash(
+                'success',
+                'Pendaftaran seminar proposal berhasil dikirim untuk: ' . implode(', ', $registeredNames) . '.'
+            );
+        } catch (Throwable $e) {
+            error_log('PendaftaranSempro::daftar error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal memproses pendaftaran seminar proposal. Silakan coba kembali.');
+        }
+
+        header('Location: ' . BASE_URL . $this->baseRoute);
+        exit;
     }
 }

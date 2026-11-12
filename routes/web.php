@@ -67,7 +67,12 @@ Route::post('/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 // ----------------------------------------------------------------------------
 // Bimbingan Mahasiswa (Sempro & Skripsi)
 // ----------------------------------------------------------------------------
-Route::get('/mahasiswa/sempro/pendaftaran', 'mahasiswa/PendaftaranSempro@index');
+Route::group('/mahasiswa/sempro/pendaftaran', function () {
+    Route::get('/', 'mahasiswa/PendaftaranSempro@index');
+    Route::post('/upload-draft', 'mahasiswa/PendaftaranSempro@uploadDraft');
+    Route::post('/ajukan', 'mahasiswa/PendaftaranSempro@ajukan');
+    Route::post('/daftar', 'mahasiswa/PendaftaranSempro@daftar');
+});
 Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
 
 Route::group('/mahasiswa/sempro/bimbingan', function () {
@@ -121,6 +126,8 @@ Route::get('/dosen/penjadwalan', 'dosen/PenilaianSempro@schedule');
 
 Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');
 Route::get('/dosen/sempro/pengajuan/{id}', 'dosen/PengajuanSempro@detail');
+Route::post('/dosen/sempro/pengajuan/{id}/setujui', 'dosen/PengajuanSempro@approve');
+Route::post('/dosen/sempro/pengajuan/{id}/tolak', 'dosen/PengajuanSempro@reject');
 
 Route::get('/dosen/sempro/bimbingan', 'dosen/BimbinganSempro@index');
 Route::get('/dosen/sempro/bimbingan/{id}', 'dosen/BimbinganSempro@detail');
@@ -256,7 +263,16 @@ Route::group('/admin/rubrik', function () {
 // ----------------------------------------------------------------------------
 // 10. Modul Admin: Tahun Akademik (/admin/tahun-akademik)
 // ----------------------------------------------------------------------------
-Route::get('/admin/sempro/pendaftaran', 'admin/PendaftaranSempro@index');
+Route::group('/admin/sempro/pendaftaran', function () {
+    Route::get('/', 'admin/PendaftaranSempro@index');
+    Route::get('/create', 'admin/PendaftaranSempro@create');
+    Route::post('/store', 'admin/PendaftaranSempro@store');
+    Route::get('/{id}/edit', 'admin/PendaftaranSempro@edit');
+    Route::post('/{id}/update', 'admin/PendaftaranSempro@update');
+    Route::post('/{id}/delete', 'admin/PendaftaranSempro@delete');
+    Route::get('/{id}/detail', 'admin/PendaftaranSempro@detail');
+    Route::get('/{id}', 'admin/PendaftaranSempro@detail');
+});
 Route::get('/penjadwalan', 'admin/Penjadwalan@index');
 Route::get('/admin/penjadwalan', 'admin/Penjadwalan@index');
 Route::get('/admin/penjadwalan/{id}', 'admin/Penjadwalan@detail');
