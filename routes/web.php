@@ -67,7 +67,12 @@ Route::post('/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 // ----------------------------------------------------------------------------
 // Bimbingan Mahasiswa (Sempro & Skripsi)
 // ----------------------------------------------------------------------------
-Route::get('/mahasiswa/sempro/pendaftaran', 'mahasiswa/PendaftaranSempro@index');
+Route::group('/mahasiswa/sempro/pendaftaran', function () {
+    Route::get('/', 'mahasiswa/PendaftaranSempro@index');
+    Route::post('/upload-draft', 'mahasiswa/PendaftaranSempro@uploadDraft');
+    Route::post('/ajukan', 'mahasiswa/PendaftaranSempro@ajukan');
+    Route::post('/daftar', 'mahasiswa/PendaftaranSempro@daftar');
+});
 Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
 
 Route::group('/mahasiswa/sempro/bimbingan', function () {
