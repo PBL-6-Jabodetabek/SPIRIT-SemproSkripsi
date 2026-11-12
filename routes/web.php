@@ -274,8 +274,15 @@ Route::group('/admin/sempro/pendaftaran', function () {
     Route::get('/{id}', 'admin/PendaftaranSempro@detail');
 });
 Route::get('/penjadwalan', 'admin/Penjadwalan@index');
-Route::get('/admin/penjadwalan', 'admin/Penjadwalan@index');
-Route::get('/admin/penjadwalan/{id}', 'admin/Penjadwalan@detail');
+Route::group('/admin/penjadwalan', function () {
+    Route::get('/', 'admin/Penjadwalan@index');
+    Route::post('/store', 'admin/Penjadwalan@store');
+    Route::get('/{id}/edit', 'admin/Penjadwalan@edit');
+    Route::post('/{id}/update', 'admin/Penjadwalan@update');
+    Route::post('/{id}/delete', 'admin/Penjadwalan@delete');
+    Route::get('/{id}/detail', 'admin/Penjadwalan@detail');
+    Route::get('/{id}', 'admin/Penjadwalan@detail');
+});
 
 Route::group('/admin/tahun-akademik', function () {
     Route::get('/', 'admin/TahunAkademik@index');
