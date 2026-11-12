@@ -206,7 +206,7 @@ class TahunAkademikModel
         $sql = '
             SELECT 1 FROM tahun_akademik 
             WHERE tahun = ? 
-              AND LOWER(semester) = LOWER(?) 
+              AND LOWER(semester::text) = LOWER(?) 
               AND deleted_at IS NULL
         ';
         $params = [$tahun, trim($semester)];
