@@ -58,8 +58,12 @@ class PenilaianSempro
             ['id' => 'kebaruan', 'name' => 'Kontribusi & Kebaruan', 'description' => 'Relevansi kontribusi serta kebaruan proposal.'],
         ];
 
-        // Preview ini mensimulasikan dosen yang sedang login sebagai Ketua Penguji.
-        $isChair = true;
+        // Query parameter ini hanya untuk mencoba state tampilan sebelum integrasi backend.
+        $previewRole = strtolower(trim((string) ($_GET['preview_role'] ?? 'ketua')));
+        if (!in_array($previewRole, ['ketua', 'penguji', 'mahasiswa'], true)) {
+            $previewRole = 'ketua';
+        }
+        $isChair = $previewRole === 'ketua';
         $isStarted = false;
         $isClosed = false;
         $canStart = $now >= $scheduledStart;
@@ -71,6 +75,30 @@ class PenilaianSempro
             'isStarted' => $isStarted,
             'isClosed' => $isClosed,
             'canStart' => $canStart,
+            'previewRole' => $previewRole,
+            'viewDelaySeconds' => 10,
+            'currentUser' => Auth::user(),
+        ]);
+    }
+
+    /** Halaman jadwal statis sebagai titik masuk preview penilaian dosen penguji. */
+    public function schedule(): void
+    {
+        $timezone = new DateTimeZone('Asia/Jakarta');
+        $start = new DateTimeImmutable('now', $timezone);
+        $end = $start->modify('+90 minutes');
+
+        $this->load->view('views/dosen/penjadwalan/index.php', [
+            'schedules' => [[
+                'id' => 'JDL-SEM-2026-1102',
+                'date' => $start->format('Y-m-d'),
+                'start' => $start->format('H:i'),
+                'end' => $end->format('H:i'),
+                'room' => 'Ruang A-303',
+                'title' => 'Implementasi Machine Learning untuk Deteksi Anomali Jaringan pada Infrastruktur Enterprise',
+                'members' => ['Muhammad Islami Kaffah', 'Nadia Putri'],
+                'status' => 'Menunggu sesi',
+            ]],
             'currentUser' => Auth::user(),
         ]);
     }
