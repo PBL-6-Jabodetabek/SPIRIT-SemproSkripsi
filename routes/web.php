@@ -60,7 +60,6 @@ Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 // ----------------------------------------------------------------------------
 // Bimbingan Mahasiswa
 // ----------------------------------------------------------------------------
-Route::get('/mahasiswa/bimbingan', 'mahasiswa/BimbinganSempro@index');
 // Alias lama yang digunakan menu mahasiswa.
 Route::get('/pengajuan-judul', 'mahasiswa/PengajuanJudul@index');
 Route::post('/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
@@ -68,6 +67,14 @@ Route::post('/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 // ----------------------------------------------------------------------------
 // Bimbingan Mahasiswa (Sempro & Skripsi)
 // ----------------------------------------------------------------------------
+Route::group('/mahasiswa/sempro/pendaftaran', function () {
+    Route::get('/', 'mahasiswa/PendaftaranSempro@index');
+    Route::post('/upload-draft', 'mahasiswa/PendaftaranSempro@uploadDraft');
+    Route::post('/ajukan', 'mahasiswa/PendaftaranSempro@ajukan');
+    Route::post('/daftar', 'mahasiswa/PendaftaranSempro@daftar');
+});
+Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
+
 Route::group('/mahasiswa/sempro/bimbingan', function () {
     Route::get('/', 'mahasiswa/BimbinganSempro@index');
     Route::get('/create', 'mahasiswa/BimbinganSempro@create');
@@ -78,7 +85,6 @@ Route::group('/mahasiswa/sempro/bimbingan', function () {
     Route::post('/{id}/update', 'mahasiswa/BimbinganSempro@update');
     Route::post('/{id}/delete', 'mahasiswa/BimbinganSempro@delete');
 });
-Route::get('/bimbingan-sempro', 'mahasiswa/BimbinganSempro@index');
 
 Route::group('/mahasiswa/skripsi/bimbingan', function () {
     Route::get('/', 'mahasiswa/BimbinganSkripsi@index');
@@ -90,13 +96,47 @@ Route::group('/mahasiswa/skripsi/bimbingan', function () {
     Route::post('/{id}/update', 'mahasiswa/BimbinganSkripsi@update');
     Route::post('/{id}/delete', 'mahasiswa/BimbinganSkripsi@delete');
 });
-Route::get('/bimbingan-skripsi', 'mahasiswa/BimbinganSkripsi@index');
 
 // Pengajuan pembimbing untuk dosen
 Route::get('/dosen/pengajuan-judul', 'dosen/PengajuanJudul@index');
 Route::get('/dosen/pengajuan-judul/{id}', 'dosen/PengajuanJudul@detail');
 Route::post('/dosen/pengajuan-judul/{id}/terima', 'dosen/PengajuanJudul@accept');
 Route::post('/dosen/pengajuan-judul/{id}/tolak', 'dosen/PengajuanJudul@reject');
+
+// Manajemen bimbingan oleh admin
+Route::get('/admin/sempro/bimbingan', 'admin/BimbinganSempro@index');
+Route::get('/admin/sempro/bimbingan/create', 'admin/BimbinganSempro@create');
+Route::post('/admin/sempro/bimbingan/store', 'admin/BimbinganSempro@store');
+Route::get('/admin/sempro/bimbingan/{id}/edit', 'admin/BimbinganSempro@edit');
+Route::post('/admin/sempro/bimbingan/{id}/update', 'admin/BimbinganSempro@update');
+Route::post('/admin/sempro/bimbingan/{id}/delete', 'admin/BimbinganSempro@delete');
+Route::get('/admin/sempro/bimbingan/{id}', 'admin/BimbinganSempro@detail');
+
+Route::get('/admin/skripsi/bimbingan', 'admin/BimbinganSkripsi@index');
+Route::get('/admin/skripsi/bimbingan/create', 'admin/BimbinganSkripsi@create');
+Route::post('/admin/skripsi/bimbingan/store', 'admin/BimbinganSkripsi@store');
+Route::get('/admin/skripsi/bimbingan/{id}/edit', 'admin/BimbinganSkripsi@edit');
+Route::post('/admin/skripsi/bimbingan/{id}/update', 'admin/BimbinganSkripsi@update');
+Route::post('/admin/skripsi/bimbingan/{id}/delete', 'admin/BimbinganSkripsi@delete');
+Route::get('/admin/skripsi/bimbingan/{id}', 'admin/BimbinganSkripsi@detail');
+
+// Bimbingan Sempro dan Skripsi untuk dosen pembimbing
+Route::get('/penilaian-sempro', 'dosen/PenilaianSempro@index');
+Route::get('/dosen/penjadwalan', 'dosen/PenilaianSempro@schedule');
+
+Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');
+Route::get('/dosen/sempro/pengajuan/{id}', 'dosen/PengajuanSempro@detail');
+Route::post('/dosen/sempro/pengajuan/{id}/setujui', 'dosen/PengajuanSempro@approve');
+Route::post('/dosen/sempro/pengajuan/{id}/tolak', 'dosen/PengajuanSempro@reject');
+
+Route::get('/dosen/sempro/bimbingan', 'dosen/BimbinganSempro@index');
+Route::get('/dosen/sempro/bimbingan/{id}', 'dosen/BimbinganSempro@detail');
+Route::post('/dosen/sempro/bimbingan/{id}/terima', 'dosen/BimbinganSempro@accept');
+Route::post('/dosen/sempro/bimbingan/{id}/tolak', 'dosen/BimbinganSempro@reject');
+Route::get('/dosen/skripsi/bimbingan', 'dosen/BimbinganSkripsi@index');
+Route::get('/dosen/skripsi/bimbingan/{id}', 'dosen/BimbinganSkripsi@detail');
+Route::post('/dosen/skripsi/bimbingan/{id}/terima', 'dosen/BimbinganSkripsi@accept');
+Route::post('/dosen/skripsi/bimbingan/{id}/tolak', 'dosen/BimbinganSkripsi@reject');
 
 // Pengelolaan topik dosen oleh dosen pemiliknya
 Route::get('/dosen/topik', 'dosen/TopikDosen@index');
@@ -186,6 +226,20 @@ Route::group('/admin/prodi', function () {
     Route::post('/{id}/delete', 'admin/Prodi@delete');
 });
 
+// Modul Admin: Manajemen Lokasi (/admin/lokasi)
+Route::group('/admin/lokasi', function () {
+    Route::get('/', 'admin/Lokasi@index');
+    Route::get('/create', 'admin/Lokasi@create');
+    Route::post('/store', 'admin/Lokasi@store');
+
+    Route::get('/{id}', 'admin/Lokasi@detail');
+    Route::get('/{id}/detail', 'admin/Lokasi@detail');
+
+    Route::get('/{id}/edit', 'admin/Lokasi@edit');
+    Route::post('/{id}/update', 'admin/Lokasi@update');
+    Route::post('/{id}/delete', 'admin/Lokasi@delete');
+});
+
 // ----------------------------------------------------------------------------
 // 9. Modul Admin: Rubrik Penilaian (/admin/rubrik)
 // ----------------------------------------------------------------------------
@@ -209,6 +263,27 @@ Route::group('/admin/rubrik', function () {
 // ----------------------------------------------------------------------------
 // 10. Modul Admin: Tahun Akademik (/admin/tahun-akademik)
 // ----------------------------------------------------------------------------
+Route::group('/admin/sempro/pendaftaran', function () {
+    Route::get('/', 'admin/PendaftaranSempro@index');
+    Route::get('/create', 'admin/PendaftaranSempro@create');
+    Route::post('/store', 'admin/PendaftaranSempro@store');
+    Route::get('/{id}/edit', 'admin/PendaftaranSempro@edit');
+    Route::post('/{id}/update', 'admin/PendaftaranSempro@update');
+    Route::post('/{id}/delete', 'admin/PendaftaranSempro@delete');
+    Route::get('/{id}/detail', 'admin/PendaftaranSempro@detail');
+    Route::get('/{id}', 'admin/PendaftaranSempro@detail');
+});
+Route::get('/penjadwalan', 'admin/Penjadwalan@index');
+Route::group('/admin/penjadwalan', function () {
+    Route::get('/', 'admin/Penjadwalan@index');
+    Route::post('/store', 'admin/Penjadwalan@store');
+    Route::get('/{id}/edit', 'admin/Penjadwalan@edit');
+    Route::post('/{id}/update', 'admin/Penjadwalan@update');
+    Route::post('/{id}/delete', 'admin/Penjadwalan@delete');
+    Route::get('/{id}/detail', 'admin/Penjadwalan@detail');
+    Route::get('/{id}', 'admin/Penjadwalan@detail');
+});
+
 Route::group('/admin/tahun-akademik', function () {
     Route::get('/', 'admin/TahunAkademik@index');
     Route::get('/create', 'admin/TahunAkademik@create');

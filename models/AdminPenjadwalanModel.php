@@ -1,0 +1,765 @@
+<?php
+
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
+
+use Ramsey\Uuid\Uuid;
+
+class AdminPenjadwalanModel
+{
+    private PDO $db;
+
+    public const VALID_TYPES = ['sempro', 'skripsi'];
+
+    public function __construct()
+    {
+        global $conn;
+        $this->db = $conn;
+    }
+
+    /**
+     * Ambil tahun akademik aktif untuk tampilan header.
+     */
+    public function getActiveTahunAkademik(): ?array
+    {
+        $stmt = $this->db->query('
+            SELECT id, tahun, semester
+            FROM tahun_akademik
+            WHERE deleted_at IS NULL
+            ORDER BY is_active DESC, created_at DESC
+            LIMIT 1
+        ');
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+
+    /**
+     * Ambil seluruh jadwal aktif untuk daftar penjadwalan admin.
+     */
+    public function getAll(string $search = ''): array
+    {
+        $sql = "
+            SELECT j.id,
+                   j.tugas_akhir_id,
+                   j.lokasi_id,
+                   j.status,
+                   j.type,
+                   j.tahun_akademik_id,
+                   j.tanggal,
+                   j.waktu_mulai,
+                   j.waktu_selesai,
+                   j.created_at,
+                   m.id AS mahasiswa_id,
+                   m.nim,
+                   m.nama_lengkap AS nama,
+                   m.kelas,
+                   m.angkatan,
+                   u.email,
+                   p.nama_prodi AS prodi,
+                   ta.judul,
+                   d.nama_lengkap AS dosen_nama,
+                   d.gelar_depan,
+                   d.gelar_belakang,
+                   tak.tahun AS tahun_akademik_tahun,
+                   tak.semester AS tahun_akademik_semester,
+                   l.gedung,
+                   l.ruangan,
+                   l.jenis_pelaksanaan,
+                   l.link AS lokasi_link
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            LEFT JOIN tahun_akademik tak ON tak.id = j.tahun_akademik_id AND tak.deleted_at IS NULL
+            LEFT JOIN lokasi l ON l.id = j.lokasi_id AND l.deleted_at IS NULL
+            WHERE j.deleted_at IS NULL
+        ";
+
+        $params = [];
+        $trimmedSearch = trim($search);
+        if ($trimmedSearch !== '') {
+            $sql .= ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ? OR ta.judul ILIKE ? OR p.nama_prodi ILIKE ?)';
+            $like = '%' . $trimmedSearch . '%';
+            $params = [$like, $like, $like, $like];
+        }
+
+        $sql .= ' ORDER BY j.tanggal DESC, j.waktu_mulai DESC, j.created_at DESC';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[] = $this->hydrateScheduleRow($row);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Ambil detail satu jadwal beserta penguji dan anggota kelompok.
+     */
+    public function getById(string $id): ?array
+    {
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT j.*,
+                   m.id AS mahasiswa_id,
+                   m.nim,
+                   m.nama_lengkap AS nama,
+                   m.kelas,
+                   m.angkatan,
+                   m.kelompok_id,
+                   u.email,
+                   p.nama_prodi AS prodi,
+                   ta.judul,
+                   d.nama_lengkap AS dosen_nama,
+                   d.gelar_depan,
+                   d.gelar_belakang,
+                   tak.tahun AS tahun_akademik_tahun,
+                   tak.semester AS tahun_akademik_semester,
+                   l.gedung,
+                   l.ruangan,
+                   l.jenis_pelaksanaan,
+                   l.link AS lokasi_link
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            LEFT JOIN tahun_akademik tak ON tak.id = j.tahun_akademik_id AND tak.deleted_at IS NULL
+            LEFT JOIN lokasi l ON l.id = j.lokasi_id AND l.deleted_at IS NULL
+            WHERE j.id = ?
+              AND j.deleted_at IS NULL
+            LIMIT 1
+        ");
+        $stmt->execute([$id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) {
+            return null;
+        }
+
+        $detail = $this->hydrateScheduleRow($row);
+
+        // Daftar penguji (jika ada)
+        $pengujiStmt = $this->db->prepare('
+            SELECT pg.peran, pg.kategori, d.nama_lengkap, d.gelar_depan, d.gelar_belakang
+            FROM penguji pg
+            JOIN dosen d ON d.id = pg.dosen_id AND d.deleted_at IS NULL
+            WHERE pg.tugas_akhir_id = ?
+              AND pg.deleted_at IS NULL
+            ORDER BY CASE WHEN LOWER(pg.peran) LIKE \'%ketua%\' THEN 0 ELSE 1 END, pg.created_at ASC
+        ');
+        $pengujiStmt->execute([$row['tugas_akhir_id']]);
+        $pengujiRows = $pengujiStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $detail['penguji'] = [];
+        foreach ($pengujiRows as $pg) {
+            if (!empty($pg['kategori']) && strtolower((string) $pg['kategori']) !== strtolower((string) $row['type'])) {
+                continue;
+            }
+            $detail['penguji'][] = [
+                'nama'  => $this->formatDosenName($pg['nama_lengkap'] ?? null, $pg['gelar_depan'] ?? null, $pg['gelar_belakang'] ?? null),
+                'peran' => (string) ($pg['peran'] ?? 'Penguji'),
+            ];
+        }
+
+        // Anggota kelompok pada tugas akhir yang sama (jika ada)
+        $detail['anggota'] = [];
+        if (!empty($row['kelompok_id'])) {
+            $memberStmt = $this->db->prepare('
+                SELECT m.nama_lengkap, m.nim
+                FROM mahasiswa m
+                WHERE m.kelompok_id = ?
+                  AND m.deleted_at IS NULL
+                ORDER BY m.nama_lengkap ASC
+            ');
+            $memberStmt->execute([$row['kelompok_id']]);
+            foreach ($memberStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $member) {
+                $detail['anggota'][] = $member['nama_lengkap'] . ' (' . $member['nim'] . ')';
+            }
+        } else {
+            $detail['anggota'][] = $detail['nama'] . ' (' . $detail['nim'] . ')';
+        }
+
+        return $detail;
+    }
+
+    /**
+     * Ambil daftar mahasiswa / tugas akhir untuk dropdown "Nama Lengkap".
+     */
+    public function getStudentOptions(): array
+    {
+        $stmt = $this->db->query("
+            SELECT ta.id AS tugas_akhir_id,
+                   ta.status AS status_ta,
+                   ta.judul,
+                   ta.tahun_akademik_id,
+                   m.id AS mahasiswa_id,
+                   m.nama_lengkap AS nama,
+                   m.nim,
+                   p.nama_prodi AS prodi,
+                   d.nama_lengkap AS dosen_nama,
+                   d.gelar_depan,
+                   d.gelar_belakang
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            WHERE ta.deleted_at IS NULL
+              AND ta.status <> 'tidak_lulus'
+            ORDER BY CASE
+                WHEN ta.status IN ('seminar_proposal', 'sidang_skripsi') THEN 0
+                WHEN ta.status IN ('pengajuan_seminar', 'bimbingan_skripsi') THEN 1
+                ELSE 2
+            END, m.nama_lengkap ASC
+        ");
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $options = [];
+        foreach ($rows as $row) {
+            $statusTa = (string) ($row['status_ta'] ?? '');
+            $options[] = [
+                'tugas_akhir_id' => (string) $row['tugas_akhir_id'],
+                'nama'           => (string) $row['nama'],
+                'nim'            => (string) $row['nim'],
+                'prodi'          => (string) ($row['prodi'] ?? '-'),
+                'judul'          => (string) ($row['judul'] ?? '-'),
+                'pembimbing'     => $this->formatDosenName($row['dosen_nama'] ?? null, $row['gelar_depan'] ?? null, $row['gelar_belakang'] ?? null),
+                'status_ta'      => $statusTa,
+                'suggested_type' => in_array($statusTa, ['bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi'], true) ? 'skripsi' : 'sempro',
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * Ambil daftar lokasi aktif dari tabel lokasi untuk dropdown "Lokasi".
+     */
+    public function getLokasiOptions(): array
+    {
+        $stmt = $this->db->query('
+            SELECT id, gedung, ruangan, jenis_pelaksanaan, link
+            FROM lokasi
+            WHERE deleted_at IS NULL
+            ORDER BY gedung ASC, ruangan ASC
+        ');
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $options = [];
+        foreach ($rows as $row) {
+            $jenis = strtolower((string) ($row['jenis_pelaksanaan'] ?? 'luring'));
+            $jenisLabel = $jenis === 'daring' ? 'Daring' : 'Luring';
+            $baseLabel = trim((string) $row['gedung'] . ' - ' . (string) $row['ruangan'], ' -');
+
+            $options[] = [
+                'id'                => (int) $row['id'],
+                'gedung'            => (string) $row['gedung'],
+                'ruangan'           => (string) $row['ruangan'],
+                'jenis_pelaksanaan' => $jenis,
+                'link'              => $row['link'] ?? null,
+                'label'             => $baseLabel . ' (' . $jenisLabel . ')',
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * Simpan jadwal baru ke tabel jadwal.
+     */
+    public function create(array $data, string $userId): string
+    {
+        $taId = (string) ($data['tugas_akhir_id'] ?? '');
+        $lokasiId = (int) ($data['lokasi_id'] ?? 0);
+        $type = (string) ($data['type'] ?? 'sempro');
+        $tanggal = (string) ($data['tanggal'] ?? '');
+        $waktuMulai = (string) ($data['waktu_mulai'] ?? '');
+        $waktuSelesai = (string) ($data['waktu_selesai'] ?? '');
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $ta = $this->validateEntitiesAndConflicts(
+                $taId,
+                $lokasiId,
+                $type,
+                $tanggal,
+                $waktuMulai,
+                $waktuSelesai,
+                null
+            );
+
+            $id = Uuid::uuid4()->toString();
+            $tahunAkademikId = (string) $ta['tahun_akademik_id'];
+
+            $stmt = $this->db->prepare('
+                INSERT INTO jadwal (
+                    id, tugas_akhir_id, lokasi_id, status, type, tahun_akademik_id,
+                    tanggal, waktu_mulai, waktu_selesai, created_at
+                ) VALUES (?, ?, ?, TRUE, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ');
+            $stmt->execute([
+                $id,
+                $taId,
+                $lokasiId,
+                $type,
+                $tahunAkademikId,
+                $tanggal,
+                $waktuMulai,
+                $waktuSelesai,
+            ]);
+
+            $logStmt = $this->db->prepare("
+                INSERT INTO log_tugas_akhir (
+                    id, tugas_akhir_id, user_id, tipe, aktivitas,
+                    status_lama, status_baru, keterangan, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+            $logStmt->execute([
+                Uuid::uuid4()->toString(),
+                $taId,
+                $userId,
+                $type,
+                $type === 'sempro' ? 'Penjadwalan Seminar Proposal' : 'Penjadwalan Sidang Skripsi',
+                (string) $ta['status'],
+                (string) $ta['status'],
+                "Jadwal ditentukan pada {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}.",
+            ]);
+
+            AuditTrailModel::log('CREATE', 'jadwal', [
+                'id'                => $id,
+                'tugas_akhir_id'    => $taId,
+                'lokasi_id'         => $lokasiId,
+                'type'              => $type,
+                'tahun_akademik_id' => $tahunAkademikId,
+                'tanggal'           => $tanggal,
+                'waktu_mulai'       => $waktuMulai,
+                'waktu_selesai'     => $waktuSelesai,
+            ], [], $userId, $this->db);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return $id;
+        } catch (\Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Perbarui data jadwal di tabel jadwal.
+     */
+    public function update(string $id, array $data, string $userId): bool
+    {
+        if (!Uuid::isValid($id)) {
+            return false;
+        }
+
+        $taId = (string) ($data['tugas_akhir_id'] ?? '');
+        $lokasiId = (int) ($data['lokasi_id'] ?? 0);
+        $type = (string) ($data['type'] ?? 'sempro');
+        $tanggal = (string) ($data['tanggal'] ?? '');
+        $waktuMulai = (string) ($data['waktu_mulai'] ?? '');
+        $waktuSelesai = (string) ($data['waktu_selesai'] ?? '');
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $curStmt = $this->db->prepare('
+                SELECT * FROM jadwal
+                WHERE id = ? AND deleted_at IS NULL
+                FOR UPDATE
+            ');
+            $curStmt->execute([$id]);
+            $current = $curStmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$current) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return false;
+            }
+
+            $ta = $this->validateEntitiesAndConflicts(
+                $taId,
+                $lokasiId,
+                $type,
+                $tanggal,
+                $waktuMulai,
+                $waktuSelesai,
+                $id
+            );
+
+            $tahunAkademikId = (string) $ta['tahun_akademik_id'];
+
+            $upd = $this->db->prepare('
+                UPDATE jadwal
+                SET tugas_akhir_id = ?,
+                    lokasi_id = ?,
+                    type = ?,
+                    tahun_akademik_id = ?,
+                    tanggal = ?,
+                    waktu_mulai = ?,
+                    waktu_selesai = ?,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ');
+            $upd->execute([
+                $taId,
+                $lokasiId,
+                $type,
+                $tahunAkademikId,
+                $tanggal,
+                $waktuMulai,
+                $waktuSelesai,
+                $id,
+            ]);
+
+            $logStmt = $this->db->prepare("
+                INSERT INTO log_tugas_akhir (
+                    id, tugas_akhir_id, user_id, tipe, aktivitas,
+                    status_lama, status_baru, keterangan, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+            $logStmt->execute([
+                Uuid::uuid4()->toString(),
+                $taId,
+                $userId,
+                $type,
+                $type === 'sempro' ? 'Pembaruan Jadwal Seminar Proposal' : 'Pembaruan Jadwal Sidang Skripsi',
+                (string) $ta['status'],
+                (string) $ta['status'],
+                "Jadwal diperbarui ke {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}.",
+            ]);
+
+            AuditTrailModel::log('UPDATE', 'jadwal', [
+                'id'                => $id,
+                'tugas_akhir_id'    => $taId,
+                'lokasi_id'         => $lokasiId,
+                'type'              => $type,
+                'tahun_akademik_id' => $tahunAkademikId,
+                'tanggal'           => $tanggal,
+                'waktu_mulai'       => $waktuMulai,
+                'waktu_selesai'     => $waktuSelesai,
+            ], [
+                'id'                => $id,
+                'tugas_akhir_id'    => $current['tugas_akhir_id'],
+                'lokasi_id'         => $current['lokasi_id'],
+                'type'              => $current['type'],
+                'tahun_akademik_id' => $current['tahun_akademik_id'],
+                'tanggal'           => $current['tanggal'],
+                'waktu_mulai'       => $current['waktu_mulai'],
+                'waktu_selesai'     => $current['waktu_selesai'],
+            ], $userId, $this->db);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Soft-delete jadwal dari tabel jadwal.
+     */
+    public function delete(string $id, string $userId): bool
+    {
+        if (!Uuid::isValid($id) || !Uuid::isValid($userId)) {
+            return false;
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $curStmt = $this->db->prepare('
+                SELECT j.*, ta.status AS ta_status
+                FROM jadwal j
+                LEFT JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id
+                WHERE j.id = ? AND j.deleted_at IS NULL
+                FOR UPDATE OF j
+            ');
+            $curStmt->execute([$id]);
+            $current = $curStmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$current) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return false;
+            }
+
+            $del = $this->db->prepare('
+                UPDATE jadwal
+                SET status = FALSE,
+                    deleted_at = CURRENT_TIMESTAMP,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ');
+            $del->execute([$id]);
+
+            if (!empty($current['tugas_akhir_id'])) {
+                $logStmt = $this->db->prepare("
+                    INSERT INTO log_tugas_akhir (
+                        id, tugas_akhir_id, user_id, tipe, aktivitas,
+                        status_lama, status_baru, keterangan, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ");
+                $logStmt->execute([
+                    Uuid::uuid4()->toString(),
+                    (string) $current['tugas_akhir_id'],
+                    $userId,
+                    (string) ($current['type'] ?? 'sempro'),
+                    'Penghapusan Jadwal',
+                    (string) ($current['ta_status'] ?? 'seminar_proposal'),
+                    (string) ($current['ta_status'] ?? 'seminar_proposal'),
+                    'Jadwal pada tanggal ' . ($current['tanggal'] ?? '-') . ' dihapus oleh admin.',
+                ]);
+            }
+
+            AuditTrailModel::log('DELETE', 'jadwal', [
+                'id'         => $id,
+                'deleted_at' => date('Y-m-d H:i:s'),
+            ], [
+                'id'             => $id,
+                'tugas_akhir_id' => $current['tugas_akhir_id'],
+                'lokasi_id'      => $current['lokasi_id'],
+                'type'           => $current['type'],
+                'tanggal'        => $current['tanggal'],
+                'waktu_mulai'    => $current['waktu_mulai'],
+                'waktu_selesai'  => $current['waktu_selesai'],
+            ], $userId, $this->db);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    private function validateEntitiesAndConflicts(
+        string $taId,
+        int $lokasiId,
+        string $type,
+        string $tanggal,
+        string $waktuMulai,
+        string $waktuSelesai,
+        ?string $excludeId
+    ): array {
+        if (!Uuid::isValid($taId)) {
+            throw new RuntimeException('Mahasiswa / tugas akhir wajib dipilih.');
+        }
+
+        if (!in_array($type, self::VALID_TYPES, true)) {
+            throw new RuntimeException('Tipe penjadwalan tidak valid.');
+        }
+
+        $taStmt = $this->db->prepare('
+            SELECT id, tahun_akademik_id, status
+            FROM tugas_akhir
+            WHERE id = ? AND deleted_at IS NULL
+            LIMIT 1
+        ');
+        $taStmt->execute([$taId]);
+        $ta = $taStmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$ta) {
+            throw new RuntimeException('Data tugas akhir mahasiswa tidak ditemukan.');
+        }
+
+        if (empty($ta['tahun_akademik_id'])) {
+            $activeTak = $this->getActiveTahunAkademik();
+            if ($activeTak === null) {
+                throw new RuntimeException('Tahun akademik belum tersedia.');
+            }
+            $ta['tahun_akademik_id'] = $activeTak['id'];
+        }
+
+        $lokStmt = $this->db->prepare('
+            SELECT id, gedung, ruangan
+            FROM lokasi
+            WHERE id = ? AND deleted_at IS NULL
+            LIMIT 1
+        ');
+        $lokStmt->execute([$lokasiId]);
+        $lokasi = $lokStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$lokasi) {
+            throw new RuntimeException('Lokasi yang dipilih tidak ditemukan.');
+        }
+
+        // Cek bentrok jadwal di lokasi & tanggal yang sama
+        $roomSql = '
+            SELECT id, waktu_mulai, waktu_selesai
+            FROM jadwal
+            WHERE lokasi_id = ?
+              AND tanggal = ?
+              AND status = TRUE
+              AND deleted_at IS NULL
+              AND waktu_mulai < ?
+              AND waktu_selesai > ?
+        ';
+        $roomParams = [$lokasiId, $tanggal, $waktuSelesai, $waktuMulai];
+        if ($excludeId !== null) {
+            $roomSql .= ' AND id <> ?';
+            $roomParams[] = $excludeId;
+        }
+        $roomSql .= ' LIMIT 1';
+
+        $roomStmt = $this->db->prepare($roomSql);
+        $roomStmt->execute($roomParams);
+        $conflictRoom = $roomStmt->fetch(PDO::FETCH_ASSOC);
+        if ($conflictRoom) {
+            throw new RuntimeException(
+                'Bentrok jadwal di lokasi ' . $lokasi['gedung'] . ' - ' . $lokasi['ruangan']
+                . ' pada tanggal ' . $tanggal . ' (' . $conflictRoom['waktu_mulai'] . '-' . $conflictRoom['waktu_selesai'] . ').'
+            );
+        }
+
+        // Cek apakah mahasiswa sudah memiliki jadwal aktif pada tipe yang sama
+        $dupSql = '
+            SELECT id, tanggal
+            FROM jadwal
+            WHERE tugas_akhir_id = ?
+              AND type = ?
+              AND status = TRUE
+              AND deleted_at IS NULL
+        ';
+        $dupParams = [$taId, $type];
+        if ($excludeId !== null) {
+            $dupSql .= ' AND id <> ?';
+            $dupParams[] = $excludeId;
+        }
+        $dupSql .= ' LIMIT 1';
+
+        $dupStmt = $this->db->prepare($dupSql);
+        $dupStmt->execute($dupParams);
+        $dupRow = $dupStmt->fetch(PDO::FETCH_ASSOC);
+        if ($dupRow) {
+            throw new RuntimeException(
+                'Mahasiswa ini sudah memiliki jadwal aktif untuk '
+                . ($type === 'sempro' ? 'Seminar Proposal' : 'Sidang Skripsi')
+                . ' pada tanggal ' . $dupRow['tanggal'] . '.'
+            );
+        }
+
+        return $ta;
+    }
+
+    private function hydrateScheduleRow(array $row): array
+    {
+        $type = strtolower((string) ($row['type'] ?? 'sempro'));
+        $isActive = !empty($row['status']);
+
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta'));
+        $endDt = \DateTimeImmutable::createFromFormat(
+            'Y-m-d H:i',
+            (string) $row['tanggal'] . ' ' . (string) $row['waktu_selesai'],
+            new \DateTimeZone('Asia/Jakarta')
+        );
+
+        if (!$isActive) {
+            $statusLabel = 'Nonaktif';
+        } elseif ($endDt !== false && $endDt <= $now) {
+            $statusLabel = 'Terlaksana';
+        } else {
+            $statusLabel = 'Belum Terlaksana';
+        }
+
+        $jenis = strtolower((string) ($row['jenis_pelaksanaan'] ?? 'luring'));
+        $lokasiText = trim((string) ($row['gedung'] ?? '') . ' - ' . (string) ($row['ruangan'] ?? ''), ' -');
+        $lokasiDisplay = $jenis === 'daring' && !empty($row['lokasi_link'])
+            ? (string) $row['lokasi_link']
+            : ($lokasiText !== '' ? $lokasiText : '-');
+
+        $sem = !empty($row['tahun_akademik_semester']) ? ' ' . ucfirst((string) $row['tahun_akademik_semester']) : '';
+        $tahunAkademikLabel = !empty($row['tahun_akademik_tahun'])
+            ? trim((string) $row['tahun_akademik_tahun'] . $sem)
+            : '-';
+
+        $pembimbing = $this->formatDosenName(
+            $row['dosen_nama'] ?? null,
+            $row['gelar_depan'] ?? null,
+            $row['gelar_belakang'] ?? null
+        );
+
+        $tanggalTs = strtotime((string) $row['tanggal']);
+
+        return [
+            'id'                => (string) $row['id'],
+            'short_id'          => strtoupper(substr((string) $row['id'], 0, 8)),
+            'tugas_akhir_id'    => (string) $row['tugas_akhir_id'],
+            'lokasi_id'         => (int) $row['lokasi_id'],
+            'nama'              => (string) $row['nama'],
+            'nim'               => (string) $row['nim'],
+            'email'             => (string) ($row['email'] ?? '-'),
+            'prodi'             => (string) ($row['prodi'] ?? '-'),
+            'kelas'             => (string) ($row['kelas'] ?? '-'),
+            'angkatan'          => (string) ($row['angkatan'] ?? '-'),
+            'judul'             => (string) ($row['judul'] ?? '-'),
+            'pembimbing'        => $pembimbing,
+            'tahun_akademik'    => $tahunAkademikLabel,
+            'tanggal'           => (string) $row['tanggal'],
+            'tanggal_formatted' => $tanggalTs ? date('d M Y', $tanggalTs) : (string) $row['tanggal'],
+            'mulai'             => (string) $row['waktu_mulai'],
+            'selesai'           => (string) $row['waktu_selesai'],
+            'type'              => $type,
+            'tipe'              => $type === 'skripsi' ? 'Sidang Skripsi' : 'Seminar Proposal',
+            'jenis_pelaksanaan' => $jenis,
+            'lokasi_nama'       => $lokasiText !== '' ? $lokasiText : '-',
+            'lokasi_link'       => $row['lokasi_link'] ?? null,
+            'lokasi'            => $lokasiDisplay,
+            'status_bool'       => $isActive,
+            'status'            => $statusLabel,
+        ];
+    }
+
+    private function formatDosenName(?string $nama, ?string $depan, ?string $belakang): string
+    {
+        if ($nama === null || trim($nama) === '') {
+            return '-';
+        }
+
+        return trim(
+            (!empty($depan) ? $depan . ' ' : '')
+            . $nama
+            . (!empty($belakang) ? ', ' . $belakang : '')
+        );
+    }
+}
+

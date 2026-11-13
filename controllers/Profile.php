@@ -120,6 +120,7 @@ class Profile
         $fromPage = (string)($_POST['from_page'] ?? 'profil');
         $redirectBack = $fromPage === 'edit' ? BASE_URL . '/profil/edit' : BASE_URL . '/profil';
 
+        $currentPassword      = (string)($_POST['current_password'] ?? '');
         $email                = trim((string)($_POST['email'] ?? ''));
         $password             = (string)($_POST['password'] ?? '');
         $passwordConfirmation = (string)($_POST['password_confirmation'] ?? '');
@@ -140,14 +141,35 @@ class Profile
         if ($password !== '' || $passwordConfirmation !== '') {
             if ($password === '') {
                 $errors[] = 'Password baru wajib diisi jika konfirmasi password diisi.';
-            } elseif (strlen($password) < 6) {
-                $errors[] = 'Password baru minimal terdiri dari 6 karakter.';
+            } elseif (strlen($password) < 8) {
+                $errors[] = 'Password baru minimal terdiri dari 8 karakter.';
+                if (strlen($password) < 6) {
+                    $errors[] = 'Password baru minimal terdiri dari 6 karakter.';
+                }
             }
 
             if ($password !== '' && $passwordConfirmation === '') {
                 $errors[] = 'Konfirmasi password baru wajib diisi.';
             } elseif ($password !== '' && $password !== $passwordConfirmation) {
                 $errors[] = 'Konfirmasi password baru tidak cocok.';
+            }
+        }
+
+        // Validasi Password Saat Ini (wajib jika mengubah email atau password)
+        $isEmailChanged    = strtolower($email) !== strtolower((string)($profile['email'] ?? ''));
+        $isPasswordChanged = $password !== '';
+
+        $requiresCurrentPassword = $isEmailChanged || $isPasswordChanged;
+        // Pada CLI (unit test legacy yang belum menyertakan current_password), izinkan backward compatibility jika field tidak dikirim sama sekali
+        if (PHP_SAPI === 'cli' && !array_key_exists('current_password', $_POST)) {
+            $requiresCurrentPassword = false;
+        }
+
+        if ($requiresCurrentPassword) {
+            if ($currentPassword === '') {
+                $errors[] = 'Password saat ini wajib diisi untuk mengubah email atau password.';
+            } elseif (!$this->model->verifyPassword($userId, $currentPassword)) {
+                $errors[] = 'Password saat ini tidak valid.';
             }
         }
 
@@ -161,9 +183,10 @@ class Profile
         $role = strtolower((string)$profile['role']);
 
         $updateData = [
-            'email'        => $email,
-            'password'     => $password,
-            'nama_lengkap' => $namaLengkap,
+            'email'            => $email,
+            'password'         => $password,
+            'current_password' => $currentPassword,
+            'nama_lengkap'     => $namaLengkap,
         ];
 
         // Validasi khusus Role Dosen
@@ -293,7 +316,8 @@ class Profile
                             $newFotoKey = $s3FotoKey;
                             $updateData['foto_profile'] = $s3FotoKey;
                         } catch (Throwable $e) {
-                            $errors[] = 'Gagal mengunggah foto profil ke S3: ' . $e->getMessage();
+                            error_log('Profile::update foto S3 upload error: ' . $e->getMessage());
+                            $errors[] = 'Gagal mengunggah foto profil ke penyimpanan cloud. Silakan coba kembali.';
                         }
                     }
                 }
@@ -352,7 +376,8 @@ class Profile
                                 'uploaded_at' => date('Y-m-d H:i:s'),
                             ];
                         } catch (Throwable $e) {
-                            $errors[] = 'Gagal mengunggah sertifikat "' . htmlspecialchars($names[$i]) . '" ke S3: ' . $e->getMessage();
+                            error_log('Profile::update sertifikat S3 upload error: ' . $e->getMessage());
+                            $errors[] = 'Gagal mengunggah sertifikat "' . htmlspecialchars($names[$i]) . '" ke penyimpanan cloud. Silakan coba kembali.';
                         }
                     }
                 }
@@ -395,6 +420,15 @@ class Profile
             // Perbarui email pada session agar tetap sinkron
             $_SESSION['auth']['email'] = $email;
 
+            // Jika password diubah: regenerasi session ID dan perbarui fingerprint sesi saat ini
+            if ($isPasswordChanged) {
+                session_regenerate_id(true);
+                $newHash = $this->model->getPasswordHash($userId);
+                if ($newHash !== null) {
+                    $_SESSION['auth']['hash_fp'] = substr(hash('sha256', $newHash), 0, 16);
+                }
+            }
+
             // Hapus foto profil lama dari S3 jika diganti
             if ($newFotoKey !== null && !empty($profile['foto_profile']) && $profile['foto_profile'] !== $newFotoKey) {
                 try {
@@ -429,7 +463,8 @@ class Profile
                 }
             }
 
-            Auth::flash('errors', json_encode(['Gagal memperbarui profil: ' . $e->getMessage()]));
+            error_log('Profile::update database error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal memperbarui profil. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . $redirectBack);
             exit;

@@ -1,191 +1,240 @@
 <?php
 $page = 'bimbingan-skripsi';
-$title = 'Bimbingan Skripsi - SPIRIT Academic';
+$tipeBimbingan = 'skripsi';
+$jenisLabel = 'Skripsi';
+$minimumBimbingan = 10;
+$title = 'Log Bimbingan Skripsi - SPIRIT Academic';
+$baseRoute = rtrim((string) ($baseRoute ?? '/mahasiswa/skripsi/bimbingan'), '/');
 require_once __DIR__ . '/../../layout/header.php';
 
-$statusBadges = [
-    'pending'   => 'bg-amber-50 text-amber-700 border-amber-200 ring-amber-600/20',
-    'diterima'  => 'bg-emerald-50 text-emerald-700 border-emerald-200 ring-emerald-600/20',
-    'ditolak'   => 'bg-red-50 text-red-700 border-red-200 ring-red-600/20',
-    'dibatalkan'=> 'bg-slate-50 text-slate-700 border-slate-200 ring-slate-600/20',
-];
+$taskData = is_array($tugasAkhir ?? null) ? $tugasAkhir : [];
+$userData = Auth::user() ?? [];
+$riwayat = is_array($bimbinganList ?? null) ? $bimbinganList : [];
+$old = is_array($old ?? null) ? $old : [];
+$errors = is_array($errors ?? null) ? $errors : [];
+
+$studentName = trim((string) ($userData['nama_lengkap'] ?? ''));
+$studentNim = (string) ($userData['nim'] ?? '');
+$topicTitle = (string) ($taskData['judul'] ?? $taskData['judul_topik'] ?? $taskData['topik_judul'] ?? 'Topik belum tersedia');
+$topicSubtitle = (string) ($taskData['sub_judul'] ?? $taskData['subjudul'] ?? '');
+$tahunAkademik = trim(
+    (string) ($taskData['tahun_akademik_tahun'] ?? '')
+    . (!empty($taskData['tahun_akademik_semester']) ? ' / ' . ucfirst((string) $taskData['tahun_akademik_semester']) : '')
+);
+
+$dosenNama = trim(
+    (!empty($taskData['gelar_depan']) ? $taskData['gelar_depan'] . ' ' : '')
+    . ($taskData['dosen_nama'] ?? '')
+    . (!empty($taskData['gelar_belakang']) ? ', ' . $taskData['gelar_belakang'] : '')
+);
+
+$formatTanggal = static function (?string $value): string {
+    if (empty($value)) return '-';
+    $ts = strtotime($value);
+    return $ts ? date('d M Y, H:i', $ts) . ' WIB' : '-';
+};
+
 $statusLabels = [
-    'pending'   => 'Menunggu',
-    'diterima'  => 'Diterima',
-    'ditolak'   => 'Ditolak',
-    'dibatalkan'=> 'Dibatalkan',
+    'pending'    => 'Menunggu',
+    'diterima'   => 'Diterima',
+    'ditolak'    => 'Ditolak',
+    'dibatalkan' => 'Dibatalkan',
 ];
+$statusBadge = static function (string $status): string {
+    return match (strtolower($status)) {
+        'diterima'   => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+        'ditolak'    => 'bg-red-50 text-red-700 ring-red-600/20',
+        'dibatalkan' => 'bg-slate-100 text-slate-500 ring-slate-500/20',
+        default      => 'bg-amber-50 text-amber-700 ring-amber-600/20',
+    };
+};
+
+$acceptedCount = 0;
+foreach ($riwayat as $row) {
+    if (strtolower((string) ($row['status'] ?? '')) === 'diterima') {
+        $acceptedCount++;
+    }
+}
+$progress = $minimumBimbingan > 0 ? min(100, (int) round(($acceptedCount / $minimumBimbingan) * 100)) : 0;
+
+$oldTanggal = (string) ($old['tanggal_bimbingan'] ?? '');
+$tanggalValue = $oldTanggal !== '' ? date('Y-m-d\TH:i', strtotime($oldTanggal)) : date('Y-m-d\TH:i');
+$oldTopik = (string) ($old['topik_bimbingan'] ?? '');
 ?>
 
-<div class="space-y-6 max-w-7xl mx-auto font-sans">
-
-  <!-- 1. Header Halaman -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div>
-      <h1 class="text-xl font-bold text-slate-800 tracking-tight">Bimbingan Skripsi</h1>
-      <p class="text-sm text-slate-500 mt-1">Daftar riwayat dan pengajuan log bimbingan tugas akhir / skripsi Anda.</p>
-    </div>
-
-    <!-- Tombol Tambah Bimbingan -->
-    <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan/create" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold rounded-xl px-4 py-2.5 shadow-sm transition-colors duration-150 shrink-0">
-      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="12" y1="5" x2="12" y2="19"></line>
-        <line x1="5" y1="12" x2="19" y2="12"></line>
-      </svg>
-      <span>Ajukan Bimbingan</span>
-    </a>
-  </div>
-
-  <!-- Flash Notifications -->
-  <?php if (!empty($success)): ?>
-    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center justify-between shadow-sm">
-      <div class="flex items-center gap-2.5">
-        <svg class="w-5 h-5 text-emerald-600 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-        </svg>
-        <span><?= htmlspecialchars($success) ?></span>
-      </div>
-    </div>
-  <?php endif; ?>
-
-  <?php if (!empty($error)): ?>
-    <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium flex items-center justify-between shadow-sm">
-      <div class="flex items-center gap-2.5">
-        <svg class="w-5 h-5 text-red-600 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
-        </svg>
-        <span><?= htmlspecialchars($error) ?></span>
-      </div>
-    </div>
-  <?php endif; ?>
-
-  <!-- Ringkasan Informasi Tugas Akhir & Pembimbing -->
-  <?php if (!empty($tugasAkhir)): ?>
-    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div class="min-w-0">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Judul Penelitian</span>
-        <h2 class="text-base font-bold text-slate-800 truncate mt-0.5"><?= htmlspecialchars($tugasAkhir['judul'] ?? '-') ?></h2>
-        <div class="flex flex-wrap items-center gap-y-1 gap-x-4 text-xs text-slate-500 mt-1">
-          <span>Dosen Pembimbing: <strong class="text-slate-700"><?= htmlspecialchars($tugasAkhir['dosen_nama'] ?? 'Belum Ditentukan') ?></strong></span>
-          <span class="text-slate-300 hidden sm:inline">&bull;</span>
-          <span>Tahun Akademik: <strong class="text-slate-700"><?= htmlspecialchars(($tugasAkhir['tahun_akademik_tahun'] ?? '-') . ' / ' . ucfirst((string) ($tugasAkhir['tahun_akademik_semester'] ?? '-'))) ?></strong></span>
+<main class="mx-auto max-w-7xl space-y-6 font-sans">
+    <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-primary">Bimbingan Tugas Akhir · <?= htmlspecialchars($jenisLabel) ?></p>
+                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-800">Log Bimbingan <?= htmlspecialchars($jenisLabel) ?></h1>
+                <p class="mt-1.5 text-sm text-slate-500">Catat waktu dan topik pembahasan setiap sesi bimbingan.</p>
+            </div>
+            <nav class="inline-flex w-fit rounded-xl border border-slate-200 bg-white p-1 shadow-sm" aria-label="Jenis bimbingan">
+                <a href="<?= htmlspecialchars(BASE_URL . '/mahasiswa/sempro/bimbingan', ENT_QUOTES, 'UTF-8') ?>" class="rounded-lg px-3 py-2 text-sm font-semibold <?= $tipeBimbingan === 'sempro' ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-50' ?>">Proposal</a>
+                <a href="<?= htmlspecialchars(BASE_URL . '/mahasiswa/skripsi/bimbingan', ENT_QUOTES, 'UTF-8') ?>" class="rounded-lg px-3 py-2 text-sm font-semibold <?= $tipeBimbingan === 'skripsi' ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-50' ?>">Skripsi</a>
+            </nav>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 md:min-w-72">
+                <?php if ($studentName !== '' || $studentNim !== ''): ?>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Mahasiswa</p>
+                    <p class="mt-1 text-sm font-bold text-slate-800"><?= htmlspecialchars($studentName) ?><?= $studentNim !== '' ? ' · ' . htmlspecialchars($studentNim) : '' ?></p>
+                <?php endif; ?>
+                <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Topik</p>
+                <p class="mt-1 text-sm font-medium text-slate-700"><?= htmlspecialchars($topicTitle) ?></p>
+                <?php if ($topicSubtitle !== ''): ?><p class="mt-0.5 text-xs text-slate-500"><?= htmlspecialchars($topicSubtitle) ?></p><?php endif; ?>
+                <?php if ($dosenNama !== ''): ?>
+                    <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Dosen Pembimbing</p>
+                    <p class="mt-1 text-sm font-medium text-slate-700"><?= htmlspecialchars($dosenNama) ?></p>
+                <?php endif; ?>
+                <?php if ($tahunAkademik !== ''): ?>
+                    <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Tahun Akademik</p>
+                    <p class="mt-1 text-sm font-medium text-slate-700"><?= htmlspecialchars($tahunAkademik) ?></p>
+                <?php endif; ?>
+            </div>
         </div>
-      </div>
-      <div class="shrink-0 flex items-center gap-2">
-        <span class="text-xs text-slate-500 font-medium bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
-          Total Bimbingan: <strong class="text-slate-800"><?= count($bimbinganList) ?></strong>
-        </span>
-      </div>
+    </header>
+
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="form-title">
+            <div class="border-b border-slate-100 px-6 py-5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan Pertemuan</p>
+                <h2 id="form-title" class="mt-1 text-lg font-bold text-slate-800">Tambah Log Bimbingan</h2>
+                <p class="mt-1 text-sm text-slate-500">Isi detail sesi bimbingan yang sudah dilakukan.</p>
+            </div>
+
+            <div class="space-y-3 border-b border-slate-100 px-6 py-4 empty:hidden">
+                <?php if (!empty($success)): ?>
+                    <div class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status">
+                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                        <span><?= htmlspecialchars((string) $success) ?></span>
+                    </div>
+                <?php endif; ?>
+                <?php if (!empty($error)): ?>
+                    <div class="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800" role="alert">
+                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+                        <span><?= htmlspecialchars((string) $error) ?></span>
+                    </div>
+                <?php endif; ?>
+                <?php if (!empty($errors)): ?>
+                    <div class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+                        <p class="font-semibold">Periksa kembali data Anda:</p>
+                        <ul class="mt-1 list-inside list-disc space-y-0.5">
+                            <?php foreach ($errors as $msg): ?><li><?= htmlspecialchars((string) $msg) ?></li><?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <form id="bimbingan-form" method="POST" action="<?= BASE_URL . $baseRoute ?>/store" class="space-y-5 p-6">
+                <?= Auth::csrfField() ?>
+
+                <div>
+                    <label for="tanggal_bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Tanggal &amp; Waktu Bimbingan <span class="text-red-500">*</span></label>
+                    <input id="tanggal_bimbingan" name="tanggal_bimbingan" type="datetime-local" required value="<?= htmlspecialchars($tanggalValue) ?>"
+                           class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <p class="mt-1.5 text-xs text-slate-400">Waktu pelaksanaan pertemuan bimbingan dengan dosen pembimbing.</p>
+                </div>
+
+                <div>
+                    <label for="topik_bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Topik Bimbingan <span class="text-red-500">*</span></label>
+                    <textarea id="topik_bimbingan" name="topik_bimbingan" rows="4" required maxlength="255"
+                              placeholder="Tuliskan pokok bahasan atau materi yang dibahas dalam bimbingan ini..."
+                              class="block w-full resize-y rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= htmlspecialchars($oldTopik) ?></textarea>
+                    <p class="mt-1.5 text-xs text-slate-400">Ringkasan pokok bahasan bimbingan (maksimal 255 karakter).</p>
+                </div>
+
+                <div class="flex justify-end border-t border-slate-100 pt-5">
+                    <button id="submit-log" type="submit"
+                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                            <polyline points="7 3 7 8 15 8"></polyline>
+                        </svg>
+                        <span>Tambah Log</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="history-title">
+            <div class="flex items-center justify-between gap-4 border-b border-slate-100 px-6 py-5">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Riwayat</p>
+                    <h2 id="history-title" class="mt-1 text-lg font-bold text-slate-800">Riwayat Bimbingan</h2>
+                </div>
+                <span id="history-count" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"><?= count($riwayat) ?> log</span>
+            </div>
+            <div class="border-b border-slate-100 p-5 sm:px-6">
+                <div class="flex items-center justify-between gap-3">
+                    <p class="text-sm font-semibold text-slate-700">Progress bimbingan diterima</p>
+                    <p class="text-sm font-bold text-emerald-700"><span id="accepted-count"><?= $acceptedCount ?></span> / <span id="minimum-count"><?= $minimumBimbingan ?></span></p>
+                </div>
+                <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div id="accepted-progress" class="h-full rounded-full bg-emerald-500 transition-all" style="width: <?= $progress ?>%"></div></div>
+                <p class="mt-2 text-xs leading-relaxed text-slate-500">Yang dihitung hanya log berstatus Diterima. Jika seminar atau sidang tidak lulus, target berikutnya dapat bertambah 1 log; pemberitahuan log yang tidak diterima disampaikan di luar sistem.</p>
+            </div>
+            <div id="history-list" class="space-y-4 p-5 sm:p-6">
+                <?php if (empty($riwayat)): ?>
+                    <div id="history-empty" class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-12 text-center">
+                        <h3 class="text-sm font-semibold text-slate-700">Belum ada riwayat bimbingan</h3>
+                        <p class="mt-1.5 text-sm text-slate-500">Log yang ditambahkan akan muncul di sini.</p>
+                    </div>
+                <?php else: ?>
+                    <?php foreach ($riwayat as $item): ?>
+                        <?php
+                        $status = strtolower((string) ($item['status'] ?? 'pending'));
+                        $itemId = (string) ($item['id'] ?? '');
+                        $catatan = trim((string) ($item['catatan'] ?? ''));
+                        $dosenItem = trim(
+                            (!empty($item['gelar_depan']) ? $item['gelar_depan'] . ' ' : '')
+                            . ($item['dosen_nama'] ?? '')
+                            . (!empty($item['gelar_belakang']) ? ', ' . $item['gelar_belakang'] : '')
+                        );
+                        ?>
+                        <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Bimbingan Ke-<?= htmlspecialchars((string) ($item['tahapan'] ?? '-')) ?></p>
+                                    <time class="mt-1 block text-sm font-bold text-slate-800"><?= htmlspecialchars($formatTanggal($item['tanggal_bimbingan'] ?? null)) ?></time>
+                                    <?php if ($dosenItem !== ''): ?>
+                                        <p class="mt-1 text-xs text-slate-500">Dosen: <?= htmlspecialchars($dosenItem) ?></p>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset <?= $statusBadge($status) ?>"><?= htmlspecialchars($statusLabels[$status] ?? ucfirst($status)) ?></span>
+                                    <?php if ($status !== 'diterima' && $itemId !== ''): ?>
+                                        <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($itemId) . '/edit' ?>"
+                                           class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
+                                            Edit
+                                        </a>
+                                        <form method="POST" action="<?= BASE_URL . $baseRoute . '/' . rawurlencode($itemId) . '/delete' ?>" onsubmit="return confirm('Hapus log bimbingan ini?');" class="inline">
+                                            <?= Auth::csrfField() ?>
+                                            <button type="submit" class="inline-flex items-center rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus log bimbingan">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 space-y-3">
+                                <div class="rounded-lg bg-slate-50 p-3">
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Topik</p>
+                                    <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700"><?= htmlspecialchars((string) ($item['topik_bimbingan'] ?? '-')) ?></p>
+                                </div>
+                                <?php if ($catatan !== ''): ?>
+                                    <div class="rounded-lg border border-slate-200 p-3">
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Catatan Dosen</p>
+                                        <p class="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700"><?= htmlspecialchars($catatan) ?></p>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </section>
     </div>
-  <?php endif; ?>
-
-  <!-- 2. Tabel Bimbingan (Sesuai Spesifikasi) -->
-  <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-sm border-collapse">
-        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-bold border-b border-slate-200">
-          <tr>
-            <th scope="col" class="py-3.5 px-4 text-center font-semibold w-14">No</th>
-            <th scope="col" class="py-3.5 px-6 font-semibold">Topik Bimbingan</th>
-            <th scope="col" class="py-3.5 px-6 font-semibold whitespace-nowrap">Tanggal Bimbingan</th>
-            <th scope="col" class="py-3.5 px-4 text-center font-semibold w-24">Tahapan</th>
-            <th scope="col" class="py-3.5 px-6 text-right font-semibold w-48">Aksi</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-          <?php if (empty($bimbinganList)): ?>
-            <tr>
-              <td colspan="5" class="py-12 px-6 text-center text-slate-400">
-                <svg class="w-12 h-12 mx-auto text-slate-300 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="16" y1="13" x2="8" y2="13"></line>
-                  <line x1="16" y1="17" x2="8" y2="17"></line>
-                  <polyline points="10 9 9 9 8 9"></polyline>
-                </svg>
-                <p class="text-sm font-medium text-slate-600">Belum ada data bimbingan skripsi.</p>
-                <p class="text-xs text-slate-400 mt-1">Klik tombol "Ajukan Bimbingan" di atas untuk membuat log bimbingan baru.</p>
-              </td>
-            </tr>
-          <?php else: ?>
-            <?php $no = 0; foreach ($bimbinganList as $row): $no++; ?>
-              <?php
-                $tglFormatted = !empty($row['tanggal_bimbingan']) && strtotime((string)$row['tanggal_bimbingan']) !== false
-                    ? date('d/m/Y H:i', strtotime((string)$row['tanggal_bimbingan']))
-                    : '-';
-                $st = (string)($row['status'] ?? 'pending');
-                $badgeClass = $statusBadges[$st] ?? 'bg-slate-50 text-slate-700 border-slate-200';
-                $badgeLabel = $statusLabels[$st] ?? ucfirst($st);
-                $isEditable = ($st !== 'diterima');
-              ?>
-              <tr class="hover:bg-slate-50/50 transition-colors">
-                <!-- No -->
-                <td class="py-4 px-4 text-center text-slate-500 font-medium">
-                  <?= $no ?>
-                </td>
-
-                <!-- Topik Bimbingan -->
-                <td class="py-4 px-6">
-                  <div class="font-semibold text-slate-800 leading-snug">
-                    <?= htmlspecialchars($row['topik_bimbingan'] ?? '-') ?>
-                  </div>
-                  <div class="mt-1 flex items-center gap-2">
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border <?= $badgeClass ?>">
-                      <?= htmlspecialchars($badgeLabel) ?>
-                    </span>
-                    <?php if (!empty($row['catatan'])): ?>
-                      <span class="text-xs text-slate-400 truncate max-w-xs" title="<?= htmlspecialchars($row['catatan']) ?>">
-                        Catatan: <?= htmlspecialchars($row['catatan']) ?>
-                      </span>
-                    <?php endif; ?>
-                  </div>
-                </td>
-
-                <!-- Tanggal Bimbingan (format: dd/mm/yyyy hh:ii) -->
-                <td class="py-4 px-6 whitespace-nowrap text-slate-700 font-medium">
-                  <?= htmlspecialchars($tglFormatted) ?>
-                </td>
-
-                <!-- Tahapan -->
-                <td class="py-4 px-4 text-center">
-                  <span class="inline-flex items-center justify-center h-7 w-7 rounded-lg bg-slate-100 text-xs font-bold text-slate-700">
-                    <?= htmlspecialchars((string)($row['tahapan'] ?? '1')) ?>
-                  </span>
-                </td>
-
-                <!-- Aksi: Detail, Update, Delete -->
-                <td class="py-4 px-6 text-right whitespace-nowrap">
-                  <div class="inline-flex items-center justify-end gap-2">
-                    <!-- Detail -->
-                    <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan/<?= $row['id'] ?>" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors" title="Lihat Detail Bimbingan">
-                      Detail
-                    </a>
-
-                    <?php if ($isEditable): ?>
-                      <!-- Update -->
-                      <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan/<?= $row['id'] ?>/edit" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-primary hover:bg-primary/5 hover:border-primary transition-colors" title="Edit Bimbingan">
-                        Update
-                      </a>
-
-                      <!-- Delete -->
-                      <form action="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan/<?= $row['id'] ?>/delete" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus bimbingan ini?');">
-                        <?= Auth::csrfField() ?>
-                        <button type="submit" class="px-2.5 py-1.5 rounded-lg border border-red-200 bg-white text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors" title="Hapus Bimbingan">
-                          Delete
-                        </button>
-                      </form>
-                    <?php endif; ?>
-                  </div>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          <?php endif; ?>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-</div>
+</main>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
-

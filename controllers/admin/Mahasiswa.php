@@ -223,7 +223,8 @@ class Mahasiswa
             header('Location: ' . BASE_URL . '/admin/mahasiswa');
             exit;
         } catch (Throwable $e) {
-            Auth::flash('errors', json_encode(['Gagal menyimpan data: ' . $e->getMessage()]));
+            error_log('admin/Mahasiswa::store error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal menyimpan data. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
             exit;
@@ -384,7 +385,8 @@ class Mahasiswa
             header('Location: ' . BASE_URL . '/admin/mahasiswa');
             exit;
         } catch (Throwable $e) {
-            Auth::flash('errors', json_encode(['Gagal memperbarui data: ' . $e->getMessage()]));
+            error_log('admin/Mahasiswa::update error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal memperbarui data. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . '/admin/mahasiswa/' . $id . '/edit');
             exit;
@@ -408,7 +410,8 @@ class Mahasiswa
             $this->model->delete($id);
             Auth::flash('success_delete', 'Akun mahasiswa ' . $mahasiswa['nama_lengkap'] . ' berhasil dihapus.');
         } catch (Throwable $e) {
-            Auth::flash('error', 'Gagal menghapus mahasiswa: ' . $e->getMessage());
+            error_log('admin/Mahasiswa::delete error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menghapus mahasiswa. Silakan coba kembali.');
         }
 
         header('Location: ' . BASE_URL . '/admin/mahasiswa');

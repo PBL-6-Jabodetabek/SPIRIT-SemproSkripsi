@@ -3,6 +3,7 @@ vendor/
 node_modules/
 .agents/
 
+AGENTS.md
 RULES.md
 test/e2e/.auth/
 test/e2e/.artifacts/

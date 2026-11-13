@@ -56,15 +56,15 @@ class RubrikModel
         $stmt->execute([$rubrikId]);
         $components = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Data lama menyimpan bobot dalam satuan persen (misalnya 30),
-        // sedangkan format sekarang menyimpannya sebagai pecahan (0.30).
+        // Kompatibilitas pembacaan: konversi in-memory jika data legacy disimpan dalam persen tanpa memutasi DB
         $legacyTotal = array_sum(array_map(static fn($item) => (float) $item['bobot'], $components));
         if ($legacyTotal > 1.000001) {
-            $normalize = $this->db->prepare('UPDATE komponen_penilaian SET bobot = bobot / 100 WHERE rubrik_id = ? AND deleted_at IS NULL');
-            $normalize->execute([$rubrikId]);
-            foreach ($components as &$item) $item['bobot'] = (float) $item['bobot'] / 100;
+            foreach ($components as &$item) {
+                $item['bobot'] = (float) $item['bobot'] / 100;
+            }
             unset($item);
         }
+
         return $components;
     }
 
@@ -97,15 +97,58 @@ class RubrikModel
         return $id;
     }
 
+    public function beginTransaction(): bool
+    {
+        if ($this->db->inTransaction()) {
+            return false;
+        }
+        return $this->db->beginTransaction();
+    }
+
+    public function commit(): bool
+    {
+        if ($this->db->inTransaction()) {
+            return $this->db->commit();
+        }
+        return false;
+    }
+
+    public function rollBack(): bool
+    {
+        if ($this->db->inTransaction()) {
+            return $this->db->rollBack();
+        }
+        return false;
+    }
+
     public function update(string $id, array $data): bool
     {
         if (!Uuid::isValid($id)) return false;
         $old = $this->getById($id);
         if ($old === null) return false;
-        $stmt = $this->db->prepare('UPDATE rubrik SET tahun_akademik_id = ?, nama = ?, tipe = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
-        $ok = $stmt->execute([$data['tahun_akademik_id'], trim($data['nama']), $data['tipe'], $id]);
-        if ($ok) AuditTrailModel::log('UPDATE', 'rubrik', ['id' => $id] + $data, $old, null, $this->db);
-        return $ok;
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+        try {
+            $stmt = $this->db->prepare('UPDATE rubrik SET tahun_akademik_id = ?, nama = ?, tipe = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
+            $ok = $stmt->execute([$data['tahun_akademik_id'], trim($data['nama']), $data['tipe'], $id]);
+            if ($ok && ($data['tipe'] ?? '') === 'sempro') {
+                $this->rebalanceSemproComponents($id);
+            }
+            if ($ok) {
+                AuditTrailModel::log('UPDATE', 'rubrik', ['id' => $id] + $data, $old, null, $this->db);
+            }
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+            return $ok;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function delete(string $id): bool
@@ -113,7 +156,10 @@ class RubrikModel
         if (!Uuid::isValid($id)) return false;
         $old = $this->getById($id);
         if ($old === null) return false;
-        $this->db->beginTransaction();
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
         try {
             $component = $this->db->prepare('UPDATE komponen_penilaian SET deleted_at = CURRENT_TIMESTAMP WHERE rubrik_id = ? AND deleted_at IS NULL');
             $component->execute([$id]);
@@ -122,10 +168,14 @@ class RubrikModel
             if ($ok) {
                 AuditTrailModel::log('DELETE', 'rubrik', ['deleted_at' => date('Y-m-d H:i:s')], $old, null, $this->db);
             }
-            $this->db->commit();
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
             return $ok;
         } catch (Throwable $e) {
-            $this->db->rollBack();
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $e;
         }
     }
@@ -133,10 +183,12 @@ class RubrikModel
     public function getComponent(string $id, string $rubrikId): ?array
     {
         if (!Uuid::isValid($id) || !Uuid::isValid($rubrikId)) return null;
-        $this->getComponents($rubrikId);
         $stmt = $this->db->prepare('SELECT id, rubrik_id, nama, bobot, max_nilai FROM komponen_penilaian WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL LIMIT 1');
         $stmt->execute([$id, $rubrikId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row !== false && (float) $row['bobot'] > 1.000001) {
+            $row['bobot'] = (float) $row['bobot'] / 100;
+        }
         return $row === false ? null : $row;
     }
 
@@ -171,19 +223,38 @@ class RubrikModel
 
     public function rebalanceSemproComponents(string $rubrikId): void
     {
-        $stmt = $this->db->prepare('SELECT id FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL ORDER BY created_at, id');
-        $stmt->execute([$rubrikId]);
-        $ids = $stmt->fetchAll(PDO::FETCH_COLUMN);
-        $count = count($ids);
-        if ($count === 0) return;
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+        try {
+            $stmt = $this->db->prepare('SELECT id FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL ORDER BY created_at, id');
+            $stmt->execute([$rubrikId]);
+            $ids = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            $count = count($ids);
+            if ($count === 0) {
+                if (!$hasOuterTx) {
+                    $this->db->commit();
+                }
+                return;
+            }
 
-        $update = $this->db->prepare('UPDATE komponen_penilaian SET bobot = ?, max_nilai = 100, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-        $baseWeight = floor((1 / $count) * 10000) / 10000;
-        $assigned = 0.0;
-        foreach ($ids as $index => $id) {
-            $weight = $index === $count - 1 ? 1 - $assigned : $baseWeight;
-            $update->execute([$weight, $id]);
-            $assigned += $weight;
+            $update = $this->db->prepare('UPDATE komponen_penilaian SET bobot = ?, max_nilai = 100, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $baseWeight = floor((1 / $count) * 10000) / 10000;
+            $assigned = 0.0;
+            foreach ($ids as $index => $id) {
+                $weight = $index === $count - 1 ? 1 - $assigned : $baseWeight;
+                $update->execute([$weight, $id]);
+                $assigned += $weight;
+            }
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
         }
     }
 }

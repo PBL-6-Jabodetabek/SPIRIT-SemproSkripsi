@@ -151,7 +151,8 @@ class Prodi
             header('Location: ' . BASE_URL . '/admin/prodi');
             exit;
         } catch (Throwable $e) {
-            Auth::flash('errors', json_encode(['Gagal menyimpan data: ' . $e->getMessage()]));
+            error_log('admin/Prodi::store error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal menyimpan data. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . '/admin/prodi/create');
             exit;
@@ -245,7 +246,8 @@ class Prodi
             header('Location: ' . BASE_URL . '/admin/prodi');
             exit;
         } catch (Throwable $e) {
-            Auth::flash('errors', json_encode(['Gagal memperbarui data: ' . $e->getMessage()]));
+            error_log('admin/Prodi::update error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal memperbarui data. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . '/admin/prodi/' . $id . '/edit');
             exit;
@@ -285,7 +287,8 @@ class Prodi
             $this->model->delete($id);
             Auth::flash('success', 'Program studi ' . $prodi['nama_prodi'] . ' (' . $prodi['kode_prodi'] . ') berhasil dihapus.');
         } catch (Throwable $e) {
-            Auth::flash('error', 'Gagal menghapus program studi: ' . $e->getMessage());
+            error_log('admin/Prodi::delete error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menghapus program studi. Silakan coba kembali.');
         }
 
         header('Location: ' . BASE_URL . '/admin/prodi');

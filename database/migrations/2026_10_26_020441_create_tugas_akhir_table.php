@@ -8,6 +8,8 @@ return new class {
             CREATE TYPE enum_status_tugas_akhir AS ENUM (
                 'pengajuan_judul',
                 'bimbingan_proposal',
+                'pengajuan_seminar',
+                'seminar_ditolak',
                 'seminar_proposal',
                 'revisi_proposal',
                 'bimbingan_skripsi',
@@ -33,6 +35,7 @@ return new class {
                 sub_judul VARCHAR(255) NOT NULL,
                 abstrak TEXT NOT NULL,
                 sumber_referensi JSONB DEFAULT NULL,
+                draft_proposal VARCHAR(255) DEFAULT NULL,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
