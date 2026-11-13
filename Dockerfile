@@ -21,7 +21,7 @@ COPY composer*.json ./
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
 # Final Production Image
-FROM dunglas/frankenphp:latest-php8.4-alpine AS runner
+FROM dunglas/frankenphp:php8.4-alpine AS runner
 
 # Enable PHP production settings
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
