@@ -1,5 +1,7 @@
 .git
 .gitignore
+.github
+.vscode
 .env
 .env.*
 node_modules
@@ -7,5 +9,8 @@ vendor
 test
 .agents
 .artifacts
+Dockerfile
+docker-compose*.yml
+tsconfig.json
 *.md
 *.log

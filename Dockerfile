@@ -5,9 +5,10 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-COPY tailwind.config.js ./
+COPY tailwind.config.js index.php ./
 COPY assets/ ./assets/
 COPY views/ ./views/
+COPY controllers/ ./controllers/
 
 RUN npm run build
 
@@ -38,6 +39,7 @@ WORKDIR /app
 # Copy source code & Caddyfile
 COPY . /app
 COPY Caddyfile /etc/frankenphp/Caddyfile
+RUN rm -f /app/Caddyfile /app/tailwind.config.js /app/jabodetabek
 
 # Copy Tailwind CSS & Composer dependencies from previous stage
 COPY --from=frontend-builder /app/assets/css/style.css /app/assets/css/style.css
