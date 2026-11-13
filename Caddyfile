@@ -1,0 +1,42 @@
+{
+    {$CADDY_GLOBAL_OPTIONS}
+
+    frankenphp {
+        php_ini {
+            upload_max_filesize 20M
+            post_max_size 25M
+            memory_limit 256M
+            session.use_strict_mode 1
+            session.use_only_cookies 1
+            session.cookie_httponly 1
+            expose_php Off
+        }
+    }
+
+    servers {
+        trusted_proxies static private_ranges
+    }
+}
+
+{$SERVER_NAME::80} {
+    root * /app
+    encode zstd br gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+        -X-Powered-By
+    }
+
+    # Block dotfiles, sensitive extensions, internal folders, and CLI/config files
+    @sensitive {
+        path_regexp (^\/\.|\.(json|lock|sql|sqlite|log|bak|old|swp|md|ya?ml|ts)$)
+        path /config/* /controllers/* /core/* /database/* /docs/* /models/* /routes/* /test/* /vendor/* /views/* /Caddyfile /Dockerfile /jabodetabek /tailwind.config.js
+    }
+    respond @sensitive "Forbidden" 403
+
+    # FrankenPHP Front Controller MVC Routing
+    php_server
+}
