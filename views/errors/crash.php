@@ -16,8 +16,8 @@
         <p class="text-muted small mb-3">Ini bukan 404 -- ini beneran ada yang salah di kode.</p>
 
         <div class="text-start bg-white border rounded-3 p-3 small font-monospace text-break">
-            <?= $exception->getMessage() ?><br>
-            <span class="text-muted"><?= $exception->getFile() ?>:<?= $exception->getLine() ?></span>
+            <?= htmlspecialchars((string) $exception->getMessage(), ENT_QUOTES, 'UTF-8') ?><br>
+            <span class="text-muted"><?= htmlspecialchars((string) $exception->getFile(), ENT_QUOTES, 'UTF-8') ?>:<?= (int) $exception->getLine() ?></span>
         </div>
     </div>
 

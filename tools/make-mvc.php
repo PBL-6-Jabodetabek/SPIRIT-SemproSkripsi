@@ -139,8 +139,8 @@ class {{NAME}}
 
         if (${{LOWER}} === null) {
             http_response_code(404);
-            echo '404 - {{NAME}} not found';
-            return;
+            require dirname(__DIR__) . '/views/errors/404.php';
+            exit;
         }
 
         $isEdit = true;
@@ -155,8 +155,8 @@ class {{NAME}}
     {
         if ($this->model->getById($id) === null) {
             http_response_code(404);
-            echo '404 - {{NAME}} not found';
-            return;
+            require dirname(__DIR__) . '/views/errors/404.php';
+            exit;
         }
 
         $this->model->update($id, [
@@ -171,8 +171,8 @@ class {{NAME}}
     {
         if ($this->model->getById($id) === null) {
             http_response_code(404);
-            echo '404 - {{NAME}} not found';
-            return;
+            require dirname(__DIR__) . '/views/errors/404.php';
+            exit;
         }
 
         $this->model->delete($id);
@@ -223,6 +223,7 @@ $indexViewTemplate = <<<'EOT'
                             </a>
                             <form action="<?= BASE_URL ?>/{{SLUG}}/<?= $row['id'] ?>/delete" method="POST" class="d-inline"
                                   onsubmit="return confirm('Are you sure?')">
+                                <?= Auth::csrfField() ?>
                                 <button type="submit" class="btn btn-outline-danger btn-sm">
                                     <i class="bi bi-trash"></i>
                                 </button>
@@ -256,6 +257,7 @@ require_once __DIR__ . '/../layout/header.php';
 
             <div class="card-body">
                 <form action="<?= $isEdit ? BASE_URL . '/{{SLUG}}/' . $id . '/update' : BASE_URL . '/{{SLUG}}/store' ?>" method="POST">
+                    <?= Auth::csrfField() ?>
 
                     <div class="mb-3">
                         <label class="form-label">Name</label>

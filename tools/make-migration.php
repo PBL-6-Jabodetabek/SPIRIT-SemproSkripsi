@@ -1,7 +1,7 @@
 <?php
 
 $root = dirname(__DIR__);
-$dir  = $root . '/migrations';
+$dir  = $root . '/database/migrations';
 
 function allMigrations(string $dir): array
 {
@@ -176,7 +176,7 @@ PHP;
 
     file_put_contents($filePath, $migrationTemplate);
     echo "\n";
-    echo "\tDONE | migrations/{$fileName}\n";
+    echo "\tDONE | /database/migrations/{$fileName}\n";
     echo "\n";
     echo "\t[INFO] Migration berhasil dibuat.\n\n";
 }

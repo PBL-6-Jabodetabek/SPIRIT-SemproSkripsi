@@ -1,29 +1,685 @@
-<?php global $page; ?>
-<!DOCTYPE html>
-<html lang="en">
+<?php
+$currentUser = Auth::user();
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$basePath = parse_url(BASE_URL, PHP_URL_PATH) ?: '';
+if ($basePath !== '' && str_starts_with($requestPath, $basePath)) {
+    $requestPath = substr($requestPath, strlen($basePath)) ?: '/';
+}
+$requestPath = '/' . trim($requestPath, '/');
+$isTopikPage = str_contains($requestPath, '/admin/dosen/topik');
+$isDosenTopikPage = str_starts_with($requestPath, '/dosen/topik');
+$isDosenPage = str_contains($requestPath, '/admin/dosen') && !$isTopikPage;
+$isMahasiswaPage = str_contains($requestPath, '/admin/mahasiswa');
+$isPengajuanJudulPage = str_contains($requestPath, '/pengajuan-judul');
+$isProdiPage = str_contains($requestPath, '/admin/prodi');
+$isRubrikPage = str_contains($requestPath, '/admin/rubrik');
+$isTahunAkademikPage = str_contains($requestPath, '/admin/tahun-akademik');
+$isJejakAuditPage = str_contains($requestPath, '/admin/jejak-audit');
+$isLokasiPage = str_starts_with($requestPath, '/admin/lokasi');
+$isAdminPendaftaranSemproPage = str_starts_with($requestPath, '/admin/sempro/pendaftaran');
+$isMahasiswaPendaftaranSemproPage = str_starts_with($requestPath, '/mahasiswa/sempro/pendaftaran');
+$isDosenPengajuanSemproPage = str_starts_with($requestPath, '/dosen/sempro/pengajuan');
+$isDashboardPage = in_array($requestPath, ['/', '/dashboard'], true);
+$isProfilePage = (str_contains($requestPath, '/profil') || str_contains($requestPath, '/profile'));
+
+$role       = strtolower((string) ($currentUser['role'] ?? ''));
+$roleLabels = [
+    'admin'     => 'Administrator',
+    'dosen'     => 'Dosen',
+    'mahasiswa' => 'Mahasiswa',
+];
+$roleShortLabels = [
+    'admin'     => 'Admin',
+    'dosen'     => 'Dosen',
+    'mahasiswa' => 'Mahasiswa',
+];
+$roleLabel  = $roleLabels[$role] ?? 'Pengguna';
+$roleShort  = $roleShortLabels[$role] ?? 'Pengguna';
+
+// Judul topbar mengikuti halaman yang sedang dibuka.
+$pageTitles = [
+    'dashboard'   => 'Dashboard Overview',
+    'dosen'       => 'Manajemen Dosen',
+    'mahasiswa'   => 'Manajemen Mahasiswa',
+    'prodi'       => 'Program Studi',
+    'profile'     => 'Profil Pengguna',
+    'jejakAudit'  => 'Jejak Audit',
+];
+$dashboardTitles = [
+    'admin'     => 'Dashboard Overview',
+    'dosen'     => 'Dashboard Dosen',
+    'mahasiswa' => 'Dashboard Mahasiswa',
+];
+$pageTitles['dashboard'] = $dashboardTitles[$role] ?? 'Dashboard Overview';
+$pageTitle = $isPengajuanJudulPage ? 'Pengajuan Judul' : ($isRubrikPage ? 'Rubrik Penilaian' : ($isJejakAuditPage ? $pageTitles['jejakAudit'] : (($isTopikPage || $isDosenTopikPage) ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic')))))))));
+
+$userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
+
+if ($userName === '' && isset($profile) && is_array($profile)) {
+    $userName = trim((string) ($profile['nama_lengkap'] ?? ''));
+}
+
+if ($userName === '') {
+    $emailLocal = (string) strstr((string) ($currentUser['email'] ?? ''), '@', true);
+    $userName   = trim(ucwords(str_replace(['.', '_', '-'], ' ', $emailLocal)));
+}
+
+if ($userName === '') {
+    $userName = $roleShort;
+}
+
+$nameParts    = preg_split('/\s+/', $userName) ?: [];
+$userInitials = strtoupper(
+    substr($nameParts[0] ?? '', 0, 1) . substr($nameParts[1] ?? '', 0, 1)
+);
+if ($userInitials === '') {
+    $userInitials = 'PR';
+}
+
+$userPhotoUrl = null;
+if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url'])) {
+    $userPhotoUrl = $profile['foto_profile_url'];
+}
+?>
+<!doctype html>
+<html lang="id" class="h-full">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $title ?? 'Aplikasi klean' ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="<?= BASE_URL ?>/assets/css/style.css" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title><?= $title ?? 'SPIRIT Academic - Dashboard Admin' ?></title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            primary: '#6D28D9',
+            primaryhover: '#5B21B6',
+            secondary: '#F59E0B',
+          }
+        }
+      }
+    }
+  </script>
 </head>
-<body>
+<body class="h-full m-0 font-sans bg-slate-50 text-slate-800 flex overflow-hidden antialiased">
 
-    <div class="app-shell" id="appShell">
+<div class="flex w-full h-screen overflow-hidden">
 
-        <div class="sidebar">
-            <a href="<?= BASE_URL ?>/" class="sidebar-brand">
-                <span class="brand-mark"><i class="bi bi-box-seam"></i></span>
-                Logo klean
+  <!-- SIDEBAR (Role: Administrator) -->
+  <aside id="sidebar" class="w-72 flex-shrink-0 bg-primaryhover text-white flex flex-col h-screen rounded-r-2xl shadow-lg z-20 transition-all duration-300 hidden md:flex">
+    
+    <!-- Profile Card Section -->
+    <div class="p-6 border-b border-white/10 shrink-0">
+      <div class="flex items-center gap-3">
+        <!-- Avatar (Kotak Rounded) -->
+        <div class="w-11 h-11 rounded-xl bg-secondary flex items-center justify-center font-extrabold text-primary text-base shadow-sm shrink-0 overflow-hidden">
+          <?php if (!empty($userPhotoUrl)): ?>
+            <img src="<?= htmlspecialchars($userPhotoUrl) ?>" alt="Avatar" class="w-full h-full object-cover">
+          <?php else: ?>
+            <?= htmlspecialchars($userInitials) ?>
+          <?php endif; ?>
+        </div>
+        <div class="min-w-0">
+          <h2 class="text-sm font-bold text-white leading-tight truncate"><?= htmlspecialchars($userName) ?></h2>
+          <p class="text-xs text-white/60 font-medium truncate mt-0.5"><?= htmlspecialchars($currentUser['email'] ?? 'admin@spirit.ac.id') ?></p>
+        </div>
+      </div>
+      
+      <!-- Role Badge (Background Transparan/Putih Tipis) -->
+      <div class="mt-4">
+        <span class="inline-flex items-center bg-white/15 text-white text-xs font-semibold px-2.5 py-1 rounded-md tracking-wide">
+          <?= htmlspecialchars($roleLabel) ?>
+        </span>
+      </div>
+    </div>
+
+    <!-- Navigation Menu Section -->
+    <?php
+      $isDashboard = $isDashboardPage;
+      $isProfile   = $isProfilePage;
+
+      // Grup menu Admin
+      $isAdminMahasiswaOpen = $isMahasiswaPage || str_contains($requestPath, '/admin/sempro/bimbingan') || $isAdminPendaftaranSemproPage;
+      $isAdminDosenOpen     = $isDosenPage || $isTopikPage || str_contains($requestPath, '/admin/skripsi/bimbingan');
+
+      // Grup menu Mahasiswa
+      $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'sempro/bimbingan', 'hasil-sempro', 'sempro/pendaftaran'];
+      $skripsiGroup   = ['pengajuan-skripsi', 'bimbingan-skripsi', 'skripsi/bimbingan', 'hasil-skripsi'];
+      $isProposalOpen = str_contains($requestPath, '/pengajuan-judul') || str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/hasil-sempro') || $isMahasiswaPendaftaranSemproPage;
+      $isSkripsiOpen  = str_contains($requestPath, '/pengajuan-skripsi') || str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi');
+
+      // Grup menu Dosen
+      $bimbinganGroup  = ['dosen/sempro/bimbingan', 'dosen/skripsi/bimbingan'];
+      $penilaianGroup  = ['penilaian-sempro', 'penilaian-skripsi'];
+      $isBimbinganOpen = str_contains($requestPath, '/dosen/sempro/bimbingan') || str_contains($requestPath, '/dosen/skripsi/bimbingan') || $isDosenPengajuanSemproPage;
+      $isPenilaianOpen = str_contains($requestPath, '/penilaian-sempro') || str_contains($requestPath, '/penilaian-skripsi');
+    ?>
+    <nav class="p-3 flex-1 mt-2 overflow-y-auto space-y-0.5 whitespace-nowrap">
+
+      <!-- 1. Dashboard -->
+      <a href="<?= BASE_URL ?>/dashboard"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= $isDashboard ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+        <span>Dashboard</span>
+      </a>
+
+      <?php if ($role === 'admin'): ?>
+      <!-- ─── SECTION LABEL ─── -->
+      <p class="px-4 pt-3 pb-1 text-xs font-semibold text-white/30 uppercase tracking-widest">Manajemen</p>
+
+      <!-- 3. Mahasiswa (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isAdminMahasiswaOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Manajemen Mahasiswa</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isAdminMahasiswaOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <!-- Sub-menu Mahasiswa -->
+        <div class="<?= $isAdminMahasiswaOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/admin/mahasiswa"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isMahasiswaPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              Akun Mahasiswa
             </a>
+            <a href="<?= BASE_URL ?>/admin/sempro/bimbingan"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/admin/sempro/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              Bimbingan Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/admin/sempro/pendaftaran"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isAdminPendaftaranSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h7"></path></svg>
+              Pendaftaran Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/revisi-sempro"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/revisi-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
+              Revisi Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/hasil-sempro"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/hasil-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 2.5 2.5L16 9"></path></svg>
+              Hasil Sempro
+            </a>
+          </div>
+        </div>
+      </div>
 
-            <ul class="sidebar-nav">
-            </ul>
+      <!-- 4. Dosen (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isAdminDosenOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="8.5" cy="7" r="4"></circle>
+            <polyline points="17 11 19 13 23 9"></polyline>
+          </svg>
+          <span>Manajemen Dosen</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isAdminDosenOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <!-- Sub-menu Dosen -->
+        <div class="<?= $isAdminDosenOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/admin/dosen"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isDosenPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+              Akun Dosen
+            </a>
+            <a href="<?= BASE_URL ?>/admin/dosen/topik"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isTopikPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path></svg>
+              Topik Dosen
+            </a>
+            <a href="<?= BASE_URL ?>/admin/skripsi/bimbingan"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/admin/skripsi/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              Bimbingan Skripsi
+            </a>
+            <a href="<?= BASE_URL ?>/revisi-skripsi"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/revisi-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
+              Revisi Skripsi
+            </a>
+            <a href="<?= BASE_URL ?>/hasil-skripsi"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/hasil-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 2.5 2.5L16 9"></path></svg>
+              Hasil Skripsi
+            </a>
+          </div>
+        </div>
+      </div>
 
+      <!-- 5. Program Studi -->
+      <a href="<?= BASE_URL ?>/admin/prodi"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= $isProdiPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"></path>
+          <path d="M8 9v.01M8 12v.01M8 15v.01M8 18v.01M16 12v.01M16 15v.01M16 18v.01"></path>
+        </svg>
+        <span>Program Studi</span>
+      </a>
+
+      <!-- Pengajuan Judul -->
+      <a href="<?= BASE_URL ?>/admin/pengajuan-judul"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= $isPengajuanJudulPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <path d="M14 2v6h6M8 13h8M8 17h8"></path>
+        </svg>
+        <span>Pengajuan Judul</span>
+      </a>
+
+      <!-- Rubrik Penilaian -->
+      <a href="<?= BASE_URL ?>/admin/rubrik"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= $isRubrikPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="17" rx="2"></rect>
+          <path d="M8 9h8M8 13h8M8 17h5"></path>
+        </svg>
+        <span>Rubrik Penilaian</span>
+      </a>
+
+      <!-- ─── SECTION LABEL ─── -->
+      <p class="px-4 pt-3 pb-1 text-xs font-semibold text-white/30 uppercase tracking-widest">Sistem</p>
+
+      <!-- Tahun Akademik -->
+      <a href="<?= BASE_URL ?>/admin/tahun-akademik"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= $isTahunAkademikPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path>
+          <path d="M8 7h8M8 11h8M8 15h5"></path>
+        </svg>
+        <span>Tahun Akademik</span>
+      </a>
+
+      <a href="<?= BASE_URL ?>/admin/lokasi"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= $isLokasiPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+        <span>Manajemen Lokasi</span>
+      </a>
+
+      <!-- 5. Verifikasi Berkas -->
+      <a href="<?= BASE_URL ?>/verifikasi"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= str_contains($requestPath, '/verifikasi') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <path d="m9 15 2 2 4-4"></path>
+        </svg>
+        <span>Verifikasi Berkas</span>
+      </a>
+
+      <!-- 6. Penjadwalan -->
+      <a href="<?= BASE_URL ?>/penjadwalan"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= str_contains($requestPath, '/penjadwalan') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+          <path d="M16 2v4M8 2v4M3 10h18"></path>
+          <circle cx="15.5" cy="16" r="3"></circle>
+          <path d="M15.5 14.5V16l1 1"></path>
+        </svg>
+        <span>Penjadwalan</span>
+      </a>
+
+      <!-- 7. Jejak Audit -->
+      <a href="<?= BASE_URL ?>/admin/jejak-audit"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= $isJejakAuditPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span>Jejak Audit</span>
+      </a>
+
+      <?php endif; ?>
+
+      <?php if ($role === 'dosen'): ?>
+      <a href="<?= BASE_URL ?>/dosen/pengajuan-judul" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 <?= str_contains($requestPath, '/dosen/pengajuan-judul') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8"></path></svg>
+        <span>Pengajuan Judul</span>
+      </a>
+
+      <a href="<?= BASE_URL ?>/dosen/topik"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 <?= $isDosenTopikPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path></svg>
+        <span>Topik Dosen Saya</span>
+      </a>
+      <?php endif; ?>
+
+      <?php if ($role === 'mahasiswa'): ?>
+      <a href="<?= BASE_URL ?>/mahasiswa/dosen/topik" class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 <?= str_starts_with($requestPath, '/mahasiswa/dosen/topik') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>"><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path></svg><span>Topik Dosen</span></a>
+      <!-- ─── SECTION LABEL ─── -->
+      <p class="px-4 pt-3 pb-1 text-xs font-semibold text-white/30 uppercase tracking-widest">Akademik</p>
+
+      <!-- Proposal (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isProposalOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+          <span>Proposal</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isProposalOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <!-- Sub-menu Proposal -->
+        <div class="<?= $isProposalOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/mahasiswa/pengajuan-judul"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/pengajuan-judul') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8"></path></svg>
+              Pengajuan Judul
+            </a>
+            <a href="<?= BASE_URL ?>/mahasiswa/sempro/bimbingan"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= (str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro')) ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              Bimbingan Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/mahasiswa/sempro/pendaftaran"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isMahasiswaPendaftaranSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h7"></path></svg>
+              Pendaftaran Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/hasil-sempro"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/hasil-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              Hasil Sempro
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skripsi (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isSkripsiOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>Skripsi</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isSkripsiOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <!-- Sub-menu Skripsi -->
+        <div class="<?= $isSkripsiOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/pengajuan-skripsi"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/pengajuan-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8"></path></svg>
+              Pengajuan Skripsi
+            </a>
+            <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= (str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi')) ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              Bimbingan Skripsi
+            </a>
+            <a href="<?= BASE_URL ?>/hasil-skripsi"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/hasil-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              Hasil Skripsi
+            </a>
+          </div>
+        </div>
+      </div>
+      <?php endif; ?>
+
+      <?php if ($role === 'dosen'): ?>
+      <!-- ─── SECTION LABEL ─── -->
+      <p class="px-4 pt-3 pb-1 text-xs font-semibold text-white/30 uppercase tracking-widest">Akademik</p>
+
+      <!-- Bimbingan (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isBimbinganOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="8.5" cy="7" r="4"></circle>
+            <polyline points="17 11 19 13 23 9"></polyline>
+          </svg>
+          <span>Bimbingan</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isBimbinganOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <!-- Sub-menu Bimbingan -->
+        <div class="<?= $isBimbinganOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/dosen/sempro/bimbingan"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/dosen/sempro/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              Bimbingan Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/dosen/sempro/pengajuan"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isDosenPengajuanSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 14l2 2 4-4"></path></svg>
+              Pengajuan Maju Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/dosen/skripsi/bimbingan"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/dosen/skripsi/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              Bimbingan Skripsi
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Penilaian (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isPenilaianOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+            <path d="m9 14 2 2 4-4"></path>
+          </svg>
+          <span>Penilaian</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isPenilaianOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <!-- Sub-menu Penilaian -->
+        <div class="<?= $isPenilaianOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/penilaian-sempro"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/penilaian-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>
+              Penilaian Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/penilaian-skripsi"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/penilaian-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>
+              Penilaian Skripsi
+            </a>
+          </div>
+        </div>
+      </div>
+      <?php endif; ?>
+
+      <!-- Profil Saya -->
+      <a href="<?= BASE_URL ?>/profil"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= $isProfile ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>Profil Saya</span>
+      </a>
+
+    </nav>
+
+    <!-- Sidebar Bottom: Tombol Logout (Sticky Bottom) -->
+    <div class="p-4 border-t border-white/10 shrink-0">
+      <form action="<?= BASE_URL ?>/logout" method="POST" class="w-full">
+        <?= Auth::csrfField() ?>
+        <button type="submit"
+                class="flex items-center justify-center gap-2.5 w-full px-4 py-2.5 rounded-xl border border-red-400 text-red-300
+                       hover:bg-red-600 hover:text-white hover:border-red-600 font-semibold text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-400/50">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Keluar</span>
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Accordion Sidebar Script -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var toggles = document.querySelectorAll('.menu-toggle');
+
+      toggles.forEach(function (toggle) {
+        toggle.addEventListener('click', function () {
+          var submenu = this.nextElementSibling;
+          var chevron = this.querySelector('.chevron');
+          var isOpen  = submenu && !submenu.classList.contains('hidden');
+
+          // Auto-close semua accordion sibling
+          toggles.forEach(function (other) {
+            if (other === toggle) return;
+            var otherSub     = other.nextElementSibling;
+            var otherChevron = other.querySelector('.chevron');
+            if (otherSub)     otherSub.classList.add('hidden');
+            if (otherChevron) otherChevron.classList.remove('rotate-180');
+          });
+
+          // Toggle accordion yang diklik
+          if (submenu) {
+            submenu.classList.toggle('hidden', isOpen);
+          }
+          if (chevron) {
+            chevron.classList.toggle('rotate-180', !isOpen);
+          }
+        });
+      });
+    });
+  </script>
+
+  <!-- MAIN AREA (Topbar + Konten) -->
+  <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+    
+    <!-- TOPBAR / NAVBAR (Bersih tanpa tombol keluar) -->
+    <header class="h-20 bg-white border-b border-slate-200 px-6 lg:px-8 flex items-center justify-between shrink-0 shadow-sm z-10">
+      
+      <!-- Left: Title & Subtitle -->
+      <div class="flex items-center gap-4">
+        <h1 class="text-xl font-bold text-slate-800 tracking-tight"><?= htmlspecialchars($pageTitle) ?></h1>
+        <span class="text-sm text-slate-400 pl-4 border-l-2 border-slate-200 font-medium hidden sm:inline-block">
+          Tahun Akademik 2025/2026
+        </span>
+      </div>
+      
+      <!-- Right: Action & Profile (Bersih Tanpa Tombol Keluar) -->
+      <div class="flex items-center gap-4 lg:gap-6">
+        
+        <!-- Notification Button -->
+        <button type="button" aria-label="Notifikasi" class="relative w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+          <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <!-- Red Notification Dot -->
+          <span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 bg-red-500 rounded-full ring-2 ring-white"></span>
+        </button>
+        
+        <!-- Profile Info & Avatar -->
+        <div class="flex items-center gap-3.5 text-right pl-3 border-l border-slate-200">
+          <div class="hidden sm:block">
+            <div class="text-sm font-bold text-slate-800 leading-tight"><?= htmlspecialchars($userName) ?></div>
+            <div class="text-xs text-slate-400 font-medium mt-0.5"><?= htmlspecialchars($roleLabel) ?></div>
+          </div>
+          <div class="w-11 h-11 rounded-full bg-purple-50 text-primary font-bold flex items-center justify-center text-sm border border-purple-200 shrink-0 shadow-sm overflow-hidden">
+            <?php if (!empty($userPhotoUrl)): ?>
+              <img src="<?= htmlspecialchars($userPhotoUrl) ?>" alt="Avatar" class="w-full h-full object-cover">
+            <?php else: ?>
+              <?= htmlspecialchars($userInitials) ?>
+            <?php endif; ?>
+          </div>
         </div>
 
-        <div class="main">
-            <header class="topbar"></header>
-            <div class="content">
+      </div>
+    </header>
+
+    <!-- DYNAMIC VIEW CONTENT WRAPPER (Scrollable Body) -->
+    <main class="flex-1 overflow-y-auto p-6 lg:p-8 bg-slate-50">
+

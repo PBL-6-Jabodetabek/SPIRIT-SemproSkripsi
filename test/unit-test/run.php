@@ -1,0 +1,314 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/TestBootstrap.php';
+require_once __DIR__ . '/case/AuthTest.php';
+require_once __DIR__ . '/case/DosenCrudTest.php';
+require_once __DIR__ . '/case/MahasiswaBiodataTest.php';
+require_once __DIR__ . '/case/DosenProfileTest.php';
+require_once __DIR__ . '/case/ProdiCrudTest.php';
+require_once __DIR__ . '/case/S3StorageTest.php';
+require_once __DIR__ . '/case/MahasiswaCrudTest.php';
+require_once __DIR__ . '/case/AuditTrailTest.php';
+require_once __DIR__ . '/case/TahunAkademikTest.php';
+require_once __DIR__ . '/case/AdminTopikDosenTest.php';
+require_once __DIR__ . '/case/RubrikTest.php';
+require_once __DIR__ . '/case/MahasiswaPengajuanJudulTest.php';
+require_once __DIR__ . '/case/DosenPengajuanJudulTest.php';
+require_once __DIR__ . '/case/MahasiswaBimbinganSemproTest.php';
+require_once __DIR__ . '/case/MahasiswaBimbinganSkripsiTest.php';
+require_once __DIR__ . '/case/DosenTopikDosenTest.php';
+require_once __DIR__ . '/case/MahasiswaTopikDosenTest.php';
+require_once __DIR__ . '/case/AdminPengajuanJudulTest.php';
+
+$allCases = array_merge(
+    getAuthTestCases(),
+    getDosenCrudTestCases(),
+    getMahasiswaBiodataTestCases(),
+    getDosenProfileTestCases(),
+    getProdiCrudTestCases(),
+    getS3StorageTestCases(),
+    getMahasiswaCrudTestCases(),
+    getAuditTrailTestCases(),
+    getTahunAkademikTestCases(),
+    getAdminTopikDosenTestCases(),
+    getRubrikTestCases(),
+    getMahasiswaPengajuanJudulTestCases(),
+    getDosenPengajuanJudulTestCases(),
+    getMahasiswaBimbinganSemproTestCases(),
+    getMahasiswaBimbinganSkripsiTestCases(),
+    getDosenTopikDosenTestCases(),
+    getMahasiswaTopikDosenTestCases(),
+    getAdminPengajuanJudulTestCases()
+);
+
+$groupAliases = [
+    'auth'                      => 'auth',
+    'login'                     => 'auth',
+    'dosen-crud'                => 'dosen-crud',
+    'dosen'                     => 'dosen-crud',
+    'admin-dosen'               => 'dosen-crud',
+    'mahasiswa-biodata'         => 'mahasiswa-biodata',
+    'mahasiswa'                 => 'mahasiswa-biodata',
+    'biodata'                   => 'mahasiswa-biodata',
+    'dosen-profile'             => 'dosen-profile',
+    'profile'                   => 'dosen-profile',
+    'prodi-crud'                => 'prodi-crud',
+    'prodi'                     => 'prodi-crud',
+    'admin-prodi'               => 'prodi-crud',
+    's3-storage'                => 's3-storage',
+    's3'                        => 's3-storage',
+    'admin-mahasiswa'           => 'admin-mahasiswa',
+    'mahasiswa-crud'            => 'admin-mahasiswa',
+    'admin-audit'               => 'admin-audit',
+    'audit'                     => 'admin-audit',
+    'audit-trail'               => 'admin-audit',
+    'admin-tahun-akademik'      => 'admin-tahun-akademik',
+    'tahun-akademik'            => 'admin-tahun-akademik',
+    'admin-topik-dosen'         => 'admin-topik-dosen',
+    'topik-dosen'               => 'admin-topik-dosen',
+    'topik'                     => 'admin-topik-dosen',
+    'admin-rubrik'              => 'admin-rubrik',
+    'rubrik'                    => 'admin-rubrik',
+    'mahasiswa-pengajuan-judul' => 'mahasiswa-pengajuan-judul',
+    'pengajuan-judul'           => 'mahasiswa-pengajuan-judul',
+    'judul'                     => 'mahasiswa-pengajuan-judul',
+    'dosen-bimbingan'           => 'dosen-bimbingan',
+    'bimbingan'                 => 'dosen-bimbingan',
+    'dosen-pengajuan-judul'     => 'dosen-bimbingan',
+    'mahasiswa-bimbingan-sempro'=> 'mahasiswa-bimbingan-sempro',
+    'bimbingan-sempro'          => 'mahasiswa-bimbingan-sempro',
+    'mahasiswa-bimbingan-skripsi'=> 'mahasiswa-bimbingan-skripsi',
+    'bimbingan-skripsi'         => 'mahasiswa-bimbingan-skripsi',
+    'dosen-topik'               => 'dosen-topik',
+    'mahasiswa-topik'           => 'mahasiswa-topik',
+    'admin-pengajuan-judul'     => 'admin-pengajuan-judul',
+    'admin-judul'               => 'admin-pengajuan-judul',
+];
+
+$groupLabels = [
+    'auth'                      => '1. Auth (Authentication, Session & RBAC)',
+    'dosen-crud'                => '2. Dosen CRUD (Admin Dosen Management)',
+    'mahasiswa-biodata'         => '3. Mahasiswa Biodata View & Edit',
+    'dosen-profile'             => '4. Dosen Profile View & Edit',
+    'prodi-crud'                => '5. Prodi CRUD (Admin Program Studi Management)',
+    's3-storage'                => '6. S3 Storage (AWS S3 & Cloudflare R2 Mock Integration)',
+    'admin-mahasiswa'           => '7. Admin Mahasiswa CRUD (Mahasiswa Management)',
+    'admin-audit'               => '8. Admin Audit Trail (Jejak Audit & Activity Log)',
+    'admin-tahun-akademik'      => '9. Admin Tahun Akademik (Academic Year Management)',
+    'admin-topik-dosen'         => '10. Admin Topik Dosen (Thesis Topic Management)',
+    'admin-rubrik'              => '11. Admin Rubrik Penilaian CRUD (Rubric Management)',
+    'mahasiswa-pengajuan-judul' => '12. Mahasiswa Pengajuan Judul (Title Proposal Submission)',
+    'dosen-bimbingan'           => '13. Dosen Pengajuan Bimbingan (Advisor Selection & Decision)',
+];
+
+$args           = array_slice($_SERVER['argv'] ?? [], 1);
+$selectedGroups = [];
+$selectedIds    = [];
+$selectedCats   = [];
+$filterKeyword  = null;
+$listOnly       = false;
+$showHelp       = false;
+
+foreach ($args as $arg) {
+    if ($arg === '--help' || $arg === '-h') {
+        $showHelp = true;
+    } elseif ($arg === '--list' || $arg === '-l') {
+        $listOnly = true;
+    } elseif (str_starts_with($arg, '--group=')) {
+        $raw = explode(',', substr($arg, 8));
+        foreach ($raw as $g) {
+            $g = strtolower(trim($g));
+            if ($g !== '') {
+                $selectedGroups[] = $groupAliases[$g] ?? $g;
+            }
+        }
+    } elseif (str_starts_with($arg, '--id=') || str_starts_with($arg, '--case=')) {
+        $prefixLen = str_starts_with($arg, '--id=') ? 5 : 7;
+        $raw       = explode(',', substr($arg, $prefixLen));
+        foreach ($raw as $id) {
+            $id = strtoupper(trim($id));
+            if ($id !== '') {
+                $selectedIds[] = $id;
+            }
+        }
+    } elseif (str_starts_with($arg, '--category=')) {
+        $raw = explode(',', substr($arg, 11));
+        foreach ($raw as $c) {
+            $c = strtolower(trim($c));
+            if ($c !== '') {
+                $selectedCats[] = $c;
+            }
+        }
+    } elseif (str_starts_with($arg, '--filter=')) {
+        $filterKeyword = strtolower(trim(substr($arg, 9)));
+    }
+}
+
+$filteredCases = array_values(array_filter($allCases, function (array $tc) use (
+    $selectedGroups,
+    $selectedIds,
+    $selectedCats,
+    $filterKeyword
+): bool {
+    if (!empty($selectedGroups) && !in_array($tc['group'], $selectedGroups, true)) {
+        return false;
+    }
+    if (!empty($selectedIds) && !in_array(strtoupper($tc['id']), $selectedIds, true)) {
+        return false;
+    }
+    if (!empty($selectedCats) && !in_array(strtolower($tc['category']), $selectedCats, true)) {
+        return false;
+    }
+    if ($filterKeyword !== null && $filterKeyword !== '') {
+        $haystack = strtolower($tc['id'] . ' ' . $tc['title'] . ' ' . $tc['target'] . ' ' . $tc['category']);
+        if (strpos($haystack, $filterKeyword) === false) {
+            return false;
+        }
+    }
+    return true;
+}));
+
+// Bersihkan buffer output dari TestBootstrap sebelum mencetak hasil CLI
+while (ob_get_level() > 0) {
+    ob_end_clean();
+}
+
+if ($showHelp) {
+    echo "================================================================================\n";
+    echo " SPIRIT Academic — Backend Test Runner CLI\n";
+    echo "================================================================================\n\n";
+    echo "Penggunaan:\n";
+    echo "  php test/case/run.php [options]\n\n";
+    echo "Opsi:\n";
+    echo "  --list, -l                  Menampilkan daftar seluruh test case tanpa eksekusi\n";
+    echo "  --group=<nama_grup>         Menjalankan grup/kategori tertentu:\n";
+    echo "                              - auth                 (Auth, Login, Logout, RBAC)\n";
+    echo "                              - dosen-crud           (Admin Dosen CRUD)\n";
+    echo "                              - mahasiswa-biodata    (Mahasiswa Biodata View & Edit)\n";
+    echo "                              - dosen-profile        (Dosen Profile View & Edit)\n";
+    echo "                              - prodi-crud           (Admin Prodi CRUD)\n";
+    echo "                              - s3-storage           (AWS S3 & Cloudflare R2 Mock)\n";
+    echo "                              - admin-mahasiswa      (Admin Mahasiswa CRUD)\n";
+    echo "                              - admin-audit          (Admin Jejak Audit)\n";
+    echo "                              - admin-tahun-akademik (Admin Tahun Akademik)\n";
+    echo "                              - admin-topik-dosen    (Admin Topik Dosen)\n";
+    echo "  --id=<TC_ID>                Menjalankan test case spesifik (contoh: --id=TC-AUTH-001)\n";
+    echo "                              Mendukung multi-ID dengan koma (--id=TC-AUTH-001,TC-PRD-014)\n";
+    echo "  --category=<kategori>       Filter berdasarkan kategori (Positif, Negatif, Boundary, RBAC)\n";
+    echo "  --filter=<keyword>          Filter berdasarkan kata kunci pada ID/Judul/Target\n";
+    echo "  --help, -h                  Menampilkan panduan ini\n\n";
+    echo "Contoh Eksekusi Grup:\n";
+    echo "  php test/case/run.php --group=auth\n";
+    echo "  php test/case/AuthTest.php\n\n";
+    echo "Contoh Eksekusi Individual:\n";
+    echo "  php test/case/run.php --id=TC-DSN-008\n";
+    echo "  php test/case/DosenCrudTest.php --id=TC-DSN-008\n";
+    exit(0);
+}
+
+if ($listOnly) {
+    echo "================================================================================\n";
+    echo " DAFTAR TEST CASE BACKEND SPIRIT ACADEMIC (" . count($filteredCases) . " Test Cases)\n";
+    echo "================================================================================\n";
+    $currentGroup = null;
+    foreach ($filteredCases as $tc) {
+        if ($tc['group'] !== $currentGroup) {
+            $currentGroup = $tc['group'];
+            echo "\n[" . ($groupLabels[$currentGroup] ?? $currentGroup) . "]\n";
+            echo str_repeat('-', 80) . "\n";
+        }
+        printf(
+            "  %-15s | %-8s | %-3s | %s\n",
+            $tc['id'],
+            $tc['category'],
+            $tc['priority'],
+            $tc['title']
+        );
+    }
+    echo "\n";
+    exit(0);
+}
+
+if (empty($filteredCases)) {
+    fwrite(STDERR, "\n[ERROR] Tidak ada test case yang cocok dengan filter yang diberikan.\n\n");
+    exit(1);
+}
+
+ob_start();
+$startTime    = microtime(true);
+$passedCount  = 0;
+$failedCount  = 0;
+$failures     = [];
+$resultsByGroup = [];
+
+foreach ($filteredCases as $tc) {
+    $tcStart = microtime(true);
+    $status  = 'PASS';
+    $errMsg  = null;
+
+    try {
+        ($tc['run'])();
+        $passedCount++;
+    } catch (Throwable $e) {
+        $status = 'FAIL';
+        $errMsg = $e->getMessage();
+        $failedCount++;
+        $failures[] = [
+            'tc'    => $tc,
+            'error' => $errMsg,
+        ];
+    }
+
+    $elapsedMs = round((microtime(true) - $tcStart) * 1000, 2);
+    $resultsByGroup[$tc['group']][] = [
+        'tc'        => $tc,
+        'status'    => $status,
+        'error'     => $errMsg,
+        'elapsedMs' => $elapsedMs,
+    ];
+}
+
+$totalElapsedMs = round((microtime(true) - $startTime) * 1000, 2);
+while (ob_get_level() > 0) {
+    ob_end_clean();
+}
+
+echo "================================================================================\n";
+echo " SPIRIT Academic — Backend Test Suite Execution\n";
+echo "================================================================================\n";
+
+foreach ($resultsByGroup as $groupKey => $items) {
+    echo "\n▶ " . ($groupLabels[$groupKey] ?? $groupKey) . " (" . count($items) . " cases)\n";
+    echo str_repeat('-', 80) . "\n";
+    foreach ($items as $item) {
+        $tc    = $item['tc'];
+        $badge = $item['status'] === 'PASS' ? '[PASS]' : '[FAIL]';
+        printf(
+            "  %-6s %-15s [%-8s|%s] %s (%.2f ms)\n",
+            $badge,
+            $tc['id'],
+            $tc['category'],
+            $tc['priority'],
+            $tc['title'],
+            $item['elapsedMs']
+        );
+        if ($item['status'] === 'FAIL' && $item['error'] !== null) {
+            echo "         ↳ Error: " . $item['error'] . "\n";
+        }
+    }
+}
+
+echo "\n================================================================================\n";
+printf(
+    " RINGKASAN: Total: %d | PASS: %d | FAIL: %d | Waktu: %.2f ms\n",
+    count($filteredCases),
+    $passedCount,
+    $failedCount,
+    $totalElapsedMs
+);
+echo "================================================================================\n";
+
+exit($failedCount > 0 ? 1 : 0);
+

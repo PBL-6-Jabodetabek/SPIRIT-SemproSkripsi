@@ -1,0 +1,58 @@
+# Build Frontend Assets (Tailwind CSS)
+FROM node:20-alpine AS frontend-builder
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci
+
+COPY tailwind.config.js index.php ./
+COPY assets/ ./assets/
+COPY views/ ./views/
+COPY controllers/ ./controllers/
+
+RUN npm run build
+
+# Install PHP Dependencies
+FROM php:8.4-cli-alpine AS composer-builder
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+WORKDIR /app
+
+COPY composer*.json ./
+RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+# Final Production Image
+FROM dunglas/frankenphp:php8.4-alpine AS runner
+
+# Enable PHP production settings
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+# Install PHP extensions
+RUN install-php-extensions \
+    pdo_pgsql \
+    pdo_mysql \
+    gd \
+    intl \
+    zip \
+    opcache
+
+WORKDIR /app
+
+# Copy source code & Caddyfile
+COPY . /app
+COPY Caddyfile /etc/frankenphp/Caddyfile
+RUN rm -f /app/Caddyfile /app/tailwind.config.js /app/jabodetabek
+
+# Copy Tailwind CSS & Composer dependencies from previous stage
+COPY --from=frontend-builder /app/assets/css/style.css /app/assets/css/style.css
+COPY --from=composer-builder /app/vendor /app/vendor
+
+# Set file permission
+RUN chown -R www-data:www-data /app
+
+# FrankenPHP Configuration & Environment
+ENV SERVER_NAME=":80"
+ENV APP_ENV="production"
+
+EXPOSE 80
+
+CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]
