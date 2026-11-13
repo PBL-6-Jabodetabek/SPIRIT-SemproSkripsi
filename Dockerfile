@@ -1,5 +1,5 @@
 # Build Frontend Assets (Tailwind CSS)
-FROM node:20-alpine AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:20-alpine AS frontend-builder
 WORKDIR /app
 
 COPY package*.json ./
@@ -13,7 +13,7 @@ COPY controllers/ ./controllers/
 RUN npm run build
 
 # Install PHP Dependencies
-FROM php:8.4-cli-alpine AS composer-builder
+FROM --platform=$BUILDPLATFORM php:8.4-cli-alpine AS composer-builder
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 
