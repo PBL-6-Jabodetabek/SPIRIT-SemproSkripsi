@@ -18,7 +18,6 @@ class DatabaseSeeder extends Seeder
             DummyDosenSeeder::class,
             DummyMahasiswaSeeder::class,
             DummyTopikSeeder::class,
-            DummyPenjadwalanSeeder::class,
         ]);
     }
 }

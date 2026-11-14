@@ -74,7 +74,6 @@ Route::group('/mahasiswa/sempro/pendaftaran', function () {
     Route::post('/daftar', 'mahasiswa/PendaftaranSempro@daftar');
 });
 Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
-Route::get('/mahasiswa/penjadwalan', 'mahasiswa/Penjadwalan@index');
 
 Route::group('/mahasiswa/sempro/bimbingan', function () {
     Route::get('/', 'mahasiswa/BimbinganSempro@index');
@@ -123,7 +122,7 @@ Route::get('/admin/skripsi/bimbingan/{id}', 'admin/BimbinganSkripsi@detail');
 
 // Bimbingan Sempro dan Skripsi untuk dosen pembimbing
 Route::get('/penilaian-sempro', 'dosen/PenilaianSempro@index');
-Route::get('/dosen/penjadwalan', 'dosen/Penjadwalan@index');
+Route::get('/dosen/penjadwalan', 'dosen/PenilaianSempro@schedule');
 
 Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');
 Route::get('/dosen/sempro/pengajuan/{id}', 'dosen/PengajuanSempro@detail');
