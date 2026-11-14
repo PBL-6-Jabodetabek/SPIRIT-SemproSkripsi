@@ -59,9 +59,6 @@ if (!$selectedTaInOptions && $isEditing && (string) ($editingSchedule['tugas_akh
 $today = new DateTimeImmutable('today', new DateTimeZone('Asia/Jakarta'));
 $selectedDate = (string) ($old['tanggal'] ?? ($editingSchedule['tanggal'] ?? $today->format('Y-m-d')));
 $calendarAnchor = DateTimeImmutable::createFromFormat('Y-m-d', $selectedDate, new DateTimeZone('Asia/Jakarta')) ?: $today;
-$monthStart = $calendarAnchor->modify('first day of this month');
-$monthLength = (int) $monthStart->format('t');
-$monthOffset = (int) $monthStart->format('N') - 1;
 $months = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 $weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
@@ -204,25 +201,21 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                         <p class="mt-1 text-xs text-slate-500">Pilih tanggal yang akan dijadwalkan.</p>
                     </div>
                     <div class="rounded-xl border border-slate-200 p-3 sm:p-4">
-                        <div class="mb-3 flex items-center justify-center">
-                            <p class="text-sm font-bold text-slate-800"><?= $months[(int) $calendarAnchor->format('n')] ?> <?= $calendarAnchor->format('Y') ?></p>
+                        <div class="mb-3 flex items-center justify-between gap-2">
+                            <button id="calendar-prev" type="button" aria-label="Bulan sebelumnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+                            </button>
+                            <p id="calendar-month-title" class="text-sm font-bold text-slate-800" aria-live="polite"><?= $months[(int) $calendarAnchor->format('n')] ?> <?= $calendarAnchor->format('Y') ?></p>
+                            <button id="calendar-next" type="button" aria-label="Bulan berikutnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                            </button>
                         </div>
-                        <div class="grid grid-cols-7 gap-1 text-center">
+                        <div class="grid grid-cols-7 gap-1 text-center" aria-hidden="true">
                             <?php foreach ($weekdays as $weekday): ?>
                                 <span class="py-2 text-xs font-semibold text-slate-500"><?= $weekday ?></span>
                             <?php endforeach; ?>
-                            <?php for ($cell = 0; $cell < 42; $cell++): ?>
-                                <?php $day = $cell - $monthOffset + 1; ?>
-                                <?php if ($day < 1 || $day > $monthLength): ?>
-                                    <span class="h-9"></span>
-                                <?php else: ?>
-                                    <?php $dateValue = $monthStart->setDate((int) $calendarAnchor->format('Y'), (int) $calendarAnchor->format('n'), $day)->format('Y-m-d'); ?>
-                                    <?php $isSelectedDay = $dateValue === $selectedDate; ?>
-                                    <button type="button" data-calendar-date="<?= $dateValue ?>" aria-pressed="<?= $isSelectedDay ? 'true' : 'false' ?>" class="calendar-day mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 <?= $isSelectedDay ? 'bg-primary font-bold text-white' : 'text-slate-700 hover:bg-slate-100' ?>">
-                                        <?= $day ?>
-                                    </button>
-                                <?php endif; ?>
-                            <?php endfor; ?>
+                        </div>
+                        <div id="calendar-days" class="mt-1 grid grid-cols-7 gap-1 text-center" aria-label="Tanggal dalam bulan">
                         </div>
                     </div>
                 </section>
@@ -461,6 +454,10 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     var locationLabel = document.getElementById('location-label');
     var locationHelp = document.getElementById('location-help');
     var dateInput = document.getElementById('schedule-date');
+    var calendarTitle = document.getElementById('calendar-month-title');
+    var calendarDays = document.getElementById('calendar-days');
+    var calendarPrev = document.getElementById('calendar-prev');
+    var calendarNext = document.getElementById('calendar-next');
     var searchInput = document.getElementById('schedule-search');
     var scheduleForm = document.getElementById('schedule-form');
     var rows = Array.from(document.querySelectorAll('[data-schedule-row]'));
@@ -470,6 +467,8 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     var submitButton = document.getElementById('schedule-submit');
     var cancelEditButton = document.getElementById('cancel-edit');
     var initialDate = dateInput ? dateInput.value : '';
+    var calendarMonthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var calendarViewDate = initialDate ? new Date(Number(initialDate.slice(0, 4)), Number(initialDate.slice(5, 7)) - 1, 1) : new Date();
 
     function syncStudentFields() {
       if (!studentSelect) return;
@@ -524,17 +523,52 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       }
     }
 
-    function updateCalendarSelection() {
-      if (!dateInput) return;
-      document.querySelectorAll('[data-calendar-date]').forEach(function (button) {
-        var selected = button.dataset.calendarDate === dateInput.value;
-        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
-        button.classList.toggle('bg-primary', selected);
-        button.classList.toggle('font-bold', selected);
-        button.classList.toggle('text-white', selected);
-        button.classList.toggle('text-slate-700', !selected);
-        button.classList.toggle('hover:bg-slate-100', !selected);
-      });
+    function renderCalendar() {
+      if (!calendarDays || !calendarTitle) return;
+      var year = calendarViewDate.getFullYear();
+      var month = calendarViewDate.getMonth();
+      var firstDayOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+      var daysInMonth = new Date(year, month + 1, 0).getDate();
+      calendarTitle.textContent = calendarMonthNames[month] + ' ' + year;
+      calendarDays.innerHTML = '';
+
+      for (var cell = 0; cell < 42; cell++) {
+        var day = cell - firstDayOffset + 1;
+        if (day < 1 || day > daysInMonth) {
+          var emptyCell = document.createElement('span');
+          emptyCell.className = 'h-9';
+          emptyCell.setAttribute('aria-hidden', 'true');
+          calendarDays.appendChild(emptyCell);
+          continue;
+        }
+
+        var dateValue = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        var dayButton = document.createElement('button');
+        var isSelected = dateInput && dateValue === dateInput.value;
+        dayButton.type = 'button';
+        dayButton.dataset.calendarDate = dateValue;
+        dayButton.setAttribute('aria-label', day + ' ' + calendarMonthNames[month] + ' ' + year);
+        dayButton.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        dayButton.className = 'calendar-day mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 ' + (isSelected ? 'bg-primary font-bold text-white' : 'text-slate-700 hover:bg-slate-100');
+        dayButton.textContent = String(day);
+        dayButton.addEventListener('click', function (event) {
+          dateInput.value = event.currentTarget.dataset.calendarDate;
+          renderCalendar();
+        });
+        calendarDays.appendChild(dayButton);
+      }
+    }
+
+    function showDateMonth() {
+      if (!dateInput || !dateInput.value) return;
+      var parts = dateInput.value.split('-').map(Number);
+      calendarViewDate = new Date(parts[0], parts[1] - 1, 1);
+      renderCalendar();
+    }
+
+    function moveCalendarMonth(offset) {
+      calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() + offset, 1);
+      renderCalendar();
     }
 
     function filterRows() {
@@ -565,6 +599,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       syncStudentFields();
 
       dateInput.value = row.dataset.tanggal || initialDate;
+      showDateMonth();
       startInput.value = row.dataset.mulai || '';
       typeSelect.value = row.dataset.type || 'sempro';
       locationSelect.value = row.dataset.lokasiId || '';
@@ -580,7 +615,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       }
 
       updateEndTime();
-      updateCalendarSelection();
+      renderCalendar();
       formHeading.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -594,6 +629,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       studentSelect.value = '';
       syncStudentFields();
       dateInput.value = initialDate;
+      showDateMonth();
       startInput.value = '';
       typeSelect.value = 'sempro';
       locationSelect.value = '';
@@ -606,7 +642,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
         cancelEditButton.classList.remove('flex');
       }
       updateEndTime();
-      updateCalendarSelection();
+      renderCalendar();
     }
 
     if (studentSelect) {
@@ -616,21 +652,16 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       startInput.addEventListener('input', updateEndTime);
     }
     if (dateInput) {
-      dateInput.addEventListener('change', updateCalendarSelection);
+      dateInput.addEventListener('change', showDateMonth);
     }
+    if (calendarPrev) calendarPrev.addEventListener('click', function () { moveCalendarMonth(-1); });
+    if (calendarNext) calendarNext.addEventListener('click', function () { moveCalendarMonth(1); });
     if (typeSelect) {
       typeSelect.addEventListener('change', syncLocationInput);
     }
     if (searchInput) {
       searchInput.addEventListener('input', filterRows);
     }
-
-    document.querySelectorAll('[data-calendar-date]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        dateInput.value = button.dataset.calendarDate;
-        updateCalendarSelection();
-      });
-    });
 
     document.querySelectorAll('[data-edit-schedule]').forEach(function (button) {
       button.addEventListener('click', function () {
@@ -645,7 +676,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     syncStudentFields();
     syncLocationInput();
     updateEndTime();
-    updateCalendarSelection();
+    renderCalendar();
   })();
 </script>
 
