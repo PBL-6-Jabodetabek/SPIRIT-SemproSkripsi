@@ -5,67 +5,128 @@ require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 $schedules = is_array($schedules ?? null) ? $schedules : [];
+$timezone = new DateTimeZone('Asia/Jakarta');
+$now = new DateTimeImmutable('now', $timezone);
 ?>
 
 <main class="mx-auto max-w-7xl space-y-6 font-sans">
-    <header class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Penguji</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-800">Jadwal Menguji</h1>
-            <p class="mt-1 text-sm text-slate-500">Jadwal seminar proposal dan sidang yang ditugaskan kepada Anda.</p>
+            <p class="mt-1 text-sm text-slate-500">Jadwal, peserta, topik, dan lokasi seminar atau sidang yang ditugaskan kepada Anda.</p>
         </div>
-        <span class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600">Total <?= count($schedules) ?> jadwal</span>
+        <span class="inline-flex w-fit items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600"><?= count($schedules) ?> jadwal</span>
     </header>
 
-    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="schedule-list-heading">
-        <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
-            <h2 id="schedule-list-heading" class="text-base font-bold text-slate-800">Daftar Jadwal Penguji</h2>
-            <p class="mt-1 text-sm text-slate-500">Buka sesi penilaian dari jadwal ketika waktu seminar telah dimulai.</p>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-                <thead class="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
-                    <tr>
-                        <th scope="col" class="px-5 py-3.5">Waktu</th>
-                        <th scope="col" class="px-5 py-3.5">Mahasiswa</th>
-                        <th scope="col" class="px-5 py-3.5">Topik & Lokasi</th>
-                        <th scope="col" class="px-5 py-3.5">Status</th>
-                        <th scope="col" class="px-5 py-3.5 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    <?php foreach ($schedules as $schedule): ?>
-                        <tr class="align-top hover:bg-slate-50/70">
-                            <td class="whitespace-nowrap px-5 py-4 text-slate-700">
-                                <p class="font-semibold"><?= $escape($schedule['date'] ?? '-') ?></p>
-                                <p class="mt-1 text-xs text-slate-500"><?= $escape($schedule['start'] ?? '-') ?>–<?= $escape($schedule['end'] ?? '-') ?> WIB</p>
-                            </td>
-                            <td class="px-5 py-4">
-                                <?php foreach (($schedule['members'] ?? []) as $member): ?>
-                                    <p class="font-medium text-slate-800"><?= $escape($member) ?></p>
+    <?php if (!$schedules): ?>
+        <section class="rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-8">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500" aria-hidden="true">
+                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+            </div>
+            <h2 class="mt-4 text-base font-bold text-slate-800">Belum ada jadwal menguji</h2>
+            <p class="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-500">Jadwal akan tampil setelah admin menetapkan Anda sebagai dosen penguji.</p>
+        </section>
+    <?php else: ?>
+        <div class="space-y-4">
+            <?php foreach ($schedules as $schedule): ?>
+                <?php
+                $dateTime = DateTimeImmutable::createFromFormat(
+                    '!Y-m-d H:i',
+                    (string) ($schedule['tanggal'] ?? '') . ' ' . (string) ($schedule['waktu_mulai'] ?? '00:00'),
+                    $timezone
+                );
+                $isPast = $dateTime instanceof DateTimeImmutable && $dateTime < $now;
+                $isActive = in_array($schedule['jadwal_aktif'] ?? null, [true, 1, '1', 't', 'true'], true);
+                $statusLabel = !$isActive ? 'Dibatalkan' : ($isPast ? 'Waktu dimulai' : 'Terjadwal');
+                $statusClass = !$isActive
+                    ? 'border-red-200 bg-red-50 text-red-800'
+                    : ($isPast ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800');
+                $link = trim((string) ($schedule['link'] ?? ''));
+                $scheme = strtolower((string) parse_url($link, PHP_URL_SCHEME));
+                $validLink = filter_var($link, FILTER_VALIDATE_URL) && in_array($scheme, ['http', 'https'], true);
+                ?>
+                <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div class="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700"><?= $escape($schedule['tipe_label'] ?? 'Jadwal') ?></span>
+                                <span class="inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $statusClass ?>"><?= $escape($statusLabel) ?></span>
+                                <?php if (!empty($schedule['kelompok_id'])): ?>
+                                    <span class="inline-flex rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600">Jadwal kelompok</span>
+                                <?php endif; ?>
+                            </div>
+                            <h2 class="mt-3 text-base font-bold leading-relaxed text-slate-900 sm:text-lg"><?= $escape($schedule['judul'] ?? '-') ?></h2>
+                        </div>
+                        <div class="shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:min-w-52">
+                            <p class="text-sm font-semibold text-slate-800"><?= $escape($schedule['tanggal'] ?? '-') ?></p>
+                            <p class="mt-1 text-sm tabular-nums text-slate-600"><?= $escape($schedule['waktu_mulai'] ?? '-') ?>–<?= $escape($schedule['waktu_selesai'] ?? '-') ?> WIB</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-5 px-5 py-5 sm:px-6 lg:grid-cols-2">
+                        <section aria-label="Mahasiswa yang dijadwalkan">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Mahasiswa yang maju</h3>
+                            <div class="mt-3 space-y-3">
+                                <?php foreach (($schedule['mahasiswa'] ?? []) as $member): ?>
+                                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                        <p class="font-semibold text-slate-800"><?= $escape($member['nama'] ?? '-') ?></p>
+                                        <dl class="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-slate-600 sm:grid-cols-2">
+                                            <div><dt class="inline font-semibold">NIM: </dt><dd class="inline"><?= $escape($member['nim'] ?? '-') ?></dd></div>
+                                            <div><dt class="inline font-semibold">Kelas: </dt><dd class="inline"><?= $escape($member['kelas'] ?? '-') ?></dd></div>
+                                            <div><dt class="inline font-semibold">Program studi: </dt><dd class="inline"><?= $escape($member['prodi'] ?? '-') ?></dd></div>
+                                            <div><dt class="inline font-semibold">Email: </dt><dd class="inline break-all"><?= $escape($member['email'] ?? '-') ?></dd></div>
+                                        </dl>
+                                    </div>
                                 <?php endforeach; ?>
-                                <p class="mt-1 text-xs text-slate-500">Satu penilaian terpisah untuk setiap mahasiswa.</p>
-                            </td>
-                            <td class="min-w-64 px-5 py-4">
-                                <p class="font-medium leading-relaxed text-slate-800"><?= $escape($schedule['title'] ?? '-') ?></p>
-                                <p class="mt-1 text-xs text-slate-500"><?= $escape($schedule['room'] ?? '-') ?></p>
-                            </td>
-                            <td class="whitespace-nowrap px-5 py-4">
-                                <span class="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800"><?= $escape($schedule['status'] ?? 'Terjadwal') ?></span>
-                            </td>
-                            <td class="whitespace-nowrap px-5 py-4 text-right">
-                                <a href="<?= BASE_URL ?>/penilaian-sempro" class="inline-flex items-center justify-center rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">Buka Penilaian</a>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    <?php if (!$schedules): ?>
-                        <tr><td colspan="5" class="px-5 py-12 text-center text-sm text-slate-500">Belum ada jadwal menguji.</td></tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
+                                <?php if (empty($schedule['mahasiswa'])): ?>
+                                    <p class="text-sm text-slate-500">Data mahasiswa belum tersedia.</p>
+                                <?php endif; ?>
+                            </div>
+                            <dl class="mt-4 grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2">
+                                <div>
+                                    <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Dosen pembimbing</dt>
+                                    <dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['pembimbing'] ?? '-') ?></dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Peran penguji</dt>
+                                    <dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['peran_penguji'] ?? 'Penguji') ?></dd>
+                                </div>
+                            </dl>
+                        </section>
+
+                        <section class="space-y-4" aria-label="Informasi lokasi jadwal">
+                            <div>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Lokasi / Link</h3>
+                                <?php if (strtolower((string) ($schedule['jenis_pelaksanaan'] ?? '')) === 'daring'): ?>
+                                    <?php if ($validLink): ?>
+                                        <a href="<?= $escape($link) ?>" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-2 break-all text-sm font-semibold text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:text-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
+                                            <?= $escape($link) ?>
+                                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"></path><path d="M10 14 21 3"></path><path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"></path></svg>
+                                            <span class="sr-only">(buka di tab baru)</span>
+                                        </a>
+                                    <?php else: ?>
+                                        <p class="mt-2 text-sm text-slate-500">Link: -</p>
+                                    <?php endif; ?>
+                                <?php elseif (!empty($schedule['lokasi_label'])): ?>
+                                    <p class="mt-2 text-sm font-semibold text-slate-800"><?= $escape($schedule['lokasi_label']) ?></p>
+                                <?php else: ?>
+                                    <p class="mt-2 text-sm text-slate-500">Lokasi: -</p>
+                                <?php endif; ?>
+                            </div>
+                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Jenis jadwal</p>
+                                <p class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($schedule['tipe_label'] ?? '-') ?></p>
+                            </div>
+                            <?php if (($schedule['type'] ?? '') === 'sempro'): ?>
+                                <a href="<?= BASE_URL ?>/penilaian-sempro?jadwal_id=<?= rawurlencode((string) ($schedule['jadwal_id'] ?? '')) ?>" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2">Buka Penilaian</a>
+                            <?php endif; ?>
+                        </section>
+                    </div>
+                </article>
+            <?php endforeach; ?>
         </div>
-        <div class="border-t border-slate-100 px-5 py-3 text-xs text-slate-500 sm:px-6">Data jadwal pada halaman ini masih berupa preview statis.</div>
-    </section>
+    <?php endif; ?>
 </main>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

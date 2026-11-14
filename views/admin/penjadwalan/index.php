@@ -10,6 +10,7 @@ $activeTahunAkademik = $activeTahunAkademik ?? null;
 $scheduleRows = $scheduleRows ?? [];
 $studentOptions = $studentOptions ?? [];
 $lokasiOptions = $lokasiOptions ?? [];
+$examinerOptions = $examinerOptions ?? [];
 $editingSchedule = $editingSchedule ?? null;
 $preselectTaId = $preselectTaId ?? '';
 $search = $search ?? '';
@@ -59,9 +60,6 @@ if (!$selectedTaInOptions && $isEditing && (string) ($editingSchedule['tugas_akh
 $today = new DateTimeImmutable('today', new DateTimeZone('Asia/Jakarta'));
 $selectedDate = (string) ($old['tanggal'] ?? ($editingSchedule['tanggal'] ?? $today->format('Y-m-d')));
 $calendarAnchor = DateTimeImmutable::createFromFormat('Y-m-d', $selectedDate, new DateTimeZone('Asia/Jakarta')) ?: $today;
-$monthStart = $calendarAnchor->modify('first day of this month');
-$monthLength = (int) $monthStart->format('t');
-$monthOffset = (int) $monthStart->format('N') - 1;
 $months = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 $weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
@@ -85,7 +83,14 @@ if (!in_array($selectedType, ['sempro', 'skripsi'], true)) {
     $selectedType = 'sempro';
 }
 
-$selectedLokasiId = (int) ($old['lokasi_id'] ?? ($editingSchedule['lokasi_id'] ?? 0));
+$selectedLokasiId = (int) ($old['ruangan'] ?? $old['lokasi_id'] ?? ($editingSchedule['lokasi_id'] ?? 0));
+$selectedLokasiLink = (string) ($old['link'] ?? $old['lokasi_link'] ?? ($editingSchedule['lokasi_link'] ?? ''));
+$roomOptions = array_values(array_filter($lokasiOptions, static fn ($lokasi) => strtolower((string) ($lokasi['jenis_pelaksanaan'] ?? '')) === 'luring'));
+$selectedExaminerIds = [
+    (string) ($old['penguji_1'] ?? ($editingSchedule['penguji'][0]['id'] ?? '')),
+    (string) ($old['penguji_2'] ?? ($editingSchedule['penguji'][1]['id'] ?? '')),
+    (string) ($old['penguji_3'] ?? ($editingSchedule['penguji'][2]['id'] ?? '')),
+];
 
 $semesterLabel = '-';
 if (is_array($activeTahunAkademik) && !empty($activeTahunAkademik['tahun'])) {
@@ -157,6 +162,9 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                                         data-judul="<?= $escape($option['judul'] ?? '') ?>"
                                         data-pembimbing="<?= $escape($option['pembimbing'] ?? '') ?>"
                                         data-suggested-type="<?= $escape($option['suggested_type'] ?? 'sempro') ?>"
+                                    data-penguji-1="<?= $escape($option['penguji_ids'][0] ?? '') ?>"
+                                    data-penguji-2="<?= $escape($option['penguji_ids'][1] ?? '') ?>"
+                                    data-penguji-3="<?= $escape($option['penguji_ids'][2] ?? '') ?>"
                                         <?= $taId === $selectedTaId ? 'selected' : '' ?>
                                     >
                                         <?= $escape(($option['nama'] ?? '') . ' (' . ($option['nim'] ?? '-') . ')') ?>
@@ -170,6 +178,9 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                                         data-judul="<?= $escape($editingSchedule['judul'] ?? '') ?>"
                                         data-pembimbing="<?= $escape($editingSchedule['pembimbing'] ?? '') ?>"
                                         data-suggested-type="<?= $escape($editingSchedule['type'] ?? 'sempro') ?>"
+                                        data-penguji-1="<?= $escape($editingSchedule['penguji'][0]['id'] ?? '') ?>"
+                                        data-penguji-2="<?= $escape($editingSchedule['penguji'][1]['id'] ?? '') ?>"
+                                        data-penguji-3="<?= $escape($editingSchedule['penguji'][2]['id'] ?? '') ?>"
                                         selected
                                     >
                                         <?= $escape(($editingSchedule['nama'] ?? '') . ' (' . ($editingSchedule['nim'] ?? '-') . ')') ?>
@@ -203,25 +214,31 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                         <p class="mt-1 text-xs text-slate-500">Pilih tanggal yang akan dijadwalkan.</p>
                     </div>
                     <div class="rounded-xl border border-slate-200 p-3 sm:p-4">
-                        <div class="mb-3 flex items-center justify-center">
-                            <p class="text-sm font-bold text-slate-800"><?= $months[(int) $calendarAnchor->format('n')] ?> <?= $calendarAnchor->format('Y') ?></p>
+                        <div class="mb-3 flex items-center justify-between gap-2">
+                            <button id="calendar-prev" type="button" aria-label="Bulan sebelumnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+                            </button>
+                            <button id="calendar-month-title" type="button" aria-label="Pilih bulan dan tahun" aria-expanded="false" aria-controls="calendar-month-picker" class="rounded-md px-2 py-1 text-sm font-bold text-slate-800 transition-colors hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/30"><?= $months[(int) $calendarAnchor->format('n')] ?> <?= $calendarAnchor->format('Y') ?></button>
+                            <button id="calendar-next" type="button" aria-label="Bulan berikutnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                            </button>
                         </div>
-                        <div class="grid grid-cols-7 gap-1 text-center">
+                        <div id="calendar-month-picker" class="mb-3 hidden grid-cols-2 gap-2">
+                            <label class="sr-only" for="calendar-month-select">Pilih bulan</label>
+                            <select id="calendar-month-select" class="<?= $inputClass ?> py-2">
+                                <?php foreach ($months as $monthNumber => $monthName): ?>
+                                    <option value="<?= $monthNumber - 1 ?>" <?= (int) $calendarAnchor->format('n') === $monthNumber ? 'selected' : '' ?>><?= $monthName ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <label class="sr-only" for="calendar-year-input">Pilih tahun</label>
+                            <input id="calendar-year-input" type="number" min="1900" max="2100" value="<?= $calendarAnchor->format('Y') ?>" class="<?= $inputClass ?> py-2">
+                        </div>
+                        <div class="grid grid-cols-7 gap-1 text-center" aria-hidden="true">
                             <?php foreach ($weekdays as $weekday): ?>
                                 <span class="py-2 text-xs font-semibold text-slate-500"><?= $weekday ?></span>
                             <?php endforeach; ?>
-                            <?php for ($cell = 0; $cell < 42; $cell++): ?>
-                                <?php $day = $cell - $monthOffset + 1; ?>
-                                <?php if ($day < 1 || $day > $monthLength): ?>
-                                    <span class="h-9"></span>
-                                <?php else: ?>
-                                    <?php $dateValue = $monthStart->setDate((int) $calendarAnchor->format('Y'), (int) $calendarAnchor->format('n'), $day)->format('Y-m-d'); ?>
-                                    <?php $isSelectedDay = $dateValue === $selectedDate; ?>
-                                    <button type="button" data-calendar-date="<?= $dateValue ?>" aria-pressed="<?= $isSelectedDay ? 'true' : 'false' ?>" class="calendar-day mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 <?= $isSelectedDay ? 'bg-primary font-bold text-white' : 'text-slate-700 hover:bg-slate-100' ?>">
-                                        <?= $day ?>
-                                    </button>
-                                <?php endif; ?>
-                            <?php endfor; ?>
+                        </div>
+                        <div id="calendar-days" class="mt-1 grid grid-cols-7 gap-1 text-center" aria-label="Tanggal dalam bulan">
                         </div>
                     </div>
                 </section>
@@ -252,20 +269,24 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                             </select>
                         </div>
                         <div>
-                            <label for="input-lokasi" class="mb-1 block text-xs font-semibold text-slate-600">Lokasi</label>
-                            <select id="input-lokasi" name="lokasi_id" required class="<?= $inputClass ?>">
-                                <option value="">-- Pilih Lokasi --</option>
-                                <?php foreach ($lokasiOptions as $lokasi): ?>
-                                    <?php $lokasiId = (int) ($lokasi['id'] ?? 0); ?>
-                                    <option
-                                        value="<?= $lokasiId ?>"
-                                        data-jenis="<?= $escape($lokasi['jenis_pelaksanaan'] ?? '') ?>"
-                                        <?= $lokasiId === $selectedLokasiId ? 'selected' : '' ?>
-                                    >
-                                        <?= $escape($lokasi['label'] ?? '') ?>
-                                    </option>
+                            <label id="location-label" for="input-lokasi-link" class="mb-1 block text-xs font-semibold text-slate-600">Link Zoom/Meet</label>
+                            <input
+                                id="input-lokasi-link"
+                                name="link"
+                                type="text"
+                                value="<?= $escape($selectedLokasiLink) ?>"
+                                placeholder="Masukkan Link Zoom/Meet"
+                                autocomplete="url"
+                                required
+                                class="<?= $inputClass ?>"
+                            >
+                            <select id="input-lokasi" name="ruangan" required class="<?= $inputClass ?> hidden" disabled>
+                                <option value="">-- Pilih Ruangan Sidang --</option>
+                                <?php foreach ($roomOptions as $lokasi): ?>
+                                    <option value="<?= (int) $lokasi['id'] ?>" <?= (int) $lokasi['id'] === $selectedLokasiId ? 'selected' : '' ?>><?= $escape($lokasi['label']) ?></option>
                                 <?php endforeach; ?>
                             </select>
+                            <p id="location-help" class="mt-1 text-xs text-slate-500">Masukkan tautan rapat untuk seminar proposal.</p>
                         </div>
                         <button id="schedule-submit" type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">
                             <?php if ($isEditing): ?>
@@ -284,6 +305,33 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                     </div>
                 </section>
             </div>
+            <section class="border-t border-slate-100 px-5 py-5 sm:px-6" aria-labelledby="examiners-heading">
+                <div class="mb-4">
+                    <h3 id="examiners-heading" class="text-sm font-bold text-slate-800">Dosen Penguji</h3>
+                    <p class="mt-1 text-xs text-slate-500">Penguji 1 bertugas sebagai ketua penguji.</p>
+                </div>
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <?php
+                    $examinerFields = [
+                        ['id' => 'examiner-1', 'label' => 'Penguji 1 (Ketua)', 'name' => 'penguji_1'],
+                        ['id' => 'examiner-2', 'label' => 'Penguji 2', 'name' => 'penguji_2'],
+                        ['id' => 'examiner-3', 'label' => 'Penguji 3', 'name' => 'penguji_3'],
+                    ];
+                    foreach ($examinerFields as $field):
+                    ?>
+                        <div>
+                            <label for="<?= $field['id'] ?>" class="mb-1 block text-xs font-semibold text-slate-600"><?= $field['label'] ?></label>
+                            <select id="<?= $field['id'] ?>" name="<?= $field['name'] ?>" required aria-describedby="examiner-error" aria-invalid="false" class="<?= $inputClass ?>">
+                                <option value="">-- Pilih Dosen Penguji --</option>
+                                <?php foreach ($examinerOptions as $examiner): ?>
+                                    <option value="<?= $escape($examiner['id']) ?>" <?= $examiner['id'] === $selectedExaminerIds[(int) substr($field['id'], -1) - 1] ? 'selected' : '' ?>><?= $escape($examiner['nama']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <p id="examiner-error" class="mt-3 hidden text-sm font-medium text-red-700" role="alert">Setiap dosen penguji harus berbeda. Pilih dosen lain untuk posisi yang sama.</p>
+            </section>
         </form>
     </section>
 
@@ -343,6 +391,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                                 data-mulai="<?= $escape($row['mulai']) ?>"
                                 data-type="<?= $escape($row['type']) ?>"
                                 data-lokasi-id="<?= (int) ($row['lokasi_id'] ?? 0) ?>"
+                                data-lokasi-link="<?= $escape($row['lokasi_link'] ?? '') ?>"
                                 class="transition-colors hover:bg-slate-50/60"
                             >
                                 <td class="whitespace-nowrap px-4 py-4">
@@ -410,7 +459,17 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     var endInput = document.getElementById('schedule-end');
     var typeSelect = document.getElementById('schedule-type');
     var locationSelect = document.getElementById('input-lokasi');
+    var locationLinkInput = document.getElementById('input-lokasi-link');
+    var locationLabel = document.getElementById('location-label');
+    var locationHelp = document.getElementById('location-help');
     var dateInput = document.getElementById('schedule-date');
+    var calendarTitle = document.getElementById('calendar-month-title');
+    var calendarMonthPicker = document.getElementById('calendar-month-picker');
+    var calendarMonthSelect = document.getElementById('calendar-month-select');
+    var calendarYearInput = document.getElementById('calendar-year-input');
+    var calendarDays = document.getElementById('calendar-days');
+    var calendarPrev = document.getElementById('calendar-prev');
+    var calendarNext = document.getElementById('calendar-next');
     var searchInput = document.getElementById('schedule-search');
     var scheduleForm = document.getElementById('schedule-form');
     var rows = Array.from(document.querySelectorAll('[data-schedule-row]'));
@@ -419,9 +478,15 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     var formHeading = document.getElementById('form-heading');
     var submitButton = document.getElementById('schedule-submit');
     var cancelEditButton = document.getElementById('cancel-edit');
+    var examinerSelects = ['examiner-1', 'examiner-2', 'examiner-3'].map(function (id) {
+      return document.getElementById(id);
+    }).filter(Boolean);
+    var examinerError = document.getElementById('examiner-error');
     var initialDate = dateInput ? dateInput.value : '';
+    var calendarMonthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var calendarViewDate = initialDate ? new Date(Number(initialDate.slice(0, 4)), Number(initialDate.slice(5, 7)) - 1, 1) : new Date();
 
-    function syncStudentFields() {
+    function syncStudentFields(syncExaminers) {
       if (!studentSelect) return;
       var selectedOption = studentSelect.options[studentSelect.selectedIndex];
       if (!selectedOption || !selectedOption.value) {
@@ -429,12 +494,22 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
         prodiInput.value = '';
         titleInput.value = '';
         advisorInput.value = '';
+        if (syncExaminers) {
+          examinerSelects.forEach(function (select) { select.value = ''; });
+          validateExaminers();
+        }
         return;
       }
       nimInput.value = selectedOption.dataset.nim || '';
       prodiInput.value = selectedOption.dataset.prodi || '';
       titleInput.value = selectedOption.dataset.judul || '';
       advisorInput.value = selectedOption.dataset.pembimbing || '';
+      if (syncExaminers) {
+        examinerSelects.forEach(function (select, index) {
+          select.value = selectedOption.dataset['penguji' + (index + 1)] || '';
+        });
+        validateExaminers();
+      }
     }
 
     function updateEndTime() {
@@ -454,17 +529,103 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       endInput.value = String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0');
     }
 
-    function updateCalendarSelection() {
-      if (!dateInput) return;
-      document.querySelectorAll('[data-calendar-date]').forEach(function (button) {
-        var selected = button.dataset.calendarDate === dateInput.value;
-        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
-        button.classList.toggle('bg-primary', selected);
-        button.classList.toggle('font-bold', selected);
-        button.classList.toggle('text-white', selected);
-        button.classList.toggle('text-slate-700', !selected);
-        button.classList.toggle('hover:bg-slate-100', !selected);
+    function syncLocationInput() {
+      if (!typeSelect || !locationSelect || !locationLinkInput) return;
+      var isThesisDefense = typeSelect.value === 'skripsi';
+      locationLinkInput.name = isThesisDefense ? '' : 'link';
+      locationSelect.name = isThesisDefense ? 'ruangan' : '';
+      locationSelect.classList.toggle('hidden', !isThesisDefense);
+      locationSelect.disabled = !isThesisDefense;
+      locationLinkInput.classList.toggle('hidden', isThesisDefense);
+      locationLinkInput.disabled = isThesisDefense;
+      locationLinkInput.required = !isThesisDefense;
+      locationSelect.required = isThesisDefense;
+      if (locationLabel) {
+        locationLabel.htmlFor = isThesisDefense ? 'input-lokasi' : 'input-lokasi-link';
+        locationLabel.textContent = isThesisDefense ? 'Ruangan Sidang' : 'Link Zoom/Meet';
+      }
+      if (locationHelp) {
+        locationHelp.textContent = isThesisDefense
+          ? 'Pilih ruangan untuk pelaksanaan sidang skripsi.'
+          : 'Masukkan tautan rapat untuk seminar proposal.';
+      }
+    }
+
+    function renderCalendar() {
+      if (!calendarDays || !calendarTitle) return;
+      var year = calendarViewDate.getFullYear();
+      var month = calendarViewDate.getMonth();
+      var firstDayOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+      var daysInMonth = new Date(year, month + 1, 0).getDate();
+      calendarTitle.textContent = calendarMonthNames[month] + ' ' + year;
+      if (calendarMonthSelect) calendarMonthSelect.value = String(month);
+      if (calendarYearInput) calendarYearInput.value = String(year);
+      calendarDays.innerHTML = '';
+
+      for (var cell = 0; cell < 42; cell++) {
+        var day = cell - firstDayOffset + 1;
+        if (day < 1 || day > daysInMonth) {
+          var emptyCell = document.createElement('span');
+          emptyCell.className = 'h-9';
+          emptyCell.setAttribute('aria-hidden', 'true');
+          calendarDays.appendChild(emptyCell);
+          continue;
+        }
+
+        var dateValue = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        var dayButton = document.createElement('button');
+        var isSelected = dateInput && dateValue === dateInput.value;
+        dayButton.type = 'button';
+        dayButton.dataset.calendarDate = dateValue;
+        dayButton.setAttribute('aria-label', day + ' ' + calendarMonthNames[month] + ' ' + year);
+        dayButton.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        dayButton.className = 'calendar-day mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 ' + (isSelected ? 'bg-primary font-bold text-white' : 'text-slate-700 hover:bg-slate-100');
+        dayButton.textContent = String(day);
+        dayButton.addEventListener('click', function (event) {
+          dateInput.value = event.currentTarget.dataset.calendarDate;
+          renderCalendar();
+        });
+        calendarDays.appendChild(dayButton);
+      }
+    }
+
+    function showDateMonth() {
+      if (!dateInput || !dateInput.value) return;
+      var parts = dateInput.value.split('-').map(Number);
+      calendarViewDate = new Date(parts[0], parts[1] - 1, 1);
+      renderCalendar();
+    }
+
+    function moveCalendarMonth(offset) {
+      calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() + offset, 1);
+      renderCalendar();
+    }
+
+    function applyCalendarMonthPicker() {
+      if (!calendarMonthSelect || !calendarYearInput) return;
+      var year = Number(calendarYearInput.value);
+      if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+        calendarYearInput.value = String(calendarViewDate.getFullYear());
+        return;
+      }
+      calendarViewDate = new Date(year, Number(calendarMonthSelect.value), 1);
+      renderCalendar();
+    }
+
+    function validateExaminers() {
+      var selectedValues = examinerSelects.map(function (select) { return select.value; }).filter(Boolean);
+      var hasDuplicates = selectedValues.some(function (value, index) {
+        return selectedValues.indexOf(value) !== index;
       });
+      examinerSelects.forEach(function (select) {
+        var isDuplicate = select.value !== '' && examinerSelects.some(function (otherSelect) {
+          return otherSelect !== select && otherSelect.value === select.value;
+        });
+        select.setAttribute('aria-invalid', isDuplicate ? 'true' : 'false');
+        select.classList.toggle('border-red-400', isDuplicate);
+      });
+      if (examinerError) examinerError.classList.toggle('hidden', !hasDuplicates);
+      return !hasDuplicates;
     }
 
     function filterRows() {
@@ -492,12 +653,15 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       scheduleForm.action = updateTemplate.replace('__ID__', encodeURIComponent(scheduleId));
 
       studentSelect.value = row.dataset.taId || '';
-      syncStudentFields();
+      syncStudentFields(true);
 
       dateInput.value = row.dataset.tanggal || initialDate;
+      showDateMonth();
       startInput.value = row.dataset.mulai || '';
       typeSelect.value = row.dataset.type || 'sempro';
       locationSelect.value = row.dataset.lokasiId || '';
+      locationLinkInput.value = row.dataset.lokasiLink || '';
+      syncLocationInput();
 
       formHeading.textContent = 'Edit Jadwal ' + shortId;
       submitButton.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>Simpan Perubahan';
@@ -508,7 +672,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       }
 
       updateEndTime();
-      updateCalendarSelection();
+      renderCalendar();
       formHeading.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -520,11 +684,14 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       }
       scheduleForm.action = scheduleForm.dataset.storeAction || '';
       studentSelect.value = '';
-      syncStudentFields();
+      syncStudentFields(true);
       dateInput.value = initialDate;
+      showDateMonth();
       startInput.value = '';
       typeSelect.value = 'sempro';
       locationSelect.value = '';
+      locationLinkInput.value = '';
+      syncLocationInput();
       formHeading.textContent = 'Tambah Jadwal';
       submitButton.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Tambah Jadwal';
       if (cancelEditButton) {
@@ -532,28 +699,52 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
         cancelEditButton.classList.remove('flex');
       }
       updateEndTime();
-      updateCalendarSelection();
+      renderCalendar();
     }
 
     if (studentSelect) {
-      studentSelect.addEventListener('change', syncStudentFields);
+      studentSelect.addEventListener('change', function () { syncStudentFields(true); });
     }
     if (startInput) {
       startInput.addEventListener('input', updateEndTime);
     }
     if (dateInput) {
-      dateInput.addEventListener('change', updateCalendarSelection);
+      dateInput.addEventListener('change', showDateMonth);
+    }
+    if (calendarPrev) calendarPrev.addEventListener('click', function () { moveCalendarMonth(-1); });
+    if (calendarNext) calendarNext.addEventListener('click', function () { moveCalendarMonth(1); });
+    if (calendarTitle && calendarMonthPicker) {
+      calendarTitle.addEventListener('click', function () {
+        var isExpanded = calendarTitle.getAttribute('aria-expanded') === 'true';
+        calendarTitle.setAttribute('aria-expanded', isExpanded ? 'false' : 'true');
+        calendarMonthPicker.classList.toggle('hidden', isExpanded);
+        calendarMonthPicker.classList.toggle('grid', !isExpanded);
+      });
+    }
+    if (calendarMonthSelect) calendarMonthSelect.addEventListener('change', applyCalendarMonthPicker);
+    if (calendarYearInput) calendarYearInput.addEventListener('change', applyCalendarMonthPicker);
+    if (typeSelect) {
+      typeSelect.addEventListener('change', syncLocationInput);
+    }
+    examinerSelects.forEach(function (select) {
+      select.addEventListener('change', validateExaminers);
+    });
+    if (scheduleForm) {
+      scheduleForm.addEventListener('submit', function (event) {
+        if (!validateExaminers()) {
+          event.preventDefault();
+          var duplicateSelect = examinerSelects.find(function (select) {
+            return select.value !== '' && examinerSelects.some(function (otherSelect) {
+              return otherSelect !== select && otherSelect.value === select.value;
+            });
+          });
+          if (duplicateSelect) duplicateSelect.focus();
+        }
+      });
     }
     if (searchInput) {
       searchInput.addEventListener('input', filterRows);
     }
-
-    document.querySelectorAll('[data-calendar-date]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        dateInput.value = button.dataset.calendarDate;
-        updateCalendarSelection();
-      });
-    });
 
     document.querySelectorAll('[data-edit-schedule]').forEach(function (button) {
       button.addEventListener('click', function () {
@@ -565,9 +756,10 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       cancelEditButton.addEventListener('click', resetScheduleForm);
     }
 
-    syncStudentFields();
+    syncStudentFields(false);
+    syncLocationInput();
     updateEndTime();
-    updateCalendarSelection();
+    renderCalendar();
   })();
 </script>
 
