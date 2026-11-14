@@ -10,6 +10,7 @@ $activeTahunAkademik = $activeTahunAkademik ?? null;
 $scheduleRows = $scheduleRows ?? [];
 $studentOptions = $studentOptions ?? [];
 $lokasiOptions = $lokasiOptions ?? [];
+$examinerOptions = $examinerOptions ?? [];
 $editingSchedule = $editingSchedule ?? null;
 $preselectTaId = $preselectTaId ?? '';
 $search = $search ?? '';
@@ -82,8 +83,14 @@ if (!in_array($selectedType, ['sempro', 'skripsi'], true)) {
     $selectedType = 'sempro';
 }
 
-$selectedLokasiId = (int) ($old['lokasi_id'] ?? ($editingSchedule['lokasi_id'] ?? 0));
-$selectedLokasiLink = (string) ($old['lokasi_link'] ?? ($editingSchedule['lokasi_nama'] ?? ''));
+$selectedLokasiId = (int) ($old['ruangan'] ?? $old['lokasi_id'] ?? ($editingSchedule['lokasi_id'] ?? 0));
+$selectedLokasiLink = (string) ($old['link'] ?? $old['lokasi_link'] ?? ($editingSchedule['lokasi_link'] ?? ''));
+$roomOptions = array_values(array_filter($lokasiOptions, static fn ($lokasi) => strtolower((string) ($lokasi['jenis_pelaksanaan'] ?? '')) === 'luring'));
+$selectedExaminerIds = [
+    (string) ($old['penguji_1'] ?? ($editingSchedule['penguji'][0]['id'] ?? '')),
+    (string) ($old['penguji_2'] ?? ($editingSchedule['penguji'][1]['id'] ?? '')),
+    (string) ($old['penguji_3'] ?? ($editingSchedule['penguji'][2]['id'] ?? '')),
+];
 
 $semesterLabel = '-';
 if (is_array($activeTahunAkademik) && !empty($activeTahunAkademik['tahun'])) {
@@ -155,6 +162,9 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                                         data-judul="<?= $escape($option['judul'] ?? '') ?>"
                                         data-pembimbing="<?= $escape($option['pembimbing'] ?? '') ?>"
                                         data-suggested-type="<?= $escape($option['suggested_type'] ?? 'sempro') ?>"
+                                    data-penguji-1="<?= $escape($option['penguji_ids'][0] ?? '') ?>"
+                                    data-penguji-2="<?= $escape($option['penguji_ids'][1] ?? '') ?>"
+                                    data-penguji-3="<?= $escape($option['penguji_ids'][2] ?? '') ?>"
                                         <?= $taId === $selectedTaId ? 'selected' : '' ?>
                                     >
                                         <?= $escape(($option['nama'] ?? '') . ' (' . ($option['nim'] ?? '-') . ')') ?>
@@ -168,6 +178,9 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                                         data-judul="<?= $escape($editingSchedule['judul'] ?? '') ?>"
                                         data-pembimbing="<?= $escape($editingSchedule['pembimbing'] ?? '') ?>"
                                         data-suggested-type="<?= $escape($editingSchedule['type'] ?? 'sempro') ?>"
+                                        data-penguji-1="<?= $escape($editingSchedule['penguji'][0]['id'] ?? '') ?>"
+                                        data-penguji-2="<?= $escape($editingSchedule['penguji'][1]['id'] ?? '') ?>"
+                                        data-penguji-3="<?= $escape($editingSchedule['penguji'][2]['id'] ?? '') ?>"
                                         selected
                                     >
                                         <?= $escape(($editingSchedule['nama'] ?? '') . ' (' . ($editingSchedule['nim'] ?? '-') . ')') ?>
@@ -259,32 +272,18 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                             <label id="location-label" for="input-lokasi-link" class="mb-1 block text-xs font-semibold text-slate-600">Link Zoom/Meet</label>
                             <input
                                 id="input-lokasi-link"
-                                name="lokasi_link"
+                                name="link"
                                 type="text"
                                 value="<?= $escape($selectedLokasiLink) ?>"
                                 placeholder="Masukkan Link Zoom/Meet"
                                 autocomplete="url"
+                                required
                                 class="<?= $inputClass ?>"
                             >
-                            <select id="input-lokasi" name="lokasi_id" required class="<?= $inputClass ?> hidden" disabled>
+                            <select id="input-lokasi" name="ruangan" required class="<?= $inputClass ?> hidden" disabled>
                                 <option value="">-- Pilih Ruangan Sidang --</option>
-                                <?php
-                                $roomChoices = [
-                                    'Ruang A-303' => 'room-a303',
-                                    'Ruang Sidang TIK' => 'room-sidang-tik',
-                                    'Ruang B-201' => 'room-b201',
-                                ];
-                                foreach ($roomChoices as $roomLabel => $fallbackValue):
-                                    $roomValue = $fallbackValue;
-                                    foreach ($lokasiOptions as $lokasi) {
-                                        $availableLabel = (string) ($lokasi['label'] ?? '');
-                                        if (strcasecmp($availableLabel, $roomLabel) === 0) {
-                                            $roomValue = (string) ($lokasi['id'] ?? $fallbackValue);
-                                            break;
-                                        }
-                                    }
-                                ?>
-                                    <option value="<?= $escape($roomValue) ?>" <?= (string) $selectedLokasiId === $roomValue ? 'selected' : '' ?>><?= $escape($roomLabel) ?></option>
+                                <?php foreach ($roomOptions as $lokasi): ?>
+                                    <option value="<?= (int) $lokasi['id'] ?>" <?= (int) $lokasi['id'] === $selectedLokasiId ? 'selected' : '' ?>><?= $escape($lokasi['label']) ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <p id="location-help" class="mt-1 text-xs text-slate-500">Masukkan tautan rapat untuk seminar proposal.</p>
@@ -318,15 +317,14 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                         ['id' => 'examiner-2', 'label' => 'Penguji 2', 'name' => 'penguji_2'],
                         ['id' => 'examiner-3', 'label' => 'Penguji 3', 'name' => 'penguji_3'],
                     ];
-                    $dummyExaminers = ['Dr. Rina Kartika, S.Kom., M.T.', 'Bambang Warsuta, M.T.I.', 'Dewi Anggraini, S.T., M.Kom.', 'Andi Pratama, S.Kom., M.Eng.'];
                     foreach ($examinerFields as $field):
                     ?>
                         <div>
                             <label for="<?= $field['id'] ?>" class="mb-1 block text-xs font-semibold text-slate-600"><?= $field['label'] ?></label>
-                            <select id="<?= $field['id'] ?>" name="<?= $field['name'] ?>" aria-describedby="examiner-error" aria-invalid="false" class="<?= $inputClass ?>">
+                            <select id="<?= $field['id'] ?>" name="<?= $field['name'] ?>" required aria-describedby="examiner-error" aria-invalid="false" class="<?= $inputClass ?>">
                                 <option value="">-- Pilih Dosen Penguji --</option>
-                                <?php foreach ($dummyExaminers as $index => $examiner): ?>
-                                    <option value="dummy-dosen-<?= $index + 1 ?>"><?= $escape($examiner) ?></option>
+                                <?php foreach ($examinerOptions as $examiner): ?>
+                                    <option value="<?= $escape($examiner['id']) ?>" <?= $examiner['id'] === $selectedExaminerIds[(int) substr($field['id'], -1) - 1] ? 'selected' : '' ?>><?= $escape($examiner['nama']) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -393,7 +391,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                                 data-mulai="<?= $escape($row['mulai']) ?>"
                                 data-type="<?= $escape($row['type']) ?>"
                                 data-lokasi-id="<?= (int) ($row['lokasi_id'] ?? 0) ?>"
-                                data-lokasi-nama="<?= $escape($row['lokasi_nama'] ?? '') ?>"
+                                data-lokasi-link="<?= $escape($row['lokasi_link'] ?? '') ?>"
                                 class="transition-colors hover:bg-slate-50/60"
                             >
                                 <td class="whitespace-nowrap px-4 py-4">
@@ -488,7 +486,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     var calendarMonthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     var calendarViewDate = initialDate ? new Date(Number(initialDate.slice(0, 4)), Number(initialDate.slice(5, 7)) - 1, 1) : new Date();
 
-    function syncStudentFields() {
+    function syncStudentFields(syncExaminers) {
       if (!studentSelect) return;
       var selectedOption = studentSelect.options[studentSelect.selectedIndex];
       if (!selectedOption || !selectedOption.value) {
@@ -496,12 +494,22 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
         prodiInput.value = '';
         titleInput.value = '';
         advisorInput.value = '';
+        if (syncExaminers) {
+          examinerSelects.forEach(function (select) { select.value = ''; });
+          validateExaminers();
+        }
         return;
       }
       nimInput.value = selectedOption.dataset.nim || '';
       prodiInput.value = selectedOption.dataset.prodi || '';
       titleInput.value = selectedOption.dataset.judul || '';
       advisorInput.value = selectedOption.dataset.pembimbing || '';
+      if (syncExaminers) {
+        examinerSelects.forEach(function (select, index) {
+          select.value = selectedOption.dataset['penguji' + (index + 1)] || '';
+        });
+        validateExaminers();
+      }
     }
 
     function updateEndTime() {
@@ -524,6 +532,8 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     function syncLocationInput() {
       if (!typeSelect || !locationSelect || !locationLinkInput) return;
       var isThesisDefense = typeSelect.value === 'skripsi';
+      locationLinkInput.name = isThesisDefense ? '' : 'link';
+      locationSelect.name = isThesisDefense ? 'ruangan' : '';
       locationSelect.classList.toggle('hidden', !isThesisDefense);
       locationSelect.disabled = !isThesisDefense;
       locationLinkInput.classList.toggle('hidden', isThesisDefense);
@@ -643,14 +653,14 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       scheduleForm.action = updateTemplate.replace('__ID__', encodeURIComponent(scheduleId));
 
       studentSelect.value = row.dataset.taId || '';
-      syncStudentFields();
+      syncStudentFields(true);
 
       dateInput.value = row.dataset.tanggal || initialDate;
       showDateMonth();
       startInput.value = row.dataset.mulai || '';
       typeSelect.value = row.dataset.type || 'sempro';
       locationSelect.value = row.dataset.lokasiId || '';
-      locationLinkInput.value = row.dataset.lokasiNama || '';
+      locationLinkInput.value = row.dataset.lokasiLink || '';
       syncLocationInput();
 
       formHeading.textContent = 'Edit Jadwal ' + shortId;
@@ -674,7 +684,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       }
       scheduleForm.action = scheduleForm.dataset.storeAction || '';
       studentSelect.value = '';
-      syncStudentFields();
+      syncStudentFields(true);
       dateInput.value = initialDate;
       showDateMonth();
       startInput.value = '';
@@ -693,7 +703,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     }
 
     if (studentSelect) {
-      studentSelect.addEventListener('change', syncStudentFields);
+      studentSelect.addEventListener('change', function () { syncStudentFields(true); });
     }
     if (startInput) {
       startInput.addEventListener('input', updateEndTime);
@@ -746,7 +756,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       cancelEditButton.addEventListener('click', resetScheduleForm);
     }
 
-    syncStudentFields();
+    syncStudentFields(false);
     syncLocationInput();
     updateEndTime();
     renderCalendar();
