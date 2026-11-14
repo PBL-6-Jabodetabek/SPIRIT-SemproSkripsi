@@ -86,7 +86,7 @@ $renderScheduleCard = static function (array $schedule) use ($escape): string {
                         <?php endforeach; ?>
                     </ol>
                 <?php else: ?>
-                    <p class="mt-2 text-sm text-slate-500">Nama dosen penguji belum tersedia.</p>
+                    <p class="mt-2 text-sm text-slate-500"><span class="font-semibold text-slate-700">Tim Penguji:</span> -</p>
                 <?php endif; ?>
             </section>
 
@@ -106,11 +106,11 @@ $renderScheduleCard = static function (array $schedule) use ($escape): string {
                         <span class="sr-only">(buka di tab baru)</span>
                     </a>
                 <?php elseif ($locationType === 'daring'): ?>
-                    <p class="mt-2 text-sm text-slate-600">Link rapat belum tersedia.</p>
+                    <p class="mt-2 text-sm text-slate-600"><span class="font-semibold text-slate-700">Link:</span> -</p>
                 <?php elseif (!empty($schedule['lokasi_label'])): ?>
                     <p class="mt-2 text-sm font-semibold text-slate-800"><?= $escape($schedule['lokasi_label']) ?></p>
                 <?php else: ?>
-                    <p class="mt-2 text-sm text-slate-500">Lokasi belum tersedia.</p>
+                    <p class="mt-2 text-sm text-slate-500"><span class="font-semibold text-slate-700">Lokasi:</span> -</p>
                 <?php endif; ?>
             </section>
         </div>

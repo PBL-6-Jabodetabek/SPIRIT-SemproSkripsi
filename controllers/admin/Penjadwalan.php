@@ -55,6 +55,7 @@ class Penjadwalan
             'scheduleRows'        => $this->model->getAll($search),
             'studentOptions'      => $this->model->getStudentOptions(),
             'lokasiOptions'       => $this->model->getLokasiOptions(),
+            'examinerOptions'     => $this->model->getDosenOptions(),
             'editingSchedule'     => $editingSchedule,
             'preselectTaId'       => Uuid::isValid($preselectTaId) ? $preselectTaId : '',
             'search'              => $search,
@@ -225,7 +226,13 @@ class Penjadwalan
         $tanggal = trim((string) ($_POST['tanggal'] ?? ''));
         $waktuMulai = trim((string) ($_POST['waktu_mulai'] ?? ''));
         $typeRaw = strtolower(trim((string) ($_POST['type'] ?? $_POST['tipe'] ?? '')));
-        $lokasiId = (int) ($_POST['lokasi_id'] ?? 0);
+        $link = trim((string) ($_POST['link'] ?? ''));
+        $ruanganId = (int) ($_POST['ruangan'] ?? $_POST['lokasi_id'] ?? 0);
+        $examinerIds = array_map('trim', [
+            (string) ($_POST['penguji_1'] ?? ''),
+            (string) ($_POST['penguji_2'] ?? ''),
+            (string) ($_POST['penguji_3'] ?? ''),
+        ]);
 
         $type = $typeRaw === 'seminar' ? 'sempro' : $typeRaw;
 
@@ -262,8 +269,23 @@ class Penjadwalan
             $errors[] = 'Tipe penjadwalan wajib dipilih (Seminar Proposal atau Sidang Skripsi).';
         }
 
-        if ($lokasiId <= 0) {
-            $errors[] = 'Lokasi wajib dipilih.';
+        if ($type === 'sempro') {
+            $linkParts = parse_url($link);
+            if (!filter_var($link, FILTER_VALIDATE_URL) || !in_array(strtolower((string) ($linkParts['scheme'] ?? '')), ['http', 'https'], true)) {
+                $errors[] = 'Link Zoom/Meet harus berupa URL http atau https yang valid.';
+            }
+        } elseif ($ruanganId <= 0) {
+            $errors[] = 'Ruangan sidang wajib dipilih.';
+        }
+
+        if (count(array_filter($examinerIds)) !== 3 || count(array_unique($examinerIds)) !== 3) {
+            $errors[] = 'Pilih tiga dosen penguji yang berbeda.';
+        }
+        foreach ($examinerIds as $examinerId) {
+            if (!Uuid::isValid($examinerId)) {
+                $errors[] = 'Pilihan dosen penguji tidak valid.';
+                break;
+            }
         }
 
         return [
@@ -273,7 +295,9 @@ class Penjadwalan
                 'waktu_mulai'    => $waktuMulai,
                 'waktu_selesai'  => $waktuSelesai,
                 'type'           => $type,
-                'lokasi_id'      => $lokasiId,
+                'link'           => $link,
+                'ruangan'        => $ruanganId,
+                'penguji_ids'    => $examinerIds,
             ],
             $errors,
         ];
