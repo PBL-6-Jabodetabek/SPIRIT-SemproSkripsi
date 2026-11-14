@@ -35,22 +35,6 @@ class AdminPenjadwalanModel
         return $row ?: null;
     }
 
-    public function getDosenOptions(): array
-    {
-        $stmt = $this->db->query('
-            SELECT id, nama_lengkap, gelar_depan, gelar_belakang
-            FROM dosen
-            WHERE deleted_at IS NULL
-            ORDER BY nama_lengkap ASC
-        ');
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-
-        return array_map(fn (array $row): array => [
-            'id' => (string) $row['id'],
-            'nama' => $this->formatDosenName($row['nama_lengkap'] ?? null, $row['gelar_depan'] ?? null, $row['gelar_belakang'] ?? null),
-        ], $rows);
-    }
-
     /**
      * Ambil seluruh jadwal aktif untuk daftar penjadwalan admin.
      */
@@ -169,7 +153,7 @@ class AdminPenjadwalanModel
 
         // Daftar penguji (jika ada)
         $pengujiStmt = $this->db->prepare('
-            SELECT pg.dosen_id, pg.peran, pg.kategori, d.nama_lengkap, d.gelar_depan, d.gelar_belakang
+            SELECT pg.peran, pg.kategori, d.nama_lengkap, d.gelar_depan, d.gelar_belakang
             FROM penguji pg
             JOIN dosen d ON d.id = pg.dosen_id AND d.deleted_at IS NULL
             WHERE pg.tugas_akhir_id = ?
@@ -185,7 +169,6 @@ class AdminPenjadwalanModel
                 continue;
             }
             $detail['penguji'][] = [
-                'id'    => (string) $pg['dosen_id'],
                 'nama'  => $this->formatDosenName($pg['nama_lengkap'] ?? null, $pg['gelar_depan'] ?? null, $pg['gelar_belakang'] ?? null),
                 'peran' => (string) ($pg['peran'] ?? 'Penguji'),
             ];
@@ -255,7 +238,6 @@ class AdminPenjadwalanModel
                 'pembimbing'     => $this->formatDosenName($row['dosen_nama'] ?? null, $row['gelar_depan'] ?? null, $row['gelar_belakang'] ?? null),
                 'status_ta'      => $statusTa,
                 'suggested_type' => in_array($statusTa, ['bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi'], true) ? 'skripsi' : 'sempro',
-                'penguji_ids'    => $this->getHistoricalExaminerIds((string) $row['tugas_akhir_id']),
             ];
         }
 
@@ -300,6 +282,7 @@ class AdminPenjadwalanModel
     public function create(array $data, string $userId): string
     {
         $taId = (string) ($data['tugas_akhir_id'] ?? '');
+        $lokasiId = (int) ($data['lokasi_id'] ?? 0);
         $type = (string) ($data['type'] ?? 'sempro');
         $tanggal = (string) ($data['tanggal'] ?? '');
         $waktuMulai = (string) ($data['waktu_mulai'] ?? '');
@@ -311,7 +294,6 @@ class AdminPenjadwalanModel
         }
 
         try {
-            $lokasiId = $this->resolveLocationId($data, $type);
             $ta = $this->validateEntitiesAndConflicts(
                 $taId,
                 $lokasiId,
@@ -341,8 +323,6 @@ class AdminPenjadwalanModel
                 $waktuMulai,
                 $waktuSelesai,
             ]);
-
-            $this->saveExaminers($taId, $type, (array) ($data['penguji_ids'] ?? []));
 
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
@@ -395,6 +375,7 @@ class AdminPenjadwalanModel
         }
 
         $taId = (string) ($data['tugas_akhir_id'] ?? '');
+        $lokasiId = (int) ($data['lokasi_id'] ?? 0);
         $type = (string) ($data['type'] ?? 'sempro');
         $tanggal = (string) ($data['tanggal'] ?? '');
         $waktuMulai = (string) ($data['waktu_mulai'] ?? '');
@@ -406,7 +387,6 @@ class AdminPenjadwalanModel
         }
 
         try {
-            $lokasiId = $this->resolveLocationId($data, $type);
             $curStmt = $this->db->prepare('
                 SELECT * FROM jadwal
                 WHERE id = ? AND deleted_at IS NULL
@@ -456,8 +436,6 @@ class AdminPenjadwalanModel
                 $waktuSelesai,
                 $id,
             ]);
-
-            $this->saveExaminers($taId, $type, (array) ($data['penguji_ids'] ?? []));
 
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
@@ -595,110 +573,6 @@ class AdminPenjadwalanModel
         }
     }
 
-    private function resolveLocationId(array $data, string $type): int
-    {
-        if ($type !== 'sempro') {
-            $locationId = (int) ($data['ruangan'] ?? $data['lokasi_id'] ?? 0);
-            if ($locationId <= 0) {
-                throw new RuntimeException('Ruangan sidang wajib dipilih.');
-            }
-            return $locationId;
-        }
-
-        $link = trim((string) ($data['link'] ?? $data['lokasi_link'] ?? ''));
-        $parts = parse_url($link);
-        if (!filter_var($link, FILTER_VALIDATE_URL) || !in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)) {
-            throw new RuntimeException('Link seminar harus berupa URL http atau https yang valid.');
-        }
-
-        // Skema menyimpan link pada lokasi, sementara jadwal hanya menyimpan lokasi_id.
-        $this->db->exec('LOCK TABLE lokasi IN EXCLUSIVE MODE');
-        $find = $this->db->prepare("SELECT id FROM lokasi WHERE jenis_pelaksanaan = 'daring' AND link = ? AND deleted_at IS NULL ORDER BY id ASC LIMIT 1");
-        $find->execute([$link]);
-        $existingId = $find->fetchColumn();
-        if ($existingId !== false) {
-            return (int) $existingId;
-        }
-
-        $locationId = (int) $this->db->query('SELECT COALESCE(MAX(id), 0) + 1 FROM lokasi')->fetchColumn();
-        $insert = $this->db->prepare("INSERT INTO lokasi (id, gedung, ruangan, jenis_pelaksanaan, link, created_at) VALUES (?, 'Daring', 'Seminar Proposal', 'daring', ?, CURRENT_TIMESTAMP)");
-        $insert->execute([$locationId, $link]);
-
-        return $locationId;
-    }
-
-    /** @return array<int, string> */
-    public function getHistoricalExaminerIds(string $taId): array
-    {
-        $stmt = $this->db->prepare("
-            SELECT DISTINCT ON (pg.dosen_id) pg.dosen_id, pg.peran, pg.created_at
-            FROM penguji pg
-            WHERE pg.tugas_akhir_id = ? AND pg.deleted_at IS NULL
-            ORDER BY pg.dosen_id, CASE WHEN LOWER(pg.peran) = 'ketua' THEN 0 ELSE 1 END, pg.created_at ASC
-        ");
-        $stmt->execute([$taId]);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        usort($rows, static function (array $first, array $second): int {
-            $firstIsChair = strtolower((string) $first['peran']) === 'ketua';
-            $secondIsChair = strtolower((string) $second['peran']) === 'ketua';
-            return (int) $secondIsChair <=> (int) $firstIsChair
-                ?: strcmp((string) $first['created_at'], (string) $second['created_at']);
-        });
-
-        return array_slice(array_map(static fn (array $row): string => (string) $row['dosen_id'], $rows), 0, 3);
-    }
-
-    private function saveExaminers(string $taId, string $type, array $submittedIds): void
-    {
-        $historicalIds = $this->getHistoricalExaminerIds($taId);
-        $selectedIds = $historicalIds;
-        foreach ($submittedIds as $submittedId) {
-            $submittedId = trim((string) $submittedId);
-            if ($submittedId !== '' && !in_array($submittedId, $selectedIds, true)) {
-                $selectedIds[] = $submittedId;
-            }
-        }
-        $selectedIds = array_slice($selectedIds, 0, 3);
-
-        if (count($selectedIds) !== 3 || count(array_unique($selectedIds)) !== 3) {
-            throw new RuntimeException('Pilih tiga dosen penguji yang berbeda.');
-        }
-
-        $placeholders = implode(', ', array_fill(0, count($selectedIds), '?'));
-        $dosenStmt = $this->db->prepare("SELECT COUNT(*) FROM dosen WHERE deleted_at IS NULL AND id IN ({$placeholders})");
-        $dosenStmt->execute($selectedIds);
-        if ((int) $dosenStmt->fetchColumn() !== 3) {
-            throw new RuntimeException('Salah satu dosen penguji tidak ditemukan atau sudah nonaktif.');
-        }
-
-        $currentStmt = $this->db->prepare('SELECT dosen_id FROM penguji WHERE tugas_akhir_id = ? AND kategori = ? AND deleted_at IS NULL');
-        $currentStmt->execute([$taId, $type]);
-        $currentIds = array_map('strval', $currentStmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
-
-        $removedIds = array_values(array_diff($currentIds, $selectedIds));
-        if ($removedIds) {
-            $removedPlaceholders = implode(', ', array_fill(0, count($removedIds), '?'));
-            $remove = $this->db->prepare("UPDATE penguji SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE tugas_akhir_id = ? AND kategori = ? AND dosen_id IN ({$removedPlaceholders}) AND deleted_at IS NULL");
-            $remove->execute(array_merge([$taId, $type], $removedIds));
-        }
-
-        $insert = $this->db->prepare('INSERT INTO penguji (id, dosen_id, peran, kategori, tugas_akhir_id, created_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)');
-        $updateRole = $this->db->prepare('UPDATE penguji SET peran = ?, updated_at = CURRENT_TIMESTAMP WHERE tugas_akhir_id = ? AND kategori = ? AND dosen_id = ? AND deleted_at IS NULL');
-        foreach ($selectedIds as $index => $dosenId) {
-            if (in_array($dosenId, $currentIds, true)) {
-                $updateRole->execute([$index === 0 ? 'ketua' : 'anggota', $taId, $type, $dosenId]);
-                continue;
-            }
-            $insert->execute([
-                Uuid::uuid4()->toString(),
-                $dosenId,
-                $index === 0 ? 'ketua' : 'anggota',
-                $type,
-                $taId,
-            ]);
-        }
-    }
-
     private function validateEntitiesAndConflicts(
         string $taId,
         int $lokasiId,
@@ -738,7 +612,7 @@ class AdminPenjadwalanModel
         }
 
         $lokStmt = $this->db->prepare('
-            SELECT id, gedung, ruangan, jenis_pelaksanaan, link
+            SELECT id, gedung, ruangan
             FROM lokasi
             WHERE id = ? AND deleted_at IS NULL
             LIMIT 1
@@ -747,12 +621,6 @@ class AdminPenjadwalanModel
         $lokasi = $lokStmt->fetch(PDO::FETCH_ASSOC);
         if (!$lokasi) {
             throw new RuntimeException('Lokasi yang dipilih tidak ditemukan.');
-        }
-        $expectedLocationType = $type === 'sempro' ? 'daring' : 'luring';
-        if (strtolower((string) $lokasi['jenis_pelaksanaan']) !== $expectedLocationType) {
-            throw new RuntimeException($type === 'sempro'
-                ? 'Seminar proposal harus menggunakan lokasi daring dengan link rapat.'
-                : 'Sidang skripsi harus menggunakan ruangan luring.');
         }
 
         // Cek bentrok jadwal di lokasi & tanggal yang sama
