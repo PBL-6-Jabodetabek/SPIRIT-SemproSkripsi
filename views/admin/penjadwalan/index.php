@@ -205,10 +205,20 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                             <button id="calendar-prev" type="button" aria-label="Bulan sebelumnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/30">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
                             </button>
-                            <p id="calendar-month-title" class="text-sm font-bold text-slate-800" aria-live="polite"><?= $months[(int) $calendarAnchor->format('n')] ?> <?= $calendarAnchor->format('Y') ?></p>
+                            <button id="calendar-month-title" type="button" aria-label="Pilih bulan dan tahun" aria-expanded="false" aria-controls="calendar-month-picker" class="rounded-md px-2 py-1 text-sm font-bold text-slate-800 transition-colors hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/30"><?= $months[(int) $calendarAnchor->format('n')] ?> <?= $calendarAnchor->format('Y') ?></button>
                             <button id="calendar-next" type="button" aria-label="Bulan berikutnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/30">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
                             </button>
+                        </div>
+                        <div id="calendar-month-picker" class="mb-3 hidden grid-cols-2 gap-2">
+                            <label class="sr-only" for="calendar-month-select">Pilih bulan</label>
+                            <select id="calendar-month-select" class="<?= $inputClass ?> py-2">
+                                <?php foreach ($months as $monthNumber => $monthName): ?>
+                                    <option value="<?= $monthNumber - 1 ?>" <?= (int) $calendarAnchor->format('n') === $monthNumber ? 'selected' : '' ?>><?= $monthName ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <label class="sr-only" for="calendar-year-input">Pilih tahun</label>
+                            <input id="calendar-year-input" type="number" min="1900" max="2100" value="<?= $calendarAnchor->format('Y') ?>" class="<?= $inputClass ?> py-2">
                         </div>
                         <div class="grid grid-cols-7 gap-1 text-center" aria-hidden="true">
                             <?php foreach ($weekdays as $weekday): ?>
@@ -313,7 +323,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                     ?>
                         <div>
                             <label for="<?= $field['id'] ?>" class="mb-1 block text-xs font-semibold text-slate-600"><?= $field['label'] ?></label>
-                            <select id="<?= $field['id'] ?>" name="<?= $field['name'] ?>" class="<?= $inputClass ?>">
+                            <select id="<?= $field['id'] ?>" name="<?= $field['name'] ?>" aria-describedby="examiner-error" aria-invalid="false" class="<?= $inputClass ?>">
                                 <option value="">-- Pilih Dosen Penguji --</option>
                                 <?php foreach ($dummyExaminers as $index => $examiner): ?>
                                     <option value="dummy-dosen-<?= $index + 1 ?>"><?= $escape($examiner) ?></option>
@@ -322,6 +332,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                         </div>
                     <?php endforeach; ?>
                 </div>
+                <p id="examiner-error" class="mt-3 hidden text-sm font-medium text-red-700" role="alert">Setiap dosen penguji harus berbeda. Pilih dosen lain untuk posisi yang sama.</p>
             </section>
         </form>
     </section>
@@ -455,6 +466,9 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     var locationHelp = document.getElementById('location-help');
     var dateInput = document.getElementById('schedule-date');
     var calendarTitle = document.getElementById('calendar-month-title');
+    var calendarMonthPicker = document.getElementById('calendar-month-picker');
+    var calendarMonthSelect = document.getElementById('calendar-month-select');
+    var calendarYearInput = document.getElementById('calendar-year-input');
     var calendarDays = document.getElementById('calendar-days');
     var calendarPrev = document.getElementById('calendar-prev');
     var calendarNext = document.getElementById('calendar-next');
@@ -466,6 +480,10 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     var formHeading = document.getElementById('form-heading');
     var submitButton = document.getElementById('schedule-submit');
     var cancelEditButton = document.getElementById('cancel-edit');
+    var examinerSelects = ['examiner-1', 'examiner-2', 'examiner-3'].map(function (id) {
+      return document.getElementById(id);
+    }).filter(Boolean);
+    var examinerError = document.getElementById('examiner-error');
     var initialDate = dateInput ? dateInput.value : '';
     var calendarMonthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     var calendarViewDate = initialDate ? new Date(Number(initialDate.slice(0, 4)), Number(initialDate.slice(5, 7)) - 1, 1) : new Date();
@@ -530,6 +548,8 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
       var firstDayOffset = (new Date(year, month, 1).getDay() + 6) % 7;
       var daysInMonth = new Date(year, month + 1, 0).getDate();
       calendarTitle.textContent = calendarMonthNames[month] + ' ' + year;
+      if (calendarMonthSelect) calendarMonthSelect.value = String(month);
+      if (calendarYearInput) calendarYearInput.value = String(year);
       calendarDays.innerHTML = '';
 
       for (var cell = 0; cell < 42; cell++) {
@@ -569,6 +589,33 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     function moveCalendarMonth(offset) {
       calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() + offset, 1);
       renderCalendar();
+    }
+
+    function applyCalendarMonthPicker() {
+      if (!calendarMonthSelect || !calendarYearInput) return;
+      var year = Number(calendarYearInput.value);
+      if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+        calendarYearInput.value = String(calendarViewDate.getFullYear());
+        return;
+      }
+      calendarViewDate = new Date(year, Number(calendarMonthSelect.value), 1);
+      renderCalendar();
+    }
+
+    function validateExaminers() {
+      var selectedValues = examinerSelects.map(function (select) { return select.value; }).filter(Boolean);
+      var hasDuplicates = selectedValues.some(function (value, index) {
+        return selectedValues.indexOf(value) !== index;
+      });
+      examinerSelects.forEach(function (select) {
+        var isDuplicate = select.value !== '' && examinerSelects.some(function (otherSelect) {
+          return otherSelect !== select && otherSelect.value === select.value;
+        });
+        select.setAttribute('aria-invalid', isDuplicate ? 'true' : 'false');
+        select.classList.toggle('border-red-400', isDuplicate);
+      });
+      if (examinerError) examinerError.classList.toggle('hidden', !hasDuplicates);
+      return !hasDuplicates;
     }
 
     function filterRows() {
@@ -656,8 +703,34 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     }
     if (calendarPrev) calendarPrev.addEventListener('click', function () { moveCalendarMonth(-1); });
     if (calendarNext) calendarNext.addEventListener('click', function () { moveCalendarMonth(1); });
+    if (calendarTitle && calendarMonthPicker) {
+      calendarTitle.addEventListener('click', function () {
+        var isExpanded = calendarTitle.getAttribute('aria-expanded') === 'true';
+        calendarTitle.setAttribute('aria-expanded', isExpanded ? 'false' : 'true');
+        calendarMonthPicker.classList.toggle('hidden', isExpanded);
+        calendarMonthPicker.classList.toggle('grid', !isExpanded);
+      });
+    }
+    if (calendarMonthSelect) calendarMonthSelect.addEventListener('change', applyCalendarMonthPicker);
+    if (calendarYearInput) calendarYearInput.addEventListener('change', applyCalendarMonthPicker);
     if (typeSelect) {
       typeSelect.addEventListener('change', syncLocationInput);
+    }
+    examinerSelects.forEach(function (select) {
+      select.addEventListener('change', validateExaminers);
+    });
+    if (scheduleForm) {
+      scheduleForm.addEventListener('submit', function (event) {
+        if (!validateExaminers()) {
+          event.preventDefault();
+          var duplicateSelect = examinerSelects.find(function (select) {
+            return select.value !== '' && examinerSelects.some(function (otherSelect) {
+              return otherSelect !== select && otherSelect.value === select.value;
+            });
+          });
+          if (duplicateSelect) duplicateSelect.focus();
+        }
+      });
     }
     if (searchInput) {
       searchInput.addEventListener('input', filterRows);
