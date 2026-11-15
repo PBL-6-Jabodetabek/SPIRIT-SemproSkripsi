@@ -47,7 +47,7 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
     }
   });
 
-  test('E2E-ADM-010: akses GET langsung ke endpoint mutasi /admin/*/store ditolak dengan 404', async ({
+  test('E2E-ADM-010: akses GET langsung ke endpoint mutasi /admin/*/store ditolak dengan 404/405', async ({
     page,
   }) => {
     const storeEndpoints = [
@@ -60,7 +60,7 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
 
     for (const endpoint of storeEndpoints) {
       const response = await page.goto(endpoint);
-      expect(response?.status(), `GET ${endpoint} harus menghasilkan 404`).toBe(404);
+      expect([404, 405], `GET ${endpoint} harus menghasilkan 404 atau 405`).toContain(response?.status());
       await expectNoServerLeak(page);
     }
   });

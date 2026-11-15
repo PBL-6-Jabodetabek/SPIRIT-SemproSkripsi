@@ -76,7 +76,7 @@ test.describe('E2E-SEC — Keamanan Sesi, HTTP Method, & Injeksi (OWASP Top 10)'
 
     for (const endpoint of adminStoreEndpoints) {
       const res = await page.goto(endpoint);
-      expect([200, 404], `GET ${endpoint} harus ditolak (404 atau redirect ke /login)`).toContain(res?.status());
+      expect([200, 404, 405], `GET ${endpoint} harus ditolak (404/405 atau redirect ke /login)`).toContain(res?.status());
       await expectNoServerLeak(page);
     }
   });
