@@ -92,20 +92,20 @@ class TestFileInterceptor
                 $raw = preg_replace('/\bclass\s+PendaftaranSempro\b/', 'class MahasiswaPendaftaranSempro', $raw);
                 $raw .= "\nif (!class_exists('PendaftaranSempro', false)) { class_alias('MahasiswaPendaftaranSempro', 'PendaftaranSempro'); }\n";
             } elseif (str_ends_with($norm, '/controllers/admin/BimbinganSempro.php')) {
-                $raw = preg_replace('/\bclass\s+BimbinganSempro\b/', 'class AdminBimbinganSempro', $raw);
-                $raw .= "\nif (!class_exists('BimbinganSempro', false)) { class_alias('AdminBimbinganSempro', 'BimbinganSempro'); }\n";
+                $raw = preg_replace('/\bclass\s+BimbinganSempro\b/', 'class AdminBimbinganSemproController', $raw);
+                $raw .= "\nif (!class_exists('BimbinganSempro', false)) { class_alias('AdminBimbinganSemproController', 'BimbinganSempro'); }\n";
             } elseif (str_ends_with($norm, '/controllers/dosen/BimbinganSempro.php')) {
-                $raw = preg_replace('/\bclass\s+BimbinganSempro\b/', 'class DosenBimbinganSempro', $raw);
-                $raw .= "\nif (!class_exists('BimbinganSempro', false)) { class_alias('DosenBimbinganSempro', 'BimbinganSempro'); }\n";
+                $raw = preg_replace('/\bclass\s+BimbinganSempro\b/', 'class DosenBimbinganSemproController', $raw);
+                $raw .= "\nif (!class_exists('BimbinganSempro', false)) { class_alias('DosenBimbinganSemproController', 'BimbinganSempro'); }\n";
             } elseif (str_ends_with($norm, '/controllers/mahasiswa/BimbinganSempro.php')) {
                 $raw = preg_replace('/\bclass\s+BimbinganSempro\b/', 'class MahasiswaBimbinganSempro', $raw);
                 $raw .= "\nif (!class_exists('BimbinganSempro', false)) { class_alias('MahasiswaBimbinganSempro', 'BimbinganSempro'); }\n";
             } elseif (str_ends_with($norm, '/controllers/admin/BimbinganSkripsi.php')) {
-                $raw = preg_replace('/\bclass\s+BimbinganSkripsi\b/', 'class AdminBimbinganSkripsi', $raw);
-                $raw .= "\nif (!class_exists('BimbinganSkripsi', false)) { class_alias('AdminBimbinganSkripsi', 'BimbinganSkripsi'); }\n";
+                $raw = preg_replace('/\bclass\s+BimbinganSkripsi\b/', 'class AdminBimbinganSkripsiController', $raw);
+                $raw .= "\nif (!class_exists('BimbinganSkripsi', false)) { class_alias('AdminBimbinganSkripsiController', 'BimbinganSkripsi'); }\n";
             } elseif (str_ends_with($norm, '/controllers/dosen/BimbinganSkripsi.php')) {
-                $raw = preg_replace('/\bclass\s+BimbinganSkripsi\b/', 'class DosenBimbinganSkripsi', $raw);
-                $raw .= "\nif (!class_exists('BimbinganSkripsi', false)) { class_alias('DosenBimbinganSkripsi', 'BimbinganSkripsi'); }\n";
+                $raw = preg_replace('/\bclass\s+BimbinganSkripsi\b/', 'class DosenBimbinganSkripsiController', $raw);
+                $raw .= "\nif (!class_exists('BimbinganSkripsi', false)) { class_alias('DosenBimbinganSkripsiController', 'BimbinganSkripsi'); }\n";
             } elseif (str_ends_with($norm, '/controllers/mahasiswa/BimbinganSkripsi.php')) {
                 $raw = preg_replace('/\bclass\s+BimbinganSkripsi\b/', 'class MahasiswaBimbinganSkripsi', $raw);
                 $raw .= "\nif (!class_exists('BimbinganSkripsi', false)) { class_alias('MahasiswaBimbinganSkripsi', 'BimbinganSkripsi'); }\n";

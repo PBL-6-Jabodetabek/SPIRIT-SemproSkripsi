@@ -72,28 +72,118 @@ function getTahunAkademikTestCases(): array
             'id'       => 'TC-ADM-TAK-004',
             'group'    => 'admin-tahun-akademik',
             'category' => 'Boundary',
-            'priority' => 'P1',
-            'title'    => 'Menolak penambahan tahun akademik duplikat',
-            'target'   => 'TahunAkademikModel::isDuplicate()',
+            'priority' => 'P0',
+            'title'    => 'Menolak penambahan tahun akademik duplikat via TahunAkademikModel::isDuplicate() dan store()',
+            'target'   => 'TahunAkademikModel::isDuplicate(), TahunAkademik::store()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
+                BackendTestCase::loginAs('admin');
                 $model = new TahunAkademikModel();
-                // Test method callable
-                BackendTestCase::assertTrue(method_exists($model, 'isDuplicate'));
+                $existing = $model->getById('88888888-8888-4888-8888-888888888801');
+                BackendTestCase::assertTrue($existing !== null, 'Seed tahun akademik aktif harus ditemukan');
+
+                $tahunSeed = (int) $existing['tahun'];
+                $semSeed   = (string) $existing['semester'];
+
+                BackendTestCase::assertTrue($model->isDuplicate($tahunSeed, $semSeed), 'Tahun dan semester yang sama harus terdeteksi duplikat');
+                BackendTestCase::assertFalse(
+                    $model->isDuplicate($tahunSeed, $semSeed, '88888888-8888-4888-8888-888888888801'),
+                    'excludeId milik baris itu sendiri tidak boleh dianggap duplikat'
+                );
+                BackendTestCase::assertFalse($model->isDuplicate(2099, 'Genap'), 'Kombinasi baru tidak boleh dianggap duplikat');
+
+                $_POST = [
+                    'tahun'    => (string) $tahunSeed,
+                    'semester' => $semSeed,
+                ];
+                $resDup = TestRuntime::run(function () {
+                    $ctrl = new TahunAkademik();
+                    $ctrl->store();
+                });
+                BackendTestCase::assertEquals('/admin/tahun-akademik/create', $resDup->redirectUrl);
+                $errors = json_decode((string) Auth::pullFlash('errors'), true) ?: [];
+                BackendTestCase::assertTrue(!empty($errors) && str_contains(implode(' ', $errors), 'sudah terdaftar'));
             },
         ],
         [
             'id'       => 'TC-ADM-TAK-005',
             'group'    => 'admin-tahun-akademik',
             'category' => 'Positif',
-            'priority' => 'P1',
-            'title'    => 'Mengambil detail tahun akademik berdasarkan UUID',
-            'target'   => 'TahunAkademikModel::getById()',
+            'priority' => 'P0',
+            'title'    => 'Mengambil detail serta menjalankan store, update, dan delete tahun akademik',
+            'target'   => 'TahunAkademikModel::getById/create/update/delete(), TahunAkademik::store/update/delete()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
+                BackendTestCase::loginAs('admin');
                 $model = new TahunAkademikModel();
-                BackendTestCase::assertTrue(method_exists($model, 'getById'));
                 BackendTestCase::assertEquals(null, $model->getById('uuid-tidak-ada'));
+
+                // 1. Create tahun akademik baru via controller store()
+                $_POST = [
+                    'tahun'        => '2027',
+                    'semester'     => 'Genap',
+                    'is_active'    => '0',
+                    'open_sempro'  => '2027-02-01 08:00',
+                    'close_sempro' => '2027-03-01 23:59',
+                    'min_sempro'   => '65',
+                    'min_skripsi'  => '70.5',
+                ];
+                $resStore = TestRuntime::run(function () {
+                    $ctrl = new TahunAkademik();
+                    $ctrl->store();
+                });
+                BackendTestCase::assertEquals('/admin/tahun-akademik', $resStore->redirectUrl);
+                BackendTestCase::assertEquals('Tahun akademik berhasil ditambahkan.', Auth::pullFlash('success'));
+
+                $createdId = null;
+                foreach ($GLOBALS['conn']->tables['tahun_akademik'] as $id => $row) {
+                    if ((int) ($row['tahun'] ?? 0) === 2027 && strtolower((string) ($row['semester'] ?? '')) === 'genap') {
+                        $createdId = $id;
+                        break;
+                    }
+                }
+                BackendTestCase::assertTrue($createdId !== null, 'Tahun akademik baru harus tersimpan');
+                $created = $model->getById((string) $createdId);
+                BackendTestCase::assertEquals(2027, (int) ($created['tahun'] ?? 0));
+                BackendTestCase::assertEquals('genap', strtolower((string) ($created['semester'] ?? '')));
+
+                // 2. Update menjadi aktif via controller update()
+                $_POST = [
+                    'tahun'       => '2027',
+                    'semester'    => 'Genap',
+                    'is_active'   => '1',
+                    'min_sempro'  => '75',
+                    'min_skripsi' => '80',
+                ];
+                $resUpdate = TestRuntime::run(function () use ($createdId) {
+                    $ctrl = new TahunAkademik();
+                    $ctrl->update((string) $createdId);
+                });
+                BackendTestCase::assertEquals('/admin/tahun-akademik', $resUpdate->redirectUrl);
+                $updated = $model->getById((string) $createdId);
+                BackendTestCase::assertTrue(!empty($updated['is_active']), 'Tahun akademik yang diaktifkan harus aktif');
+                BackendTestCase::assertFalse(
+                    !empty($GLOBALS['conn']->tables['tahun_akademik']['88888888-8888-4888-8888-888888888801']['is_active']),
+                    'Tahun akademik sebelumnya harus dinonaktifkan saat ada tahun akademik baru yang aktif'
+                );
+
+                // 3. Tahun akademik aktif tidak boleh dihapus
+                $resDelActive = TestRuntime::run(function () use ($createdId) {
+                    $ctrl = new TahunAkademik();
+                    $ctrl->delete((string) $createdId);
+                });
+                BackendTestCase::assertEquals('/admin/tahun-akademik', $resDelActive->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'sedang aktif'));
+
+                // 4. Nonaktifkan lalu hapus -> berhasil soft delete
+                $GLOBALS['conn']->tables['tahun_akademik'][$createdId]['is_active'] = false;
+                $resDelOk = TestRuntime::run(function () use ($createdId) {
+                    $ctrl = new TahunAkademik();
+                    $ctrl->delete((string) $createdId);
+                });
+                BackendTestCase::assertEquals('/admin/tahun-akademik', $resDelOk->redirectUrl);
+                BackendTestCase::assertEquals('Tahun akademik berhasil dihapus.', Auth::pullFlash('success'));
+                BackendTestCase::assertEquals(null, $model->getById((string) $createdId));
             },
         ],
         [

@@ -43,6 +43,10 @@ class BackendTestCase
             ],
         ];
         $user = $map[strtolower($role)] ?? $map['admin'];
+        $mockDb = $GLOBALS['conn'] ?? null;
+        if (isset($mockDb->tables['users'][$user['id']]['password_hash'])) {
+            $user['hash_fp'] = substr(hash('sha256', (string) $mockDb->tables['users'][$user['id']]['password_hash']), 0, 16);
+        }
         $_SESSION['auth'] = $user;
         return $user;
     }
