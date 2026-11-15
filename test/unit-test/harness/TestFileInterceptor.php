@@ -76,13 +76,46 @@ class TestFileInterceptor
             } elseif (str_ends_with($norm, '/controllers/mahasiswa/PengajuanJudul.php')) {
                 $raw = preg_replace('/\bclass\s+PengajuanJudul\b/', 'class MahasiswaPengajuanJudul', $raw);
                 $raw .= "\nif (!class_exists('PengajuanJudul', false)) { class_alias('MahasiswaPengajuanJudul', 'PengajuanJudul'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/admin/Penjadwalan.php')) {
+                $raw = preg_replace('/\bclass\s+Penjadwalan\b/', 'class AdminPenjadwalan', $raw);
+                $raw .= "\nif (!class_exists('Penjadwalan', false)) { class_alias('AdminPenjadwalan', 'Penjadwalan'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/dosen/Penjadwalan.php')) {
+                $raw = preg_replace('/\bclass\s+Penjadwalan\b/', 'class DosenPenjadwalan', $raw);
+                $raw .= "\nif (!class_exists('Penjadwalan', false)) { class_alias('DosenPenjadwalan', 'Penjadwalan'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/mahasiswa/Penjadwalan.php')) {
+                $raw = preg_replace('/\bclass\s+Penjadwalan\b/', 'class MahasiswaPenjadwalan', $raw);
+                $raw .= "\nif (!class_exists('Penjadwalan', false)) { class_alias('MahasiswaPenjadwalan', 'Penjadwalan'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/admin/PendaftaranSempro.php')) {
+                $raw = preg_replace('/\bclass\s+PendaftaranSempro\b/', 'class AdminPendaftaranSempro', $raw);
+                $raw .= "\nif (!class_exists('PendaftaranSempro', false)) { class_alias('AdminPendaftaranSempro', 'PendaftaranSempro'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/mahasiswa/PendaftaranSempro.php')) {
+                $raw = preg_replace('/\bclass\s+PendaftaranSempro\b/', 'class MahasiswaPendaftaranSempro', $raw);
+                $raw .= "\nif (!class_exists('PendaftaranSempro', false)) { class_alias('MahasiswaPendaftaranSempro', 'PendaftaranSempro'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/admin/BimbinganSempro.php')) {
+                $raw = preg_replace('/\bclass\s+BimbinganSempro\b/', 'class AdminBimbinganSempro', $raw);
+                $raw .= "\nif (!class_exists('BimbinganSempro', false)) { class_alias('AdminBimbinganSempro', 'BimbinganSempro'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/dosen/BimbinganSempro.php')) {
+                $raw = preg_replace('/\bclass\s+BimbinganSempro\b/', 'class DosenBimbinganSempro', $raw);
+                $raw .= "\nif (!class_exists('BimbinganSempro', false)) { class_alias('DosenBimbinganSempro', 'BimbinganSempro'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/mahasiswa/BimbinganSempro.php')) {
+                $raw = preg_replace('/\bclass\s+BimbinganSempro\b/', 'class MahasiswaBimbinganSempro', $raw);
+                $raw .= "\nif (!class_exists('BimbinganSempro', false)) { class_alias('MahasiswaBimbinganSempro', 'BimbinganSempro'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/admin/BimbinganSkripsi.php')) {
+                $raw = preg_replace('/\bclass\s+BimbinganSkripsi\b/', 'class AdminBimbinganSkripsi', $raw);
+                $raw .= "\nif (!class_exists('BimbinganSkripsi', false)) { class_alias('AdminBimbinganSkripsi', 'BimbinganSkripsi'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/dosen/BimbinganSkripsi.php')) {
+                $raw = preg_replace('/\bclass\s+BimbinganSkripsi\b/', 'class DosenBimbinganSkripsi', $raw);
+                $raw .= "\nif (!class_exists('BimbinganSkripsi', false)) { class_alias('DosenBimbinganSkripsi', 'BimbinganSkripsi'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/mahasiswa/BimbinganSkripsi.php')) {
+                $raw = preg_replace('/\bclass\s+BimbinganSkripsi\b/', 'class MahasiswaBimbinganSkripsi', $raw);
+                $raw .= "\nif (!class_exists('BimbinganSkripsi', false)) { class_alias('MahasiswaBimbinganSkripsi', 'BimbinganSkripsi'); }\n";
             }
             // Instrumentasi header(), http_response_code(), dan exit di memori
             $raw = preg_replace('/\bheader\s*\(/', '\\TestRuntime::header(', $raw);
             $raw = preg_replace('/\bhttp_response_code\s*\(/', '\\TestRuntime::httpResponseCode(', $raw);
             $raw = preg_replace('/\bexit\s*(?:\(\s*([^)]*)\s*\))?\s*;/', '\\TestRuntime::terminate($1);', $raw);
             $raw = preg_replace(
-                '/catch\s*\(\s*Throwable\s+(\$[a-zA-Z0-9_]+)\s*\)\s*\{/',
+                '/catch\s*\(\s*\\\\?Throwable\s+(\$[a-zA-Z0-9_]+)\s*\)\s*\{/',
                 'catch (Throwable $1) { if ($1 instanceof \\TestExitException) { throw $1; }',
                 $raw
             );

@@ -15,6 +15,8 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
     { id: 'E2E-ADM-005', path: '/admin/tahun-akademik' },
     { id: 'E2E-ADM-006', path: '/admin/dosen/topik' },
     { id: 'E2E-ADM-007', path: '/admin/jejak-audit' },
+    { id: 'E2E-ADM-007b', path: '/admin/lokasi' },
+    { id: 'E2E-ADM-007c', path: '/admin/penjadwalan' },
   ];
 
   for (const m of modules) {

@@ -78,6 +78,13 @@ class BackendTestCase
         }
     }
 
+    public static function assertNotNull(mixed $actual, string $message = ''): void
+    {
+        if ($actual === null) {
+            throw new RuntimeException(($message !== '' ? $message . ' | ' : '') . "Expected non-null value, got null");
+        }
+    }
+
     public static function assertContainsString(string $needle, string $haystack, string $message = ''): void
     {
         if (strpos($haystack, $needle) === false) {

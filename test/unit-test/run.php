@@ -21,6 +21,10 @@ require_once __DIR__ . '/case/MahasiswaBimbinganSkripsiTest.php';
 require_once __DIR__ . '/case/DosenTopikDosenTest.php';
 require_once __DIR__ . '/case/MahasiswaTopikDosenTest.php';
 require_once __DIR__ . '/case/AdminPengajuanJudulTest.php';
+require_once __DIR__ . '/case/AdminLokasiTest.php';
+require_once __DIR__ . '/case/AdminPenjadwalanTest.php';
+require_once __DIR__ . '/case/DosenPenjadwalanTest.php';
+require_once __DIR__ . '/case/MahasiswaPenjadwalanTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),
@@ -40,7 +44,11 @@ $allCases = array_merge(
     getMahasiswaBimbinganSkripsiTestCases(),
     getDosenTopikDosenTestCases(),
     getMahasiswaTopikDosenTestCases(),
-    getAdminPengajuanJudulTestCases()
+    getAdminPengajuanJudulTestCases(),
+    getAdminLokasiTestCases(),
+    getAdminPenjadwalanTestCases(),
+    getDosenPenjadwalanTestCases(),
+    getMahasiswaPenjadwalanTestCases()
 );
 
 $groupAliases = [
@@ -85,6 +93,12 @@ $groupAliases = [
     'mahasiswa-topik'           => 'mahasiswa-topik',
     'admin-pengajuan-judul'     => 'admin-pengajuan-judul',
     'admin-judul'               => 'admin-pengajuan-judul',
+    'admin-lokasi'              => 'admin-lokasi',
+    'lokasi'                    => 'admin-lokasi',
+    'admin-penjadwalan'         => 'admin-penjadwalan',
+    'dosen-penjadwalan'         => 'dosen-penjadwalan',
+    'mahasiswa-penjadwalan'     => 'mahasiswa-penjadwalan',
+    'penjadwalan'               => 'admin-penjadwalan',
 ];
 
 $groupLabels = [
@@ -101,6 +115,10 @@ $groupLabels = [
     'admin-rubrik'              => '11. Admin Rubrik Penilaian CRUD (Rubric Management)',
     'mahasiswa-pengajuan-judul' => '12. Mahasiswa Pengajuan Judul (Title Proposal Submission)',
     'dosen-bimbingan'           => '13. Dosen Pengajuan Bimbingan (Advisor Selection & Decision)',
+    'admin-lokasi'              => '14. Admin Lokasi Sidang (Trial & Seminar Location Management)',
+    'admin-penjadwalan'         => '15. Admin Penjadwalan Sidang (Schedule Management)',
+    'dosen-penjadwalan'         => '16. Dosen Jadwal Menguji (Examiner Schedule View)',
+    'mahasiswa-penjadwalan'     => '17. Mahasiswa Jadwal Sidang (Student Schedule View)',
 ];
 
 $args           = array_slice($_SERVER['argv'] ?? [], 1);
