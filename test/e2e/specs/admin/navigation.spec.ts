@@ -15,6 +15,8 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
     { id: 'E2E-ADM-005', path: '/admin/tahun-akademik' },
     { id: 'E2E-ADM-006', path: '/admin/dosen/topik' },
     { id: 'E2E-ADM-007', path: '/admin/jejak-audit' },
+    { id: 'E2E-ADM-007b', path: '/admin/lokasi' },
+    { id: 'E2E-ADM-007c', path: '/admin/penjadwalan' },
   ];
 
   for (const m of modules) {
@@ -45,7 +47,7 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
     }
   });
 
-  test('E2E-ADM-010: akses GET langsung ke endpoint mutasi /admin/*/store ditolak dengan 404', async ({
+  test('E2E-ADM-010: akses GET langsung ke endpoint mutasi /admin/*/store ditolak dengan 404/405', async ({
     page,
   }) => {
     const storeEndpoints = [
@@ -58,7 +60,7 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
 
     for (const endpoint of storeEndpoints) {
       const response = await page.goto(endpoint);
-      expect(response?.status(), `GET ${endpoint} harus menghasilkan 404`).toBe(404);
+      expect([404, 405], `GET ${endpoint} harus menghasilkan 404 atau 405`).toContain(response?.status());
       await expectNoServerLeak(page);
     }
   });

@@ -21,6 +21,16 @@ require_once __DIR__ . '/case/MahasiswaBimbinganSkripsiTest.php';
 require_once __DIR__ . '/case/DosenTopikDosenTest.php';
 require_once __DIR__ . '/case/MahasiswaTopikDosenTest.php';
 require_once __DIR__ . '/case/AdminPengajuanJudulTest.php';
+require_once __DIR__ . '/case/AdminLokasiTest.php';
+require_once __DIR__ . '/case/AdminPenjadwalanTest.php';
+require_once __DIR__ . '/case/DosenPenjadwalanTest.php';
+require_once __DIR__ . '/case/MahasiswaPenjadwalanTest.php';
+require_once __DIR__ . '/case/MahasiswaPendaftaranSemproTest.php';
+require_once __DIR__ . '/case/DosenPengajuanSemproTest.php';
+require_once __DIR__ . '/case/AdminPendaftaranSemproTest.php';
+require_once __DIR__ . '/case/DosenBimbinganTest.php';
+require_once __DIR__ . '/case/AdminBimbinganTest.php';
+require_once __DIR__ . '/case/RootAndPreviewControllersTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),
@@ -40,7 +50,17 @@ $allCases = array_merge(
     getMahasiswaBimbinganSkripsiTestCases(),
     getDosenTopikDosenTestCases(),
     getMahasiswaTopikDosenTestCases(),
-    getAdminPengajuanJudulTestCases()
+    getAdminPengajuanJudulTestCases(),
+    getAdminLokasiTestCases(),
+    getAdminPenjadwalanTestCases(),
+    getDosenPenjadwalanTestCases(),
+    getMahasiswaPenjadwalanTestCases(),
+    getMahasiswaPendaftaranSemproTestCases(),
+    getDosenPengajuanSemproTestCases(),
+    getAdminPendaftaranSemproTestCases(),
+    getDosenBimbinganTestCases(),
+    getAdminBimbinganTestCases(),
+    getRootAndPreviewControllersTestCases()
 );
 
 $groupAliases = [
@@ -85,22 +105,56 @@ $groupAliases = [
     'mahasiswa-topik'           => 'mahasiswa-topik',
     'admin-pengajuan-judul'     => 'admin-pengajuan-judul',
     'admin-judul'               => 'admin-pengajuan-judul',
+    'admin-lokasi'              => 'admin-lokasi',
+    'lokasi'                    => 'admin-lokasi',
+    'admin-penjadwalan'          => 'admin-penjadwalan',
+    'dosen-penjadwalan'          => 'dosen-penjadwalan',
+    'mahasiswa-penjadwalan'      => 'mahasiswa-penjadwalan',
+    'penjadwalan'                => 'admin-penjadwalan',
+    'mahasiswa-pendaftaran-sempro' => 'mahasiswa-pendaftaran-sempro',
+    'pendaftaran-sempro'         => 'mahasiswa-pendaftaran-sempro',
+    'dosen-pengajuan-sempro'     => 'dosen-pengajuan-sempro',
+    'pengajuan-sempro'           => 'dosen-pengajuan-sempro',
+    'admin-pendaftaran-sempro'   => 'admin-pendaftaran-sempro',
+    'dosen-bimbingan-sempro'     => 'dosen-bimbingan-sempro',
+    'dosen-bimbingan-skripsi'    => 'dosen-bimbingan-skripsi',
+    'admin-bimbingan-sempro'     => 'admin-bimbingan-sempro',
+    'admin-bimbingan-skripsi'    => 'admin-bimbingan-skripsi',
+    'root-preview-controllers'   => 'root-preview-controllers',
+    'root-preview'               => 'root-preview-controllers',
 ];
 
 $groupLabels = [
-    'auth'                      => '1. Auth (Authentication, Session & RBAC)',
-    'dosen-crud'                => '2. Dosen CRUD (Admin Dosen Management)',
-    'mahasiswa-biodata'         => '3. Mahasiswa Biodata View & Edit',
-    'dosen-profile'             => '4. Dosen Profile View & Edit',
-    'prodi-crud'                => '5. Prodi CRUD (Admin Program Studi Management)',
-    's3-storage'                => '6. S3 Storage (AWS S3 & Cloudflare R2 Mock Integration)',
-    'admin-mahasiswa'           => '7. Admin Mahasiswa CRUD (Mahasiswa Management)',
-    'admin-audit'               => '8. Admin Audit Trail (Jejak Audit & Activity Log)',
-    'admin-tahun-akademik'      => '9. Admin Tahun Akademik (Academic Year Management)',
-    'admin-topik-dosen'         => '10. Admin Topik Dosen (Thesis Topic Management)',
-    'admin-rubrik'              => '11. Admin Rubrik Penilaian CRUD (Rubric Management)',
-    'mahasiswa-pengajuan-judul' => '12. Mahasiswa Pengajuan Judul (Title Proposal Submission)',
-    'dosen-bimbingan'           => '13. Dosen Pengajuan Bimbingan (Advisor Selection & Decision)',
+    'auth'                         => '1. Auth (Authentication, Session & RBAC)',
+    'dosen-crud'                   => '2. Dosen CRUD (Admin Dosen Management)',
+    'mahasiswa-biodata'            => '3. Mahasiswa Biodata View & Edit',
+    'dosen-profile'                => '4. Dosen Profile View & Edit',
+    'prodi-crud'                   => '5. Prodi CRUD (Admin Program Studi Management)',
+    's3-storage'                   => '6. S3 Storage (AWS S3 & Cloudflare R2 Mock Integration)',
+    'admin-mahasiswa'              => '7. Admin Mahasiswa CRUD (Mahasiswa Management)',
+    'admin-audit'                  => '8. Admin Audit Trail (Jejak Audit & Activity Log)',
+    'admin-tahun-akademik'         => '9. Admin Tahun Akademik (Academic Year Management)',
+    'admin-topik-dosen'            => '10. Admin Topik Dosen (Thesis Topic Management)',
+    'admin-rubrik'                 => '11. Admin Rubrik Penilaian CRUD (Rubric Management)',
+    'mahasiswa-pengajuan-judul'    => '12. Mahasiswa Pengajuan Judul (Title Proposal Submission)',
+    'dosen-bimbingan'              => '13. Dosen Pengajuan Bimbingan (Advisor Selection & Decision)',
+    'mahasiswa-bimbingan-sempro'   => '14. Mahasiswa Bimbingan Sempro (Sempro Guidance Log)',
+    'mahasiswa-bimbingan-skripsi'  => '15. Mahasiswa Bimbingan Skripsi (Skripsi Guidance Log)',
+    'dosen-topik'                  => '16. Dosen Topik (Lecturer Topic Proposal Management)',
+    'mahasiswa-topik'              => '17. Mahasiswa Topik (Student Topic Selection)',
+    'admin-pengajuan-judul'        => '18. Admin Pengajuan Judul (Admin Title Submission Verification)',
+    'admin-lokasi'                 => '19. Admin Lokasi Sidang (Trial & Seminar Location Management)',
+    'admin-penjadwalan'            => '20. Admin Penjadwalan Sidang (Schedule Management)',
+    'dosen-penjadwalan'            => '21. Dosen Jadwal Menguji (Examiner Schedule View)',
+    'mahasiswa-penjadwalan'        => '22. Mahasiswa Jadwal Sidang (Student Schedule View)',
+    'mahasiswa-pendaftaran-sempro' => '23. Mahasiswa Pendaftaran Sempro (Sempro Registration)',
+    'dosen-pengajuan-sempro'       => '24. Dosen Pengajuan Sempro (Advisor Sempro Verification)',
+    'admin-pendaftaran-sempro'     => '25. Admin Pendaftaran Sempro (Admin Sempro Verification)',
+    'dosen-bimbingan-sempro'       => '26. Dosen Bimbingan Sempro (Lecturer Sempro Guidance)',
+    'dosen-bimbingan-skripsi'      => '27. Dosen Bimbingan Skripsi (Lecturer Skripsi Guidance)',
+    'admin-bimbingan-sempro'       => '28. Admin Bimbingan Sempro (Admin Sempro Guidance Monitoring)',
+    'admin-bimbingan-skripsi'      => '29. Admin Bimbingan Skripsi (Admin Skripsi Guidance Monitoring)',
+    'root-preview-controllers'     => '30. Root & Preview Controllers (Dashboard, Forbidden, HasilSempro, PenilaianSempro, Aliases)',
 ];
 
 $args           = array_slice($_SERVER['argv'] ?? [], 1);
@@ -180,31 +234,31 @@ if ($showHelp) {
     echo " SPIRIT Academic — Backend Test Runner CLI\n";
     echo "================================================================================\n\n";
     echo "Penggunaan:\n";
-    echo "  php test/case/run.php [options]\n\n";
+    echo "  php test/unit-test/run.php [options]\n\n";
     echo "Opsi:\n";
     echo "  --list, -l                  Menampilkan daftar seluruh test case tanpa eksekusi\n";
-    echo "  --group=<nama_grup>         Menjalankan grup/kategori tertentu:\n";
-    echo "                              - auth                 (Auth, Login, Logout, RBAC)\n";
-    echo "                              - dosen-crud           (Admin Dosen CRUD)\n";
-    echo "                              - mahasiswa-biodata    (Mahasiswa Biodata View & Edit)\n";
-    echo "                              - dosen-profile        (Dosen Profile View & Edit)\n";
-    echo "                              - prodi-crud           (Admin Prodi CRUD)\n";
-    echo "                              - s3-storage           (AWS S3 & Cloudflare R2 Mock)\n";
-    echo "                              - admin-mahasiswa      (Admin Mahasiswa CRUD)\n";
-    echo "                              - admin-audit          (Admin Jejak Audit)\n";
-    echo "                              - admin-tahun-akademik (Admin Tahun Akademik)\n";
-    echo "                              - admin-topik-dosen    (Admin Topik Dosen)\n";
+    echo "  --group=<nama_grup>         Menjalankan grup/kategori tertentu (lihat daftar --list):\n";
+    echo "                              - auth, dosen-crud, mahasiswa-biodata, dosen-profile, prodi-crud,\n";
+    echo "                                s3-storage, admin-mahasiswa, admin-audit, admin-tahun-akademik,\n";
+    echo "                                admin-topik-dosen, admin-rubrik, mahasiswa-pengajuan-judul,\n";
+    echo "                                dosen-bimbingan, mahasiswa-bimbingan-sempro, mahasiswa-bimbingan-skripsi,\n";
+    echo "                                dosen-topik, mahasiswa-topik, admin-pengajuan-judul, admin-lokasi,\n";
+    echo "                                admin-penjadwalan, dosen-penjadwalan, mahasiswa-penjadwalan,\n";
+    echo "                                mahasiswa-pendaftaran-sempro, dosen-pengajuan-sempro,\n";
+    echo "                                admin-pendaftaran-sempro, dosen-bimbingan-sempro,\n";
+    echo "                                dosen-bimbingan-skripsi, admin-bimbingan-sempro,\n";
+    echo "                                admin-bimbingan-skripsi, root-preview-controllers\n";
     echo "  --id=<TC_ID>                Menjalankan test case spesifik (contoh: --id=TC-AUTH-001)\n";
     echo "                              Mendukung multi-ID dengan koma (--id=TC-AUTH-001,TC-PRD-014)\n";
     echo "  --category=<kategori>       Filter berdasarkan kategori (Positif, Negatif, Boundary, RBAC)\n";
     echo "  --filter=<keyword>          Filter berdasarkan kata kunci pada ID/Judul/Target\n";
     echo "  --help, -h                  Menampilkan panduan ini\n\n";
     echo "Contoh Eksekusi Grup:\n";
-    echo "  php test/case/run.php --group=auth\n";
-    echo "  php test/case/AuthTest.php\n\n";
+    echo "  php test/unit-test/run.php --group=auth\n";
+    echo "  php test/unit-test/case/AuthTest.php\n\n";
     echo "Contoh Eksekusi Individual:\n";
-    echo "  php test/case/run.php --id=TC-DSN-008\n";
-    echo "  php test/case/DosenCrudTest.php --id=TC-DSN-008\n";
+    echo "  php test/unit-test/run.php --id=TC-DSN-008\n";
+    echo "  php test/unit-test/case/DosenCrudTest.php --id=TC-DSN-008\n";
     exit(0);
 }
 

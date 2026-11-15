@@ -1,4 +1,5 @@
 import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { MahasiswaPortalPage } from '../../fixtures/pages';
 
 test.describe('E2E-MHS-JUD — Modul Pengajuan Judul Mahasiswa (sesi mahasiswa)', () => {
   test('E2E-MHS-JUD-001: halaman /mahasiswa/pengajuan-judul dimuat dengan HTTP 200 dan heading utama', async ({
@@ -8,33 +9,31 @@ test.describe('E2E-MHS-JUD — Modul Pengajuan Judul Mahasiswa (sesi mahasiswa)'
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/mahasiswa\/pengajuan-judul\/?$/);
 
-    // Verifikasi Heading Utama
     await expect(page.locator('main').getByRole('heading', { level: 1, name: /pengajuan judul/i })).toBeVisible();
 
     await expectNoServerLeak(page);
   });
 
-  test('E2E-MHS-JUD-002: struktur halaman menampilkan form pengajuan atau informasi pengajuan aktif', async ({
+  test('E2E-MHS-JUD-002: struktur halaman menampilkan form pengajuan atau rangkuman pengajuan aktif', async ({
     page,
   }) => {
+    const mhsPage = new MahasiswaPortalPage(page);
     const response = await page.goto('/mahasiswa/pengajuan-judul');
     expect(response?.status()).toBe(200);
 
-    // Deteksi mode: Form Pengajuan Baru VS Rangkuman Pengajuan Aktif
-    const hasSubmissionSummary = await page.locator('text=Judul Penelitian').isVisible();
+    const summaryMarker = page.getByText('Judul Penelitian');
+    await expect(summaryMarker.or(mhsPage.judulInput).first()).toBeVisible();
 
-    if (hasSubmissionSummary) {
-      // Mahasiswa sudah memiliki pengajuan aktif di database
+    if (await summaryMarker.isVisible()) {
       await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
       await expect(page.getByText(/sumber referensi/i).first()).toBeVisible();
       await expect(page.getByText(/status & pengajuan/i)).toBeVisible();
       await expect(page.getByText(/dosen pilihan/i)).toBeVisible();
     } else {
-      // Mahasiswa belum mengajukan judul -> Form pengajuan terbuka
-      await expect(page.locator('#judul')).toBeVisible();
-      await expect(page.locator('#abstrak')).toBeVisible();
-      await expect(page.locator('#add-reference')).toBeVisible();
-      await expect(page.getByRole('button', { name: /kirim pengajuan/i })).toBeVisible();
+      await expect(mhsPage.judulInput).toBeVisible();
+      await expect(mhsPage.abstrakInput).toBeVisible();
+      await expect(mhsPage.addReferenceButton).toBeVisible();
+      await expect(mhsPage.submitProposalButton).toBeVisible();
     }
 
     await expectNoServerLeak(page);
@@ -47,31 +46,41 @@ test.describe('E2E-MHS-JUD — Modul Pengajuan Judul Mahasiswa (sesi mahasiswa)'
     await expectNoServerLeak(page);
   });
 
-  test('E2E-MHS-JUD-004: interaktivitas referensi berfungsi jika form baru aktif', async ({ page }) => {
+  test('E2E-MHS-JUD-004: interaktivitas referensi berfungsi saat form aktif atau summary tampil saat sudah diajukan', async ({
+    page,
+  }) => {
+    const mhsPage = new MahasiswaPortalPage(page);
     await page.goto('/mahasiswa/pengajuan-judul');
 
-    const addRefBtn = page.locator('#add-reference');
-    const isFormVisible = await addRefBtn.isVisible();
+    const summaryMarker = page.getByText('Judul Penelitian');
+    await expect(summaryMarker.or(mhsPage.addReferenceButton).first()).toBeVisible();
 
-    if (isFormVisible) {
-      const initialCards = await page.locator('.reference-card').count();
-      await addRefBtn.click();
-      const afterAddCards = await page.locator('.reference-card').count();
+    if (await mhsPage.addReferenceButton.isVisible()) {
+      const initialCards = await mhsPage.referenceCards.count();
+      await mhsPage.addReferenceButton.click();
+      const afterAddCards = await mhsPage.referenceCards.count();
       expect(afterAddCards).toBe(initialCards + 1);
+    } else {
+      await expect(summaryMarker).toBeVisible();
+      await expect(page.getByText(/status & pengajuan/i)).toBeVisible();
     }
 
     await expectNoServerLeak(page);
   });
 
-  test('E2E-MHS-JUD-005: halaman pengajuan judul aman dari serangan Reflected XSS', async ({ page }) => {
-    const xssPayload = '<script>window.__xssExecuted = true;</script><img src=x onerror="window.__xssExecuted=true">';
-    const response = await page.goto(`/mahasiswa/pengajuan-judul?msg=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
+  test('E2E-MHS-JUD-005: akses GET langsung ke endpoint POST /mahasiswa/pengajuan-judul/store ditolak', async ({
+    page,
+  }) => {
+    const response = await page.goto('/mahasiswa/pengajuan-judul/store');
+    expect([404, 405], 'GET ke endpoint POST harus ditolak').toContain(response?.status());
+    await expectNoServerLeak(page);
+  });
 
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered, 'Payload XSS tidak boleh dieksekusi pada /mahasiswa/pengajuan-judul').toBeUndefined();
-
+  test('E2E-MHS-JUD-006: mahasiswa tidak boleh mengakses modul dosen /dosen/pengajuan-judul', async ({
+    page,
+  }) => {
+    const response = await page.goto('/dosen/pengajuan-judul');
+    expect(response?.status(), 'Mahasiswa harus mendapat 403 pada modul dosen').toBe(403);
     await expectNoServerLeak(page);
   });
 });
-

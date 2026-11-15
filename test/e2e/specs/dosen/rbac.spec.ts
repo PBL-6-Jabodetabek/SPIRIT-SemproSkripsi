@@ -7,6 +7,13 @@ const ADMIN_GET_PATHS = [
   '/admin/prodi',
   '/admin/tahun-akademik',
   '/admin/dosen/topik',
+  '/admin/lokasi',
+  '/admin/penjadwalan',
+  '/admin/rubrik',
+  '/admin/pengajuan-judul',
+  '/admin/sempro/pendaftaran',
+  '/admin/sempro/bimbingan',
+  '/admin/skripsi/bimbingan',
   '/admin/jejak-audit',
 ];
 
@@ -16,6 +23,9 @@ const ADMIN_POST_PATHS = [
   '/admin/prodi/store',
   '/admin/tahun-akademik/store',
   '/admin/dosen/topik/store',
+  '/admin/lokasi/store',
+  '/admin/penjadwalan/store',
+  '/admin/rubrik/store',
 ];
 
 test.describe('E2E-DSN — RBAC, IDOR, & Profil (sesi dosen)', () => {

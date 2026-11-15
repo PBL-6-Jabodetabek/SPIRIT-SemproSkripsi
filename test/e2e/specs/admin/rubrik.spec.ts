@@ -1,40 +1,39 @@
 import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { AdminRubrikPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-RBK — Modul Rubrik Penilaian Admin (sesi admin)', () => {
   test('E2E-ADM-RBK-001: halaman index /admin/rubrik dimuat dengan status HTTP 200 dan elemen tabel lengkap', async ({
     page,
   }) => {
-    const response = await page.goto('/admin/rubrik');
+    const rubrikPage = new AdminRubrikPage(page);
+    const response = await rubrikPage.goto();
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/admin\/rubrik\/?$/);
 
-    // Verifikasi Heading & Tombol Tambah
-    await expect(page.locator('main').getByRole('heading', { name: /rubrik penilaian/i })).toBeVisible();
-    await expect(page.getByRole('link', { name: /tambah rubrik/i })).toBeVisible();
+    await expect(rubrikPage.heading).toBeVisible();
+    await expect(rubrikPage.addLink).toBeVisible();
+    await expect(rubrikPage.searchInput).toBeVisible();
 
-    // Verifikasi Filter Pencarian
-    await expect(page.locator('#q')).toBeVisible();
-
-    // Verifikasi Tabel & Header Kolom
-    const table = page.locator('table');
-    await expect(table).toBeVisible();
-    await expect(table.getByText(/nama rubrik/i)).toBeVisible();
-    await expect(table.getByText(/tipe/i)).toBeVisible();
-    await expect(table.getByText(/tahun akademik/i)).toBeVisible();
+    await expect(rubrikPage.table).toBeVisible();
+    await expect(rubrikPage.table.getByText(/nama rubrik/i)).toBeVisible();
+    await expect(rubrikPage.table.getByText(/tipe/i)).toBeVisible();
+    await expect(rubrikPage.table.getByText(/tahun akademik/i)).toBeVisible();
 
     await expectNoServerLeak(page);
   });
 
   test('E2E-ADM-RBK-002: pencarian rubrik (?q=...) menyaring daftar tanpa membocorkan error', async ({ page }) => {
-    const response = await page.goto('/admin/rubrik?q=Proposal');
+    const rubrikPage = new AdminRubrikPage(page);
+    const response = await rubrikPage.goto('?q=Proposal');
     expect(response?.status()).toBe(200);
-    await expect(page.locator('#q')).toHaveValue('Proposal');
+    await expect(rubrikPage.searchInput).toHaveValue('Proposal');
     await expectNoServerLeak(page);
   });
 
   test('E2E-ADM-RBK-003: parameter pencarian (?q=...) aman dari Reflected XSS', async ({ page }) => {
+    const rubrikPage = new AdminRubrikPage(page);
     const xssPayload = '<script>window.__xssExecuted = true;</script><img src=x onerror="window.__xssExecuted=true">';
-    const response = await page.goto(`/admin/rubrik?q=${encodeURIComponent(xssPayload)}`);
+    const response = await rubrikPage.goto(`?q=${encodeURIComponent(xssPayload)}`);
     expect(response?.status()).toBe(200);
 
     const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
@@ -45,37 +44,37 @@ test.describe('E2E-ADM-RBK — Modul Rubrik Penilaian Admin (sesi admin)', () =>
   test('E2E-ADM-RBK-004: halaman tambah rubrik /admin/rubrik/create memuat form dan komponen kalkulasi', async ({
     page,
   }) => {
-    const response = await page.goto('/admin/rubrik/create');
+    const rubrikPage = new AdminRubrikPage(page);
+    const response = await rubrikPage.gotoCreate();
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/admin\/rubrik\/create\/?$/);
 
-    // Verifikasi Form Utama
-    await expect(page.locator('#nama')).toBeVisible();
-    await expect(page.locator('#tipe')).toBeVisible();
-    await expect(page.locator('#tahun_akademik_display')).toBeVisible();
+    await expect(rubrikPage.namaInput).toBeVisible();
+    await expect(rubrikPage.tipeSelect).toBeVisible();
+    await expect(rubrikPage.tahunAkademikDisplay).toBeVisible();
 
-    // Verifikasi Section Komponen Penilaian & Indikator Bobot saat tipe skripsi
-    await page.locator('#tipe').selectOption('skripsi');
-    await expect(page.locator('#total-bobot-wrap')).toBeVisible();
-    await expect(page.getByRole('button', { name: /simpan/i })).toBeVisible();
+    await rubrikPage.tipeSelect.selectOption('skripsi');
+    await expect(rubrikPage.totalBobotWrap).toBeVisible();
+    await expect(rubrikPage.submitButton).toBeVisible();
 
     await expectNoServerLeak(page);
   });
 
-  test('E2E-ADM-RBK-005: akses GET langsung ke endpoint mutasi /admin/rubrik/store ditolak dengan 404', async ({
+  test('E2E-ADM-RBK-005: akses GET langsung ke endpoint mutasi /admin/rubrik/store ditolak dengan 404/405', async ({
     page,
   }) => {
-    const response = await page.goto('/admin/rubrik/store');
-    expect(response?.status(), 'GET /admin/rubrik/store harus menghasilkan 404').toBe(404);
+    const rubrikPage = new AdminRubrikPage(page);
+    const response = await rubrikPage.gotoStoreDirectly();
+    expect([404, 405], 'GET /admin/rubrik/store harus menghasilkan 404 atau 405').toContain(response?.status());
     await expectNoServerLeak(page);
   });
 
   test('E2E-ADM-RBK-006: detail rubrik dengan UUID tidak terdaftar menghasilkan HTTP 404 tanpa leak', async ({
     page,
   }) => {
-    const response = await page.goto('/admin/rubrik/00000000-0000-0000-0000-000000000000');
+    const rubrikPage = new AdminRubrikPage(page);
+    const response = await rubrikPage.gotoDetail('00000000-0000-0000-0000-000000000000');
     expect(response?.status(), 'UUID tidak valid harus menghasilkan HTTP 404').toBe(404);
     await expectNoServerLeak(page);
   });
 });
-

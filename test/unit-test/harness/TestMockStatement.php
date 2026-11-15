@@ -12,6 +12,7 @@ class TestMockStatement extends PDOStatement
     private array $rows = [];
     private int $cursor = 0;
     private int $affectedRows = 0;
+    private array $boundParams = [];
 
     public function __construct($pdo, string $sql)
     {
@@ -19,9 +20,22 @@ class TestMockStatement extends PDOStatement
         $this->sql = $sql;
     }
 
+    public function bindValue(string|int $param, mixed $value, int $type = PDO::PARAM_STR): bool
+    {
+        $this->boundParams[$param] = $value;
+        return true;
+    }
+
+    public function bindParam(string|int $param, mixed &$var, int $type = PDO::PARAM_STR, int $maxLength = 0, mixed $driverOptions = null): bool
+    {
+        $this->boundParams[$param] = &$var;
+        return true;
+    }
+
     public function execute(?array $params = null): bool
     {
-        $this->rows   = $this->pdo->executePrepared($this->sql, $params ?? []);
+        $finalParams = ($params !== null && !empty($params)) ? $params : $this->boundParams;
+        $this->rows   = $this->pdo->executePrepared($this->sql, $finalParams);
         $this->cursor = 0;
         if (!empty($this->rows) && isset($this->rows[0][0]) && is_int($this->rows[0][0])) {
             $this->affectedRows = $this->rows[0][0];

@@ -5,8 +5,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 
 /**
- * Kumpulan Test Case Backend: Kategori 3 â€” Mahasiswa Biodata View and Edit
- * Mengacu pada dokumen spesifikasi: test/case/TC_Mahasiswa_Biodata.md
+ * Kumpulan Test Case Backend: Kategori 3 — Mahasiswa Biodata View and Edit
+ * Mengacu pada dokumen spesifikasi: test/unit-test/docs/TC_Mahasiswa_Biodata.md
  */
 function getMahasiswaBiodataTestCases(): array
 {
