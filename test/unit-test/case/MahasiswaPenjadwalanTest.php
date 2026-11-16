@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
-require_once dirname(__DIR__, 3) . '/controllers/mahasiswa/Penjadwalan.php';
-require_once dirname(__DIR__, 3) . '/models/MahasiswaPenjadwalanModel.php';
+require_once dirname(__DIR__, 3) . '/controllers/mahasiswa/PendaftaranSempro.php';
+require_once dirname(__DIR__, 3) . '/models/MahasiswaPendaftaranSemproModel.php';
 
 function seedMahasiswaPenjadwalanState(): void
 {
@@ -12,6 +12,7 @@ function seedMahasiswaPenjadwalanState(): void
     $now = date('Y-m-d H:i:s');
     $sampleTaId = '77777777-7777-4777-8777-777777777701';
     $dosen1Id = '44444444-4444-4444-8444-444444444401';
+    $dosen2Id = '44444444-4444-4444-8444-444444444402';
     $mhs1Id = '55555555-5555-4555-8555-555555555501';
     $tahunAkademikId = '88888888-8888-4888-8888-888888888801';
     $sampleJadwalId = '99999999-9999-4999-8999-999999999901';
@@ -47,6 +48,15 @@ function seedMahasiswaPenjadwalanState(): void
         'updated_at'        => null,
         'deleted_at'        => null,
     ];
+
+    $conn->tables['penguji']['pg-mhs-001'] = [
+        'id'             => 'pg-mhs-001',
+        'tugas_akhir_id' => $sampleTaId,
+        'dosen_id'       => $dosen2Id,
+        'kategori'       => 'sempro',
+        'peran'          => 'Ketua Penguji',
+        'deleted_at'     => null,
+    ];
 }
 
 function getMahasiswaPenjadwalanTestCases(): array
@@ -57,12 +67,12 @@ function getMahasiswaPenjadwalanTestCases(): array
             'group'    => 'mahasiswa-penjadwalan',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'title'    => 'Akses modul Mahasiswa Penjadwalan tanpa login diarahkan ke /login',
-            'target'   => 'MahasiswaPenjadwalan::__construct() [controllers/mahasiswa/Penjadwalan.php]',
+            'title'    => 'Akses jadwal sempro melalui PendaftaranSempro tanpa login diarahkan ke /login',
+            'target'   => 'PendaftaranSempro::__construct() [controllers/mahasiswa/PendaftaranSempro.php]',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $res = TestRuntime::run(function () {
-                    new MahasiswaPenjadwalan();
+                    new MahasiswaPendaftaranSempro();
                 });
                 BackendTestCase::assertEquals('/login', $res->redirectUrl);
             },
@@ -72,14 +82,14 @@ function getMahasiswaPenjadwalanTestCases(): array
             'group'    => 'mahasiswa-penjadwalan',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'title'    => 'Akses modul Mahasiswa Penjadwalan oleh role non-mahasiswa ditolak dengan HTTP 403',
-            'target'   => 'MahasiswaPenjadwalan::__construct()',
+            'title'    => 'Akses jadwal sempro pada PendaftaranSempro oleh role non-mahasiswa ditolak HTTP 403',
+            'target'   => 'PendaftaranSempro::__construct()',
             'run'      => function (): void {
                 foreach (['admin', 'dosen'] as $role) {
                     BackendTestCase::resetState();
                     BackendTestCase::loginAs($role);
                     $res = TestRuntime::run(function () {
-                        new MahasiswaPenjadwalan();
+                        new MahasiswaPendaftaranSempro();
                     });
                     BackendTestCase::assertEquals(403, $res->statusCode);
                 }
@@ -90,18 +100,14 @@ function getMahasiswaPenjadwalanTestCases(): array
             'group'    => 'mahasiswa-penjadwalan',
             'category' => 'Positif',
             'priority' => 'P0',
-            'title'    => 'Mahasiswa mengambil data profil mahasiswa berdasarkan user_id aktif',
-            'target'   => 'MahasiswaPenjadwalanModel::getMahasiswaByUserId()',
+            'title'    => 'getJadwalSemproByMahasiswa() mengembalikan null bila mahasiswa belum memiliki jadwal aktif',
+            'target'   => 'MahasiswaPendaftaranSemproModel::getJadwalSemproByMahasiswa()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new MahasiswaPenjadwalanModel();
+                $model = new MahasiswaPendaftaranSemproModel();
 
-                $mhsUserId = '22222222-2222-4222-8222-222222222204';
-                $student = $model->getMahasiswaByUserId($mhsUserId);
-
-                BackendTestCase::assertNotNull($student);
-                BackendTestCase::assertEquals('Ahmad Fauzi', $student['nama_lengkap']);
-                BackendTestCase::assertEquals('2207411001', $student['nim']);
+                $jadwal = $model->getJadwalSemproByMahasiswa('55555555-5555-4555-8555-555555555501');
+                BackendTestCase::assertNull($jadwal);
             },
         ],
         [
@@ -109,20 +115,23 @@ function getMahasiswaPenjadwalanTestCases(): array
             'group'    => 'mahasiswa-penjadwalan',
             'category' => 'Positif',
             'priority' => 'P0',
-            'title'    => 'Mahasiswa mengambil jadwal sidang sempro/skripsi miliknya',
-            'target'   => 'MahasiswaPenjadwalanModel::getSchedulesForStudent()',
+            'title'    => 'getJadwalSemproByMahasiswa() mengembalikan jadwal seminar proposal aktif beserta penguji',
+            'target'   => 'MahasiswaPendaftaranSemproModel::getJadwalSemproByMahasiswa()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 seedMahasiswaPenjadwalanState();
-                $model = new MahasiswaPenjadwalanModel();
+                $model = new MahasiswaPendaftaranSemproModel();
 
-                $mhs1Id = '55555555-5555-4555-8555-555555555501';
-                $schedules = $model->getSchedulesForStudent($mhs1Id);
-
-                BackendTestCase::assertTrue(count($schedules) >= 1);
-                BackendTestCase::assertEquals('Rancang Bangun Sistem Informasi Seminar dan Sidang', $schedules[0]['judul']);
-                BackendTestCase::assertEquals('sempro', $schedules[0]['type']);
+                $jadwal = $model->getJadwalSemproByMahasiswa('55555555-5555-4555-8555-555555555501');
+                BackendTestCase::assertNotNull($jadwal);
+                BackendTestCase::assertEquals('Rancang Bangun Sistem Informasi Seminar dan Sidang', $jadwal['judul']);
+                BackendTestCase::assertEquals('sempro', $jadwal['type']);
+                BackendTestCase::assertTrue(count($jadwal['penguji'] ?? []) >= 1);
             },
         ],
     ];
+}
+
+if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
+    require_once dirname(__DIR__) . '/run.php';
 }
