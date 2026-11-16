@@ -1,88 +1,75 @@
 <?php
-$page = 'penjadwalan';
-$title = 'Penjadwalan Seminar & Sidang - SPIRIT Academic';
+$page  = 'penjadwalan-sempro';
+$title = 'Penjadwalan Seminar Proposal - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 
-$baseRoute = $baseRoute ?? '/admin/penjadwalan';
+$baseRoute           = $baseRoute ?? '/admin/sempro/penjadwalan';
 $activeTahunAkademik = $activeTahunAkademik ?? null;
-$scheduleRows = $scheduleRows ?? [];
-$studentOptions = $studentOptions ?? [];
-$lokasiOptions = $lokasiOptions ?? [];
-$editingSchedule = $editingSchedule ?? null;
-$preselectTaId = $preselectTaId ?? '';
-$search = $search ?? '';
-$old = $old ?? [];
-$errors = $errors ?? [];
-$success = $success ?? null;
-$error = $error ?? null;
+$scheduleRows        = $scheduleRows ?? [];
+$studentOptions      = $studentOptions ?? [];
+$lokasiOptions       = $lokasiOptions ?? [];
+$editingSchedule     = $editingSchedule ?? null;
+$preselectTaId       = $preselectTaId ?? '';
+$search              = $search ?? '';
+$old                 = $old ?? [];
+$errors              = $errors ?? [];
+$success             = $success ?? null;
+$error               = $error ?? null;
 
-$isEditing = is_array($editingSchedule) && !empty($editingSchedule['id']);
+$isEditing   = is_array($editingSchedule) && !empty($editingSchedule['id']);
 $storeAction = BASE_URL . $baseRoute . '/store';
-$formAction = $isEditing
+$formAction  = $isEditing
     ? BASE_URL . $baseRoute . '/' . rawurlencode((string) $editingSchedule['id']) . '/update'
     : $storeAction;
 
-$inputClass = 'block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
+$inputClass    = 'block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
 $readonlyClass = 'block w-full cursor-not-allowed rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-600 shadow-sm';
 
 $selectedTaId = (string) ($old['tugas_akhir_id'] ?? ($editingSchedule['tugas_akhir_id'] ?? $preselectTaId));
-$selectedStudent = [
-    'nim' => '',
-    'prodi' => '',
-    'judul' => '',
-    'pembimbing' => '',
-];
+$selectedStudent = ['nim' => '', 'prodi' => '', 'judul' => '', 'pembimbing' => ''];
 $selectedTaInOptions = false;
 foreach ($studentOptions as $option) {
     if ((string) ($option['tugas_akhir_id'] ?? '') === $selectedTaId && $selectedTaId !== '') {
         $selectedStudent = [
-            'nim' => (string) ($option['nim'] ?? ''),
-            'prodi' => (string) ($option['prodi'] ?? ''),
-            'judul' => (string) ($option['judul'] ?? ''),
+            'nim'        => (string) ($option['nim'] ?? ''),
+            'prodi'      => (string) ($option['prodi'] ?? ''),
+            'judul'      => (string) ($option['judul'] ?? ''),
             'pembimbing' => (string) ($option['pembimbing'] ?? ''),
         ];
         $selectedTaInOptions = true;
         break;
     }
 }
-if (!$selectedTaInOptions && $isEditing && (string) ($editingSchedule['tugas_akhir_id'] ?? '') === $selectedTaId) {
+if (!$selectedTaInOptions && $isEditing) {
     $selectedStudent = [
-        'nim' => (string) ($editingSchedule['nim'] ?? ''),
-        'prodi' => (string) ($editingSchedule['prodi'] ?? ''),
-        'judul' => (string) ($editingSchedule['judul'] ?? ''),
+        'nim'        => (string) ($editingSchedule['nim'] ?? ''),
+        'prodi'      => (string) ($editingSchedule['prodi'] ?? ''),
+        'judul'      => (string) ($editingSchedule['judul'] ?? ''),
         'pembimbing' => (string) ($editingSchedule['pembimbing'] ?? ''),
     ];
 }
 
-$today = new DateTimeImmutable('today', new DateTimeZone('Asia/Jakarta'));
-$selectedDate = (string) ($old['tanggal'] ?? ($editingSchedule['tanggal'] ?? $today->format('Y-m-d')));
+$today          = new DateTimeImmutable('today', new DateTimeZone('Asia/Jakarta'));
+$selectedDate   = (string) ($old['tanggal'] ?? ($editingSchedule['tanggal'] ?? $today->format('Y-m-d')));
 $calendarAnchor = DateTimeImmutable::createFromFormat('Y-m-d', $selectedDate, new DateTimeZone('Asia/Jakarta')) ?: $today;
-$monthStart = $calendarAnchor->modify('first day of this month');
-$monthLength = (int) $monthStart->format('t');
-$monthOffset = (int) $monthStart->format('N') - 1;
-$months = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+$monthStart     = $calendarAnchor->modify('first day of this month');
+$monthLength    = (int) $monthStart->format('t');
+$monthOffset    = (int) $monthStart->format('N') - 1;
+$months   = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 $weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 $selectedStart = (string) ($old['waktu_mulai'] ?? ($editingSchedule['mulai'] ?? ''));
-$selectedEnd = '';
+$selectedEnd   = '';
 if (preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $selectedStart)) {
-    [$h, $m] = array_map('intval', explode(':', $selectedStart));
+    [$h, $m]  = array_map('intval', explode(':', $selectedStart));
     $totalEnd = ($h * 60) + $m + 90;
     if ($totalEnd <= (23 * 60 + 59)) {
         $selectedEnd = sprintf('%02d:%02d', intdiv($totalEnd, 60), $totalEnd % 60);
     }
 } elseif ($isEditing && empty($old)) {
     $selectedEnd = (string) ($editingSchedule['selesai'] ?? '');
-}
-
-$selectedType = strtolower((string) ($old['type'] ?? $old['tipe'] ?? ($editingSchedule['type'] ?? 'sempro')));
-if ($selectedType === 'seminar') {
-    $selectedType = 'sempro';
-}
-if (!in_array($selectedType, ['sempro', 'skripsi'], true)) {
-    $selectedType = 'sempro';
 }
 
 $selectedLokasiId = (int) ($old['lokasi_id'] ?? ($editingSchedule['lokasi_id'] ?? 0));
@@ -93,51 +80,47 @@ if (is_array($activeTahunAkademik) && !empty($activeTahunAkademik['tahun'])) {
 }
 
 $totalSchedules = count($scheduleRows);
-$doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['status'] ?? '') === 'Terlaksana'));
+$doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item['status'] ?? '') === 'Terlaksana'));
 ?>
 
 <main class="mx-auto max-w-7xl space-y-6 font-sans">
     <header class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <h1 class="text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Penjadwalan Seminar & Sidang</h1>
-            <p class="mt-1 text-sm text-slate-500">Atur jadwal seminar proposal dan sidang skripsi mahasiswa.</p>
+            <h1 class="text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Penjadwalan Seminar Proposal</h1>
+            <p class="mt-1 text-sm text-slate-500">Atur jadwal seminar proposal mahasiswa.</p>
         </div>
         <p class="text-sm font-medium text-slate-500"><?= $escape($semesterLabel) ?></p>
     </header>
 
     <?php if (!empty($success)): ?>
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
-            <?= $escape($success) ?>
-        </div>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status"><?= $escape($success) ?></div>
     <?php endif; ?>
-
     <?php if (!empty($error)): ?>
-        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">
-            <?= $escape($error) ?>
-        </div>
+        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert"><?= $escape($error) ?></div>
     <?php endif; ?>
-
     <?php if (!empty($errors)): ?>
         <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
             <p class="font-semibold">Periksa kembali input Anda:</p>
             <ul class="mt-1 list-disc pl-5">
-                <?php foreach ($errors as $err): ?>
-                    <li><?= $escape($err) ?></li>
-                <?php endforeach; ?>
+                <?php foreach ($errors as $err): ?><li><?= $escape($err) ?></li><?php endforeach; ?>
             </ul>
         </div>
     <?php endif; ?>
 
-    <!-- Form jadwal: informasi mahasiswa, kalender, dan pengaturan jadwal. -->
+    <!-- Form jadwal -->
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="form-heading">
         <div class="border-b border-slate-100 px-6 py-4">
             <h2 id="form-heading" class="text-base font-bold text-slate-800">
-                <?= $isEditing ? 'Edit Jadwal ' . $escape($editingSchedule['short_id'] ?? '') : 'Tambah Jadwal' ?>
+                <?= $isEditing ? 'Edit Jadwal ' . $escape($editingSchedule['short_id'] ?? '') : 'Tambah Jadwal Seminar Proposal' ?>
             </h2>
-            <p class="mt-1 text-sm text-slate-500">Pilih mahasiswa, tanggal, waktu, tipe penjadwalan, serta lokasi seminar atau sidang.</p>
+            <p class="mt-1 text-sm text-slate-500">Pilih mahasiswa, tanggal, waktu, dan lokasi seminar proposal.</p>
         </div>
 
-        <form id="schedule-form" method="POST" action="<?= $escape($formAction) ?>" data-store-action="<?= $escape($storeAction) ?>" data-update-template="<?= $escape(BASE_URL . $baseRoute . '/__ID__/update') ?>" data-base-route="<?= $escape(BASE_URL . $baseRoute) ?>" data-server-edit="<?= $isEditing ? '1' : '0' ?>">
+        <form id="schedule-form" method="POST" action="<?= $escape($formAction) ?>"
+              data-store-action="<?= $escape($storeAction) ?>"
+              data-update-template="<?= $escape(BASE_URL . $baseRoute . '/__ID__/update') ?>"
+              data-base-route="<?= $escape(BASE_URL . $baseRoute) ?>"
+              data-server-edit="<?= $isEditing ? '1' : '0' ?>">
             <?= Auth::csrfField() ?>
             <div class="grid grid-cols-1 gap-6 p-5 lg:grid-cols-3 lg:p-6">
                 <!-- Informasi mahasiswa -->
@@ -148,30 +131,24 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                             <label for="student-name" class="mb-1 block text-xs font-semibold text-slate-600">Nama Lengkap</label>
                             <select id="student-name" name="tugas_akhir_id" required class="<?= $inputClass ?>">
                                 <option value="">-- Pilih Mahasiswa --</option>
-                                <?php foreach ($studentOptions as $option): ?>
-                                    <?php $taId = (string) ($option['tugas_akhir_id'] ?? ''); ?>
-                                    <option
-                                        value="<?= $escape($taId) ?>"
-                                        data-nim="<?= $escape($option['nim'] ?? '') ?>"
-                                        data-prodi="<?= $escape($option['prodi'] ?? '') ?>"
-                                        data-judul="<?= $escape($option['judul'] ?? '') ?>"
-                                        data-pembimbing="<?= $escape($option['pembimbing'] ?? '') ?>"
-                                        data-suggested-type="<?= $escape($option['suggested_type'] ?? 'sempro') ?>"
-                                        <?= $taId === $selectedTaId ? 'selected' : '' ?>
-                                    >
-                                        <?= $escape(($option['nama'] ?? '') . ' (' . ($option['nim'] ?? '-') . ')') ?>
+                                <?php foreach ($studentOptions as $opt): ?>
+                                    <?php $taId = (string) ($opt['tugas_akhir_id'] ?? ''); ?>
+                                    <option value="<?= $escape($taId) ?>"
+                                        data-nim="<?= $escape($opt['nim'] ?? '') ?>"
+                                        data-prodi="<?= $escape($opt['prodi'] ?? '') ?>"
+                                        data-judul="<?= $escape($opt['judul'] ?? '') ?>"
+                                        data-pembimbing="<?= $escape($opt['pembimbing'] ?? '') ?>"
+                                        <?= $taId === $selectedTaId ? 'selected' : '' ?>>
+                                        <?= $escape(($opt['nama'] ?? '') . ' (' . ($opt['nim'] ?? '-') . ')') ?>
                                     </option>
                                 <?php endforeach; ?>
                                 <?php if ($isEditing && !$selectedTaInOptions && $selectedTaId !== ''): ?>
-                                    <option
-                                        value="<?= $escape($selectedTaId) ?>"
+                                    <option value="<?= $escape($selectedTaId) ?>"
                                         data-nim="<?= $escape($editingSchedule['nim'] ?? '') ?>"
                                         data-prodi="<?= $escape($editingSchedule['prodi'] ?? '') ?>"
                                         data-judul="<?= $escape($editingSchedule['judul'] ?? '') ?>"
                                         data-pembimbing="<?= $escape($editingSchedule['pembimbing'] ?? '') ?>"
-                                        data-suggested-type="<?= $escape($editingSchedule['type'] ?? 'sempro') ?>"
-                                        selected
-                                    >
+                                        selected>
                                         <?= $escape(($editingSchedule['nama'] ?? '') . ' (' . ($editingSchedule['nim'] ?? '-') . ')') ?>
                                     </option>
                                 <?php endif; ?>
@@ -196,11 +173,11 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                     </div>
                 </section>
 
-                <!-- Kalender mini untuk memilih tanggal -->
+                <!-- Kalender mini -->
                 <section aria-labelledby="calendar-heading">
                     <div class="mb-3">
                         <h3 id="calendar-heading" class="text-sm font-bold text-slate-800">Pilih Tanggal</h3>
-                        <p class="mt-1 text-xs text-slate-500">Pilih tanggal yang akan dijadwalkan.</p>
+                        <p class="mt-1 text-xs text-slate-500">Pilih tanggal seminar proposal.</p>
                     </div>
                     <div class="rounded-xl border border-slate-200 p-3 sm:p-4">
                         <div class="mb-3 flex items-center justify-center">
@@ -241,27 +218,16 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                             </div>
                             <div>
                                 <label for="schedule-end" class="mb-1 block text-xs font-semibold text-slate-600">Selesai</label>
-                                <input id="schedule-end" name="waktu_selesai" type="time" value="<?= $escape($selectedEnd) ?>" readonly aria-readonly="true" class="<?= $readonlyClass ?>">
+                                <input id="schedule-end" type="time" value="<?= $escape($selectedEnd) ?>" readonly aria-readonly="true" class="<?= $readonlyClass ?>">
                             </div>
                         </div>
                         <div>
-                            <label for="schedule-type" class="mb-1 block text-xs font-semibold text-slate-600">Tipe Penjadwalan</label>
-                            <select id="schedule-type" name="type" required class="<?= $inputClass ?>">
-                                <option value="sempro" <?= $selectedType === 'sempro' ? 'selected' : '' ?>>Seminar Proposal</option>
-                                <option value="skripsi" <?= $selectedType === 'skripsi' ? 'selected' : '' ?>>Sidang Skripsi</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="input-lokasi" class="mb-1 block text-xs font-semibold text-slate-600">Lokasi</label>
+                            <label for="input-lokasi" class="mb-1 block text-xs font-semibold text-slate-600">Lokasi (Daring)</label>
                             <select id="input-lokasi" name="lokasi_id" required class="<?= $inputClass ?>">
                                 <option value="">-- Pilih Lokasi --</option>
                                 <?php foreach ($lokasiOptions as $lokasi): ?>
                                     <?php $lokasiId = (int) ($lokasi['id'] ?? 0); ?>
-                                    <option
-                                        value="<?= $lokasiId ?>"
-                                        data-jenis="<?= $escape($lokasi['jenis_pelaksanaan'] ?? '') ?>"
-                                        <?= $lokasiId === $selectedLokasiId ? 'selected' : '' ?>
-                                    >
+                                    <option value="<?= $lokasiId ?>" <?= $lokasiId === $selectedLokasiId ? 'selected' : '' ?>>
                                         <?= $escape($lokasi['label'] ?? '') ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -273,7 +239,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                                 Simpan Perubahan
                             <?php else: ?>
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-                                Tambah Jadwal
+                                Tambah Jadwal Seminar
                             <?php endif; ?>
                         </button>
                         <?php if ($isEditing): ?>
@@ -291,14 +257,14 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="table-heading">
         <div class="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
-                <h2 id="table-heading" class="text-base font-bold text-slate-800">Daftar Jadwal</h2>
-                <p class="mt-1 text-sm text-slate-500">Jadwal seminar dan sidang yang telah dibuat.</p>
+                <h2 id="table-heading" class="text-base font-bold text-slate-800">Daftar Jadwal Seminar Proposal</h2>
+                <p class="mt-1 text-sm text-slate-500">Jadwal seminar proposal yang telah dibuat.</p>
             </div>
             <form method="GET" action="<?= BASE_URL . $baseRoute ?>" class="w-full sm:max-w-sm">
                 <label class="relative block w-full">
-                    <span class="sr-only">Cari dengan NIM atau nama mahasiswa</span>
+                    <span class="sr-only">Cari mahasiswa</span>
                     <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                    <input id="schedule-search" name="q" type="search" value="<?= $escape($search) ?>" placeholder="Cari dengan NIM/Nama Mahasiswa" class="<?= $inputClass ?> pl-10">
+                    <input id="schedule-search" name="q" type="search" value="<?= $escape($search) ?>" placeholder="Cari NIM / Nama Mahasiswa" class="<?= $inputClass ?> pl-10">
                 </label>
             </form>
         </div>
@@ -312,7 +278,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                         <th scope="col" class="px-5 py-3.5 font-semibold">NIM</th>
                         <th scope="col" class="px-5 py-3.5 font-semibold">Program Studi</th>
                         <th scope="col" class="px-5 py-3.5 font-semibold">Dosen Pembimbing</th>
-                        <th scope="col" class="px-5 py-3.5 font-semibold">Status &amp; Lokasi</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Status</th>
                         <th scope="col" class="px-5 py-3.5 text-right font-semibold">Aksi</th>
                     </tr>
                 </thead>
@@ -320,31 +286,29 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                     <?php if (empty($scheduleRows)): ?>
                         <tr>
                             <td colspan="7" class="px-6 py-12 text-center text-sm font-medium text-slate-500">
-                                <?= $search !== '' ? 'Tidak ada jadwal yang cocok dengan pencarian.' : 'Belum ada data jadwal.' ?>
+                                <?= $search !== '' ? 'Tidak ada jadwal yang cocok.' : 'Belum ada jadwal Seminar Proposal.' ?>
                             </td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($scheduleRows as $row): ?>
                             <?php
-                            $rowStatus = (string) ($row['status'] ?? '');
+                            $rowStatus  = (string) ($row['status'] ?? '');
                             $badgeClass = $rowStatus === 'Terlaksana'
                                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                                 : ($rowStatus === 'Nonaktif'
                                     ? 'border-slate-200 bg-slate-100 text-slate-600'
                                     : 'border-amber-200 bg-amber-50 text-amber-800');
                             ?>
-                            <tr
-                                data-schedule-row
+                            <tr data-schedule-row
                                 data-id="<?= $escape($row['id']) ?>"
                                 data-short-id="<?= $escape($row['short_id']) ?>"
                                 data-ta-id="<?= $escape($row['tugas_akhir_id']) ?>"
-                                data-search="<?= $escape(strtolower(($row['nama'] ?? '') . ' ' . ($row['nim'] ?? '') . ' ' . ($row['judul'] ?? '') . ' ' . ($row['prodi'] ?? ''))) ?>"
+                                data-search="<?= $escape(strtolower(($row['nama'] ?? '') . ' ' . ($row['nim'] ?? ''))) ?>"
                                 data-tanggal="<?= $escape($row['tanggal']) ?>"
                                 data-mulai="<?= $escape($row['mulai']) ?>"
-                                data-type="<?= $escape($row['type']) ?>"
+                                data-type="sempro"
                                 data-lokasi-id="<?= (int) ($row['lokasi_id'] ?? 0) ?>"
-                                class="transition-colors hover:bg-slate-50/60"
-                            >
+                                class="transition-colors hover:bg-slate-50/60">
                                 <td class="whitespace-nowrap px-4 py-4">
                                     <p class="font-semibold text-slate-700"><?= $escape($row['short_id']) ?></p>
                                     <p class="mt-0.5 text-xs text-slate-500"><?= $escape($row['tanggal_formatted'] . ' · ' . $row['mulai'] . '–' . $row['selesai']) ?></p>
@@ -361,19 +325,19 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                                 <td class="whitespace-nowrap px-5 py-4 text-slate-700"><?= $escape($row['pembimbing']) ?></td>
                                 <td class="whitespace-nowrap px-5 py-4">
                                     <span class="inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $badgeClass ?>"><?= $escape($rowStatus) ?></span>
-                                    <p class="mt-1 text-xs text-slate-500"><?= $escape($row['tipe']) ?> · <?= $escape($row['lokasi_nama']) ?></p>
+                                    <p class="mt-1 text-xs text-slate-500"><?= $escape($row['lokasi_nama']) ?></p>
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4 text-right">
                                     <div class="inline-flex items-center justify-end gap-2">
-                                        <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode((string) $row['id']) ?>" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" title="Lihat detail" aria-label="Lihat jadwal <?= $escape($row['nama']) ?>">
+                                        <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode((string) $row['id']) ?>" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" title="Lihat detail" aria-label="Detail jadwal <?= $escape($row['nama']) ?>">
                                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                         </a>
-                                        <button type="button" data-edit-schedule class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" title="Edit jadwal" aria-label="Edit jadwal <?= $escape($row['nama']) ?>">
+                                        <button type="button" data-edit-schedule class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" title="Edit jadwal" aria-label="Edit <?= $escape($row['nama']) ?>">
                                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>
                                         </button>
                                         <form method="POST" action="<?= BASE_URL . $baseRoute . '/' . rawurlencode((string) $row['id']) ?>/delete" class="inline">
                                             <?= Auth::csrfField() ?>
-                                            <button type="submit" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-300" title="Hapus jadwal" aria-label="Hapus jadwal <?= $escape($row['nama']) ?>">
+                                            <button type="submit" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-300" title="Hapus jadwal" aria-label="Hapus <?= $escape($row['nama']) ?>">
                                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"></path></svg>
                                             </button>
                                         </form>
@@ -381,7 +345,7 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
                                 </td>
                             </tr>
                         <?php endforeach; ?>
-                        <tr id="schedule-empty" class="hidden"><td colspan="7" class="px-6 py-12 text-center text-sm font-medium text-slate-500">Tidak ada jadwal yang cocok dengan pencarian.</td></tr>
+                        <tr id="schedule-empty" class="hidden"><td colspan="7" class="px-6 py-12 text-center text-sm font-medium text-slate-500">Tidak ada jadwal yang cocok.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
@@ -391,8 +355,6 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
             <p id="schedule-count" class="text-xs text-slate-500">
                 Menampilkan <span class="font-semibold text-slate-700"><?= $totalSchedules ?></span> jadwal
                 <span class="mx-1 text-slate-300">·</span>
-                Total Jadwal: <span class="font-semibold text-slate-700"><?= $totalSchedules ?></span>
-                <span class="mx-1 text-slate-300">·</span>
                 Terlaksana: <span class="font-semibold text-slate-700"><?= $doneSchedules ?></span>
             </p>
         </footer>
@@ -401,173 +363,108 @@ $doneSchedules = count(array_filter($scheduleRows, static fn ($item) => ($item['
 
 <script>
   (function () {
-    var studentSelect = document.getElementById('student-name');
-    var nimInput = document.getElementById('student-nim');
-    var prodiInput = document.getElementById('student-prodi');
-    var titleInput = document.getElementById('student-title');
-    var advisorInput = document.getElementById('student-advisor');
-    var startInput = document.getElementById('schedule-start');
-    var endInput = document.getElementById('schedule-end');
-    var typeSelect = document.getElementById('schedule-type');
+    var studentSelect  = document.getElementById('student-name');
+    var nimInput       = document.getElementById('student-nim');
+    var prodiInput     = document.getElementById('student-prodi');
+    var titleInput     = document.getElementById('student-title');
+    var advisorInput   = document.getElementById('student-advisor');
+    var startInput     = document.getElementById('schedule-start');
+    var endInput       = document.getElementById('schedule-end');
     var locationSelect = document.getElementById('input-lokasi');
-    var dateInput = document.getElementById('schedule-date');
-    var searchInput = document.getElementById('schedule-search');
-    var scheduleForm = document.getElementById('schedule-form');
-    var rows = Array.from(document.querySelectorAll('[data-schedule-row]'));
-    var emptyRow = document.getElementById('schedule-empty');
-    var countLabel = document.getElementById('schedule-count');
-    var formHeading = document.getElementById('form-heading');
-    var submitButton = document.getElementById('schedule-submit');
-    var cancelEditButton = document.getElementById('cancel-edit');
-    var initialDate = dateInput ? dateInput.value : '';
+    var dateInput      = document.getElementById('schedule-date');
+    var searchInput    = document.getElementById('schedule-search');
+    var scheduleForm   = document.getElementById('schedule-form');
+    var rows           = Array.from(document.querySelectorAll('[data-schedule-row]'));
+    var emptyRow       = document.getElementById('schedule-empty');
+    var countLabel     = document.getElementById('schedule-count');
+    var formHeading    = document.getElementById('form-heading');
+    var submitButton   = document.getElementById('schedule-submit');
+    var cancelEditBtn  = document.getElementById('cancel-edit');
+    var initialDate    = dateInput ? dateInput.value : '';
 
     function syncStudentFields() {
       if (!studentSelect) return;
-      var selectedOption = studentSelect.options[studentSelect.selectedIndex];
-      if (!selectedOption || !selectedOption.value) {
-        nimInput.value = '';
-        prodiInput.value = '';
-        titleInput.value = '';
-        advisorInput.value = '';
+      var opt = studentSelect.options[studentSelect.selectedIndex];
+      if (!opt || !opt.value) {
+        nimInput.value = ''; prodiInput.value = ''; titleInput.value = ''; advisorInput.value = '';
         return;
       }
-      nimInput.value = selectedOption.dataset.nim || '';
-      prodiInput.value = selectedOption.dataset.prodi || '';
-      titleInput.value = selectedOption.dataset.judul || '';
-      advisorInput.value = selectedOption.dataset.pembimbing || '';
+      nimInput.value     = opt.dataset.nim || '';
+      prodiInput.value   = opt.dataset.prodi || '';
+      titleInput.value   = opt.dataset.judul || '';
+      advisorInput.value = opt.dataset.pembimbing || '';
     }
 
     function updateEndTime() {
-      if (!startInput || !endInput) return;
-      if (!startInput.value) {
-        endInput.value = '';
-        return;
-      }
+      if (!startInput || !endInput || !startInput.value) { if (endInput) endInput.value = ''; return; }
       var parts = startInput.value.split(':');
-      var totalMinutes = (Number(parts[0]) * 60) + Number(parts[1]) + 90;
-      if (totalMinutes > (23 * 60 + 59)) {
-        endInput.value = '';
-        return;
-      }
-      var hours = Math.floor(totalMinutes / 60);
-      var minutes = totalMinutes % 60;
-      endInput.value = String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0');
+      var total = (Number(parts[0]) * 60) + Number(parts[1]) + 90;
+      if (total > 1439) { endInput.value = ''; return; }
+      endInput.value = String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
     }
 
-    function updateCalendarSelection() {
+    function updateCalendar() {
       if (!dateInput) return;
-      document.querySelectorAll('[data-calendar-date]').forEach(function (button) {
-        var selected = button.dataset.calendarDate === dateInput.value;
-        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
-        button.classList.toggle('bg-primary', selected);
-        button.classList.toggle('font-bold', selected);
-        button.classList.toggle('text-white', selected);
-        button.classList.toggle('text-slate-700', !selected);
-        button.classList.toggle('hover:bg-slate-100', !selected);
+      document.querySelectorAll('[data-calendar-date]').forEach(function (btn) {
+        var sel = btn.dataset.calendarDate === dateInput.value;
+        btn.setAttribute('aria-pressed', sel ? 'true' : 'false');
+        btn.classList.toggle('bg-primary', sel); btn.classList.toggle('font-bold', sel);
+        btn.classList.toggle('text-white', sel); btn.classList.toggle('text-slate-700', !sel);
+        btn.classList.toggle('hover:bg-slate-100', !sel);
       });
     }
 
     function filterRows() {
       if (!searchInput || !rows.length) return;
-      var query = searchInput.value.trim().toLocaleLowerCase('id');
-      var visibleCount = 0;
-      rows.forEach(function (row) {
-        var visible = (row.dataset.search || '').includes(query);
-        row.classList.toggle('hidden', !visible);
-        if (visible) visibleCount++;
-      });
-      if (emptyRow) {
-        emptyRow.classList.toggle('hidden', visibleCount > 0);
-      }
-      if (countLabel && countLabel.querySelector('span')) {
-        countLabel.querySelector('span').textContent = visibleCount;
-      }
+      var q = searchInput.value.trim().toLocaleLowerCase('id');
+      var n = 0;
+      rows.forEach(function (r) { var v = (r.dataset.search || '').includes(q); r.classList.toggle('hidden', !v); if (v) n++; });
+      if (emptyRow) emptyRow.classList.toggle('hidden', n > 0);
+      if (countLabel && countLabel.querySelector('span')) countLabel.querySelector('span').textContent = n;
     }
 
-    function fillScheduleForm(row) {
+    function fillForm(row) {
       if (!row || !scheduleForm) return;
-      var scheduleId = row.dataset.id || '';
-      var shortId = row.dataset.shortId || scheduleId;
-      var updateTemplate = scheduleForm.dataset.updateTemplate || '';
-      scheduleForm.action = updateTemplate.replace('__ID__', encodeURIComponent(scheduleId));
-
+      var id = row.dataset.id || '', shortId = row.dataset.shortId || id;
+      scheduleForm.action = (scheduleForm.dataset.updateTemplate || '').replace('__ID__', encodeURIComponent(id));
       studentSelect.value = row.dataset.taId || '';
       syncStudentFields();
-
-      dateInput.value = row.dataset.tanggal || initialDate;
-      startInput.value = row.dataset.mulai || '';
-      typeSelect.value = row.dataset.type || 'sempro';
+      dateInput.value    = row.dataset.tanggal || initialDate;
+      startInput.value   = row.dataset.mulai || '';
       locationSelect.value = row.dataset.lokasiId || '';
-
       formHeading.textContent = 'Edit Jadwal ' + shortId;
-      submitButton.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>Simpan Perubahan';
-
-      if (cancelEditButton) {
-        cancelEditButton.classList.remove('hidden');
-        cancelEditButton.classList.add('flex');
-      }
-
-      updateEndTime();
-      updateCalendarSelection();
+      submitButton.innerHTML  = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>Simpan Perubahan';
+      if (cancelEditBtn) { cancelEditBtn.classList.remove('hidden'); cancelEditBtn.classList.add('flex'); }
+      updateEndTime(); updateCalendar();
       formHeading.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    function resetScheduleForm() {
+    function resetForm() {
       if (!scheduleForm) return;
-      if (scheduleForm.dataset.serverEdit === '1' && scheduleForm.dataset.baseRoute) {
-        window.location.href = scheduleForm.dataset.baseRoute;
-        return;
-      }
+      if (scheduleForm.dataset.serverEdit === '1' && scheduleForm.dataset.baseRoute) { window.location.href = scheduleForm.dataset.baseRoute; return; }
       scheduleForm.action = scheduleForm.dataset.storeAction || '';
-      studentSelect.value = '';
-      syncStudentFields();
-      dateInput.value = initialDate;
-      startInput.value = '';
-      typeSelect.value = 'sempro';
-      locationSelect.value = '';
-      formHeading.textContent = 'Tambah Jadwal';
-      submitButton.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Tambah Jadwal';
-      if (cancelEditButton) {
-        cancelEditButton.classList.add('hidden');
-        cancelEditButton.classList.remove('flex');
-      }
-      updateEndTime();
-      updateCalendarSelection();
+      studentSelect.value = ''; syncStudentFields();
+      dateInput.value = initialDate; startInput.value = ''; locationSelect.value = '';
+      formHeading.textContent = 'Tambah Jadwal Seminar Proposal';
+      submitButton.innerHTML  = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Tambah Jadwal Seminar';
+      if (cancelEditBtn) { cancelEditBtn.classList.add('hidden'); cancelEditBtn.classList.remove('flex'); }
+      updateEndTime(); updateCalendar();
     }
 
-    if (studentSelect) {
-      studentSelect.addEventListener('change', syncStudentFields);
-    }
-    if (startInput) {
-      startInput.addEventListener('input', updateEndTime);
-    }
-    if (dateInput) {
-      dateInput.addEventListener('change', updateCalendarSelection);
-    }
-    if (searchInput) {
-      searchInput.addEventListener('input', filterRows);
-    }
+    if (studentSelect) studentSelect.addEventListener('change', syncStudentFields);
+    if (startInput) startInput.addEventListener('input', updateEndTime);
+    if (dateInput) dateInput.addEventListener('change', updateCalendar);
+    if (searchInput) searchInput.addEventListener('input', filterRows);
 
-    document.querySelectorAll('[data-calendar-date]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        dateInput.value = button.dataset.calendarDate;
-        updateCalendarSelection();
-      });
+    document.querySelectorAll('[data-calendar-date]').forEach(function (btn) {
+      btn.addEventListener('click', function () { dateInput.value = btn.dataset.calendarDate; updateCalendar(); });
     });
-
-    document.querySelectorAll('[data-edit-schedule]').forEach(function (button) {
-      button.addEventListener('click', function () {
-        fillScheduleForm(button.closest('[data-schedule-row]'));
-      });
+    document.querySelectorAll('[data-edit-schedule]').forEach(function (btn) {
+      btn.addEventListener('click', function () { fillForm(btn.closest('[data-schedule-row]')); });
     });
+    if (cancelEditBtn && cancelEditBtn.tagName === 'BUTTON') cancelEditBtn.addEventListener('click', resetForm);
 
-    if (cancelEditButton && cancelEditButton.tagName === 'BUTTON') {
-      cancelEditButton.addEventListener('click', resetScheduleForm);
-    }
-
-    syncStudentFields();
-    updateEndTime();
-    updateCalendarSelection();
+    syncStudentFields(); updateEndTime(); updateCalendar();
   })();
 </script>
 

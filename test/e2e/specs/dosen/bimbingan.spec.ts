@@ -1,0 +1,41 @@
+import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { DosenSemproBimbinganPage } from '../../fixtures/pages';
+
+test.describe('E2E-DSN-BIM — Modul Bimbingan Sempro & Skripsi Dosen (sesi dosen)', () => {
+  test('E2E-DSN-BIM-001: halaman /dosen/sempro/bimbingan dimuat dengan HTTP 200 dan kontrol filter', async ({
+    page,
+  }) => {
+    const dosenPage = new DosenSemproBimbinganPage(page);
+    const response = await page.goto('/dosen/sempro/bimbingan');
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(/\/dosen\/sempro\/bimbingan\/?$/);
+
+    await expect(page.getByRole('heading', { level: 1, name: /bimbingan sempro/i })).toBeVisible();
+    await expect(dosenPage.filterNamaInput).toBeVisible();
+    await expect(dosenPage.filterTanggalInput).toBeVisible();
+
+    await expectNoServerLeak(page);
+  });
+
+  test('E2E-DSN-BIM-002: halaman /dosen/skripsi/bimbingan dimuat dengan HTTP 200 dan kontrol filter', async ({
+    page,
+  }) => {
+    const dosenPage = new DosenSemproBimbinganPage(page);
+    const response = await page.goto('/dosen/skripsi/bimbingan');
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(/\/dosen\/skripsi\/bimbingan\/?$/);
+
+    await expect(page.getByRole('heading', { level: 1, name: /bimbingan skripsi/i })).toBeVisible();
+    await expect(dosenPage.filterNamaInput).toBeVisible();
+
+    await expectNoServerLeak(page);
+  });
+
+  test('E2E-DSN-BIM-003: detail bimbingan dengan UUID tidak terdaftar menghasilkan HTTP 404 tanpa leak', async ({
+    page,
+  }) => {
+    const response = await page.goto('/dosen/sempro/bimbingan/00000000-0000-0000-0000-000000000000');
+    expect(response?.status()).toBe(404);
+    await expectNoServerLeak(page);
+  });
+});

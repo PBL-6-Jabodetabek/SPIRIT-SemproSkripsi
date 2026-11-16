@@ -5,8 +5,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 
 /**
- * Kumpulan Test Case Backend: Kategori 4 â€” Dosen Profile View and Edit
- * Mengacu pada dokumen spesifikasi: test/case/TC_Dosen_Profile.md
+ * Kumpulan Test Case Backend: Kategori 4 — Dosen Profile View and Edit
+ * Mengacu pada dokumen spesifikasi: test/unit-test/docs/TC_Dosen_Profile.md
  */
 function getDosenProfileTestCases(): array
 {

@@ -5,8 +5,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 
 /**
- * Kumpulan Test Case Backend: Kategori 1 â€” Auth (Authentication, Session & RBAC)
- * Mengacu pada dokumen spesifikasi: test/case/TC_Auth_Login.md
+ * Kumpulan Test Case Backend: Kategori 1 — Auth (Authentication, Session & RBAC)
+ * Mengacu pada dokumen spesifikasi: test/unit-test/docs/TC_Auth_Login.md
  */
 function getAuthTestCases(): array
 {

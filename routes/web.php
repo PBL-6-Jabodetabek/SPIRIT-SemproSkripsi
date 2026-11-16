@@ -122,7 +122,9 @@ Route::get('/admin/skripsi/bimbingan/{id}', 'admin/BimbinganSkripsi@detail');
 
 // Bimbingan Sempro dan Skripsi untuk dosen pembimbing
 Route::get('/penilaian-sempro', 'dosen/PenilaianSempro@index');
-Route::get('/dosen/penjadwalan', 'dosen/PenilaianSempro@schedule');
+Route::get('/dosen/penjadwalan', 'dosen/PenjadwalanSempro@index');
+Route::get('/dosen/sempro/penjadwalan', 'dosen/PenjadwalanSempro@index');
+Route::get('/dosen/skripsi/penjadwalan', 'dosen/PenjadwalanSkripsi@index');
 
 Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');
 Route::get('/dosen/sempro/pengajuan/{id}', 'dosen/PengajuanSempro@detail');
@@ -273,15 +275,25 @@ Route::group('/admin/sempro/pendaftaran', function () {
     Route::get('/{id}/detail', 'admin/PendaftaranSempro@detail');
     Route::get('/{id}', 'admin/PendaftaranSempro@detail');
 });
-Route::get('/penjadwalan', 'admin/Penjadwalan@index');
-Route::group('/admin/penjadwalan', function () {
-    Route::get('/', 'admin/Penjadwalan@index');
-    Route::post('/store', 'admin/Penjadwalan@store');
-    Route::get('/{id}/edit', 'admin/Penjadwalan@edit');
-    Route::post('/{id}/update', 'admin/Penjadwalan@update');
-    Route::post('/{id}/delete', 'admin/Penjadwalan@delete');
-    Route::get('/{id}/detail', 'admin/Penjadwalan@detail');
-    Route::get('/{id}', 'admin/Penjadwalan@detail');
+
+Route::group('/admin/sempro/penjadwalan', function () {
+    Route::get('/', 'admin/PenjadwalanSempro@index');
+    Route::post('/store', 'admin/PenjadwalanSempro@store');
+    Route::get('/{id}/edit', 'admin/PenjadwalanSempro@edit');
+    Route::post('/{id}/update', 'admin/PenjadwalanSempro@update');
+    Route::post('/{id}/delete', 'admin/PenjadwalanSempro@delete');
+    Route::get('/{id}/detail', 'admin/PenjadwalanSempro@detail');
+    Route::get('/{id}', 'admin/PenjadwalanSempro@detail');
+});
+
+Route::group('/admin/skripsi/penjadwalan', function () {
+    Route::get('/', 'admin/PenjadwalanSkripsi@index');
+    Route::post('/store', 'admin/PenjadwalanSkripsi@store');
+    Route::get('/{id}/edit', 'admin/PenjadwalanSkripsi@edit');
+    Route::post('/{id}/update', 'admin/PenjadwalanSkripsi@update');
+    Route::post('/{id}/delete', 'admin/PenjadwalanSkripsi@delete');
+    Route::get('/{id}/detail', 'admin/PenjadwalanSkripsi@detail');
+    Route::get('/{id}', 'admin/PenjadwalanSkripsi@detail');
 });
 
 Route::group('/admin/tahun-akademik', function () {
