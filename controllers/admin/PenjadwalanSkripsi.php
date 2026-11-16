@@ -2,16 +2,18 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/AdminPenjadwalanModel.php';
+require_once __DIR__ . '/../../models/AdminPenjadwalanSkripsiModel.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
-class Penjadwalan
+class PenjadwalanSkripsi
 {
-    private AdminPenjadwalanModel $model;
+    private AdminPenjadwalanSkripsiModel $model;
     private Loader $load;
-    private string $baseRoute = '/admin/penjadwalan';
+    private string $baseRoute = '/admin/skripsi/penjadwalan';
+    private string $viewIndex  = 'views/admin/penjadwalan-skripsi/index.php';
+    private string $viewDetail = 'views/admin/penjadwalan-skripsi/detail.php';
 
     public function __construct()
     {
@@ -29,13 +31,10 @@ class Penjadwalan
             exit;
         }
 
-        $this->model = new AdminPenjadwalanModel();
+        $this->model = new AdminPenjadwalanSkripsiModel();
         $this->load  = new Loader();
     }
 
-    /**
-     * Menampilkan halaman utama penjadwalan (form tambah/edit dan tabel daftar jadwal).
-     */
     public function index(): void
     {
         $search = trim((string) ($_GET['q'] ?? ''));
@@ -45,12 +44,16 @@ class Penjadwalan
         $editingSchedule = null;
         if ($editId !== '' && Uuid::isValid($editId)) {
             $editingSchedule = $this->model->getById($editId);
+            // Pastikan jadwal yang diedit memang tipe skripsi
+            if ($editingSchedule !== null && ($editingSchedule['type'] ?? '') !== 'skripsi') {
+                $editingSchedule = null;
+            }
         }
 
-        $oldJson = Auth::pullFlash('old');
+        $oldJson    = Auth::pullFlash('old');
         $errorsJson = Auth::pullFlash('errors');
 
-        $this->load->view('views/admin/penjadwalan/index.php', [
+        $this->load->view($this->viewIndex, [
             'activeTahunAkademik' => $this->model->getActiveTahunAkademik(),
             'scheduleRows'        => $this->model->getAll($search),
             'studentOptions'      => $this->model->getStudentOptions(),
@@ -68,9 +71,6 @@ class Penjadwalan
         ]);
     }
 
-    /**
-     * Menyimpan jadwal baru ke tabel jadwal.
-     */
     public function store(): void
     {
         [$data, $errors] = $this->extractAndValidateInput();
@@ -85,12 +85,12 @@ class Penjadwalan
         try {
             $userId = (string) (Auth::user()['id'] ?? '');
             $this->model->create($data, $userId);
-            Auth::flash('success', 'Jadwal berhasil ditambahkan.');
+            Auth::flash('success', 'Jadwal Sidang Skripsi berhasil ditambahkan.');
         } catch (RuntimeException $e) {
             Auth::flash('errors', json_encode([$e->getMessage()]));
             Auth::flash('old', json_encode($_POST));
         } catch (Throwable $e) {
-            error_log('Admin Penjadwalan::store error: ' . $e->getMessage());
+            error_log('Admin PenjadwalanSkripsi::store error: ' . $e->getMessage());
             Auth::flash('errors', json_encode(['Gagal menyimpan jadwal ke database. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
         }
@@ -99,9 +99,6 @@ class Penjadwalan
         exit;
     }
 
-    /**
-     * Menampilkan halaman detail penjadwalan.
-     */
     public function detail(string $id): void
     {
         if (!Uuid::isValid($id)) {
@@ -111,13 +108,13 @@ class Penjadwalan
         }
 
         $schedule = $this->model->getById($id);
-        if ($schedule === null) {
+        if ($schedule === null || ($schedule['type'] ?? '') !== 'skripsi') {
             http_response_code(404);
             require __DIR__ . '/../../views/errors/404.php';
             return;
         }
 
-        $this->load->view('views/admin/penjadwalan/detail.php', [
+        $this->load->view($this->viewDetail, [
             'schedule'    => $schedule,
             'baseRoute'   => $this->baseRoute,
             'success'     => Auth::pullFlash('success'),
@@ -126,9 +123,6 @@ class Penjadwalan
         ]);
     }
 
-    /**
-     * Mengarahkan mode edit ke form di halaman utama penjadwalan.
-     */
     public function edit(string $id): void
     {
         if (!Uuid::isValid($id)) {
@@ -141,15 +135,20 @@ class Penjadwalan
         exit;
     }
 
-    /**
-     * Memperbarui jadwal yang ada pada tabel jadwal.
-     */
     public function update(string $id): void
     {
         if (!Uuid::isValid($id)) {
             http_response_code(404);
             require __DIR__ . '/../../views/errors/404.php';
             return;
+        }
+
+        // Pastikan jadwal yang diupdate memang tipe skripsi
+        $existing = $this->model->getById($id);
+        if ($existing === null || ($existing['type'] ?? '') !== 'skripsi') {
+            Auth::flash('error', 'Jadwal tidak ditemukan atau bukan jadwal Sidang Skripsi.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
         }
 
         [$data, $errors] = $this->extractAndValidateInput();
@@ -162,10 +161,10 @@ class Penjadwalan
         }
 
         try {
-            $userId = (string) (Auth::user()['id'] ?? '');
+            $userId  = (string) (Auth::user()['id'] ?? '');
             $updated = $this->model->update($id, $data, $userId);
             if ($updated) {
-                Auth::flash('success', 'Perubahan jadwal berhasil disimpan.');
+                Auth::flash('success', 'Perubahan jadwal Sidang Skripsi berhasil disimpan.');
                 header('Location: ' . BASE_URL . $this->baseRoute);
                 exit;
             }
@@ -177,7 +176,7 @@ class Penjadwalan
             header('Location: ' . BASE_URL . $this->baseRoute . '?edit=' . urlencode($id));
             exit;
         } catch (Throwable $e) {
-            error_log('Admin Penjadwalan::update error: ' . $e->getMessage());
+            error_log('Admin PenjadwalanSkripsi::update error: ' . $e->getMessage());
             Auth::flash('errors', json_encode(['Gagal memperbarui jadwal. Silakan coba kembali.']));
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . $this->baseRoute . '?edit=' . urlencode($id));
@@ -188,9 +187,6 @@ class Penjadwalan
         exit;
     }
 
-    /**
-     * Menghapus jadwal (soft delete) dari tabel jadwal.
-     */
     public function delete(string $id): void
     {
         if (!Uuid::isValid($id)) {
@@ -200,14 +196,14 @@ class Penjadwalan
         }
 
         try {
-            $userId = (string) (Auth::user()['id'] ?? '');
+            $userId  = (string) (Auth::user()['id'] ?? '');
             $deleted = $this->model->delete($id, $userId);
             Auth::flash(
                 $deleted ? 'success' : 'error',
-                $deleted ? 'Jadwal berhasil dihapus.' : 'Jadwal tidak ditemukan.'
+                $deleted ? 'Jadwal Sidang Skripsi berhasil dihapus.' : 'Jadwal tidak ditemukan.'
             );
         } catch (Throwable $e) {
-            error_log('Admin Penjadwalan::delete error: ' . $e->getMessage());
+            error_log('Admin PenjadwalanSkripsi::delete error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menghapus jadwal.');
         }
 
@@ -215,26 +211,14 @@ class Penjadwalan
         exit;
     }
 
-    /**
-     * Ekstrak dan validasi input form jadwal.
-     *
-     * @return array{0: array<string, mixed>, 1: array<int, string>}
-     */
     private function extractAndValidateInput(): array
     {
-        $taId = trim((string) ($_POST['tugas_akhir_id'] ?? ''));
-        $tanggal = trim((string) ($_POST['tanggal'] ?? ''));
+        $taId       = trim((string) ($_POST['tugas_akhir_id'] ?? ''));
+        $tanggal    = trim((string) ($_POST['tanggal'] ?? ''));
         $waktuMulai = trim((string) ($_POST['waktu_mulai'] ?? ''));
-        $typeRaw = strtolower(trim((string) ($_POST['type'] ?? $_POST['tipe'] ?? '')));
-        $link = trim((string) ($_POST['link'] ?? ''));
-        $ruanganId = (int) ($_POST['ruangan'] ?? $_POST['lokasi_id'] ?? 0);
-        $examinerIds = array_map('trim', [
-            (string) ($_POST['penguji_1'] ?? ''),
-            (string) ($_POST['penguji_2'] ?? ''),
-            (string) ($_POST['penguji_3'] ?? ''),
-        ]);
-
-        $type = $typeRaw === 'seminar' ? 'sempro' : $typeRaw;
+        $lokasiId   = (int) ($_POST['lokasi_id'] ?? 0);
+        // Tipe selalu skripsi untuk controller ini
+        $type = 'skripsi';
 
         $errors = [];
 
@@ -257,7 +241,7 @@ class Penjadwalan
         } else {
             [$hours, $minutes] = array_map('intval', explode(':', $waktuMulai));
             $startTotalMinutes = ($hours * 60) + $minutes;
-            $endTotalMinutes = $startTotalMinutes + 90;
+            $endTotalMinutes   = $startTotalMinutes + 90;
             if ($endTotalMinutes > (23 * 60 + 59)) {
                 $errors[] = 'Waktu mulai maksimal 22:29 agar durasi 90 menit tidak melewati tengah malam.';
             } else {
@@ -265,27 +249,8 @@ class Penjadwalan
             }
         }
 
-        if (!in_array($type, AdminPenjadwalanModel::VALID_TYPES, true)) {
-            $errors[] = 'Tipe penjadwalan wajib dipilih (Seminar Proposal atau Sidang Skripsi).';
-        }
-
-        if ($type === 'sempro') {
-            $linkParts = parse_url($link);
-            if (!filter_var($link, FILTER_VALIDATE_URL) || !in_array(strtolower((string) ($linkParts['scheme'] ?? '')), ['http', 'https'], true)) {
-                $errors[] = 'Link Zoom/Meet harus berupa URL http atau https yang valid.';
-            }
-        } elseif ($ruanganId <= 0) {
-            $errors[] = 'Ruangan sidang wajib dipilih.';
-        }
-
-        if (count(array_filter($examinerIds)) !== 3 || count(array_unique($examinerIds)) !== 3) {
-            $errors[] = 'Pilih tiga dosen penguji yang berbeda.';
-        }
-        foreach ($examinerIds as $examinerId) {
-            if (!Uuid::isValid($examinerId)) {
-                $errors[] = 'Pilihan dosen penguji tidak valid.';
-                break;
-            }
+        if ($lokasiId <= 0) {
+            $errors[] = 'Lokasi wajib dipilih.';
         }
 
         return [
@@ -295,9 +260,8 @@ class Penjadwalan
                 'waktu_mulai'    => $waktuMulai,
                 'waktu_selesai'  => $waktuSelesai,
                 'type'           => $type,
-                'link'           => $link,
-                'ruangan'        => $ruanganId,
-                'penguji_ids'    => $examinerIds,
+                'lokasi_id'      => $lokasiId,
+                'penguji_ids'    => (array) ($_POST['penguji_ids'] ?? []),
             ],
             $errors,
         ];

@@ -17,6 +17,8 @@ $isTahunAkademikPage = str_contains($requestPath, '/admin/tahun-akademik');
 $isJejakAuditPage = str_contains($requestPath, '/admin/jejak-audit');
 $isLokasiPage = str_starts_with($requestPath, '/admin/lokasi');
 $isAdminPendaftaranSemproPage = str_starts_with($requestPath, '/admin/sempro/pendaftaran');
+$isAdminPenjadwalanSemproPage = str_starts_with($requestPath, '/admin/sempro/penjadwalan');
+$isAdminPenjadwalanSkripsiPage = str_starts_with($requestPath, '/admin/skripsi/penjadwalan');
 $isMahasiswaPendaftaranSemproPage = str_starts_with($requestPath, '/mahasiswa/sempro/pendaftaran');
 $isDosenPengajuanSemproPage = str_starts_with($requestPath, '/dosen/sempro/pengajuan');
 $isDashboardPage = in_array($requestPath, ['/', '/dashboard'], true);
@@ -357,17 +359,29 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
         <span>Verifikasi Berkas</span>
       </a>
 
-      <!-- 6. Penjadwalan -->
-      <a href="<?= BASE_URL ?>/penjadwalan"
+      <!-- 6. Penjadwalan Sempro & Skripsi -->
+      <a href="<?= BASE_URL ?>/admin/sempro/penjadwalan"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                <?= str_contains($requestPath, '/penjadwalan') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                <?= $isAdminPenjadwalanSemproPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="18" height="17" rx="2"></rect>
           <path d="M16 2v4M8 2v4M3 10h18"></path>
           <circle cx="15.5" cy="16" r="3"></circle>
           <path d="M15.5 14.5V16l1 1"></path>
         </svg>
-        <span>Penjadwalan</span>
+        <span>Penjadwalan Sempro</span>
+      </a>
+
+      <a href="<?= BASE_URL ?>/admin/skripsi/penjadwalan"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= $isAdminPenjadwalanSkripsiPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+          <path d="M16 2v4M8 2v4M3 10h18"></path>
+          <circle cx="15.5" cy="16" r="3"></circle>
+          <path d="M15.5 14.5V16l1 1"></path>
+        </svg>
+        <span>Penjadwalan Skripsi</span>
       </a>
 
       <!-- 7. Jejak Audit -->

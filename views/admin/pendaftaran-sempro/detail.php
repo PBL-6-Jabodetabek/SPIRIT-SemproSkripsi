@@ -184,7 +184,7 @@ $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : 
                             <span>Belum dijadwalkan</span>
                             <?php if ($status === 'Siap Dijadwalkan'): ?>
                                 <div class="mt-2">
-                                    <a href="<?= BASE_URL ?>/admin/penjadwalan" class="inline-flex items-center justify-center rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primaryhover">
+                                    <a href="<?= BASE_URL ?>/admin/sempro/penjadwalan" class="inline-flex items-center justify-center rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primaryhover">
                                         Buka Halaman Penjadwalan
                                     </a>
                                 </div>

@@ -167,11 +167,11 @@ $statusStyles = [
                                             Edit
                                         </a>
                                         <?php if ($status === 'Siap Dijadwalkan'): ?>
-                                            <a href="<?= BASE_URL ?>/admin/penjadwalan" class="inline-flex items-center justify-center rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover">
+                                            <a href="<?= BASE_URL ?>/admin/sempro/penjadwalan" class="inline-flex items-center justify-center rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover">
                                                 Atur Jadwal
                                             </a>
                                         <?php elseif ($status === 'Jadwal Ditentukan'): ?>
-                                            <a href="<?= BASE_URL ?>/admin/penjadwalan" class="inline-flex items-center justify-center rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20">
+                                            <a href="<?= BASE_URL ?>/admin/sempro/penjadwalan" class="inline-flex items-center justify-center rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20">
                                                 Lihat Jadwal
                                             </a>
                                         <?php endif; ?>

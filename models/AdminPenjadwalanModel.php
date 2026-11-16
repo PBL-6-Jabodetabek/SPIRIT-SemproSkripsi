@@ -118,6 +118,171 @@ class AdminPenjadwalanModel
     }
 
     /**
+     * Ambil jadwal berdasarkan tipe spesifik (sempro / skripsi).
+     * Digunakan oleh subclass agar tidak duplikasi query utama.
+     */
+    public function getAllByType(string $type, string $search = ''): array
+    {
+        $sql = "
+            SELECT j.id,
+                   j.tugas_akhir_id,
+                   j.lokasi_id,
+                   j.status,
+                   j.type,
+                   j.tahun_akademik_id,
+                   j.tanggal,
+                   j.waktu_mulai,
+                   j.waktu_selesai,
+                   j.created_at,
+                   m.id AS mahasiswa_id,
+                   m.nim,
+                   m.nama_lengkap AS nama,
+                   m.kelas,
+                   m.angkatan,
+                   u.email,
+                   p.nama_prodi AS prodi,
+                   ta.judul,
+                   d.nama_lengkap AS dosen_nama,
+                   d.gelar_depan,
+                   d.gelar_belakang,
+                   tak.tahun AS tahun_akademik_tahun,
+                   tak.semester AS tahun_akademik_semester,
+                   l.gedung,
+                   l.ruangan,
+                   l.jenis_pelaksanaan,
+                   l.link AS lokasi_link
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            LEFT JOIN tahun_akademik tak ON tak.id = j.tahun_akademik_id AND tak.deleted_at IS NULL
+            LEFT JOIN lokasi l ON l.id = j.lokasi_id AND l.deleted_at IS NULL
+            WHERE j.deleted_at IS NULL
+              AND j.type = ?
+        ";
+
+        $params = [$type];
+        $trimmedSearch = trim($search);
+        if ($trimmedSearch !== '') {
+            $sql .= ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ? OR ta.judul ILIKE ? OR p.nama_prodi ILIKE ?)';
+            $like = '%' . $trimmedSearch . '%';
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+        }
+
+        $sql .= ' ORDER BY j.tanggal DESC, j.waktu_mulai DESC, j.created_at DESC';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[] = $this->hydrateScheduleRow($row);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Ambil daftar mahasiswa yang relevan untuk tipe tertentu.
+     * sempro  : status bukan termasuk jalur skripsi
+     * skripsi : status termasuk jalur skripsi
+     */
+    public function getStudentOptionsByType(string $type): array
+    {
+        if ($type === 'sempro') {
+            $statuses = "('pengajuan_seminar', 'seminar_proposal')";
+            $orderCase = "WHEN ta.status = 'seminar_proposal' THEN 0 WHEN ta.status = 'pengajuan_seminar' THEN 1 ELSE 2";
+        } else {
+            $statuses = "('bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi')";
+            $orderCase = "WHEN ta.status = 'sidang_skripsi' THEN 0 WHEN ta.status = 'bimbingan_skripsi' THEN 1 ELSE 2";
+        }
+
+        $stmt = $this->db->query("
+            SELECT ta.id AS tugas_akhir_id,
+                   ta.status AS status_ta,
+                   ta.judul,
+                   ta.tahun_akademik_id,
+                   m.id AS mahasiswa_id,
+                   m.nama_lengkap AS nama,
+                   m.nim,
+                   p.nama_prodi AS prodi,
+                   d.nama_lengkap AS dosen_nama,
+                   d.gelar_depan,
+                   d.gelar_belakang
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            WHERE ta.deleted_at IS NULL
+              AND ta.status IN {$statuses}
+            ORDER BY CASE {$orderCase} END, m.nama_lengkap ASC
+        ");
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $options = [];
+        foreach ($rows as $row) {
+            $statusTa = (string) ($row['status_ta'] ?? '');
+            $options[] = [
+                'tugas_akhir_id' => (string) $row['tugas_akhir_id'],
+                'nama'           => (string) $row['nama'],
+                'nim'            => (string) $row['nim'],
+                'prodi'          => (string) ($row['prodi'] ?? '-'),
+                'judul'          => (string) ($row['judul'] ?? '-'),
+                'pembimbing'     => $this->formatDosenName($row['dosen_nama'] ?? null, $row['gelar_depan'] ?? null, $row['gelar_belakang'] ?? null),
+                'status_ta'      => $statusTa,
+                'suggested_type' => $type,
+                'penguji_ids'    => $this->getHistoricalExaminerIds((string) $row['tugas_akhir_id']),
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * Ambil daftar lokasi berdasarkan jenis pelaksanaan sesuai tipe jadwal.
+     * sempro  → daring
+     * skripsi → luring
+     */
+    public function getLokasiOptionsByType(string $type): array
+    {
+        $jenisPelaksanaan = $type === 'sempro' ? 'daring' : 'luring';
+
+        $stmt = $this->db->prepare("
+            SELECT id, gedung, ruangan, jenis_pelaksanaan, link
+            FROM lokasi
+            WHERE deleted_at IS NULL
+              AND jenis_pelaksanaan = ?
+            ORDER BY gedung ASC, ruangan ASC
+        ");
+        $stmt->execute([$jenisPelaksanaan]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $options = [];
+        foreach ($rows as $row) {
+            $jenis = strtolower((string) ($row['jenis_pelaksanaan'] ?? 'luring'));
+            $jenisLabel = $jenis === 'daring' ? 'Daring' : 'Luring';
+            $baseLabel = trim((string) $row['gedung'] . ' - ' . (string) $row['ruangan'], ' -');
+
+            $options[] = [
+                'id'                => (int) $row['id'],
+                'gedung'            => (string) $row['gedung'],
+                'ruangan'           => (string) $row['ruangan'],
+                'jenis_pelaksanaan' => $jenis,
+                'link'              => $row['link'] ?? null,
+                'label'             => $baseLabel . ' (' . $jenisLabel . ')',
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
      * Ambil detail satu jadwal beserta penguji dan anggota kelompok.
      */
     public function getById(string $id): ?array
