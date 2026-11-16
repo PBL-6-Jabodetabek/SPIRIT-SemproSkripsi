@@ -17,7 +17,7 @@ FROM --platform=$BUILDPLATFORM php:8.4-cli-alpine AS composer-builder
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 
-COPY composer*.json ./
+COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
 # Final Production Image
@@ -46,7 +46,7 @@ RUN mkdir -p /opt/spirit-cli \
     && ln -s /app/core /opt/spirit-cli/core \
     && ln -s /app/database /opt/spirit-cli/database \
     && ln -s /app/vendor /opt/spirit-cli/vendor \
-    && rm -f /app/Caddyfile /app/tailwind.config.js
+    && rm -f /app/Caddyfile /app/tailwind.config.js /app/composer.json /app/composer.lock /app/package.json /app/package-lock.json
 
 # Copy Tailwind CSS & Composer dependencies from previous stage
 COPY --from=frontend-builder /app/assets/css/style.css /app/assets/css/style.css
