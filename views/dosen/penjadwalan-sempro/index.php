@@ -1,6 +1,6 @@
 <?php
-$page = 'penjadwalan';
-$title = 'Jadwal Menguji - SPIRIT Academic';
+$page = 'penjadwalan-sempro';
+$title = 'Jadwal Menguji Seminar Proposal - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
@@ -13,8 +13,8 @@ $now = new DateTimeImmutable('now', $timezone);
     <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Penguji</p>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-800">Jadwal Menguji</h1>
-            <p class="mt-1 text-sm text-slate-500">Jadwal, peserta, topik, dan lokasi seminar atau sidang yang ditugaskan kepada Anda.</p>
+            <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-800">Jadwal Menguji Seminar Proposal</h1>
+            <p class="mt-1 text-sm text-slate-500">Jadwal, peserta, topik, dan lokasi Seminar Proposal yang ditugaskan kepada Anda.</p>
         </div>
         <span class="inline-flex w-fit items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600"><?= count($schedules) ?> jadwal</span>
     </header>
@@ -24,8 +24,8 @@ $now = new DateTimeImmutable('now', $timezone);
             <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500" aria-hidden="true">
                 <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
             </div>
-            <h2 class="mt-4 text-base font-bold text-slate-800">Belum ada jadwal menguji</h2>
-            <p class="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-500">Jadwal akan tampil setelah admin menetapkan Anda sebagai dosen penguji.</p>
+            <h2 class="mt-4 text-base font-bold text-slate-800">Belum ada jadwal menguji Seminar Proposal</h2>
+            <p class="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-500">Jadwal akan tampil setelah admin menetapkan Anda sebagai dosen penguji seminar proposal.</p>
         </section>
     <?php else: ?>
         <div class="space-y-4">
@@ -50,7 +50,7 @@ $now = new DateTimeImmutable('now', $timezone);
                     <div class="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-start sm:justify-between sm:px-6">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700"><?= $escape($schedule['tipe_label'] ?? 'Jadwal') ?></span>
+                                <span class="inline-flex rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700">Seminar Proposal</span>
                                 <span class="inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $statusClass ?>"><?= $escape($statusLabel) ?></span>
                                 <?php if (!empty($schedule['kelompok_id'])): ?>
                                     <span class="inline-flex rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600">Jadwal kelompok</span>
@@ -97,7 +97,7 @@ $now = new DateTimeImmutable('now', $timezone);
 
                         <section class="space-y-4" aria-label="Informasi lokasi jadwal">
                             <div>
-                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Lokasi / Link</h3>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Lokasi / Link (Daring)</h3>
                                 <?php if (strtolower((string) ($schedule['jenis_pelaksanaan'] ?? '')) === 'daring'): ?>
                                     <?php if ($validLink): ?>
                                         <a href="<?= $escape($link) ?>" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-2 break-all text-sm font-semibold text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:text-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
@@ -116,11 +116,9 @@ $now = new DateTimeImmutable('now', $timezone);
                             </div>
                             <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
                                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Jenis jadwal</p>
-                                <p class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($schedule['tipe_label'] ?? '-') ?></p>
+                                <p class="mt-1 text-sm font-semibold text-slate-800">Seminar Proposal</p>
                             </div>
-                            <?php if (($schedule['type'] ?? '') === 'sempro'): ?>
-                                <a href="<?= BASE_URL ?>/penilaian-sempro?jadwal_id=<?= rawurlencode((string) ($schedule['jadwal_id'] ?? '')) ?>" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2">Buka Penilaian</a>
-                            <?php endif; ?>
+                            <a href="<?= BASE_URL ?>/penilaian-sempro?jadwal_id=<?= rawurlencode((string) ($schedule['jadwal_id'] ?? '')) ?>" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2">Buka Penilaian</a>
                         </section>
                     </div>
                 </article>

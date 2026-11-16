@@ -2,11 +2,11 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/DosenPenjadwalanModel.php';
+require_once __DIR__ . '/../../models/DosenPenjadwalanSkripsiModel.php';
 
-class Penjadwalan
+class PenjadwalanSkripsi
 {
-    private DosenPenjadwalanModel $model;
+    private DosenPenjadwalanSkripsiModel $model;
     private Loader $load;
 
     public function __construct()
@@ -23,7 +23,7 @@ class Penjadwalan
             exit;
         }
 
-        $this->model = new DosenPenjadwalanModel();
+        $this->model = new DosenPenjadwalanSkripsiModel();
         $this->load = new Loader();
     }
 
@@ -31,7 +31,7 @@ class Penjadwalan
     {
         $user = Auth::user();
         $dosenId = $this->model->dosenIdForUser((string) ($user['id'] ?? ''));
-        $this->load->view('views/dosen/penjadwalan/index.php', [
+        $this->load->view('views/dosen/penjadwalan-skripsi/index.php', [
             'schedules' => $this->model->getSchedulesForExaminer($dosenId ?? ''),
             'currentUser' => $user,
         ]);

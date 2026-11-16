@@ -83,7 +83,70 @@ class DosenPenjadwalanModel
         return $schedules;
     }
 
-    private function getScheduledStudents(array $schedule): array
+    public function getSchedulesForExaminerByType(string $dosenId, string $type): array
+    {
+        if ($dosenId === '') {
+            return [];
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT DISTINCT j.id AS jadwal_id,
+                   j.tugas_akhir_id,
+                   j.type,
+                   j.status AS jadwal_aktif,
+                   j.tanggal,
+                   j.waktu_mulai,
+                   j.waktu_selesai,
+                   ta.judul,
+                   ta.mahasiswa_id,
+                   m.nama_lengkap,
+                   m.nim,
+                   m.kelas,
+                   m.kelompok_id,
+                   p.nama_prodi,
+                   dp.nama_lengkap AS pembimbing_nama,
+                   dp.gelar_depan AS pembimbing_gelar_depan,
+                   dp.gelar_belakang AS pembimbing_gelar_belakang,
+                   l.gedung,
+                   l.ruangan,
+                   l.jenis_pelaksanaan,
+                   l.link,
+                   pg.peran AS peran_penguji
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN dosen dp ON dp.id = ta.dosen_pembimbing_id AND dp.deleted_at IS NULL
+            LEFT JOIN lokasi l ON l.id = j.lokasi_id AND l.deleted_at IS NULL
+            JOIN penguji pg ON pg.tugas_akhir_id = ta.id
+                           AND pg.dosen_id = ?
+                           AND pg.kategori = CAST(j.type AS TEXT)
+                           AND pg.deleted_at IS NULL
+            WHERE j.deleted_at IS NULL
+              AND j.status = TRUE
+              AND j.type = ?
+            ORDER BY j.tanggal ASC, j.waktu_mulai ASC
+        ");
+        $stmt->execute([$dosenId, $type]);
+        $schedules = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        foreach ($schedules as &$schedule) {
+            $schedule['pembimbing'] = $this->formatDosenName(
+                $schedule['pembimbing_nama'] ?? null,
+                $schedule['pembimbing_gelar_depan'] ?? null,
+                $schedule['pembimbing_gelar_belakang'] ?? null
+            );
+            $schedule['lokasi_label'] = trim((string) ($schedule['gedung'] ?? '') . ' - ' . (string) ($schedule['ruangan'] ?? ''), ' -');
+            $schedule['mahasiswa'] = $this->getScheduledStudents($schedule);
+            $schedule['tipe_label'] = ($schedule['type'] ?? '') === 'skripsi' ? 'Sidang Skripsi' : 'Seminar Proposal';
+        }
+        unset($schedule);
+
+        return $schedules;
+    }
+
+    protected function getScheduledStudents(array $schedule): array
     {
         $studentSql = "
             SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelas, u.email,
@@ -137,7 +200,7 @@ class DosenPenjadwalanModel
         }, $membersById));
     }
 
-    private function registeredGroupMemberIds(array $taskIds, string $type): array
+    protected function registeredGroupMemberIds(array $taskIds, string $type): array
     {
         $taskIds = array_values(array_unique(array_filter(array_map('strval', $taskIds))));
         if (!$taskIds) {
@@ -166,7 +229,7 @@ class DosenPenjadwalanModel
         return array_fill_keys(array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []), true);
     }
 
-    private function formatDosenName(?string $name, ?string $prefix, ?string $suffix): string
+    protected function formatDosenName(?string $name, ?string $prefix, ?string $suffix): string
     {
         if (!$name) {
             return '-';
