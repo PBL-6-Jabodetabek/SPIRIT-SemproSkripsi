@@ -24,9 +24,9 @@ $startLabel = $escape(($session['date'] ?? '') . ' ' . ($session['start'] ?? '')
 
 <!-- Struktur: informasi sesi, navigasi peserta kelompok, rubrik per mahasiswa, dan ringkasan sticky. -->
 <main class="mx-auto max-w-7xl space-y-6 font-sans">
-    <a href="<?= BASE_URL ?>/dosen/penjadwalan" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40">
+    <a href="<?= BASE_URL ?>/dosen/sempro/penjadwalan" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path></svg>
-        Kembali ke Jadwal Menguji
+        Kembali ke Jadwal Menguji Seminar Proposal
     </a>
     <header class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div class="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">

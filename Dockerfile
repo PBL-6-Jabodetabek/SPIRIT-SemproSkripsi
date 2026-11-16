@@ -1,5 +1,5 @@
 # Build Frontend Assets (Tailwind CSS)
-FROM node:20-alpine AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:20-alpine AS frontend-builder
 WORKDIR /app
 
 COPY package*.json ./
@@ -13,7 +13,7 @@ COPY controllers/ ./controllers/
 RUN npm run build
 
 # Install PHP Dependencies
-FROM php:8.4-cli-alpine AS composer-builder
+FROM --platform=$BUILDPLATFORM php:8.4-cli-alpine AS composer-builder
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 
@@ -21,7 +21,7 @@ COPY composer*.json ./
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
 # Final Production Image
-FROM dunglas/frankenphp:php8.4-alpine AS runner
+FROM dunglas/frankenphp:1-php8.4-alpine AS runner
 
 # Enable PHP production settings
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
@@ -40,19 +40,33 @@ WORKDIR /app
 # Copy source code & Caddyfile
 COPY . /app
 COPY Caddyfile /etc/frankenphp/Caddyfile
-RUN rm -f /app/Caddyfile /app/tailwind.config.js /app/jabodetabek
+RUN mkdir -p /opt/spirit-cli \
+    && mv /app/tools /app/jabodetabek /opt/spirit-cli/ \
+    && ln -s /app/config /opt/spirit-cli/config \
+    && ln -s /app/core /opt/spirit-cli/core \
+    && ln -s /app/database /opt/spirit-cli/database \
+    && ln -s /app/vendor /opt/spirit-cli/vendor \
+    && rm -f /app/Caddyfile /app/tailwind.config.js
 
 # Copy Tailwind CSS & Composer dependencies from previous stage
 COPY --from=frontend-builder /app/assets/css/style.css /app/assets/css/style.css
 COPY --from=composer-builder /app/vendor /app/vendor
 
-# Set file permission
-RUN chown -R www-data:www-data /app
+# Set file permission: read-only app source for www-data, writable Caddy runtime dirs
+RUN mkdir -p /data/caddy /config/caddy \
+    && chown -R root:root /app /opt/spirit-cli \
+    && chmod -R a-w /app /opt/spirit-cli \
+    && chown -R www-data:www-data /data /config
 
-# FrankenPHP Configuration & Environment
-ENV SERVER_NAME=":80"
+# FrankenPHP Configuration & Non-Root Runtime
+ENV SERVER_NAME=":8080"
 ENV APP_ENV="production"
 
-EXPOSE 80
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -q --spider http://127.0.0.1:8080/assets/css/style.css || exit 1
+
+USER www-data
 
 CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile"]

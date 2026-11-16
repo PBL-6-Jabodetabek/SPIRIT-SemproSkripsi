@@ -5,8 +5,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 
 /**
- * Kumpulan Test Case Backend: Kategori 2 â€” Dosen CRUD (Admin Dosen Management)
- * Mengacu pada dokumen spesifikasi: test/case/TC_Admin_Dosen.md
+ * Kumpulan Test Case Backend: Kategori 2 — Dosen CRUD (Admin Dosen Management)
+ * Mengacu pada dokumen spesifikasi: test/unit-test/docs/TC_Admin_Dosen.md
  */
 function getDosenCrudTestCases(): array
 {

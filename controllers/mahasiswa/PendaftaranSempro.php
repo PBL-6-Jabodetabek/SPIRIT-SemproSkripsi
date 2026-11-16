@@ -103,6 +103,7 @@ class PendaftaranSempro
 
         $members       = [];
         $currentMember = null;
+        $jadwalSempro  = null;
 
         if ($tugasAkhir !== null) {
             $kelompokId = !empty($tugasAkhir['kelompok_id']) ? (string) $tugasAkhir['kelompok_id'] : null;
@@ -118,6 +119,8 @@ class PendaftaranSempro
                     break;
                 }
             }
+
+            $jadwalSempro = $this->model->getJadwalSemproByMahasiswa($mahasiswaId);
         }
 
         $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
@@ -128,6 +131,7 @@ class PendaftaranSempro
             'tugasAkhir'    => $tugasAkhir,
             'members'       => $members,
             'currentMember' => $currentMember,
+            'jadwalSempro'  => $jadwalSempro,
             'windowStatus'  => $windowStatus,
             'baseRoute'     => $this->baseRoute,
             'success'       => Auth::pullFlash('success'),

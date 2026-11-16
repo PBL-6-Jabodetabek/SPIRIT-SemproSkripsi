@@ -1,13 +1,20 @@
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: ghcr.io/pbl-6-jabodetabek/spirit-academic:latest
+    image: ghcr.io/pbl-6-jabodetabek/spirit-academic:${IMAGE_TAG:-latest}
     container_name: spirit_academic_app
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${APP_PORT:-8095}:80"
+      - "127.0.0.1:${APP_PORT:-8095}:8080"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/assets/css/style.css"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     volumes:
       - caddy_data:/data
       - caddy_config:/config

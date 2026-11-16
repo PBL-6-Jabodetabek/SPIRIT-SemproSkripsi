@@ -55,7 +55,7 @@
 
       <!-- Tombol Aksi: Kembali ke Dashboard -->
       <div class="mt-8 flex flex-col sm:flex-row items-center gap-3">
-        <a href="<?= BASE_URL ?>/dashboard" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold px-6 py-3.5 rounded-xl shadow-sm hover:shadow transition-all duration-150">
+        <a href="<?= htmlspecialchars((defined('BASE_URL') ? BASE_URL : '') . '/dashboard', ENT_QUOTES, 'UTF-8') ?>" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold px-6 py-3.5 rounded-xl shadow-sm hover:shadow transition-all duration-150">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="3" width="20" height="8" rx="2"></rect>
             <rect x="2" y="13" width="20" height="8" rx="2"></rect>

@@ -5,8 +5,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 
 /**
- * Kumpulan Test Case Backend: Kategori 5 â€” Prodi CRUD (Admin Program Studi Management)
- * Mengacu pada dokumen spesifikasi: test/case/TC_Admin_Prodi.md
+ * Kumpulan Test Case Backend: Kategori 5 — Prodi CRUD (Admin Program Studi Management)
+ * Mengacu pada dokumen spesifikasi: test/unit-test/docs/TC_Admin_Prodi.md
  */
 function getProdiCrudTestCases(): array
 {

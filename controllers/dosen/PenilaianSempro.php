@@ -88,7 +88,7 @@ class PenilaianSempro
         $start = new DateTimeImmutable('now', $timezone);
         $end = $start->modify('+90 minutes');
 
-        $this->load->view('views/dosen/penjadwalan/index.php', [
+        $this->load->view('views/dosen/penjadwalan-sempro/index.php', [
             'schedules' => [[
                 'id' => 'JDL-SEM-2026-1102',
                 'date' => $start->format('Y-m-d'),

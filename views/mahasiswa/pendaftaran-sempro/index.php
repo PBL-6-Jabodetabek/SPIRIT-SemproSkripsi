@@ -27,6 +27,44 @@ $statusPersetujuanDosen = (string) ($me['status_persetujuan_dosen'] ?? 'belum_di
 $sudahDaftar = (bool) ($me['sudah_daftar'] ?? false);
 $siapDaftar = (bool) ($me['siap_daftar'] ?? false);
 
+$jadwal = is_array($jadwalSempro ?? null) ? $jadwalSempro : null;
+$sudahAdaJadwal = $jadwal !== null;
+
+$jadwalTanggalLabel = '-';
+$jadwalWaktuLabel = '-';
+$jadwalStatusLabel = 'Terjadwal';
+$jadwalStatusClass = 'border-purple-200 bg-purple-50 text-purple-700';
+$jadwalIsDaring = false;
+$jadwalLink = '';
+$jadwalHasValidLink = false;
+
+if ($sudahAdaJadwal) {
+    $tz = new DateTimeZone('Asia/Jakarta');
+    $curNow = new DateTimeImmutable('now', $tz);
+    $dObj = DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($jadwal['tanggal'] ?? ''), $tz);
+    $dtEndObj = DateTimeImmutable::createFromFormat('!Y-m-d H:i', (string) ($jadwal['tanggal'] ?? '') . ' ' . (string) ($jadwal['waktu_selesai'] ?? '00:00'), $tz);
+
+    $days = [1 => 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    $months = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    if ($dObj) {
+        $jadwalTanggalLabel = $days[(int) $dObj->format('N')] . ', ' . (int) $dObj->format('j') . ' ' . $months[(int) $dObj->format('n')] . ' ' . $dObj->format('Y');
+    } else {
+        $jadwalTanggalLabel = (string) ($jadwal['tanggal'] ?? '-');
+    }
+
+    $jadwalWaktuLabel = str_replace(':', '.', (string) ($jadwal['waktu_mulai'] ?? '-')) . ' – ' . str_replace(':', '.', (string) ($jadwal['waktu_selesai'] ?? '-')) . ' WIB';
+
+    $isUpcoming = $dtEndObj instanceof DateTimeImmutable && $dtEndObj >= $curNow;
+    $jadwalStatusLabel = $isUpcoming ? 'Akan Datang' : 'Selesai';
+    $jadwalStatusClass = $isUpcoming ? 'border-primary/20 bg-primary/5 text-primary' : 'border-slate-200 bg-slate-100 text-slate-700';
+
+    $jadwalIsDaring = strtolower((string) ($jadwal['jenis_pelaksanaan'] ?? '')) === 'daring';
+    $jadwalLink = trim((string) ($jadwal['lokasi_link'] ?? ''));
+    $parsedScheme = strtolower((string) parse_url($jadwalLink, PHP_URL_SCHEME));
+    $jadwalHasValidLink = filter_var($jadwalLink, FILTER_VALIDATE_URL) && in_array($parsedScheme, ['http', 'https'], true);
+}
+
 $anggotaSiap = 0;
 $adaYangBisaDiupload = false;
 $adaYangBisaDiajukan = false;
@@ -79,7 +117,7 @@ if ($ta !== null && !empty($ta['dosen_nama'])) {
 
 $stepValue = 1;
 $progressWidthClass = 'w-1/4';
-if ($sudahDaftar || $siapDaftar || $adaYangSiapDaftar) {
+if ($sudahAdaJadwal || $sudahDaftar || $siapDaftar || $adaYangSiapDaftar) {
     $stepValue = 4;
     $progressWidthClass = 'w-full';
 } elseif ($statusPersetujuanDosen === 'menunggu' || $statusPersetujuanDosen === 'disetujui') {
@@ -92,7 +130,10 @@ if ($sudahDaftar || $siapDaftar || $adaYangSiapDaftar) {
 
 $headerBadgeText = 'Persiapan pendaftaran';
 $headerBadgeClass = 'border-amber-200 bg-amber-50 text-amber-800';
-if ($sudahDaftar) {
+if ($sudahAdaJadwal) {
+    $headerBadgeText = 'Jadwal seminar ditentukan';
+    $headerBadgeClass = 'border-purple-200 bg-purple-50 text-purple-700';
+} elseif ($sudahDaftar) {
     $headerBadgeText = 'Sudah terdaftar seminar';
     $headerBadgeClass = 'border-emerald-200 bg-emerald-50 text-emerald-700';
 } elseif ($siapDaftar || $adaYangSiapDaftar) {
@@ -164,6 +205,110 @@ if ($sudahDaftar) {
             <p class="mt-2 text-sm text-slate-500">Anda belum memiliki pengajuan tugas akhir aktif. Silakan ajukan judul tugas akhir terlebih dahulu sebelum mendaftar seminar proposal.</p>
         </section>
     <?php else: ?>
+        <?php if ($sudahAdaJadwal): ?>
+            <!-- Card Jadwal Seminar Proposal Mahasiswa -->
+            <section class="overflow-hidden rounded-2xl border-2 border-primary/30 bg-white shadow-sm" aria-labelledby="jadwal-sempro-title">
+                <div class="flex flex-col gap-3 border-b border-slate-100 bg-primary/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-white px-2.5 py-1 text-xs font-bold text-primary">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            Jadwal Seminar Proposal Anda
+                        </span>
+                        <span class="inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $jadwalStatusClass ?>">
+                            <?= htmlspecialchars($jadwalStatusLabel, ENT_QUOTES, 'UTF-8') ?>
+                        </span>
+                    </div>
+                    <p class="text-xs font-medium text-slate-500">
+                        Jadwal resmi telah ditetapkan oleh admin
+                    </p>
+                </div>
+
+                <div class="p-5 sm:p-6 space-y-6">
+                    <!-- Info Waktu & Lokasi -->
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tanggal Pelaksanaan</p>
+                            <p class="mt-1.5 text-base font-bold text-slate-800"><?= htmlspecialchars($jadwalTanggalLabel, ENT_QUOTES, 'UTF-8') ?></p>
+                        </div>
+
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Waktu / Sesi</p>
+                            <p class="mt-1.5 text-base font-bold tabular-nums text-slate-800"><?= htmlspecialchars($jadwalWaktuLabel, ENT_QUOTES, 'UTF-8') ?></p>
+                        </div>
+
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2 lg:col-span-1">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Lokasi / Ruangan</p>
+                            <?php if ($jadwalIsDaring): ?>
+                                <div class="mt-1.5">
+                                    <span class="inline-flex items-center rounded-md bg-purple-50 px-2 py-0.5 text-xs font-semibold text-purple-700 mb-1">Daring (Online)</span>
+                                    <?php if ($jadwalHasValidLink): ?>
+                                        <a href="<?= htmlspecialchars($jadwalLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 truncate text-sm font-semibold text-primary hover:underline">
+                                            <span class="truncate"><?= htmlspecialchars($jadwalLink, ENT_QUOTES, 'UTF-8') ?></span>
+                                            <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                                        </a>
+                                    <?php else: ?>
+                                        <p class="text-sm font-medium text-slate-700"><?= htmlspecialchars($jadwalLink !== '' ? $jadwalLink : '-', ENT_QUOTES, 'UTF-8') ?></p>
+                                    <?php endif; ?>
+                                </div>
+                            <?php elseif (!empty($jadwal['lokasi_label'])): ?>
+                                <div class="mt-1.5">
+                                    <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 mb-1">Luring (Tatap Muka)</span>
+                                    <p class="text-base font-bold text-slate-800"><?= htmlspecialchars($jadwal['lokasi_label'], ENT_QUOTES, 'UTF-8') ?></p>
+                                </div>
+                            <?php else: ?>
+                                <p class="mt-1.5 text-base font-bold text-slate-800">-</p>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <!-- Dewan Penguji & Pembimbing -->
+                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                        <div class="rounded-xl border border-slate-200 bg-white p-4 lg:col-span-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Dewan Dosen Penguji</h3>
+                            <?php if (!empty($jadwal['penguji'])): ?>
+                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <?php foreach ($jadwal['penguji'] as $idx => $penguji): ?>
+                                        <div class="flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50 px-3.5 py-2.5">
+                                            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                                                <?= $idx + 1 ?>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <p class="text-sm font-semibold text-slate-800 truncate"><?= htmlspecialchars((string) $penguji['nama'], ENT_QUOTES, 'UTF-8') ?></p>
+                                                <p class="text-xs text-slate-500"><?= htmlspecialchars((string) $penguji['peran'], ENT_QUOTES, 'UTF-8') ?></p>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php else: ?>
+                                <p class="text-sm text-slate-500">Dosen penguji belum ditetapkan oleh admin.</p>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="rounded-xl border border-slate-200 bg-white p-4">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Dosen Pembimbing</h3>
+                            <div class="flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50 px-3.5 py-2.5">
+                                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="12" cy="7" r="4"></circle>
+                                    </svg>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-slate-800 truncate"><?= htmlspecialchars((string) ($jadwal['pembimbing'] ?? $dosenNama), ENT_QUOTES, 'UTF-8') ?></p>
+                                    <p class="text-xs text-slate-500">Pembimbing Utama</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        <?php endif; ?>
+
         <!-- Layout utama: status alur dan panel aksi -->
         <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
             <section class="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-2" aria-labelledby="checklist-title">
@@ -235,11 +380,13 @@ if ($sudahDaftar) {
 
                     <!-- Step 4 -->
                     <li class="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full <?= ($sudahDaftar || $siapDaftar || $adaYangSiapDaftar) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' ?> text-sm font-bold" aria-hidden="true">4</span>
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full <?= ($sudahAdaJadwal || $sudahDaftar || $siapDaftar || $adaYangSiapDaftar) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' ?> text-sm font-bold" aria-hidden="true">4</span>
                         <div class="min-w-0 flex-1">
-                            <p class="text-sm font-semibold text-slate-800">Pendaftaran seminar proposal</p>
-                            <p class="mt-1 text-xs <?= ($sudahDaftar || $siapDaftar || $adaYangSiapDaftar) ? 'text-emerald-700' : 'text-slate-500' ?>">
-                                <?php if ($sudahDaftar): ?>
+                            <p class="text-sm font-semibold text-slate-800"><?= $sudahAdaJadwal ? 'Seminar proposal telah dijadwalkan' : 'Pendaftaran seminar proposal' ?></p>
+                            <p class="mt-1 text-xs <?= ($sudahAdaJadwal || $sudahDaftar || $siapDaftar || $adaYangSiapDaftar) ? 'text-emerald-700' : 'text-slate-500' ?>">
+                                <?php if ($sudahAdaJadwal): ?>
+                                    Seminar proposal Anda telah dijadwalkan secara resmi pada <?= htmlspecialchars($jadwalTanggalLabel, ENT_QUOTES, 'UTF-8') ?> pukul <?= htmlspecialchars($jadwalWaktuLabel, ENT_QUOTES, 'UTF-8') ?>.
+                                <?php elseif ($sudahDaftar): ?>
                                     Pendaftaran seminar proposal Anda telah terkirim dan tercatat pada sistem.
                                 <?php elseif ($siapDaftar || $adaYangSiapDaftar): ?>
                                     Seluruh persyaratan terverifikasi. Centang peserta yang akan maju dan tekan "Daftar Seminar Proposal".
@@ -251,7 +398,7 @@ if ($sudahDaftar) {
                     </li>
                 </ol>
 
-                <?php if (!in_array($statusPersetujuanDosen, ['menunggu', 'disetujui'], true) && !$sudahDaftar): ?>
+                <?php if (!in_array($statusPersetujuanDosen, ['menunggu', 'disetujui'], true) && !$sudahDaftar && !$sudahAdaJadwal): ?>
                 <!-- Form Upload Draft Proposal ke S3 -->
                 <form action="<?= BASE_URL . $baseRoute ?>/upload-draft" method="POST" enctype="multipart/form-data" class="space-y-3 border-t border-slate-100 pt-5">
                     <?= Auth::csrfField() ?>
@@ -299,7 +446,7 @@ if ($sudahDaftar) {
                     <div class="flex items-center justify-between gap-3 text-sm">
                         <span class="text-slate-500">Status proses</span>
                         <span class="font-bold text-slate-800">
-                            <?= $sudahDaftar ? 'Terdaftar' : (($siapDaftar || $adaYangSiapDaftar) ? 'Siap daftar' : ($statusPersetujuanDosen === 'menunggu' ? 'Menunggu pembimbing' : 'Tahap persiapan')) ?>
+                            <?= $sudahAdaJadwal ? 'Jadwal Ditentukan' : ($sudahDaftar ? 'Terdaftar' : (($siapDaftar || $adaYangSiapDaftar) ? 'Siap daftar' : ($statusPersetujuanDosen === 'menunggu' ? 'Menunggu pembimbing' : 'Tahap persiapan'))) ?>
                         </span>
                     </div>
                     <div class="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label="Progres alur pendaftaran" aria-valuemin="0" aria-valuemax="4" aria-valuenow="<?= $stepValue ?>">
@@ -307,7 +454,7 @@ if ($sudahDaftar) {
                     </div>
                 </div>
 
-                <?php if (!$semuaSudahDaftar): ?>
+                <?php if (!$semuaSudahDaftar && !$sudahAdaJadwal): ?>
                     <form action="<?= BASE_URL . $baseRoute ?>/ajukan" method="POST" class="space-y-2">
                         <?= Auth::csrfField() ?>
                         <?php if ($adaYangBisaDiajukan): ?>
@@ -384,7 +531,12 @@ if ($sudahDaftar) {
                         <p class="text-xs text-slate-500">Peserta siap daftar: <?= $anggotaSiap ?>/<?= count($memberList) ?> mahasiswa</p>
                     </fieldset>
 
-                    <?php if (!$semuaSudahDaftar): ?>
+                    <?php if ($sudahAdaJadwal): ?>
+                        <div class="rounded-xl border border-purple-200 bg-purple-50 p-4 text-center">
+                            <p class="text-xs font-bold text-purple-800">Seminar Telah Dijadwalkan</p>
+                            <p class="mt-1 text-xs text-purple-700">Waktu dan dewan penguji telah ditetapkan oleh admin.</p>
+                        </div>
+                    <?php elseif (!$semuaSudahDaftar): ?>
                         <button type="submit" <?= ($adaYangSiapDaftar && $isWindowOpen) ? '' : 'disabled' ?> class="inline-flex w-full items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 <?= ($adaYangSiapDaftar && $isWindowOpen) ? 'bg-primary text-white hover:bg-primaryhover' : 'cursor-not-allowed bg-slate-200 text-slate-500' ?>">
                             Daftar Seminar Proposal
                         </button>

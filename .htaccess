@@ -28,5 +28,6 @@
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(config|controllers|core|database|docs|models|routes|test|vendor|views|.git)/ - [F,L,NC]
+    RewriteRule ^(config|controllers|core|database|docs|models|routes|test|tools|vendor|views|\.git)(/|$) - [F,L,NC]
+    RewriteRule ^(jabodetabek|Caddyfile|Dockerfile|tailwind\.config\.js|docker-compose.*\.yml)$ - [F,L,NC]
 </IfModule>

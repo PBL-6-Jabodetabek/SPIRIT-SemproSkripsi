@@ -75,6 +75,16 @@ function getAuditTrailTestCases(): array
                     'password_hash' => '$2y$10$abcdefghijklmnopqrstuvwxyz',
                 ]);
                 BackendTestCase::assertTrue($id !== null);
+
+                $row = $GLOBALS['conn']->tables['audit_trail'][$id] ?? null;
+                BackendTestCase::assertTrue(is_array($row), 'Record audit_trail harus tersimpan');
+                $rawNew = (string) ($row['new_data'] ?? '');
+                $decoded = json_decode($rawNew, true);
+                BackendTestCase::assertEquals('user.test@spirit.ac.id', $decoded['email'] ?? null);
+                BackendTestCase::assertEquals('********', $decoded['password'] ?? null);
+                BackendTestCase::assertEquals('********', $decoded['password_hash'] ?? null);
+                BackendTestCase::assertTrue(!str_contains($rawNew, 'rahasia123'), 'Password plaintext tidak boleh tercatat di log');
+                BackendTestCase::assertTrue(!str_contains($rawNew, '$2y$10$abcdefghijklmnopqrstuvwxyz'), 'Password hash tidak boleh tercatat di log');
             },
         ],
         [
@@ -88,6 +98,11 @@ function getAuditTrailTestCases(): array
                 BackendTestCase::resetState();
                 $id = AuditTrailModel::log('INVALID_ACTION', 'dosen', ['nip' => '12345']);
                 BackendTestCase::assertTrue($id !== null);
+
+                $row = $GLOBALS['conn']->tables['audit_trail'][$id] ?? null;
+                BackendTestCase::assertTrue(is_array($row), 'Record audit_trail harus tersimpan');
+                BackendTestCase::assertEquals('UPDATE', $row['action'] ?? null);
+                BackendTestCase::assertEquals('dosen', $row['table_name'] ?? null);
             },
         ],
         [
