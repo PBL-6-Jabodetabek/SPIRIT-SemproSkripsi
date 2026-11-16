@@ -74,7 +74,6 @@ Route::group('/mahasiswa/sempro/pendaftaran', function () {
     Route::post('/daftar', 'mahasiswa/PendaftaranSempro@daftar');
 });
 Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
-Route::get('/mahasiswa/penjadwalan', 'mahasiswa/Penjadwalan@index');
 
 Route::group('/mahasiswa/sempro/bimbingan', function () {
     Route::get('/', 'mahasiswa/BimbinganSempro@index');

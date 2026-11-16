@@ -83,6 +83,130 @@ class MahasiswaPendaftaranSemproModel
     }
 
     /**
+     * Ambil jadwal seminar proposal aktif milik mahasiswa atau kelompoknya.
+     */
+    public function getJadwalSemproByMahasiswa(string $mahasiswaId): ?array
+    {
+        $stmt = $this->db->prepare("
+            SELECT j.id AS jadwal_id,
+                   j.tugas_akhir_id AS jadwal_tugas_akhir_id,
+                   j.status AS jadwal_aktif,
+                   j.type,
+                   j.tanggal,
+                   j.waktu_mulai,
+                   j.waktu_selesai,
+                   ta.id AS tugas_akhir_id,
+                   ta.judul,
+                   ta.status AS status_tugas_akhir,
+                   dp.nama_lengkap AS pembimbing_nama,
+                   dp.gelar_depan AS pembimbing_gelar_depan,
+                   dp.gelar_belakang AS pembimbing_gelar_belakang,
+                   l.gedung,
+                   l.ruangan,
+                   l.jenis_pelaksanaan,
+                   l.link AS lokasi_link
+            FROM mahasiswa m
+            JOIN LATERAL (
+                SELECT ta_sub.id, ta_sub.status, ta_sub.judul, ta_sub.dosen_pembimbing_id
+                FROM tugas_akhir ta_sub
+                WHERE ta_sub.mahasiswa_id = m.id
+                  AND ta_sub.deleted_at IS NULL
+                ORDER BY ta_sub.created_at DESC
+                LIMIT 1
+            ) member_ta ON TRUE
+            LEFT JOIN kelompok k
+                   ON k.id = m.kelompok_id
+                  AND k.deleted_at IS NULL
+            JOIN jadwal j
+                  ON j.deleted_at IS NULL
+                 AND j.status = TRUE
+                 AND j.type = 'sempro'
+                 AND (
+                     j.tugas_akhir_id = member_ta.id 
+                     OR (k.tugas_akhir_id IS NOT NULL AND j.tugas_akhir_id = k.tugas_akhir_id)
+                     OR (m.kelompok_id IS NOT NULL AND EXISTS (
+                         SELECT 1 FROM tugas_akhir ta_grp
+                         JOIN mahasiswa m_grp ON m_grp.id = ta_grp.mahasiswa_id AND m_grp.deleted_at IS NULL
+                         WHERE ta_grp.id = j.tugas_akhir_id AND m_grp.kelompok_id = m.kelompok_id AND ta_grp.deleted_at IS NULL
+                     ))
+                 )
+            JOIN tugas_akhir ta
+                  ON ta.id = j.tugas_akhir_id
+                 AND ta.deleted_at IS NULL
+            LEFT JOIN dosen dp
+                   ON dp.id = ta.dosen_pembimbing_id
+                  AND dp.deleted_at IS NULL
+            LEFT JOIN lokasi l
+                   ON l.id = j.lokasi_id
+                  AND l.deleted_at IS NULL
+            WHERE m.id = ?
+              AND m.deleted_at IS NULL
+            ORDER BY j.tanggal DESC, j.waktu_mulai DESC, j.created_at DESC
+            LIMIT 1
+        ");
+        $stmt->execute([$mahasiswaId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) {
+            return null;
+        }
+
+        // Ambil data penguji
+        $taskIds = array_values(array_unique(array_filter([
+            (string) $row['jadwal_tugas_akhir_id'],
+            (string) ($row['tugas_akhir_id'] ?? ''),
+        ])));
+        $placeholders = implode(', ', array_fill(0, count($taskIds), '?'));
+        $pengujiStmt = $this->db->prepare("
+            SELECT pg.tugas_akhir_id,
+                   pg.kategori,
+                   pg.peran,
+                   d.id AS dosen_id,
+                   d.nama_lengkap,
+                   d.gelar_depan,
+                   d.gelar_belakang
+            FROM penguji pg
+            JOIN dosen d ON d.id = pg.dosen_id AND d.deleted_at IS NULL
+            WHERE pg.tugas_akhir_id IN ({$placeholders})
+              AND pg.deleted_at IS NULL
+              AND pg.kategori = 'sempro'
+            ORDER BY CASE WHEN LOWER(pg.peran) LIKE '%ketua%' THEN 0 ELSE 1 END,
+                     pg.created_at ASC
+        ");
+        $pengujiStmt->execute($taskIds);
+        $pengujiRows = $pengujiStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $seenExaminers = [];
+        $row['penguji'] = [];
+        foreach ($pengujiRows as $examiner) {
+            $dosenId = (string) $examiner['dosen_id'];
+            if (isset($seenExaminers[$dosenId])) {
+                continue;
+            }
+            $seenExaminers[$dosenId] = true;
+            $name = trim(
+                (!empty($examiner['gelar_depan']) ? $examiner['gelar_depan'] . ' ' : '')
+                . (string) $examiner['nama_lengkap']
+                . (!empty($examiner['gelar_belakang']) ? ', ' . $examiner['gelar_belakang'] : '')
+            );
+            $row['penguji'][] = [
+                'nama'  => $name,
+                'peran' => (string) ($examiner['peran'] ?? 'Penguji'),
+            ];
+        }
+
+        $row['pembimbing'] = trim(
+            (!empty($row['pembimbing_gelar_depan']) ? $row['pembimbing_gelar_depan'] . ' ' : '')
+            . (string) ($row['pembimbing_nama'] ?? '')
+            . (!empty($row['pembimbing_gelar_belakang']) ? ', ' . $row['pembimbing_gelar_belakang'] : '')
+        );
+
+        $row['lokasi_label'] = trim((string) ($row['gedung'] ?? '') . ' - ' . (string) ($row['ruangan'] ?? ''), ' -');
+
+        return $row;
+    }
+
+    /**
      * Buat presigned URL untuk file draft proposal di S3.
      */
     private function buildDraftUrl(?string $key): ?string
