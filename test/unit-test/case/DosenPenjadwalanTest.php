@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
-require_once dirname(__DIR__, 3) . '/controllers/dosen/Penjadwalan.php';
-require_once dirname(__DIR__, 3) . '/models/DosenPenjadwalanModel.php';
+require_once dirname(__DIR__, 3) . '/controllers/dosen/PenjadwalanSempro.php';
+require_once dirname(__DIR__, 3) . '/controllers/dosen/PenjadwalanSkripsi.php';
+require_once dirname(__DIR__, 3) . '/models/DosenPenjadwalanSemproModel.php';
+require_once dirname(__DIR__, 3) . '/models/DosenPenjadwalanSkripsiModel.php';
 
 function seedDosenPenjadwalanState(): void
 {
@@ -67,14 +69,15 @@ function getDosenPenjadwalanTestCases(): array
             'group'    => 'dosen-penjadwalan',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'title'    => 'Akses modul Dosen Penjadwalan tanpa login diarahkan ke /login',
-            'target'   => 'DosenPenjadwalan::__construct() [controllers/dosen/Penjadwalan.php]',
+            'title'    => 'Akses modul Dosen Penjadwalan Sempro & Skripsi tanpa login diarahkan ke /login',
+            'target'   => 'DosenPenjadwalanSempro::__construct(), DosenPenjadwalanSkripsi::__construct()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $res = TestRuntime::run(function () {
-                    new DosenPenjadwalan();
-                });
-                BackendTestCase::assertEquals('/login', $res->redirectUrl);
+                $resSempro = TestRuntime::run(fn () => new DosenPenjadwalanSempro());
+                BackendTestCase::assertEquals('/login', $resSempro->redirectUrl);
+
+                $resSkripsi = TestRuntime::run(fn () => new DosenPenjadwalanSkripsi());
+                BackendTestCase::assertEquals('/login', $resSkripsi->redirectUrl);
             },
         ],
         [
@@ -82,16 +85,17 @@ function getDosenPenjadwalanTestCases(): array
             'group'    => 'dosen-penjadwalan',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'title'    => 'Akses modul Dosen Penjadwalan oleh role non-dosen ditolak dengan HTTP 403',
-            'target'   => 'DosenPenjadwalan::__construct()',
+            'title'    => 'Akses modul Dosen Penjadwalan Sempro & Skripsi oleh role non-dosen ditolak HTTP 403',
+            'target'   => 'DosenPenjadwalanSempro::__construct(), DosenPenjadwalanSkripsi::__construct()',
             'run'      => function (): void {
                 foreach (['admin', 'mahasiswa'] as $role) {
                     BackendTestCase::resetState();
                     BackendTestCase::loginAs($role);
-                    $res = TestRuntime::run(function () {
-                        new DosenPenjadwalan();
-                    });
-                    BackendTestCase::assertEquals(403, $res->statusCode);
+                    $resSempro = TestRuntime::run(fn () => new DosenPenjadwalanSempro());
+                    BackendTestCase::assertEquals(403, $resSempro->statusCode);
+
+                    $resSkripsi = TestRuntime::run(fn () => new DosenPenjadwalanSkripsi());
+                    BackendTestCase::assertEquals(403, $resSkripsi->statusCode);
                 }
             },
         ],
@@ -100,20 +104,22 @@ function getDosenPenjadwalanTestCases(): array
             'group'    => 'dosen-penjadwalan',
             'category' => 'Positif',
             'priority' => 'P0',
-            'title'    => 'Dosen mengambil jadwal sidang di mana dirinya ditugaskan sebagai penguji aktif',
-            'target'   => 'DosenPenjadwalanModel::getSchedulesForExaminer()',
+            'title'    => 'Dosen mengambil jadwal sidang Sempro vs Skripsi di mana dirinya penguji aktif',
+            'target'   => 'DosenPenjadwalanSemproModel::getSchedulesForExaminer(), DosenPenjadwalanSkripsiModel::getSchedulesForExaminer()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 seedDosenPenjadwalanState();
-                $model = new DosenPenjadwalanModel();
 
                 $dosenPengujiId = '44444444-4444-4444-8444-444444444402';
-                $schedules = $model->getSchedulesForExaminer($dosenPengujiId);
+                $semproSchedules = (new DosenPenjadwalanSemproModel())->getSchedulesForExaminer($dosenPengujiId);
 
-                BackendTestCase::assertTrue(count($schedules) >= 1);
-                BackendTestCase::assertEquals('Rancang Bangun Sistem Informasi Seminar dan Sidang', $schedules[0]['judul']);
-                BackendTestCase::assertEquals('Seminar Proposal', $schedules[0]['tipe_label']);
-                BackendTestCase::assertEquals('penguji_1', $schedules[0]['peran_penguji']);
+                BackendTestCase::assertTrue(count($semproSchedules) >= 1);
+                BackendTestCase::assertEquals('Rancang Bangun Sistem Informasi Seminar dan Sidang', $semproSchedules[0]['judul']);
+                BackendTestCase::assertEquals('Seminar Proposal', $semproSchedules[0]['tipe_label']);
+                BackendTestCase::assertEquals('penguji_1', $semproSchedules[0]['peran_penguji']);
+
+                $skripsiSchedules = (new DosenPenjadwalanSkripsiModel())->getSchedulesForExaminer($dosenPengujiId);
+                BackendTestCase::assertEquals(0, count($skripsiSchedules));
             },
         ],
         [
@@ -121,11 +127,11 @@ function getDosenPenjadwalanTestCases(): array
             'group'    => 'dosen-penjadwalan',
             'category' => 'Positif',
             'priority' => 'P1',
-            'title'    => 'DosenIdForUser() mengembalikan ID dosen yang cocok berdasarkan user_id aktif',
+            'title'    => 'dosenIdForUser() mengembalikan ID dosen yang cocok berdasarkan user_id aktif',
             'target'   => 'DosenPenjadwalanModel::dosenIdForUser()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new DosenPenjadwalanModel();
+                $model = new DosenPenjadwalanSemproModel();
 
                 $dosenUserId = '22222222-2222-4222-8222-222222222202';
                 $dosenId = $model->dosenIdForUser($dosenUserId);
@@ -134,4 +140,8 @@ function getDosenPenjadwalanTestCases(): array
             },
         ],
     ];
+}
+
+if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
+    require_once dirname(__DIR__) . '/run.php';
 }

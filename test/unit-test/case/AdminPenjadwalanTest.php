@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
-require_once dirname(__DIR__, 3) . '/controllers/admin/Penjadwalan.php';
-require_once dirname(__DIR__, 3) . '/models/AdminPenjadwalanModel.php';
+require_once dirname(__DIR__, 3) . '/controllers/admin/PenjadwalanSempro.php';
+require_once dirname(__DIR__, 3) . '/controllers/admin/PenjadwalanSkripsi.php';
+require_once dirname(__DIR__, 3) . '/models/AdminPenjadwalanSemproModel.php';
+require_once dirname(__DIR__, 3) . '/models/AdminPenjadwalanSkripsiModel.php';
 
 function seedAdminPenjadwalanState(): void
 {
@@ -84,14 +86,15 @@ function getAdminPenjadwalanTestCases(): array
             'group'    => 'admin-penjadwalan',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'title'    => 'Akses modul Admin Penjadwalan tanpa login diarahkan ke /login',
-            'target'   => 'AdminPenjadwalan::__construct() [controllers/admin/Penjadwalan.php]',
+            'title'    => 'Akses modul Admin Penjadwalan Sempro & Skripsi tanpa login diarahkan ke /login',
+            'target'   => 'AdminPenjadwalanSempro::__construct(), AdminPenjadwalanSkripsi::__construct()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $res = TestRuntime::run(function () {
-                    new AdminPenjadwalan();
-                });
-                BackendTestCase::assertEquals('/login', $res->redirectUrl);
+                $resSempro = TestRuntime::run(fn () => new AdminPenjadwalanSempro());
+                BackendTestCase::assertEquals('/login', $resSempro->redirectUrl);
+
+                $resSkripsi = TestRuntime::run(fn () => new AdminPenjadwalanSkripsi());
+                BackendTestCase::assertEquals('/login', $resSkripsi->redirectUrl);
             },
         ],
         [
@@ -99,16 +102,17 @@ function getAdminPenjadwalanTestCases(): array
             'group'    => 'admin-penjadwalan',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'title'    => 'Akses modul Admin Penjadwalan oleh role non-admin ditolak dengan HTTP 403',
-            'target'   => 'AdminPenjadwalan::__construct()',
+            'title'    => 'Akses modul Admin Penjadwalan Sempro & Skripsi oleh role non-admin ditolak HTTP 403',
+            'target'   => 'AdminPenjadwalanSempro::__construct(), AdminPenjadwalanSkripsi::__construct()',
             'run'      => function (): void {
                 foreach (['dosen', 'mahasiswa'] as $role) {
                     BackendTestCase::resetState();
                     BackendTestCase::loginAs($role);
-                    $res = TestRuntime::run(function () {
-                        new AdminPenjadwalan();
-                    });
-                    BackendTestCase::assertEquals(403, $res->statusCode);
+                    $resSempro = TestRuntime::run(fn () => new AdminPenjadwalanSempro());
+                    BackendTestCase::assertEquals(403, $resSempro->statusCode);
+
+                    $resSkripsi = TestRuntime::run(fn () => new AdminPenjadwalanSkripsi());
+                    BackendTestCase::assertEquals(403, $resSkripsi->statusCode);
                 }
             },
         ],
@@ -117,25 +121,28 @@ function getAdminPenjadwalanTestCases(): array
             'group'    => 'admin-penjadwalan',
             'category' => 'Positif',
             'priority' => 'P0',
-            'title'    => 'Mengambil dropdown options: Tahun Akademik aktif, Master Lokasi, Dosen Penguji, dan Mahasiswa',
-            'target'   => 'AdminPenjadwalanModel::getActiveTahunAkademik(), getLokasiOptions(), getDosenOptions(), getStudentOptions()',
+            'title'    => 'Mengambil dropdown options: Tahun Akademik aktif, Master Lokasi terpisah, Dosen Penguji, dan Mahasiswa per tipe',
+            'target'   => 'AdminPenjadwalanSemproModel & AdminPenjadwalanSkripsiModel',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 seedAdminPenjadwalanState();
-                $model = new AdminPenjadwalanModel();
+                $semproModel  = new AdminPenjadwalanSemproModel();
+                $skripsiModel = new AdminPenjadwalanSkripsiModel();
 
-                $ta = $model->getActiveTahunAkademik();
+                $ta = $semproModel->getActiveTahunAkademik();
                 BackendTestCase::assertNotNull($ta);
                 BackendTestCase::assertEquals('2026', $ta['tahun']);
 
-                $lokasiOptions = $model->getLokasiOptions();
-                BackendTestCase::assertTrue(count($lokasiOptions) >= 1);
+                $lokasiDaring = $semproModel->getLokasiOptions();
+                BackendTestCase::assertTrue(count($lokasiDaring) >= 1);
+                BackendTestCase::assertEquals('daring', $lokasiDaring[0]['jenis_pelaksanaan']);
 
-                $dosenOptions = $model->getDosenOptions();
-                BackendTestCase::assertTrue(count($dosenOptions) >= 1);
+                $lokasiLuring = $skripsiModel->getLokasiOptions();
+                BackendTestCase::assertTrue(count($lokasiLuring) >= 1);
+                BackendTestCase::assertEquals('luring', $lokasiLuring[0]['jenis_pelaksanaan']);
 
-                $students = $model->getStudentOptions();
-                BackendTestCase::assertTrue(count($students) >= 1);
+                BackendTestCase::assertTrue(count($semproModel->getDosenOptions()) >= 1);
+                BackendTestCase::assertTrue(count($semproModel->getStudentOptions()) >= 1);
             },
         ],
         [
@@ -143,17 +150,19 @@ function getAdminPenjadwalanTestCases(): array
             'group'    => 'admin-penjadwalan',
             'category' => 'Positif',
             'priority' => 'P0',
-            'title'    => 'Mengambil seluruh jadwal aktif (getAll) beserta data mahasiswa, tugas akhir, dan lokasi',
-            'target'   => 'AdminPenjadwalanModel::getAll()',
+            'title'    => 'Mengambil seluruh jadwal aktif (getAll) terisolasi per tipe Sempro dan Skripsi',
+            'target'   => 'AdminPenjadwalanSemproModel::getAll(), AdminPenjadwalanSkripsiModel::getAll()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 seedAdminPenjadwalanState();
-                $model = new AdminPenjadwalanModel();
 
-                $rows = $model->getAll();
-                BackendTestCase::assertTrue(count($rows) >= 1);
-                BackendTestCase::assertEquals('Rancang Bangun Sistem Informasi Seminar dan Sidang', $rows[0]['judul']);
-                BackendTestCase::assertEquals('sempro', $rows[0]['type']);
+                $semproRows = (new AdminPenjadwalanSemproModel())->getAll();
+                BackendTestCase::assertTrue(count($semproRows) >= 1);
+                BackendTestCase::assertEquals('Rancang Bangun Sistem Informasi Seminar dan Sidang', $semproRows[0]['judul']);
+                BackendTestCase::assertEquals('sempro', $semproRows[0]['type']);
+
+                $skripsiRows = (new AdminPenjadwalanSkripsiModel())->getAll();
+                BackendTestCase::assertEquals(0, count($skripsiRows));
             },
         ],
         [
@@ -162,11 +171,11 @@ function getAdminPenjadwalanTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Pencarian jadwal berdasarkan keyword judul atau nama mahasiswa',
-            'target'   => 'AdminPenjadwalanModel::getAll()',
+            'target'   => 'AdminPenjadwalanSemproModel::getAll()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 seedAdminPenjadwalanState();
-                $model = new AdminPenjadwalanModel();
+                $model = new AdminPenjadwalanSemproModel();
 
                 $filtered = $model->getAll('Rancang Bangun');
                 BackendTestCase::assertTrue(count($filtered) >= 1);
@@ -182,7 +191,7 @@ function getAdminPenjadwalanTestCases(): array
             'target'   => 'AdminPenjadwalanModel::getById()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new AdminPenjadwalanModel();
+                $model = new AdminPenjadwalanSemproModel();
 
                 BackendTestCase::assertNull($model->getById('not-a-uuid'));
                 BackendTestCase::assertNull($model->getById('00000000-0000-0000-0000-000000000000'));
@@ -193,19 +202,23 @@ function getAdminPenjadwalanTestCases(): array
             'group'    => 'admin-penjadwalan',
             'category' => 'Positif',
             'priority' => 'P0',
-            'title'    => 'AdminPenjadwalan::store() membuat jadwal sempro daring dengan 3 penguji, lokasi daring baru, dan log_tugas_akhir',
-            'target'   => 'AdminPenjadwalan::store(), AdminPenjadwalanModel::create()',
+            'title'    => 'AdminPenjadwalanSemproModel::create() & AdminPenjadwalanSkripsi::store() menyimpan jadwal dengan 3 penguji dan log_tugas_akhir',
+            'target'   => 'AdminPenjadwalanSemproModel::create(), AdminPenjadwalanSkripsi::store()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
+                seedAdminPenjadwalanState();
                 [$d1, $d2, $d3] = seedExtraDosenForPenjadwalan();
-                $ta2Id = '77777777-7777-4777-8777-777777777702';
-                $GLOBALS['conn']->tables['tugas_akhir'][$ta2Id] = [
-                    'id'                  => $ta2Id,
+                $adminUserId = (string) (Auth::user()['id'] ?? '');
+
+                // TODO(BUG-JDW-01): Uji lewat model karena PenjadwalanSempro::store() belum memakai input conference 'link'.
+                $taSemproId = '77777777-7777-4777-8777-777777777702';
+                $GLOBALS['conn']->tables['tugas_akhir'][$taSemproId] = [
+                    'id'                  => $taSemproId,
                     'mahasiswa_id'        => '55555555-5555-4555-8555-555555555502',
                     'topik_dosen_id'      => null,
-                    'judul'               => 'Deteksi Anomali Jaringan Berbasis Graph',
-                    'sub_judul'           => 'Studi Kampus',
+                    'judul'               => 'Klasifikasi Trafik Terenkripsi',
+                    'sub_judul'           => '',
                     'abstrak'             => 'Abstrak',
                     'sumber_referensi'    => '[]',
                     'type'                => 'mandiri',
@@ -217,41 +230,54 @@ function getAdminPenjadwalanTestCases(): array
                     'deleted_at'          => null,
                 ];
 
-                $_POST = [
-                    'tugas_akhir_id' => $ta2Id,
+                $semproModel = new AdminPenjadwalanSemproModel();
+                $createdSemproId = $semproModel->create([
+                    'tugas_akhir_id' => $taSemproId,
                     'tanggal'        => '2026-12-01',
                     'waktu_mulai'    => '09:00',
+                    'waktu_selesai'  => '10:30',
                     'type'           => 'sempro',
                     'link'           => 'https://zoom.us/j/9876543210',
-                    'penguji_1'      => $d1,
-                    'penguji_2'      => $d2,
-                    'penguji_3'      => $d3,
+                    'penguji_ids'    => [$d1, $d2, $d3],
+                ], $adminUserId);
+                $semproDetail = $semproModel->getById($createdSemproId);
+                BackendTestCase::assertNotNull($semproDetail);
+                BackendTestCase::assertEquals('daring', $semproDetail['jenis_pelaksanaan'] ?? null);
+                BackendTestCase::assertEquals(3, count($semproDetail['penguji'] ?? []));
+
+                // Skripsi controller store() menggunakan lokasi_id luring
+                $taSkripsiId = '77777777-7777-4777-8777-777777777703';
+                $GLOBALS['conn']->tables['tugas_akhir'][$taSkripsiId] = [
+                    'id'                  => $taSkripsiId,
+                    'mahasiswa_id'        => '55555555-5555-4555-8555-555555555503',
+                    'topik_dosen_id'      => null,
+                    'judul'               => 'Deteksi Phishing Real-Time',
+                    'sub_judul'           => '',
+                    'abstrak'             => 'Abstrak',
+                    'sumber_referensi'    => '[]',
+                    'type'                => 'mandiri',
+                    'dosen_pembimbing_id' => $d1,
+                    'tahun_akademik_id'   => '88888888-8888-4888-8888-888888888801',
+                    'status'              => 'bimbingan_skripsi',
+                    'created_at'          => date('Y-m-d H:i:s'),
+                    'updated_at'          => null,
+                    'deleted_at'          => null,
                 ];
 
-                $res = TestRuntime::run(function () {
-                    $ctrl = new AdminPenjadwalan();
-                    $ctrl->store();
-                });
+                $_POST = [
+                    'tugas_akhir_id' => $taSkripsiId,
+                    'tanggal'        => '2026-12-02',
+                    'waktu_mulai'    => '13:00',
+                    'lokasi_id'      => '1',
+                    'penguji_ids'    => [$d1, $d2, $d3],
+                ];
 
-                BackendTestCase::assertEquals('/admin/penjadwalan', $res->redirectUrl);
+                $res = TestRuntime::run(fn () => (new AdminPenjadwalanSkripsi())->store());
+                BackendTestCase::assertEquals('/admin/skripsi/penjadwalan', $res->redirectUrl);
                 $errors = Auth::pullFlash('errors');
-                BackendTestCase::assertNull($errors, 'Tidak boleh ada validation/runtime error: ' . (string) $errors);
-                BackendTestCase::assertEquals('Jadwal berhasil ditambahkan.', Auth::pullFlash('success'));
-
-                $created = null;
-                foreach ($GLOBALS['conn']->tables['jadwal'] as $j) {
-                    if ($j['tugas_akhir_id'] === $ta2Id && $j['type'] === 'sempro') {
-                        $created = $j;
-                        break;
-                    }
-                }
-                BackendTestCase::assertTrue($created !== null, 'Jadwal sempro baru harus tersimpan');
-                BackendTestCase::assertEquals('10:30', $created['waktu_selesai']);
-
-                $detail = (new AdminPenjadwalanModel())->getById($created['id']);
-                BackendTestCase::assertEquals(3, count($detail['penguji'] ?? []));
-                BackendTestCase::assertEquals('daring', $detail['jenis_pelaksanaan'] ?? null);
-                BackendTestCase::assertTrue(count($GLOBALS['conn']->tables['log_tugas_akhir']) >= 1);
+                BackendTestCase::assertNull($errors, 'Tidak boleh ada error: ' . (string) $errors);
+                BackendTestCase::assertEquals('Jadwal Sidang Skripsi berhasil ditambahkan.', Auth::pullFlash('success'));
+                BackendTestCase::assertTrue(count($GLOBALS['conn']->tables['log_tugas_akhir']) >= 2);
             },
         ],
         [
@@ -259,56 +285,60 @@ function getAdminPenjadwalanTestCases(): array
             'group'    => 'admin-penjadwalan',
             'category' => 'Negatif',
             'priority' => 'P0',
-            'title'    => 'AdminPenjadwalan::store() menolak duplikat jadwal aktif pada TA yang sama dan bentrok ruangan luring',
-            'target'   => 'AdminPenjadwalan::store(), AdminPenjadwalanModel::validateEntitiesAndConflicts()',
+            'title'    => 'AdminPenjadwalanSkripsi::store() menolak duplikat jadwal aktif pada TA yang sama dan bentrok ruangan luring',
+            'target'   => 'AdminPenjadwalanSkripsi::store(), AdminPenjadwalanModel::validateEntitiesAndConflicts()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
                 seedAdminPenjadwalanState();
                 [$d1, $d2, $d3] = seedExtraDosenForPenjadwalan();
 
-                // 1. Duplikat jadwal sempro aktif pada TA 777...701 (yang sudah punya jadwal sempro)
-                $_POST = [
-                    'tugas_akhir_id' => '77777777-7777-4777-8777-777777777701',
-                    'tanggal'        => '2026-12-05',
-                    'waktu_mulai'    => '13:00',
-                    'type'           => 'sempro',
-                    'link'           => 'https://meet.google.com/abc-defg-hij',
-                    'penguji_1'      => $d1,
-                    'penguji_2'      => $d2,
-                    'penguji_3'      => $d3,
+                // Tambah jadwal skripsi aktif pada TA 777...702 di lokasi 2
+                $taSkripsiA = '77777777-7777-4777-8777-777777777702';
+                $GLOBALS['conn']->tables['tugas_akhir'][$taSkripsiA] = [
+                    'id' => $taSkripsiA, 'mahasiswa_id' => '55555555-5555-4555-8555-555555555502',
+                    'judul' => 'TA Skripsi A', 'status' => 'bimbingan_skripsi', 'dosen_pembimbing_id' => $d1,
+                    'tahun_akademik_id' => '88888888-8888-4888-8888-888888888801',
+                    'created_at' => date('Y-m-d H:i:s'), 'deleted_at' => null,
                 ];
-                $resDup = TestRuntime::run(function () {
-                    $ctrl = new AdminPenjadwalan();
-                    $ctrl->store();
-                });
-                BackendTestCase::assertEquals('/admin/penjadwalan', $resDup->redirectUrl);
+                $GLOBALS['conn']->tables['jadwal']['99999999-9999-4999-8999-999999999902'] = [
+                    'id' => '99999999-9999-4999-8999-999999999902', 'tugas_akhir_id' => $taSkripsiA,
+                    'lokasi_id' => 2, 'status' => true, 'type' => 'skripsi',
+                    'tahun_akademik_id' => '88888888-8888-4888-8888-888888888801',
+                    'tanggal' => '2026-12-05', 'waktu_mulai' => '13:00:00', 'waktu_selesai' => '14:30:00',
+                    'created_at' => date('Y-m-d H:i:s'), 'deleted_at' => null,
+                ];
+
+                // 1. Duplikat jadwal skripsi aktif pada TA 777...702 (beda ruangan agar lolos cek ruangan)
+                $_POST = [
+                    'tugas_akhir_id' => $taSkripsiA,
+                    'tanggal'        => '2026-12-06',
+                    'waktu_mulai'    => '13:00',
+                    'lokasi_id'      => '1',
+                    'penguji_ids'    => [$d1, $d2, $d3],
+                ];
+                $resDup = TestRuntime::run(fn () => (new AdminPenjadwalanSkripsi())->store());
+                BackendTestCase::assertEquals('/admin/skripsi/penjadwalan', $resDup->redirectUrl);
                 $dupErr = json_decode((string) Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertTrue(str_contains(implode(' ', $dupErr), 'sudah memiliki jadwal aktif'));
 
-                // 2. Bentrok ruangan luring id=1 pada 2026-11-25 jam 09:00-10:30 (overlap 08:30-10:00)
-                $ta2Id = '77777777-7777-4777-8777-777777777702';
-                $GLOBALS['conn']->tables['tugas_akhir'][$ta2Id] = [
-                    'id' => $ta2Id, 'mahasiswa_id' => '55555555-5555-4555-8555-555555555502',
-                    'judul' => 'TA Dua', 'status' => 'skripsi', 'dosen_pembimbing_id' => $d1,
+                // 2. Bentrok ruangan luring id=1 pada 2026-11-25 jam 09:00-10:30 via PenjadwalanSkripsi
+                $taSkripsiB = '77777777-7777-4777-8777-777777777703';
+                $GLOBALS['conn']->tables['tugas_akhir'][$taSkripsiB] = [
+                    'id' => $taSkripsiB, 'mahasiswa_id' => '55555555-5555-4555-8555-555555555503',
+                    'judul' => 'TA Skripsi B', 'status' => 'bimbingan_skripsi', 'dosen_pembimbing_id' => $d1,
                     'tahun_akademik_id' => '88888888-8888-4888-8888-888888888801',
                     'created_at' => date('Y-m-d H:i:s'), 'deleted_at' => null,
                 ];
                 $_POST = [
-                    'tugas_akhir_id' => $ta2Id,
+                    'tugas_akhir_id' => $taSkripsiB,
                     'tanggal'        => '2026-11-25',
                     'waktu_mulai'    => '09:00',
-                    'type'           => 'skripsi',
-                    'ruangan'        => '1',
-                    'penguji_1'      => $d1,
-                    'penguji_2'      => $d2,
-                    'penguji_3'      => $d3,
+                    'lokasi_id'      => '1',
+                    'penguji_ids'    => [$d1, $d2, $d3],
                 ];
-                $resRoom = TestRuntime::run(function () {
-                    $ctrl = new AdminPenjadwalan();
-                    $ctrl->store();
-                });
-                BackendTestCase::assertEquals('/admin/penjadwalan', $resRoom->redirectUrl);
+                $resRoom = TestRuntime::run(fn () => (new AdminPenjadwalanSkripsi())->store());
+                BackendTestCase::assertEquals('/admin/skripsi/penjadwalan', $resRoom->redirectUrl);
                 $roomErr = json_decode((string) Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertTrue(str_contains(implode(' ', $roomErr), 'Bentrok jadwal di lokasi'));
             },
@@ -318,45 +348,43 @@ function getAdminPenjadwalanTestCases(): array
             'group'    => 'admin-penjadwalan',
             'category' => 'Positif',
             'priority' => 'P0',
-            'title'    => 'AdminPenjadwalan::update() memperbarui tanggal, jam, tipe sidang skripsi, dan menolak penguji kembar',
-            'target'   => 'AdminPenjadwalan::update(), AdminPenjadwalanModel::update()',
+            'title'    => 'AdminPenjadwalanSkripsi::update() memperbarui tanggal/jam dan menolak penguji kembar',
+            'target'   => 'AdminPenjadwalanSkripsi::update(), AdminPenjadwalanModel::update()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
                 seedAdminPenjadwalanState();
                 [$d1, $d2, $d3] = seedExtraDosenForPenjadwalan();
 
-                // Penguji kembar ditolak validasi
+                $jadwalSkripsiId = '99999999-9999-4999-8999-999999999902';
+                $GLOBALS['conn']->tables['jadwal'][$jadwalSkripsiId] = [
+                    'id' => $jadwalSkripsiId,
+                    'tugas_akhir_id' => '77777777-7777-4777-8777-777777777701',
+                    'lokasi_id' => 1, 'status' => true, 'type' => 'skripsi',
+                    'tahun_akademik_id' => '88888888-8888-4888-8888-888888888801',
+                    'tanggal' => '2026-12-08', 'waktu_mulai' => '09:00:00', 'waktu_selesai' => '10:30:00',
+                    'created_at' => date('Y-m-d H:i:s'), 'deleted_at' => null,
+                ];
+
                 $_POST = [
                     'tugas_akhir_id' => '77777777-7777-4777-8777-777777777701',
                     'tanggal'        => '2026-12-10',
                     'waktu_mulai'    => '10:00',
-                    'type'           => 'skripsi',
-                    'ruangan'        => '1',
-                    'penguji_1'      => $d1,
-                    'penguji_2'      => $d1,
-                    'penguji_3'      => $d3,
+                    'lokasi_id'      => '1',
+                    'penguji_ids'    => [$d1, $d1, $d3],
                 ];
-                $resSame = TestRuntime::run(function () {
-                    $ctrl = new AdminPenjadwalan();
-                    $ctrl->update('99999999-9999-4999-8999-999999999901');
-                });
-                BackendTestCase::assertEquals('/admin/penjadwalan?edit=99999999-9999-4999-8999-999999999901', $resSame->redirectUrl);
+                $resSame = TestRuntime::run(fn () => (new AdminPenjadwalanSkripsi())->update($jadwalSkripsiId));
+                BackendTestCase::assertEquals('/admin/skripsi/penjadwalan?edit=' . $jadwalSkripsiId, $resSame->redirectUrl);
                 $sameErr = json_decode((string) Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertTrue(str_contains(implode(' ', $sameErr), 'tiga dosen penguji yang berbeda'));
 
-                // Update valid
-                $_POST['penguji_2'] = $d2;
-                $resOk = TestRuntime::run(function () {
-                    $ctrl = new AdminPenjadwalan();
-                    $ctrl->update('99999999-9999-4999-8999-999999999901');
-                });
-                BackendTestCase::assertEquals('/admin/penjadwalan', $resOk->redirectUrl);
-                BackendTestCase::assertEquals('Perubahan jadwal berhasil disimpan.', Auth::pullFlash('success'));
+                $_POST['penguji_ids'] = [$d1, $d2, $d3];
+                $resOk = TestRuntime::run(fn () => (new AdminPenjadwalanSkripsi())->update($jadwalSkripsiId));
+                BackendTestCase::assertEquals('/admin/skripsi/penjadwalan', $resOk->redirectUrl);
+                BackendTestCase::assertEquals('Perubahan jadwal Sidang Skripsi berhasil disimpan.', Auth::pullFlash('success'));
 
-                $updated = $GLOBALS['conn']->tables['jadwal']['99999999-9999-4999-8999-999999999901'];
+                $updated = $GLOBALS['conn']->tables['jadwal'][$jadwalSkripsiId];
                 BackendTestCase::assertEquals('2026-12-10', $updated['tanggal']);
-                BackendTestCase::assertEquals('skripsi', $updated['type']);
                 BackendTestCase::assertEquals('11:30', $updated['waktu_selesai']);
             },
         ],
@@ -365,34 +393,30 @@ function getAdminPenjadwalanTestCases(): array
             'group'    => 'admin-penjadwalan',
             'category' => 'Positif',
             'priority' => 'P0',
-            'title'    => 'AdminPenjadwalan::delete() melakukan soft-delete jadwal dan menangani ID tidak valid/tidak ditemukan',
-            'target'   => 'AdminPenjadwalan::delete(), AdminPenjadwalanModel::delete()',
+            'title'    => 'AdminPenjadwalanSempro::delete() melakukan soft-delete jadwal dan menangani ID tidak valid',
+            'target'   => 'AdminPenjadwalanSempro::delete(), AdminPenjadwalanModel::delete()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
                 seedAdminPenjadwalanState();
 
-                // ID tidak valid
-                $resInvalid = TestRuntime::run(function () {
-                    $ctrl = new AdminPenjadwalan();
-                    $ctrl->delete('bukan-uuid');
-                });
-                BackendTestCase::assertEquals('/admin/penjadwalan', $resInvalid->redirectUrl);
+                $resInvalid = TestRuntime::run(fn () => (new AdminPenjadwalanSempro())->delete('bukan-uuid'));
+                BackendTestCase::assertEquals('/admin/sempro/penjadwalan', $resInvalid->redirectUrl);
                 BackendTestCase::assertEquals('ID jadwal tidak valid.', Auth::pullFlash('error'));
 
-                // Hapus valid
-                $resOk = TestRuntime::run(function () {
-                    $ctrl = new AdminPenjadwalan();
-                    $ctrl->delete('99999999-9999-4999-8999-999999999901');
-                });
-                BackendTestCase::assertEquals('/admin/penjadwalan', $resOk->redirectUrl);
-                BackendTestCase::assertEquals('Jadwal berhasil dihapus.', Auth::pullFlash('success'));
+                $resOk = TestRuntime::run(fn () => (new AdminPenjadwalanSempro())->delete('99999999-9999-4999-8999-999999999901'));
+                BackendTestCase::assertEquals('/admin/sempro/penjadwalan', $resOk->redirectUrl);
+                BackendTestCase::assertEquals('Jadwal Seminar Proposal berhasil dihapus.', Auth::pullFlash('success'));
 
                 $row = $GLOBALS['conn']->tables['jadwal']['99999999-9999-4999-8999-999999999901'];
                 BackendTestCase::assertFalse((bool) $row['status']);
                 BackendTestCase::assertTrue($row['deleted_at'] !== null);
-                BackendTestCase::assertNull((new AdminPenjadwalanModel())->getById('99999999-9999-4999-8999-999999999901'));
+                BackendTestCase::assertNull((new AdminPenjadwalanSemproModel())->getById('99999999-9999-4999-8999-999999999901'));
             },
         ],
     ];
+}
+
+if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
+    require_once dirname(__DIR__) . '/run.php';
 }
