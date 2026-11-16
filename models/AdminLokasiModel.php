@@ -169,56 +169,74 @@ class AdminLokasiModel
      */
     public function create(array $data): int
     {
-        // Generate ID integer berikutnya secara otomatis jika tidak disediakan
-        $id = isset($data['id']) && (int)$data['id'] > 0
-            ? (int)$data['id']
-            : (int)$this->db->query('SELECT COALESCE(MAX(id), 0) + 1 FROM lokasi')->fetchColumn();
-
-        $gedung           = trim((string)($data['gedung'] ?? ''));
-        $ruangan          = trim((string)($data['ruangan'] ?? ''));
-        $jenisPelaksanaan = strtolower(trim((string)($data['jenis_pelaksanaan'] ?? 'daring')));
-        $link             = isset($data['link']) && trim((string)$data['link']) !== '' ? trim((string)$data['link']) : null;
-
-        $stmt = $this->db->prepare('
-            INSERT INTO lokasi (
-                id,
-                gedung,
-                ruangan,
-                jenis_pelaksanaan,
-                link,
-                created_at
-            ) VALUES (
-                :id,
-                :gedung,
-                :ruangan,
-                :jenis_pelaksanaan,
-                :link,
-                CURRENT_TIMESTAMP
-            )
-        ');
-
-        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
-        $stmt->bindValue(':gedung', $gedung, PDO::PARAM_STR);
-        $stmt->bindValue(':ruangan', $ruangan, PDO::PARAM_STR);
-        $stmt->bindValue(':jenis_pelaksanaan', $jenisPelaksanaan, PDO::PARAM_STR);
-
-        if ($link === null) {
-            $stmt->bindValue(':link', null, PDO::PARAM_NULL);
-        } else {
-            $stmt->bindValue(':link', $link, PDO::PARAM_STR);
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
         }
 
-        $stmt->execute();
+        try {
+            $this->db->exec('LOCK TABLE lokasi IN EXCLUSIVE MODE');
 
-        AuditTrailModel::log('INSERT', 'lokasi', [
-            'id'                => $id,
-            'gedung'            => $gedung,
-            'ruangan'           => $ruangan,
-            'jenis_pelaksanaan' => $jenisPelaksanaan,
-            'link'              => $link,
-        ], [], null, $this->db);
+            // Generate ID integer berikutnya secara otomatis jika tidak disediakan
+            $id = isset($data['id']) && (int)$data['id'] > 0
+                ? (int)$data['id']
+                : (int)$this->db->query('SELECT COALESCE(MAX(id), 0) + 1 FROM lokasi')->fetchColumn();
 
-        return $id;
+            $gedung           = trim((string)($data['gedung'] ?? ''));
+            $ruangan          = trim((string)($data['ruangan'] ?? ''));
+            $jenisPelaksanaan = strtolower(trim((string)($data['jenis_pelaksanaan'] ?? 'daring')));
+            $link             = isset($data['link']) && trim((string)$data['link']) !== '' ? trim((string)$data['link']) : null;
+
+            $stmt = $this->db->prepare('
+                INSERT INTO lokasi (
+                    id,
+                    gedung,
+                    ruangan,
+                    jenis_pelaksanaan,
+                    link,
+                    created_at
+                ) VALUES (
+                    :id,
+                    :gedung,
+                    :ruangan,
+                    :jenis_pelaksanaan,
+                    :link,
+                    CURRENT_TIMESTAMP
+                )
+            ');
+
+            $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+            $stmt->bindValue(':gedung', $gedung, PDO::PARAM_STR);
+            $stmt->bindValue(':ruangan', $ruangan, PDO::PARAM_STR);
+            $stmt->bindValue(':jenis_pelaksanaan', $jenisPelaksanaan, PDO::PARAM_STR);
+
+            if ($link === null) {
+                $stmt->bindValue(':link', null, PDO::PARAM_NULL);
+            } else {
+                $stmt->bindValue(':link', $link, PDO::PARAM_STR);
+            }
+
+            $stmt->execute();
+
+            AuditTrailModel::log('INSERT', 'lokasi', [
+                'id'                => $id,
+                'gedung'            => $gedung,
+                'ruangan'           => $ruangan,
+                'jenis_pelaksanaan' => $jenisPelaksanaan,
+                'link'              => $link,
+            ], [], null, $this->db);
+
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->commit();
+            }
+
+            return $id;
+        } catch (Throwable $e) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**
