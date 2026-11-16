@@ -7,8 +7,15 @@
 node_modules
 vendor
 test
+test-results
+docs
 .agents
 .artifacts
+.htaccess
+composer.json
+composer.lock
+package.json
+package-lock.json
 Dockerfile
 docker-compose*.yml
 tsconfig.json
