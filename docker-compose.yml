@@ -1,9 +1,6 @@
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: ghcr.io/pbl-6-jabodetabek/spirit-academic:latest
+    image: ghcr.io/pbl-6-jabodetabek/spirit-academic:${IMAGE_TAG:-latest}
     container_name: spirit_academic_app
     restart: unless-stopped
     ports:
