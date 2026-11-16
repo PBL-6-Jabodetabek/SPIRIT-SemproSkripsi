@@ -2,6 +2,13 @@
 
 require_once __DIR__ . '/core/Env.php';
 
+$base = PHP_SAPI === 'cli-server'
+    ? ''
+    : trim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
+if (!defined('BASE_URL')) {
+    define('BASE_URL', $base === '' ? '' : '/' . $base);
+}
+
 set_exception_handler(function (Throwable $exception) {
     http_response_code(500);
 
@@ -14,8 +21,9 @@ set_exception_handler(function (Throwable $exception) {
 });
 // core runner, pls do not remove it.
 if (PHP_SAPI === 'cli-server') {
-    $requestedFile = __DIR__ . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-    if (is_file($requestedFile)) {
+    $uriPath = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+    $requestedFile = __DIR__ . $uriPath;
+    if (!str_contains($uriPath, '..') && preg_match('#^/(assets/|favicon\.ico$)#', $uriPath) && is_file($requestedFile)) {
         return false;
     }
 }
@@ -28,8 +36,7 @@ require_once __DIR__ . '/core/Router.php';
 Auth::startSession();
 
 // parser URL, this line will divide the uri into several parts
-$uri  = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-$base = trim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
+$uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 
 if ($base !== '' && ($uri === '/' . $base || strpos($uri, '/' . $base . '/') === 0)) {
     $uri = substr($uri, strlen('/' . $base));
@@ -37,10 +44,6 @@ if ($base !== '' && ($uri === '/' . $base || strpos($uri, '/' . $base . '/') ===
 
 $path     = trim($uri, '/');
 $segments = explode('/', $path);
-
-if (!defined('BASE_URL')) {
-    define('BASE_URL', $base === '' ? '' : '/' . $base);
-}
 
 // actions that must come from a form submission (POST), not a plain link/URL (GET)
 $postOnlyActions = ['store', 'update', 'delete', 'authenticate', 'logout'];

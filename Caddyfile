@@ -32,8 +32,8 @@
 
     # Block dotfiles, sensitive extensions, internal folders, and CLI/config files
     @sensitive {
-        path_regexp (^\/\.|\.(json|lock|sql|sqlite|log|bak|old|swp|md|ya?ml|ts)$)
-        path /config/* /controllers/* /core/* /database/* /docs/* /models/* /routes/* /test/* /vendor/* /views/* /Caddyfile /Dockerfile /jabodetabek /tailwind.config.js
+        path_regexp (?i)(^|/)\.|\.(json|lock|sql|sqlite|log|bak|old|swp|md|ya?ml|ts|sh)$
+        path /config/* /controllers/* /core/* /database/* /docs/* /models/* /routes/* /test/* /test-results/* /tools/* /vendor/* /views/* /Caddyfile /Dockerfile /jabodetabek /tailwind.config.js
     }
     respond @sensitive "Forbidden" 403
 

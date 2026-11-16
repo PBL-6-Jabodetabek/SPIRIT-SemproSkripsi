@@ -40,7 +40,13 @@ WORKDIR /app
 # Copy source code & Caddyfile
 COPY . /app
 COPY Caddyfile /etc/frankenphp/Caddyfile
-RUN rm -f /app/Caddyfile /app/tailwind.config.js /app/jabodetabek
+RUN mkdir -p /opt/spirit-cli \
+    && mv /app/tools /app/jabodetabek /opt/spirit-cli/ \
+    && ln -s /app/config /opt/spirit-cli/config \
+    && ln -s /app/core /opt/spirit-cli/core \
+    && ln -s /app/database /opt/spirit-cli/database \
+    && ln -s /app/vendor /opt/spirit-cli/vendor \
+    && rm -f /app/Caddyfile /app/tailwind.config.js
 
 # Copy Tailwind CSS & Composer dependencies from previous stage
 COPY --from=frontend-builder /app/assets/css/style.css /app/assets/css/style.css
