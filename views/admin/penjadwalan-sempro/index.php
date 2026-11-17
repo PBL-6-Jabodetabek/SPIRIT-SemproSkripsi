@@ -187,8 +187,8 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
                         <p class="mt-1 text-xs text-slate-500">Pilih tanggal seminar proposal.</p>
                     </div>
                     <div class="rounded-xl border border-slate-200 p-3 sm:p-4">
-                        <div class="mb-3 flex items-center justify-center gap-1">
-                            <button type="button" id="calendar-prev" aria-label="Bulan sebelumnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                        <div class="relative mb-3 flex items-center justify-center">
+                            <button type="button" id="calendar-prev" aria-label="Bulan sebelumnya" class="absolute left-0 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
                             </button>
                             <div class="relative">
@@ -212,7 +212,7 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
                                     </div>
                                 </div>
                             </div>
-                            <button type="button" id="calendar-next" aria-label="Bulan berikutnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                            <button type="button" id="calendar-next" aria-label="Bulan berikutnya" class="absolute right-0 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
                             </button>
                         </div>
