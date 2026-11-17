@@ -52,8 +52,13 @@ RUN mkdir -p /opt/spirit-cli \
 COPY --from=frontend-builder /app/assets/css/style.css /app/assets/css/style.css
 COPY --from=composer-builder /app/vendor /app/vendor
 
-# Set file permission: read-only app source for www-data, writable Caddy runtime dirs
-RUN mkdir -p /data/caddy /config/caddy \
+# Strip cap_net_bind_service from frankenphp (required when no-new-privileges + cap_drop: ALL
+# run non-root on unprivileged port 8080; otherwise Linux execve fails with EPERM),
+# and enforce read-only app source for www-data with writable Caddy runtime dirs
+RUN apk add --no-cache libcap-setcap \
+    && setcap -r /usr/local/bin/frankenphp \
+    && apk del libcap-setcap \
+    && mkdir -p /data/caddy /config/caddy \
     && chown -R root:root /app /opt/spirit-cli \
     && chmod -R a-w /app /opt/spirit-cli \
     && chown -R www-data:www-data /data /config
