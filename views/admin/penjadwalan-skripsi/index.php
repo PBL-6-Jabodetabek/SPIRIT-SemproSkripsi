@@ -64,6 +64,9 @@ $monthOffset    = (int) $monthStart->format('N') - 1;
 $months   = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 $weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
+$calendarMonth = (int) $calendarAnchor->format('n');
+$calendarYear  = (int) $calendarAnchor->format('Y');
+
 $selectedStart = (string) ($old['waktu_mulai'] ?? ($editingSchedule['mulai'] ?? ''));
 $selectedEnd   = '';
 if (preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $selectedStart)) {
@@ -184,13 +187,41 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
                         <p class="mt-1 text-xs text-slate-500">Pilih tanggal sidang skripsi.</p>
                     </div>
                     <div class="rounded-xl border border-slate-200 p-3 sm:p-4">
-                        <div class="mb-3 flex items-center justify-center">
-                            <p class="text-sm font-bold text-slate-800"><?= $months[(int) $calendarAnchor->format('n')] ?> <?= $calendarAnchor->format('Y') ?></p>
+                        <div class="mb-3 flex items-center justify-center gap-1">
+                            <button type="button" id="calendar-prev" aria-label="Bulan sebelumnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+                            </button>
+                            <div class="relative">
+                                <button type="button" id="calendar-label" aria-haspopup="true" aria-expanded="false" class="rounded-lg px-3 py-1.5 text-sm font-bold text-slate-800 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                    <span id="calendar-label-text"><?= $months[$calendarMonth] ?> <?= $calendarYear ?></span>
+                                </button>
+                                <div id="calendar-picker" role="dialog" aria-label="Pilih bulan dan tahun" class="absolute left-1/2 top-full z-20 mt-2 hidden w-64 -translate-x-1/2 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                                    <div class="mb-2 flex items-center justify-between gap-1">
+                                        <button type="button" id="picker-prev-year" aria-label="Tahun sebelumnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+                                        </button>
+                                        <span id="picker-year-label" class="text-sm font-semibold text-slate-700"><?= $calendarYear ?></span>
+                                        <button type="button" id="picker-next-year" aria-label="Tahun berikutnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                                        </button>
+                                    </div>
+                                    <div id="picker-months" class="grid grid-cols-3 gap-1">
+                                        <?php foreach ($months as $monthNumber => $monthName): ?>
+                                            <button type="button" data-picker-month="<?= $monthNumber ?>" aria-pressed="<?= $monthNumber === $calendarMonth ? 'true' : 'false' ?>" class="rounded-lg px-1 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-primary/30 <?= $monthNumber === $calendarMonth ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800' ?>"><?= $monthName ?></button>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" id="calendar-next" aria-label="Bulan berikutnya" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                            </button>
                         </div>
                         <div class="grid grid-cols-7 gap-1 text-center">
                             <?php foreach ($weekdays as $weekday): ?>
                                 <span class="py-2 text-xs font-semibold text-slate-500"><?= $weekday ?></span>
                             <?php endforeach; ?>
+                        </div>
+                        <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center">
                             <?php for ($cell = 0; $cell < 42; $cell++): ?>
                                 <?php $day = $cell - $monthOffset + 1; ?>
                                 <?php if ($day < 1 || $day > $monthLength): ?>
@@ -397,6 +428,20 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
     var endInput       = document.getElementById('schedule-end');
     var locationSelect = document.getElementById('input-lokasi');
     var dateInput      = document.getElementById('schedule-date');
+    var calendarGrid      = document.getElementById('calendar-grid');
+    var calendarLabel     = document.getElementById('calendar-label');
+    var calendarLabelText = document.getElementById('calendar-label-text');
+    var calendarPrev      = document.getElementById('calendar-prev');
+    var calendarNext      = document.getElementById('calendar-next');
+    var calendarPicker    = document.getElementById('calendar-picker');
+    var pickerYearLabel   = document.getElementById('picker-year-label');
+    var pickerPrevYear    = document.getElementById('picker-prev-year');
+    var pickerNextYear    = document.getElementById('picker-next-year');
+    var pickerMonths      = document.getElementById('picker-months');
+    var monthNames        = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var viewYear          = 0;
+    var viewMonth         = 0;
+    var pickerYear        = 0;
     var searchInput    = document.getElementById('schedule-search');
     var scheduleForm   = document.getElementById('schedule-form');
     var rows           = Array.from(document.querySelectorAll('[data-schedule-row]'));
@@ -453,15 +498,103 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
       endInput.value = String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
     }
 
+    function pad2(value) {
+      return String(value).padStart(2, '0');
+    }
+
+    function renderCalendarGrid(year, month, selectedDate) {
+      if (!calendarGrid) return;
+
+      calendarGrid.innerHTML = '';
+
+      var firstDay  = new Date(year, month - 1, 1);
+      var offset    = (firstDay.getDay() + 6) % 7; // Senin = 0
+      var totalDays = new Date(year, month, 0).getDate();
+
+      for (var cell = 0; cell < 42; cell++) {
+        var day = cell - offset + 1;
+
+        if (day < 1 || day > totalDays) {
+          var blank = document.createElement('span');
+          blank.className = 'h-9';
+          calendarGrid.appendChild(blank);
+          continue;
+        }
+
+        var dateValue = year + '-' + pad2(month) + '-' + pad2(day);
+        var isSelected = dateValue === selectedDate;
+        var button = document.createElement('button');
+
+        button.type = 'button';
+        button.dataset.calendarDate = dateValue;
+        button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        button.className = 'calendar-day mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 '
+          + (isSelected ? 'bg-primary font-bold text-white' : 'text-slate-700 hover:bg-slate-100');
+        button.textContent = String(day);
+
+        calendarGrid.appendChild(button);
+      }
+    }
+
     function updateCalendar() {
       if (!dateInput) return;
-      document.querySelectorAll('[data-calendar-date]').forEach(function (btn) {
-        var sel = btn.dataset.calendarDate === dateInput.value;
-        btn.setAttribute('aria-pressed', sel ? 'true' : 'false');
-        btn.classList.toggle('bg-primary', sel); btn.classList.toggle('font-bold', sel);
-        btn.classList.toggle('text-white', sel); btn.classList.toggle('text-slate-700', !sel);
-        btn.classList.toggle('hover:bg-slate-100', !sel);
+
+      var value = dateInput.value || initialDate;
+      var parts = String(value).split('-');
+      var year  = parseInt(parts[0], 10);
+      var month = parseInt(parts[1], 10);
+
+      if (!year || !month) {
+        var now = new Date();
+        year  = now.getFullYear();
+        month = now.getMonth() + 1;
+      }
+
+      viewYear  = year;
+      viewMonth = month;
+
+      if (calendarLabelText) calendarLabelText.textContent = monthNames[month - 1] + ' ' + year;
+
+      renderCalendarGrid(year, month, value);
+    }
+
+    function highlightPickerMonth() {
+      if (!pickerMonths) return;
+
+      Array.prototype.forEach.call(pickerMonths.querySelectorAll('[data-picker-month]'), function (button) {
+        var month  = parseInt(button.dataset.pickerMonth, 10);
+        var active = pickerYear === viewYear && month === viewMonth;
+
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        button.className = 'rounded-lg px-1 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-primary/30 '
+          + (active ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800');
       });
+    }
+
+    function setPickerOpen(open) {
+      if (!calendarPicker || !calendarLabel) return;
+
+      calendarPicker.classList.toggle('hidden', !open);
+      calendarLabel.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+      if (open) {
+        pickerYear = viewYear;
+        if (pickerYearLabel) pickerYearLabel.textContent = String(pickerYear);
+        highlightPickerMonth();
+      }
+    }
+
+    function setCalendarView(year, month) {
+      if (!dateInput) return;
+
+      var parts  = String(dateInput.value || initialDate || '').split('-');
+      var day    = parseInt(parts[2], 10) || 1;
+      var maxDay = new Date(year, month, 0).getDate();
+
+      day = Math.min(Math.max(day, 1), maxDay);
+      dateInput.value = year + '-' + pad2(month) + '-' + pad2(day);
+
+      updateCalendar();
     }
 
     function filterRows() {
@@ -504,11 +637,64 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
     if (studentSelect) studentSelect.addEventListener('change', syncStudentFields);
     if (startInput) startInput.addEventListener('input', updateEndTime);
     if (dateInput) dateInput.addEventListener('change', updateCalendar);
+    if (calendarPrev) calendarPrev.addEventListener('click', function () {
+      var month = viewMonth - 1;
+      var year  = viewYear;
+
+      if (month < 1) { month = 12; year -= 1; }
+      setCalendarView(year, month);
+    });
+    if (calendarNext) calendarNext.addEventListener('click', function () {
+      var month = viewMonth + 1;
+      var year  = viewYear;
+
+      if (month > 12) { month = 1; year += 1; }
+      setCalendarView(year, month);
+    });
+    if (calendarLabel) {
+      calendarLabel.addEventListener('click', function () {
+        setPickerOpen(calendarPicker ? calendarPicker.classList.contains('hidden') : false);
+      });
+    }
+    if (pickerMonths) {
+      pickerMonths.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-picker-month]');
+        if (!button) return;
+        setCalendarView(pickerYear, parseInt(button.dataset.pickerMonth, 10));
+        setPickerOpen(false);
+      });
+    }
+    if (pickerPrevYear) pickerPrevYear.addEventListener('click', function () {
+      pickerYear -= 1;
+      if (pickerYearLabel) pickerYearLabel.textContent = String(pickerYear);
+      highlightPickerMonth();
+    });
+    if (pickerNextYear) pickerNextYear.addEventListener('click', function () {
+      pickerYear += 1;
+      if (pickerYearLabel) pickerYearLabel.textContent = String(pickerYear);
+      highlightPickerMonth();
+    });
+    document.addEventListener('click', function (event) {
+      if (!calendarPicker || calendarPicker.classList.contains('hidden')) return;
+      if (calendarPicker.contains(event.target)) return;
+      if (calendarLabel && calendarLabel.contains(event.target)) return;
+      setPickerOpen(false);
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape' || !calendarPicker || calendarPicker.classList.contains('hidden')) return;
+      setPickerOpen(false);
+      if (calendarLabel) calendarLabel.focus();
+    });
     if (searchInput) searchInput.addEventListener('input', filterRows);
 
-    document.querySelectorAll('[data-calendar-date]').forEach(function (btn) {
-      btn.addEventListener('click', function () { dateInput.value = btn.dataset.calendarDate; updateCalendar(); });
-    });
+    if (calendarGrid) {
+      calendarGrid.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-calendar-date]');
+        if (!button || !dateInput) return;
+        dateInput.value = button.dataset.calendarDate;
+        updateCalendar();
+      });
+    }
     document.querySelectorAll('[data-edit-schedule]').forEach(function (btn) {
       btn.addEventListener('click', function () { fillForm(btn.closest('[data-schedule-row]')); });
     });
