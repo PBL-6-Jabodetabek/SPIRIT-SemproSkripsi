@@ -10,11 +10,15 @@ $activeTahunAkademik = $activeTahunAkademik ?? null;
 $scheduleRows        = $scheduleRows ?? [];
 $studentOptions      = $studentOptions ?? [];
 $lokasiOptions       = $lokasiOptions ?? [];
+$examinerOptions     = is_array($examinerOptions ?? null) ? $examinerOptions : [];
 $editingSchedule     = $editingSchedule ?? null;
 $preselectTaId       = $preselectTaId ?? '';
 $search              = $search ?? '';
 $old                 = $old ?? [];
 $errors              = $errors ?? [];
+$selectedExaminerIds = is_array($old['penguji_ids'] ?? null)
+    ? array_values(array_map('strval', $old['penguji_ids']))
+    : array_values(array_map(static fn ($examiner) => (string) ($examiner['id'] ?? ''), $editingSchedule['penguji'] ?? []));
 $success             = $success ?? null;
 $error               = $error ?? null;
 
@@ -250,6 +254,26 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
                     </div>
                 </section>
             </div>
+
+            <section class="border-t border-slate-100 px-5 py-5 sm:px-6" aria-labelledby="examiner-heading">
+                <div class="mb-4">
+                    <h3 id="examiner-heading" class="text-sm font-bold text-slate-800">Dosen Penguji</h3>
+                </div>
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <?php foreach (['Penguji 1 (Ketua)', 'Penguji 2', 'Penguji 3'] as $index => $label): ?>
+                        <div>
+                            <label for="examiner-<?= $index + 1 ?>" class="mb-1 block text-xs font-semibold text-slate-600"><?= $label ?></label>
+                            <select id="examiner-<?= $index + 1 ?>" name="penguji_ids[]" data-examiner-select required class="<?= $inputClass ?>">
+                                <option value="">-- Pilih Dosen Penguji --</option>
+                                <?php foreach ($examinerOptions as $examiner): ?>
+                                    <?php $examinerId = (string) ($examiner['id'] ?? ''); ?>
+                                    <option value="<?= $escape($examinerId) ?>" <?= ($selectedExaminerIds[$index] ?? '') === $examinerId ? 'selected' : '' ?>><?= $escape($examiner['nama'] ?? '') ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
         </form>
     </section>
 
@@ -368,6 +392,7 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
     var prodiInput     = document.getElementById('student-prodi');
     var titleInput     = document.getElementById('student-title');
     var advisorInput   = document.getElementById('student-advisor');
+    var examinerSelects = Array.from(document.querySelectorAll('[data-examiner-select]'));
     var startInput     = document.getElementById('schedule-start');
     var endInput       = document.getElementById('schedule-end');
     var locationSelect = document.getElementById('input-lokasi');
@@ -382,17 +407,42 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
     var cancelEditBtn  = document.getElementById('cancel-edit');
     var initialDate    = dateInput ? dateInput.value : '';
 
+    function normalizedName(value) {
+      return String(value || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('id');
+    }
+
+    function excludeAdvisorFromExaminerOptions() {
+      if (!studentSelect || !examinerSelects.length) return;
+      var selectedStudent = studentSelect.options[studentSelect.selectedIndex];
+      var advisorName = normalizedName(selectedStudent ? (selectedStudent.dataset.pembimbing || advisorInput.value) : advisorInput.value);
+      var advisorId = selectedStudent ? selectedStudent.dataset.pembimbingId || '' : '';
+
+      examinerSelects.forEach(function (select) {
+        Array.from(select.options).forEach(function (option) {
+          if (!option.value) return;
+          var optionName = normalizedName(option.textContent);
+          var isAdvisor = advisorId
+            ? option.value === advisorId
+            : advisorName !== '' && optionName === advisorName;
+          option.disabled = isAdvisor;
+          if (isAdvisor && select.value === option.value) select.value = '';
+        });
+      });
+    }
+
     function syncStudentFields() {
       if (!studentSelect) return;
       var opt = studentSelect.options[studentSelect.selectedIndex];
       if (!opt || !opt.value) {
         nimInput.value = ''; prodiInput.value = ''; titleInput.value = ''; advisorInput.value = '';
+        excludeAdvisorFromExaminerOptions();
         return;
       }
       nimInput.value     = opt.dataset.nim || '';
       prodiInput.value   = opt.dataset.prodi || '';
       titleInput.value   = opt.dataset.judul || '';
       advisorInput.value = opt.dataset.pembimbing || '';
+      excludeAdvisorFromExaminerOptions();
     }
 
     function updateEndTime() {

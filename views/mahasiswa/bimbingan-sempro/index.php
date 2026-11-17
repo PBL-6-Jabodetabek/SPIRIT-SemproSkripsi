@@ -70,10 +70,6 @@ $oldTopik = (string) ($old['topik_bimbingan'] ?? '');
                 <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-800">Log Bimbingan <?= htmlspecialchars($jenisLabel) ?></h1>
                 <p class="mt-1.5 text-sm text-slate-500">Catat waktu dan topik pembahasan setiap sesi bimbingan.</p>
             </div>
-            <nav class="inline-flex w-fit rounded-xl border border-slate-200 bg-white p-1 shadow-sm" aria-label="Jenis bimbingan">
-                <a href="<?= htmlspecialchars(BASE_URL . '/mahasiswa/sempro/bimbingan', ENT_QUOTES, 'UTF-8') ?>" class="rounded-lg px-3 py-2 text-sm font-semibold <?= $tipeBimbingan === 'sempro' ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-50' ?>">Proposal</a>
-                <a href="<?= htmlspecialchars(BASE_URL . '/mahasiswa/skripsi/bimbingan', ENT_QUOTES, 'UTF-8') ?>" class="rounded-lg px-3 py-2 text-sm font-semibold <?= $tipeBimbingan === 'skripsi' ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-50' ?>">Skripsi</a>
-            </nav>
             <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 md:min-w-72">
                 <?php if ($studentName !== '' || $studentNim !== ''): ?>
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Mahasiswa</p>
