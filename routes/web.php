@@ -290,6 +290,17 @@ Route::group('/admin/sempro/penjadwalan', function () {
     Route::get('/{id}', 'admin/PenjadwalanSempro@detail');
 });
 
+Route::group('/admin/sempro/penilaian', function () {
+    Route::get('/', 'admin/PenilaianSempro@index');
+    Route::get('/create', 'admin/PenilaianSempro@create');
+    Route::post('/store', 'admin/PenilaianSempro@store');
+    Route::get('/{id}/edit', 'admin/PenilaianSempro@edit');
+    Route::post('/{id}/update', 'admin/PenilaianSempro@update');
+    Route::post('/{id}/delete', 'admin/PenilaianSempro@delete');
+    Route::get('/{id}/detail', 'admin/PenilaianSempro@detail');
+    Route::get('/{id}', 'admin/PenilaianSempro@detail');
+});
+
 Route::group('/admin/skripsi/penjadwalan', function () {
     Route::get('/', 'admin/PenjadwalanSkripsi@index');
     Route::post('/store', 'admin/PenjadwalanSkripsi@store');
