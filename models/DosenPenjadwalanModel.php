@@ -214,7 +214,7 @@ class DosenPenjadwalanModel
             FROM tugas_akhir ta
             WHERE ta.id IN ({$placeholders})
               AND (
-                ta.status IN (?, ?, ?, ?)
+                CAST(ta.status AS TEXT) IN (?, ?, ?, ?)
                 OR EXISTS (
                     SELECT 1 FROM log_tugas_akhir lt
                     WHERE lt.tugas_akhir_id = ta.id AND lt.status_baru = ?

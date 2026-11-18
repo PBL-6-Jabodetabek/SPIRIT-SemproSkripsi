@@ -68,7 +68,7 @@ class RubrikModel
         return $components;
     }
 
-    public function getActiveAcademicYears(): array
+    public function getAcademicYears(): array
     {
         return $this->db->query('SELECT id, tahun, semester, is_active FROM tahun_akademik WHERE deleted_at IS NULL ORDER BY tahun DESC, semester')->fetchAll(PDO::FETCH_ASSOC);
     }

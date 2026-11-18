@@ -121,9 +121,13 @@ Route::post('/admin/skripsi/bimbingan/{id}/delete', 'admin/BimbinganSkripsi@dele
 Route::get('/admin/skripsi/bimbingan/{id}', 'admin/BimbinganSkripsi@detail');
 
 // Bimbingan Sempro dan Skripsi untuk dosen pembimbing
-Route::get('/penilaian-sempro', 'dosen/PenilaianSempro@index');
+Route::get('/penilaian-sempro', 'dosen/PenilaianSempro@legacyRedirect');
 Route::get('/dosen/penjadwalan', 'dosen/PenjadwalanSempro@index');
 Route::get('/dosen/sempro/penjadwalan', 'dosen/PenjadwalanSempro@index');
+Route::get('/dosen/sempro/penjadwalan/{id}/nilai', 'dosen/PenilaianSempro@index');
+Route::post('/dosen/sempro/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSempro@start');
+Route::post('/dosen/sempro/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSempro@saveDraft');
+Route::post('/dosen/sempro/penjadwalan/{id}/nilai/tutup', 'dosen/PenilaianSempro@close');
 Route::get('/dosen/skripsi/penjadwalan', 'dosen/PenjadwalanSkripsi@index');
 
 Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');

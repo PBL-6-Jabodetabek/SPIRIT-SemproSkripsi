@@ -44,6 +44,7 @@ class Rubrik
     {
         $this->load->view('views/admin/rubrik/form.php', [
             'isEdit' => false,
+            'tahunAkademikList' => $this->model->getAcademicYears(),
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'old' => json_decode((string) Auth::pullFlash('old'), true) ?: [],
             'currentUser' => Auth::user(),
@@ -53,8 +54,6 @@ class Rubrik
     public function store(): void
     {
         $data = $this->rubrikInput();
-        $currentAcademicYear = $this->model->getCurrentAcademicYear();
-        $data['tahun_akademik_id'] = $currentAcademicYear['id'] ?? '';
         $errors = $this->validateRubrik($data);
         if ($errors) {
             $this->backWithErrors($errors, $_POST, '/admin/rubrik/create');
@@ -99,6 +98,7 @@ class Rubrik
         $this->load->view('views/admin/rubrik/form.php', [
             'isEdit' => true,
             'rubrik' => $rubrik,
+            'tahunAkademikList' => $this->model->getAcademicYears(),
             'components' => $this->model->getComponents($id),
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'old' => json_decode((string) Auth::pullFlash('old'), true) ?: [],
@@ -115,7 +115,6 @@ class Rubrik
             return;
         }
         $data = $this->rubrikInput();
-        $data['tahun_akademik_id'] = $rubrik['tahun_akademik_id'];
         $errors = $this->validateRubrik($data);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $id . '/edit');
         $startedTx = $this->model->beginTransaction();

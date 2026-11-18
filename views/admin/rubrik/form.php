@@ -5,12 +5,11 @@ $title = ($isEdit ? 'Edit Rubrik' : 'Tambah Rubrik') . ' - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 $old = $old ?? [];
 $rubrik = $rubrik ?? [];
+$tahunAkademikList = $tahunAkademikList ?? [];
 $components = $components ?? [];
 $val = static fn(string $key, $default = ''): string => (string) ($old[$key] ?? $default);
 $action = $isEdit ? BASE_URL . '/admin/rubrik/' . rawurlencode((string) $rubrik['id']) . '/update' : BASE_URL . '/admin/rubrik/store';
-$academicLabel = $isEdit
-    ? (($rubrik['tahun'] ?? '-') . ' / ' . ucfirst((string) ($rubrik['semester'] ?? '-')))
-    : (($tahunAktif['tahun'] ?? '-') . ' / ' . ucfirst((string) ($tahunAktif['semester'] ?? '-')));
+$selectedAcademicYearId = $val('tahun_akademik_id', $rubrik['tahun_akademik_id'] ?? '');
 $componentNames = $old['komponen_nama'] ?? array_column($components, 'nama');
 $componentWeights = $old['komponen_bobot'] ?? array_map(static fn($item) => (string) ((float) ($item['bobot'] ?? 0) * 100), $components);
 if (!$componentNames) $componentNames = [''];
@@ -36,9 +35,14 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
       <h2 class="text-base font-bold text-slate-800 mb-5">Informasi Rubrik</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div class="flex flex-col gap-1.5 md:col-span-2">
-          <label for="tahun_akademik_display" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tahun Akademik</label>
-          <input id="tahun_akademik_display" type="text" readonly value="<?= htmlspecialchars($academicLabel) ?>" class="<?= $inputClass ?> bg-slate-50 text-slate-500 cursor-not-allowed" aria-describedby="tahun-hint">
-          <p id="tahun-hint" class="text-xs text-slate-400">Otomatis mengikuti tahun akademik aktif.</p>
+          <label for="tahun_akademik_id" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Tahun Akademik <span class="text-red-500">*</span></label>
+          <select id="tahun_akademik_id" name="tahun_akademik_id" required class="<?= $inputClass ?>">
+            <option value="">-- Pilih Tahun Akademik --</option>
+            <?php foreach ($tahunAkademikList as $tahunItem): ?>
+              <?php $tahunLabel = $tahunItem['tahun'] . ' / ' . ($tahunItem['tahun'] + 1) . ' - ' . ucfirst((string) $tahunItem['semester']) . (!empty($tahunItem['is_active']) ? ' (Aktif)' : ''); ?>
+              <option value="<?= htmlspecialchars((string) $tahunItem['id']) ?>" <?= $selectedAcademicYearId === (string) $tahunItem['id'] ? 'selected' : '' ?>><?= htmlspecialchars($tahunLabel) ?></option>
+            <?php endforeach; ?>
+          </select>
         </div>
         <div class="flex flex-col gap-1.5">
           <label for="nama" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nama Rubrik <span class="text-red-500">*</span></label>
