@@ -122,9 +122,13 @@ Route::post('/admin/skripsi/bimbingan/{id}/delete', 'admin/BimbinganSkripsi@dele
 Route::get('/admin/skripsi/bimbingan/{id}', 'admin/BimbinganSkripsi@detail');
 
 // Bimbingan Sempro dan Skripsi untuk dosen pembimbing
-Route::get('/penilaian-sempro', 'dosen/PenilaianSempro@index');
+Route::get('/penilaian-sempro', 'dosen/PenilaianSempro@legacyRedirect');
 Route::get('/dosen/penjadwalan', 'dosen/PenjadwalanSempro@index');
 Route::get('/dosen/sempro/penjadwalan', 'dosen/PenjadwalanSempro@index');
+Route::get('/dosen/sempro/penjadwalan/{id}/nilai', 'dosen/PenilaianSempro@index');
+Route::post('/dosen/sempro/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSempro@start');
+Route::post('/dosen/sempro/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSempro@saveDraft');
+Route::post('/dosen/sempro/penjadwalan/{id}/nilai/tutup', 'dosen/PenilaianSempro@close');
 Route::get('/dosen/skripsi/penjadwalan', 'dosen/PenjadwalanSkripsi@index');
 
 Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');
@@ -286,6 +290,17 @@ Route::group('/admin/sempro/penjadwalan', function () {
     Route::post('/{id}/delete', 'admin/PenjadwalanSempro@delete');
     Route::get('/{id}/detail', 'admin/PenjadwalanSempro@detail');
     Route::get('/{id}', 'admin/PenjadwalanSempro@detail');
+});
+
+Route::group('/admin/sempro/penilaian', function () {
+    Route::get('/', 'admin/PenilaianSempro@index');
+    Route::get('/create', 'admin/PenilaianSempro@create');
+    Route::post('/store', 'admin/PenilaianSempro@store');
+    Route::get('/{id}/edit', 'admin/PenilaianSempro@edit');
+    Route::post('/{id}/update', 'admin/PenilaianSempro@update');
+    Route::post('/{id}/delete', 'admin/PenilaianSempro@delete');
+    Route::get('/{id}/detail', 'admin/PenilaianSempro@detail');
+    Route::get('/{id}', 'admin/PenilaianSempro@detail');
 });
 
 Route::group('/admin/skripsi/penjadwalan', function () {

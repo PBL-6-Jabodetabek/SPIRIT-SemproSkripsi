@@ -333,8 +333,8 @@ class MahasiswaPendaftaranSemproModel
             $pernahDitolakDosen = ($jumlahPenolakanDosen > 0);
             $pernahDitolakPenguji = ($jumlahPenolakanPenguji > 0);
 
-            // Minimum 3 kali + 1 kali untuk setiap penolakan (dosen pembimbing / penguji)
-            $minBimbingan = 3 + $jumlahPenolakan;
+            // Minimum 3 kali + penolakan, atau jumlah bimbingan sebelum seminar + 1 jika tidak diterima penguji
+            $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (3 + $jumlahPenolakan));
             $bimbinganCukup = ($jumlahBimbingan >= $minBimbingan);
 
             // 3. Cek ketersediaan dan kebaruan draft proposal
@@ -479,12 +479,69 @@ class MahasiswaPendaftaranSemproModel
             $lastAt = $examinerLastAt;
         }
 
+        $examinerMinBimbingan = 0;
+        if ($examinerCount > 0 && $examinerLastAt !== null) {
+            $latestRejStmt = $this->db->prepare("
+                SELECT keterangan, created_at
+                FROM log_tugas_akhir
+                WHERE tugas_akhir_id = ?
+                  AND tipe = 'sempro'
+                  AND (
+                      (status_lama = 'seminar_proposal' AND status_baru IN ('bimbingan_proposal', 'tidak_lulus'))
+                      OR aktivitas ILIKE '%ditolak penguji%'
+                      OR aktivitas ILIKE '%tidak diterima%'
+                  )
+                ORDER BY created_at DESC
+                LIMIT 1
+            ");
+            $latestRejStmt->execute([$tugasAkhirId]);
+            $latestRej = $latestRejStmt->fetch(PDO::FETCH_ASSOC);
+            if ($latestRej) {
+                $decoded = json_decode((string) ($latestRej['keterangan'] ?? ''), true);
+                if (is_array($decoded) && isset($decoded['min_bimbingan_baru']) && (int) $decoded['min_bimbingan_baru'] > 0) {
+                    $examinerMinBimbingan = (int) $decoded['min_bimbingan_baru'];
+                } else {
+                    $beforeStmt = $this->db->prepare("
+                        SELECT COUNT(*)
+                        FROM bimbingan
+                        WHERE tugas_akhir_id = ?
+                          AND tahun_akademik_id = ?
+                          AND tipe = 'sempro'
+                          AND status = 'diterima'
+                          AND deleted_at IS NULL
+                          AND COALESCE(updated_at, created_at) <= ?
+                    ");
+                    $beforeStmt->execute([$tugasAkhirId, $tahunAkademikId, (string) $latestRej['created_at']]);
+                    $examinerMinBimbingan = ((int) $beforeStmt->fetchColumn()) + 1;
+                }
+            }
+
+            if ($examinerMinBimbingan > 0) {
+                $advAfterStmt = $this->db->prepare("
+                    SELECT COUNT(*)
+                    FROM log_tugas_akhir
+                    WHERE tugas_akhir_id = ?
+                      AND tipe = 'sempro'
+                      AND created_at > ?
+                      AND (
+                          aktivitas ILIKE '%ditolak pembimbing%'
+                          OR (status_lama = 'pengajuan_seminar' AND status_baru = 'bimbingan_proposal')
+                      )
+                ");
+                $advAfterStmt->execute([$tugasAkhirId, $examinerLastAt]);
+                $examinerMinBimbingan += (int) $advAfterStmt->fetchColumn();
+            }
+        }
+
+        $minBimbingan = max(3 + $advisorCount + $examinerCount, $examinerMinBimbingan);
+
         return [
             'count'            => $advisorCount + $examinerCount,
             'advisor_count'    => $advisorCount,
             'examiner_count'   => $examinerCount,
             'last_at'          => $lastAt,
             'examiner_last_at' => $examinerLastAt,
+            'min_bimbingan'    => $minBimbingan,
         ];
     }
 
