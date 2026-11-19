@@ -73,12 +73,13 @@ $components = ['Presentasi', 'Penguasaan Materi', 'Metodologi', 'Sistematika'];
 
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="revision-note-heading">
                 <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
-                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 id="revision-note-heading" class="text-base font-bold text-slate-800">Catatan Revisi</h2><p class="mt-1 text-sm text-slate-500">Tuliskan arahan perbaikan proposal untuk mahasiswa.</p></div><span class="inline-flex w-fit items-center rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary">Khusus Ketua Penguji</span></div>
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 id="revision-note-heading" class="text-base font-bold text-slate-800">Catatan Revisi</h2><p class="mt-1 text-sm text-slate-500">Tuliskan arahan perbaikan proposal untuk mahasiswa.</p></div><span class="inline-flex w-fit items-center rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary">Penguji 1 · Ketua</span></div>
                 </div>
                 <div class="p-5 sm:p-6">
-                    <label for="revision-note" class="mb-1.5 block text-sm font-semibold text-slate-700">Arahan Revisi</label>
+                    <label for="revision-note" class="mb-1.5 block text-sm font-semibold text-slate-700">Catatan dari Penguji 1 (Ketua)</label>
                     <textarea id="revision-note" name="catatan_revisi" rows="5" placeholder="Tuliskan catatan revisi untuk mahasiswa..." disabled class="block w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"></textarea>
-                    <p class="mt-2 text-xs text-slate-500">Catatan ini hanya dapat ditulis oleh Ketua Penguji.</p>
+                    <p class="mt-2 text-xs leading-relaxed text-slate-500">Mahasiswa yang lulus tetap wajib melakukan revisi berdasarkan catatan Ketua Penguji. Jika nilai mencapai 400, catatan ini harus diisi sebelum sesi ditutup.</p>
+                    <p id="revision-note-error" class="mt-2 hidden text-xs font-semibold text-red-700" role="alert">Isi catatan revisi Ketua Penguji sebelum menutup sesi untuk mahasiswa yang lulus.</p>
                 </div>
             </section>
         </section>
@@ -95,7 +96,10 @@ $components = ['Presentasi', 'Penguasaan Materi', 'Metodologi', 'Sistematika'];
                     <svg class="mt-0.5 h-5 w-5 shrink-0 text-blue-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10A8 8 0 112 10a8 8 0 0116 0zm-8-4a1 1 0 100 2 1 1 0 000-2zm-1 4a1 1 0 000 2h.5v2a1 1 0 002 0v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
                     <p class="text-sm leading-relaxed text-blue-900">Nilai minimum kelulusan: <strong>400</strong></p>
                 </div>
-                <div id="pass-status" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800" role="status" aria-live="polite">Tidak Lulus</div>
+                <div id="pass-status" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="status" aria-live="polite">
+                    <p id="pass-status-title" class="font-bold">Tidak Lulus</p>
+                    <p id="pass-status-detail" class="mt-1 leading-relaxed">Nilai belum mencapai batas minimum 400.</p>
+                </div>
                 <button id="send-result" type="button" disabled class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4Z"></path></svg>Kirim Hasil Akhir
                 </button>
@@ -112,12 +116,16 @@ $components = ['Presentasi', 'Penguasaan Materi', 'Metodologi', 'Sistematika'];
         const totalOutput = document.getElementById('total-score');
         const progressOutput = document.getElementById('score-progress');
         const passStatus = document.getElementById('pass-status');
+        const passStatusTitle = document.getElementById('pass-status-title');
+        const passStatusDetail = document.getElementById('pass-status-detail');
         const startButton = document.getElementById('start-session');
         const closeButton = document.getElementById('close-session');
         const sendButton = document.getElementById('send-result');
         const sessionStatus = document.getElementById('session-status');
         const sessionStatusLabel = document.getElementById('session-status-label');
         const feedback = document.getElementById('preview-feedback');
+        const revisionNote = document.getElementById('revision-note');
+        const revisionNoteError = document.getElementById('revision-note-error');
         let sessionStarted = false;
         let sessionClosed = false;
 
@@ -140,8 +148,12 @@ $components = ['Presentasi', 'Penguasaan Materi', 'Metodologi', 'Sistematika'];
             totalOutput.textContent = String(total);
             progressOutput.textContent = `${completed} dari ${scoreInputs.length} komponen sudah dinilai.`;
             const passed = total >= threshold;
-            passStatus.textContent = passed ? 'Lulus' : 'Tidak Lulus';
-            passStatus.className = 'rounded-xl border p-4 text-sm font-semibold ' + (passed ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800');
+            passStatusTitle.textContent = passed ? 'Lulus · Wajib Revisi Proposal' : 'Tidak Lulus';
+            passStatusDetail.textContent = passed
+                ? 'Mahasiswa wajib merevisi proposal berdasarkan catatan dari Penguji 1 (Ketua).'
+                : 'Nilai di bawah 400. Mahasiswa belum lulus seminar proposal.';
+            passStatus.className = 'rounded-xl border p-4 text-sm ' + (passed ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800');
+            if (!passed) revisionNoteError.classList.add('hidden');
         };
 
         const setSessionState = (state) => {
@@ -159,16 +171,26 @@ $components = ['Presentasi', 'Penguasaan Materi', 'Metodologi', 'Sistematika'];
             startButton.disabled = true;
             closeButton.disabled = false;
             scoreInputs.forEach((input) => { input.disabled = false; });
-            document.getElementById('revision-note').disabled = false;
+            revisionNote.disabled = false;
         });
         closeButton.addEventListener('click', () => {
             if (!sessionStarted || sessionClosed) return;
+            const total = Number(totalOutput.textContent || 0);
+            if (total >= threshold && revisionNote.value.trim() === '') {
+                revisionNoteError.classList.remove('hidden');
+                revisionNote.focus();
+                return;
+            }
+            revisionNoteError.classList.add('hidden');
             sessionClosed = true;
             setSessionState('Sesi Ditutup');
             closeButton.disabled = true;
             scoreInputs.forEach((input) => { input.disabled = true; });
-            document.getElementById('revision-note').disabled = true;
+            revisionNote.disabled = true;
             sendButton.disabled = false;
+        });
+        revisionNote.addEventListener('input', () => {
+            if (revisionNote.value.trim() !== '') revisionNoteError.classList.add('hidden');
         });
         sendButton.addEventListener('click', () => {
             feedback.textContent = 'Mockup: hasil akhir berhasil disiapkan untuk dikirim ke mahasiswa.';
