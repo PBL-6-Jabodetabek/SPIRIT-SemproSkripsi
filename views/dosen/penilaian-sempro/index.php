@@ -1,6 +1,6 @@
 <?php
 $page = 'penilaian-sempro';
-$title = 'Penilaian Seminar Proposal - SPIRIT Academic';
+$title = 'Form Penilaian Seminar Proposal - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
@@ -45,7 +45,7 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
 <main class="mx-auto max-w-7xl space-y-6 font-sans">
     <a href="<?= BASE_URL ?>/dosen/sempro/penjadwalan" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path></svg>
-        Kembali ke Jadwal Menguji Seminar Proposal
+        Kembali ke Jadwal Menguji
     </a>
 
     <?php if (!empty($success)): ?>
@@ -285,7 +285,7 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                         </div>
                     </section>
                 </div>
-            <?php endforeach; ?>
+            </section>
         </section>
 
         <aside class="lg:sticky lg:top-6" aria-labelledby="summary-heading">
@@ -294,7 +294,6 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                     <h2 id="summary-heading" class="text-base font-bold text-slate-800">Ringkasan Penilaian</h2>
                     <p class="mt-1 text-xs text-slate-500">Ringkasan nilai tersimpan per mahasiswa.</p>
                 </div>
-
                 <div class="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
                     <svg class="mt-0.5 h-5 w-5 shrink-0 text-blue-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10A8 8 0 112 10a8 8 0 0116 0zm-8-4a1 1 0 100 2 1 1 0 000-2zm-1 4a1 1 0 000 2h.5v2a1 1 0 002 0v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
                     <p class="text-sm leading-relaxed text-blue-900">

@@ -74,6 +74,7 @@ Route::group('/mahasiswa/sempro/pendaftaran', function () {
     Route::post('/daftar', 'mahasiswa/PendaftaranSempro@daftar');
 });
 Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
+Route::get('/mahasiswa/sempro/revisi', 'mahasiswa/RevisiProposal@index');
 
 Route::group('/mahasiswa/sempro/bimbingan', function () {
     Route::get('/', 'mahasiswa/BimbinganSempro@index');
@@ -131,6 +132,7 @@ Route::post('/dosen/sempro/penjadwalan/{id}/nilai/tutup', 'dosen/PenilaianSempro
 Route::get('/dosen/skripsi/penjadwalan', 'dosen/PenjadwalanSkripsi@index');
 
 Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');
+Route::get('/dosen/sempro/revisi', 'dosen/RevisiProposal@index');
 Route::get('/dosen/sempro/pengajuan/{id}', 'dosen/PengajuanSempro@detail');
 Route::post('/dosen/sempro/pengajuan/{id}/setujui', 'dosen/PengajuanSempro@approve');
 Route::post('/dosen/sempro/pengajuan/{id}/tolak', 'dosen/PengajuanSempro@reject');
