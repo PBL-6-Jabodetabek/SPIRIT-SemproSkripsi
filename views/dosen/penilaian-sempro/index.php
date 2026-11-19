@@ -3,203 +3,388 @@ $page = 'penilaian-sempro';
 $title = 'Form Penilaian Seminar Proposal - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
-$student = [
-    'name' => 'Bagas Wicaksono',
-    'nim' => '2307411001',
-    'title' => 'Sistem Rekomendasi Topik Tugas Akhir Berbasis Web',
-    'date' => 'Senin, 23 November 2026',
-    'time' => '09.00–10.30 WIB',
-    'location' => 'Ruang A-303',
-];
-$components = ['Presentasi', 'Penguasaan Materi', 'Metodologi', 'Sistematika'];
+$escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+$formatNumber = static function ($value): string {
+    $num = (float) $value;
+    if (abs($num - round($num)) < 0.0001) {
+        return (string) (int) round($num);
+    }
+    return rtrim(rtrim(number_format($num, 2, '.', ''), '0'), '.');
+};
+
+$session = is_array($session ?? null) ? $session : [];
+$members = is_array($session['members'] ?? null) ? $session['members'] : [];
+$examiners = is_array($session['examiners'] ?? null) ? $session['examiners'] : [];
+$components = is_array($components ?? null) ? $components : [];
+$isChair = (bool) ($isChair ?? false);
+$examinerRoleLabel = (string) ($examinerRoleLabel ?? ($isChair ? 'Ketua Penguji' : 'Anggota Penguji'));
+$isStarted = (bool) ($isStarted ?? false);
+$isClosed = (bool) ($isClosed ?? false);
+$canStart = (bool) ($canStart ?? false);
+$viewDelaySeconds = max(0, (int) ($viewDelaySeconds ?? 10));
+$delayPending = (bool) ($delayPending ?? false);
+$delayRemainingSeconds = max(0, (int) ($delayRemainingSeconds ?? 0));
+$baseActionUrl = (string) ($baseActionUrl ?? (BASE_URL . '/dosen/sempro/penjadwalan/' . rawurlencode((string) ($session['id'] ?? '')) . '/nilai'));
+
+$canEdit = $isChair && $isStarted && !$isClosed && !empty($components);
+$maxScore = (float) ($session['max_score'] ?? 0);
+$minimumScore = (float) ($session['minimum_score'] ?? 0);
+$minimumConfigured = (bool) ($session['minimum_configured'] ?? true);
+
+$inputClass = 'block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500';
+$statusLabel = $isClosed ? 'Sesi Ditutup' : ($isStarted ? 'Sesi Sedang Berjalan' : 'Sesi Belum Dimulai');
+$statusClass = $isClosed
+    ? 'border-slate-300 bg-slate-100 text-slate-700'
+    : ($isStarted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800');
+$startLabel = $escape(trim((string) ($session['date'] ?? '') . ' ' . (string) ($session['start'] ?? '')));
+$sessionLink = trim((string) ($session['link'] ?? ''));
+$sessionLinkScheme = strtolower((string) parse_url($sessionLink, PHP_URL_SCHEME));
+$validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($sessionLinkScheme, ['http', 'https'], true);
 ?>
 
-<!-- Struktur: informasi mahasiswa dan sesi, form penilaian di kiri, ringkasan sticky di kanan. -->
 <main class="mx-auto max-w-7xl space-y-6 font-sans">
     <a href="<?= BASE_URL ?>/dosen/sempro/penjadwalan" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path></svg>
         Kembali ke Jadwal Menguji
     </a>
 
+    <?php if (!empty($success)): ?>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800" role="status">
+            <?= $escape($success) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if (!empty($error)): ?>
+        <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800" role="alert">
+            <?= $escape($error) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if (empty($components)): ?>
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+            Rubrik penilaian Seminar Proposal belum memiliki komponen penilaian. Hubungi admin untuk melengkapi rubrik terlebih dahulu.
+        </div>
+    <?php elseif (!$minimumConfigured): ?>
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+            Nilai minimum kelulusan Seminar Proposal belum diatur pada Tahun Akademik. Sistem menggunakan batas default <?= $escape($formatNumber($minimumScore)) ?> dari <?= $escape($formatNumber($maxScore)) ?>.
+        </div>
+    <?php endif; ?>
+
     <header class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div class="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-            <div class="min-w-0 flex-1">
-                <p class="text-xs font-semibold uppercase tracking-wider text-primary">Seminar Proposal · Tahun Akademik 2026/2027</p>
-                <h1 class="mt-1 text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Form Penilaian Seminar Proposal</h1>
-                <dl class="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-                    <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nama Mahasiswa</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= htmlspecialchars($student['name'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-                    <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">NIM</dt><dd class="mt-1 text-sm font-medium tabular-nums text-slate-700"><?= htmlspecialchars($student['nim'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-                    <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Judul Proposal</dt><dd class="mt-1 text-sm leading-relaxed text-slate-700"><?= htmlspecialchars($student['title'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-                </dl>
-            </div>
-            <div class="flex shrink-0 flex-col gap-3 xl:items-end">
-                <span id="session-status" class="inline-flex w-fit items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800" role="status" aria-live="polite">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
-                    <span id="session-status-label">Menunggu Waktu Mulai</span>
-                </span>
-                <div class="text-sm text-slate-600 xl:text-right"><p><strong class="font-semibold text-slate-700">Jadwal:</strong> <?= htmlspecialchars($student['date'] . ' · ' . $student['time'], ENT_QUOTES, 'UTF-8') ?></p><p><strong class="font-semibold text-slate-700">Lokasi:</strong> <?= htmlspecialchars($student['location'], ENT_QUOTES, 'UTF-8') ?></p></div>
-                <div class="flex flex-wrap gap-2 xl:justify-end">
-                    <button id="start-session" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>Mulai Sesi
-                    </button>
-                    <button id="close-session" type="button" disabled class="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>Tutup Sesi
-                    </button>
+            <div class="min-w-0">
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Seminar Proposal · Tahun Akademik <?= $escape($session['academic_year'] ?? '-') ?></p>
+                <h1 class="mt-2 text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Penilaian Seminar Proposal</h1>
+                <p class="mt-1 text-sm font-semibold text-slate-700"><?= $escape($session['title'] ?? '-') ?></p>
+                <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
+                    <span>Pembimbing: <strong class="font-semibold text-slate-700"><?= $escape($session['pembimbing'] ?? '-') ?></strong></span>
+                    <span><?= count($members) ?> mahasiswa <?= count($members) > 1 ? 'dalam sesi kelompok' : '(individu)' ?></span>
+                    <?php if (!empty($session['rubrik_nama'])): ?>
+                        <span>Rubrik: <strong class="font-semibold text-slate-700"><?= $escape($session['rubrik_nama']) ?></strong></span>
+                    <?php endif; ?>
                 </div>
+                <?php if (!empty($examiners)): ?>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <?php foreach ($examiners as $examiner): ?>
+                            <span class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium <?= !empty($examiner['is_chair']) ? 'border-primary/30 bg-primary/5 text-primary' : 'border-slate-200 bg-slate-50 text-slate-600' ?>">
+                                <strong><?= $escape($examiner['peran'] ?? 'Penguji') ?>:</strong>
+                                <?= $escape($examiner['nama'] ?? '-') ?>
+                            </span>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center xl:flex-col xl:items-end">
+                <span class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-semibold <?= $statusClass ?>" role="status"><?= $escape($statusLabel) ?></span>
+                <div class="text-sm text-slate-600 sm:text-right">
+                    <p><span class="font-semibold text-slate-700">Jadwal:</span> <?= $escape($session['date'] ?? '-') ?> · <?= $escape($session['start'] ?? '-') ?>–<?= $escape($session['end'] ?? '-') ?> WIB</p>
+                    <p>
+                        <span class="font-semibold text-slate-700">Lokasi:</span>
+                        <?php if (($session['jenis_pelaksanaan'] ?? '') === 'daring' && $validSessionLink): ?>
+                            <a href="<?= $escape($sessionLink) ?>" target="_blank" rel="noopener noreferrer" class="font-semibold text-primary underline underline-offset-2 hover:text-primaryhover"><?= $escape($sessionLink) ?></a>
+                        <?php else: ?>
+                            <?= $escape($session['room'] ?? '-') ?>
+                        <?php endif; ?>
+                    </p>
+                    <p class="mt-1 text-xs text-slate-500">Peran Anda: <strong class="font-semibold text-slate-700"><?= $escape($examinerRoleLabel) ?></strong></p>
+                </div>
+
+                <?php if ($isChair && !$isStarted && !$isClosed): ?>
+                    <form method="POST" action="<?= $escape($baseActionUrl . '/mulai') ?>">
+                        <?= Auth::csrfField() ?>
+                        <button type="submit" <?= $canStart ? '' : 'disabled' ?> class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+                            Mulai Sesi Penilaian
+                        </button>
+                    </form>
+                    <?php if (!$canStart): ?>
+                        <p class="text-xs text-slate-500">Sesi baru dapat dimulai pada <?= $startLabel ?> WIB.</p>
+                    <?php endif; ?>
+                <?php endif; ?>
             </div>
         </div>
     </header>
 
-    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-        <section class="space-y-6 lg:col-span-2" aria-labelledby="score-form-heading">
-            <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
-                    <h2 id="score-form-heading" class="text-base font-bold text-slate-800">Form Penilaian</h2>
-                    <p class="mt-1 text-sm text-slate-500">Isi nilai untuk setiap komponen dengan rentang 0 sampai 100.</p>
+    <?php if (!$isChair): ?>
+        <div class="flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 sm:flex-row sm:items-center sm:justify-between" role="status">
+            <div class="flex items-start gap-3">
+                <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10A8 8 0 112 10a8 8 0 0116 0zm-8-4a1 1 0 100 2 1 1 0 000-2zm-1 4a1 1 0 000 2h.5v2a1 1 0 002 0v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
+                <div>
+                    <p class="font-semibold">Mode Pengamatan (Anggota Penguji)</p>
+                    <p class="mt-0.5 text-xs leading-relaxed text-blue-800">
+                        Hanya Ketua Penguji yang dapat memulai sesi, mengisi nilai, menulis catatan revisi, serta menutup sesi.
+                        <?php if ($delayPending): ?>
+                            Pembaruan nilai dari Ketua Penguji sedang menunggu jeda sinkronisasi sistem (±<?= $delayRemainingSeconds ?> detik).
+                        <?php else: ?>
+                            Penilaian yang disimpan Ketua Penguji akan tampil di sini dengan jeda sinkronisasi sistem <?= $viewDelaySeconds ?> detik.
+                        <?php endif; ?>
+                    </p>
                 </div>
-                <div class="divide-y divide-slate-100">
-                    <?php foreach ($components as $index => $component): ?>
-                        <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                            <div class="flex min-w-0 items-center gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary" aria-hidden="true"><?= $index + 1 ?></span><div><h3 class="text-sm font-semibold text-slate-800"><?= htmlspecialchars($component, ENT_QUOTES, 'UTF-8') ?></h3><p class="mt-0.5 text-xs text-slate-500">Nilai komponen (maksimal 100)</p></div></div>
-                            <div class="w-full sm:w-40">
-                                <label for="score-<?= $index ?>" class="mb-1 block text-xs font-semibold text-slate-600">Nilai <span class="font-normal">(0–100)</span></label>
-                                <input id="score-<?= $index ?>" name="nilai[]" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0–100" data-score-input disabled class="block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400" aria-describedby="score-help-<?= $index ?>">
-                                <p id="score-help-<?= $index ?>" class="mt-1 text-xs text-slate-500">Masukkan nilai 0–100.</p>
+            </div>
+            <a href="<?= $escape($baseActionUrl) ?>" class="inline-flex shrink-0 items-center justify-center rounded-lg border border-blue-300 bg-white px-3 py-2 text-xs font-semibold text-blue-800 transition-colors hover:bg-blue-100">
+                Perbarui Tampilan
+            </a>
+        </div>
+    <?php endif; ?>
+
+    <?php if (count($members) > 1): ?>
+        <nav class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-label="Navigasi mahasiswa yang dinilai">
+            <div class="mb-3">
+                <h2 class="text-sm font-bold text-slate-800">Penilaian Per Mahasiswa</h2>
+                <p class="mt-1 text-xs text-slate-500">Seminar dilakukan berkelompok, tetapi nilai, catatan revisi, dan status kelulusan dinilai terpisah untuk setiap mahasiswa pada halaman ini.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <?php foreach ($members as $index => $member): ?>
+                    <a href="#member-panel-<?= $index ?>" class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-left text-sm font-semibold text-slate-700 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary">
+                        <span><?= $escape($member['name'] ?? '-') ?></span>
+                        <span class="mt-0.5 block text-xs font-normal text-slate-500">
+                            NIM <?= $escape($member['nim'] ?? '-') ?>
+                            <?php if (!empty($member['status_hasil'])): ?>
+                                · <strong><?= $escape($member['status_hasil']) ?></strong>
+                            <?php endif; ?>
+                        </span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </nav>
+    <?php endif; ?>
+
+    <?php if ($isChair && !$isClosed): ?>
+        <form method="POST" action="<?= $escape($baseActionUrl . '/tutup') ?>" class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+            <?= Auth::csrfField() ?>
+    <?php else: ?>
+        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+    <?php endif; ?>
+
+        <section class="space-y-8 lg:col-span-2" aria-label="Form penilaian setiap mahasiswa">
+            <?php foreach ($members as $memberIndex => $member): ?>
+                <?php
+                $memberTaId = (string) ($member['tugas_akhir_id'] ?? $memberIndex);
+                $memberScores = is_array($member['scores'] ?? null) ? $member['scores'] : [];
+                $hiddenComponents = is_array($member['hidden_score_components'] ?? null) ? $member['hidden_score_components'] : [];
+                $memberStatus = $member['status_hasil'] ?? null;
+                $memberAccepted = $memberStatus === 'Diterima';
+                ?>
+                <div id="member-panel-<?= $memberIndex ?>" class="space-y-4">
+                    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-label="Informasi mahasiswa">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    Mahasiswa<?= count($members) > 1 ? ' · ' . ($memberIndex + 1) . ' dari ' . count($members) : '' ?>
+                                </p>
+                                <h2 class="mt-1 text-lg font-bold text-slate-800"><?= $escape($member['name'] ?? '-') ?></h2>
+                                <p class="mt-1 text-sm text-slate-500">
+                                    NIM <?= $escape($member['nim'] ?? '-') ?>
+                                    <span class="px-1">·</span>
+                                    <?= $escape($member['class'] ?? '-') ?>
+                                    <span class="px-1">·</span>
+                                    <?= $escape($member['prodi'] ?? '-') ?>
+                                </p>
+                            </div>
+                            <div class="flex flex-col items-start gap-2 sm:items-end">
+                                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                                    Bimbingan sebelum seminar: <strong class="text-slate-800"><?= (int) ($member['bimbingan_sebelum'] ?? 0) ?> kali</strong>
+                                </div>
+                                <?php if ($memberStatus !== null): ?>
+                                    <span class="inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $memberAccepted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800' ?>">
+                                        <?= $escape($memberStatus) ?> (<?= $escape($formatNumber($member['total_score'] ?? 0)) ?> / <?= $escape($formatNumber($maxScore)) ?>)
+                                    </span>
+                                <?php endif; ?>
                             </div>
                         </div>
-                    <?php endforeach; ?>
-                </div>
-            </section>
+                    </section>
 
-            <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="revision-note-heading">
-                <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
-                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 id="revision-note-heading" class="text-base font-bold text-slate-800">Catatan Revisi</h2><p class="mt-1 text-sm text-slate-500">Tuliskan arahan perbaikan proposal untuk mahasiswa.</p></div><span class="inline-flex w-fit items-center rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary">Penguji 1 · Ketua</span></div>
-                </div>
-                <div class="p-5 sm:p-6">
-                    <label for="revision-note" class="mb-1.5 block text-sm font-semibold text-slate-700">Catatan dari Penguji 1 (Ketua)</label>
-                    <textarea id="revision-note" name="catatan_revisi" rows="5" placeholder="Tuliskan catatan revisi untuk mahasiswa..." disabled class="block w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"></textarea>
-                    <p class="mt-2 text-xs leading-relaxed text-slate-500">Mahasiswa yang lulus tetap wajib melakukan revisi berdasarkan catatan Ketua Penguji. Jika nilai mencapai 400, catatan ini harus diisi sebelum sesi ditutup.</p>
-                    <p id="revision-note-error" class="mt-2 hidden text-xs font-semibold text-red-700" role="alert">Isi catatan revisi Ketua Penguji sebelum menutup sesi untuk mahasiswa yang lulus.</p>
+                    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="rubric-heading-<?= $memberIndex ?>">
+                        <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
+                            <h3 id="rubric-heading-<?= $memberIndex ?>" class="text-base font-bold text-slate-800">Form Penilaian &amp; Rubrik</h3>
+                            <p class="mt-1 text-sm text-slate-500">
+                                Nilai akhir adalah total dari <?= count($components) ?> komponen. Maksimum <?= $escape($formatNumber($maxScore)) ?>.
+                            </p>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            <?php foreach ($components as $componentIndex => $component): ?>
+                                <?php
+                                $componentId = (string) ($component['id'] ?? $componentIndex);
+                                $componentMax = (int) ($component['max_nilai'] ?? 100);
+                                $isHiddenByDelay = !empty($hiddenComponents[$componentId]);
+                                $scoreVal = $isHiddenByDelay ? '' : (string) ($memberScores[$componentId] ?? '');
+                                ?>
+                                <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600"><?= $componentIndex + 1 ?></span>
+                                            <h4 class="text-sm font-semibold text-slate-800"><?= $escape($component['nama'] ?? $component['name'] ?? '-') ?></h4>
+                                        </div>
+                                        <p class="mt-1 pl-9 text-xs text-slate-500">Skor maksimum komponen: <?= $componentMax ?></p>
+                                    </div>
+                                    <div class="w-full sm:w-40">
+                                        <label for="score-<?= $memberIndex ?>-<?= $escape($componentId) ?>" class="mb-1 block text-xs font-semibold text-slate-600">Nilai (0–<?= $componentMax ?>)</label>
+                                        <input
+                                            id="score-<?= $memberIndex ?>-<?= $escape($componentId) ?>"
+                                            name="scores[<?= $escape($memberTaId) ?>][<?= $escape($componentId) ?>]"
+                                            type="number"
+                                            min="0"
+                                            max="<?= $componentMax ?>"
+                                            step="0.01"
+                                            inputmode="decimal"
+                                            placeholder="<?= $isHiddenByDelay ? 'Sinkronisasi...' : '0–' . $componentMax ?>"
+                                            value="<?= $escape($scoreVal) ?>"
+                                            class="<?= $inputClass ?>"
+                                            <?= $canEdit ? '' : 'disabled' ?>
+                                        >
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </section>
+
+                    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="revision-heading-<?= $memberIndex ?>">
+                        <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
+                            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <h3 id="revision-heading-<?= $memberIndex ?>" class="text-base font-bold text-slate-800">Catatan Revisi</h3>
+                                    <p class="mt-1 text-sm text-slate-500">Catatan disimpan terpisah untuk mahasiswa <?= $escape($member['name'] ?? '-') ?>.</p>
+                                </div>
+                                <span class="inline-flex self-start rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary">Khusus Ketua Penguji</span>
+                            </div>
+                        </div>
+                        <div class="p-5 sm:p-6">
+                            <label for="revision-<?= $memberIndex ?>" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Arahan revisi</label>
+                            <textarea
+                                id="revision-<?= $memberIndex ?>"
+                                name="revision[<?= $escape($memberTaId) ?>]"
+                                rows="4"
+                                placeholder="<?= !empty($member['revision_hidden_by_delay']) ? 'Catatan revisi sedang menunggu jeda sinkronisasi...' : 'Tuliskan catatan revisi untuk mahasiswa ini...' ?>"
+                                class="<?= $inputClass ?> resize-y"
+                                <?= $canEdit ? '' : 'disabled' ?>
+                            ><?= !empty($member['revision_hidden_by_delay']) ? '' : $escape($member['revision'] ?? '') ?></textarea>
+                            <p class="mt-2 text-xs text-slate-500">
+                                <?= $isChair ? ($isClosed ? 'Sesi sudah ditutup; catatan revisi telah dikirim ke mahasiswa.' : ($isStarted ? 'Dapat diisi dan disimpan oleh Ketua Penguji sebelum sesi ditutup.' : 'Mulai sesi terlebih dahulu untuk mengisi catatan revisi.')) : 'Hanya dapat diisi oleh Ketua Penguji.' ?>
+                            </p>
+                        </div>
+                    </section>
                 </div>
             </section>
         </section>
 
         <aside class="lg:sticky lg:top-6" aria-labelledby="summary-heading">
             <section class="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <div class="border-b border-slate-100 pb-4"><h2 id="summary-heading" class="text-base font-bold text-slate-800">Ringkasan Nilai</h2><p class="mt-1 text-sm text-slate-500"><?= htmlspecialchars($student['name'], ENT_QUOTES, 'UTF-8') ?></p></div>
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 text-center">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Nilai</p>
-                    <p class="mt-2 text-4xl font-bold tabular-nums tracking-tight text-slate-800"><span id="total-score" aria-live="polite">0</span><span class="ml-1 text-base font-semibold text-slate-400">/ 400</span></p>
-                    <p id="score-progress" class="mt-2 text-xs text-slate-500">0 dari 4 komponen sudah dinilai.</p>
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 id="summary-heading" class="text-base font-bold text-slate-800">Ringkasan Penilaian</h2>
+                    <p class="mt-1 text-xs text-slate-500">Ringkasan nilai tersimpan per mahasiswa.</p>
                 </div>
                 <div class="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
                     <svg class="mt-0.5 h-5 w-5 shrink-0 text-blue-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10A8 8 0 112 10a8 8 0 0116 0zm-8-4a1 1 0 100 2 1 1 0 000-2zm-1 4a1 1 0 000 2h.5v2a1 1 0 002 0v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
-                    <p class="text-sm leading-relaxed text-blue-900">Nilai minimum kelulusan: <strong>400</strong></p>
+                    <p class="text-sm leading-relaxed text-blue-900">
+                        Nilai minimum kelulusan: <strong><?= $escape($formatNumber($minimumScore)) ?> dari <?= $escape($formatNumber($maxScore)) ?></strong>
+                    </p>
                 </div>
-                <div id="pass-status" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="status" aria-live="polite">
-                    <p id="pass-status-title" class="font-bold">Tidak Lulus</p>
-                    <p id="pass-status-detail" class="mt-1 leading-relaxed">Nilai belum mencapai batas minimum 400.</p>
+
+                <div class="space-y-3">
+                    <?php foreach ($members as $member): ?>
+                        <?php
+                        $filled = (int) ($member['filled_count'] ?? 0);
+                        $compCount = (int) ($member['component_count'] ?? count($components));
+                        $total = (float) ($member['total_score'] ?? 0);
+                        $statusHasil = $member['status_hasil'] ?? null;
+                        $priorGuidance = (int) ($member['bimbingan_sebelum'] ?? 0);
+                        $targetGuidance = (int) ($member['min_bimbingan_baru'] ?? ($priorGuidance + 1));
+                        ?>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-bold text-slate-800"><?= $escape($member['name'] ?? '-') ?></p>
+                                    <p class="text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?></p>
+                                </div>
+                                <p class="shrink-0 text-base font-bold tabular-nums text-slate-800">
+                                    <?= $escape($formatNumber($total)) ?><span class="text-xs font-semibold text-slate-400"> / <?= $escape($formatNumber($maxScore)) ?></span>
+                                </p>
+                            </div>
+                            <p class="mt-2 text-xs text-slate-500"><?= $filled ?> dari <?= $compCount ?> komponen tersimpan.</p>
+
+                            <?php if ($isClosed && $statusHasil !== null): ?>
+                                <?php if ($statusHasil === 'Diterima'): ?>
+                                    <p class="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800">
+                                        Diterima · Lanjut ke Revisi Proposal
+                                    </p>
+                                <?php else: ?>
+                                    <p class="mt-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-800">
+                                        Tidak Diterima · Kembali ke Bimbingan Proposal (target <?= $targetGuidance ?> kali total; riwayat <?= $priorGuidance ?> kali tetap dihitung, cukup +1 bimbingan)
+                                    </p>
+                                <?php endif; ?>
+                            <?php elseif (!empty($member['all_filled']) && !$delayPending): ?>
+                                <p class="mt-2 text-xs font-semibold <?= !empty($member['meets_minimum']) ? 'text-emerald-700' : 'text-red-700' ?>">
+                                    Pratinjau: <?= !empty($member['meets_minimum']) ? 'Memenuhi nilai minimum (Diterima)' : 'Di bawah nilai minimum (Tidak Diterima)' ?>
+                                </p>
+                            <?php elseif ($delayPending && !$isChair): ?>
+                                <p class="mt-2 text-xs font-medium text-blue-700">Menunggu jeda sinkronisasi nilai (±<?= $delayRemainingSeconds ?> detik).</p>
+                            <?php else: ?>
+                                <p class="mt-2 text-xs text-slate-500">Status kelulusan ditentukan otomatis saat sesi ditutup.</p>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
-                <button id="send-result" type="button" disabled class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"></path><path d="M22 2 15 22l-4-9-9-4Z"></path></svg>Kirim Hasil Akhir
-                </button>
-                <p id="preview-feedback" class="hidden rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800" role="status" aria-live="polite"></p>
+
+                <div class="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-600" role="status">
+                    <?php if ($isClosed): ?>
+                        Sesi telah ditutup oleh Ketua Penguji. Hasil akhir sudah dikirimkan kepada mahasiswa.
+                    <?php elseif ($isStarted): ?>
+                        Sesi sedang berjalan. Simpan draft agar perkembangan nilai tersimpan, lalu tutup sesi untuk mengirimkan hasil akhir ke mahasiswa.
+                    <?php else: ?>
+                        Sesi penilaian hanya dapat dimulai oleh Ketua Penguji setelah menyentuh waktu mulai jadwal (<?= $startLabel ?> WIB).
+                    <?php endif; ?>
+                </div>
+
+                <?php if ($isChair && !$isClosed): ?>
+                    <div class="space-y-2.5">
+                        <button
+                            type="submit"
+                            formaction="<?= $escape($baseActionUrl . '/simpan') ?>"
+                            <?= $canEdit ? '' : 'disabled' ?>
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                        >
+                            Simpan Draft Penilaian
+                        </button>
+                        <button
+                            type="submit"
+                            formaction="<?= $escape($baseActionUrl . '/tutup') ?>"
+                            <?= $canEdit ? '' : 'disabled' ?>
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none"
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+                            Tutup Sesi &amp; Kirim Hasil
+                        </button>
+                    </div>
+                <?php endif; ?>
             </section>
         </aside>
-    </div>
+
+    <?php if ($isChair && !$isClosed): ?>
+        </form>
+    <?php else: ?>
+        </div>
+    <?php endif; ?>
 </main>
-
-<script>
-    (() => {
-        const threshold = 400;
-        const scoreInputs = Array.from(document.querySelectorAll('[data-score-input]'));
-        const totalOutput = document.getElementById('total-score');
-        const progressOutput = document.getElementById('score-progress');
-        const passStatus = document.getElementById('pass-status');
-        const passStatusTitle = document.getElementById('pass-status-title');
-        const passStatusDetail = document.getElementById('pass-status-detail');
-        const startButton = document.getElementById('start-session');
-        const closeButton = document.getElementById('close-session');
-        const sendButton = document.getElementById('send-result');
-        const sessionStatus = document.getElementById('session-status');
-        const sessionStatusLabel = document.getElementById('session-status-label');
-        const feedback = document.getElementById('preview-feedback');
-        const revisionNote = document.getElementById('revision-note');
-        const revisionNoteError = document.getElementById('revision-note-error');
-        let sessionStarted = false;
-        let sessionClosed = false;
-
-        const updateSummary = () => {
-            let total = 0;
-            let completed = 0;
-            scoreInputs.forEach((input) => {
-                const rawValue = input.value.trim();
-                input.setCustomValidity('');
-                if (rawValue === '') return;
-                const value = Number(rawValue);
-                if (!Number.isFinite(value)) return;
-                const boundedValue = Math.min(100, Math.max(0, value));
-                total += boundedValue;
-                completed++;
-                if (value < 0 || value > 100) input.setCustomValidity('Nilai harus antara 0 dan 100.');
-                else input.setCustomValidity('');
-            });
-
-            totalOutput.textContent = String(total);
-            progressOutput.textContent = `${completed} dari ${scoreInputs.length} komponen sudah dinilai.`;
-            const passed = total >= threshold;
-            passStatusTitle.textContent = passed ? 'Lulus · Wajib Revisi Proposal' : 'Tidak Lulus';
-            passStatusDetail.textContent = passed
-                ? 'Mahasiswa wajib merevisi proposal berdasarkan catatan dari Penguji 1 (Ketua).'
-                : 'Nilai di bawah 400. Mahasiswa belum lulus seminar proposal.';
-            passStatus.className = 'rounded-xl border p-4 text-sm ' + (passed ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800');
-            if (!passed) revisionNoteError.classList.add('hidden');
-        };
-
-        const setSessionState = (state) => {
-            sessionStatusLabel.textContent = state;
-            sessionStatus.className = 'inline-flex w-fit items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold ' + (state === 'Sesi Sedang Berjalan'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : (state === 'Sesi Ditutup' ? 'border-slate-200 bg-slate-100 text-slate-700' : 'border-amber-200 bg-amber-50 text-amber-800'));
-        };
-
-        scoreInputs.forEach((input) => input.addEventListener('input', updateSummary));
-        startButton.addEventListener('click', () => {
-            if (sessionStarted || sessionClosed) return;
-            sessionStarted = true;
-            setSessionState('Sesi Sedang Berjalan');
-            startButton.disabled = true;
-            closeButton.disabled = false;
-            scoreInputs.forEach((input) => { input.disabled = false; });
-            revisionNote.disabled = false;
-        });
-        closeButton.addEventListener('click', () => {
-            if (!sessionStarted || sessionClosed) return;
-            const total = Number(totalOutput.textContent || 0);
-            if (total >= threshold && revisionNote.value.trim() === '') {
-                revisionNoteError.classList.remove('hidden');
-                revisionNote.focus();
-                return;
-            }
-            revisionNoteError.classList.add('hidden');
-            sessionClosed = true;
-            setSessionState('Sesi Ditutup');
-            closeButton.disabled = true;
-            scoreInputs.forEach((input) => { input.disabled = true; });
-            revisionNote.disabled = true;
-            sendButton.disabled = false;
-        });
-        revisionNote.addEventListener('input', () => {
-            if (revisionNote.value.trim() !== '') revisionNoteError.classList.add('hidden');
-        });
-        sendButton.addEventListener('click', () => {
-            feedback.textContent = 'Mockup: hasil akhir berhasil disiapkan untuk dikirim ke mahasiswa.';
-            feedback.classList.remove('hidden');
-            sendButton.disabled = true;
-        });
-
-        updateSummary();
-    })();
-</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

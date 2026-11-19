@@ -32,8 +32,6 @@ $openSkripsi = $formatDateTimeInput($readValue('open_skripsi', $readValue('tangg
 $closeSkripsi = $formatDateTimeInput($readValue('close_skripsi', $readValue('tanggal_tutup_regis_skripsi')));
 $minSempro = $readValue('min_sempro', $readValue('nilai_minimum_sempro'));
 $minSkripsi = $readValue('min_skripsi', $readValue('nilai_minimum_skripsi'));
-$rubrikSempro = $readValue('rubrik_sempro_id');
-$rubrikSkripsi = $readValue('rubrik_skripsi_id');
 $action = $isEdit
     ? BASE_URL . '/admin/tahun-akademik/' . urlencode($id) . '/update'
     : BASE_URL . '/admin/tahun-akademik/store';
@@ -64,7 +62,7 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
     </div>
   <?php endif; ?>
 
-  <!-- Struktur form: Data Utama, Pengaturan Registrasi, Ambang Batas Nilai, dan Konfigurasi Rubrik. -->
+  <!-- Struktur form: Data Utama, Pengaturan Registrasi, dan Ambang Batas Nilai. -->
   <form action="<?= $action ?>" method="POST" class="flex flex-col gap-6">
     <?= Auth::csrfField() ?>
 
@@ -134,29 +132,6 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
         <div class="flex flex-col gap-1.5">
           <label for="min_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Skripsi</label>
           <input class="<?= $input ?>" type="number" step="any" id="min_skripsi" name="min_skripsi" placeholder="Maksimal 100" value="<?= htmlspecialchars((string) $minSkripsi) ?>">
-        </div>
-      </div>
-    </section>
-
-    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div class="border-b border-slate-100 px-6 py-4">
-        <h3 class="text-sm font-bold text-slate-800">Konfigurasi Rubrik</h3>
-        <p class="mt-0.5 text-xs text-slate-400">Pilih rubrik penilaian untuk masing-masing tahap.</p>
-      </div>
-      <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
-        <div class="flex flex-col gap-1.5">
-          <label for="rubrik_sempro_id" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Rubrik Penilaian Sempro</label>
-          <select class="<?= $input ?>" id="rubrik_sempro_id" name="rubrik_sempro_id">
-            <option value="">-- Pilih Rubrik --</option>
-            <option value="standar-sempro" <?= $rubrikSempro === 'standar-sempro' ? 'selected' : '' ?>>Rubrik Standar Sempro</option>
-          </select>
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label for="rubrik_skripsi_id" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Rubrik Penilaian Skripsi</label>
-          <select class="<?= $input ?>" id="rubrik_skripsi_id" name="rubrik_skripsi_id">
-            <option value="">-- Pilih Rubrik --</option>
-            <option value="standar-skripsi" <?= $rubrikSkripsi === 'standar-skripsi' ? 'selected' : '' ?>>Rubrik Standar Skripsi</option>
-          </select>
         </div>
       </div>
     </section>
