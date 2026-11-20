@@ -2,10 +2,15 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../core/S3.php';
+require_once __DIR__ . '/../../models/MahasiswaPendaftaranSkripsiModel.php';
+require_once __DIR__ . '/../../vendor/autoload.php';
 
-/** Menangani halaman pendaftaran Sidang Skripsi mahasiswa. */
+use Ramsey\Uuid\Uuid;
+
 class PendaftaranSkripsi
 {
+    private MahasiswaPendaftaranSkripsiModel $model;
     private Loader $load;
     private string $baseRoute = '/mahasiswa/skripsi/pendaftaran';
 
@@ -25,37 +30,302 @@ class PendaftaranSkripsi
             exit;
         }
 
-        $this->load = new Loader();
+        $this->model = new MahasiswaPendaftaranSkripsiModel();
+        $this->load  = new Loader();
     }
 
+    /**
+     * Ambil ID mahasiswa milik user yang sedang login.
+     */
+    private function getMahasiswaId(): string
+    {
+        $user        = Auth::user();
+        $mahasiswaId = $this->model->mahasiswaIdForUser((string) ($user['id'] ?? ''));
+
+        if ($mahasiswaId === null) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            exit;
+        }
+
+        return $mahasiswaId;
+    }
+
+    /**
+     * Periksa apakah periode pendaftaran sidang skripsi sedang dibuka.
+     *
+     * @return array{is_open: bool, message: ?string}
+     */
+    private function checkRegistrationWindow(?array $tugasAkhir): array
+    {
+        if ($tugasAkhir === null) {
+            return [
+                'is_open' => false,
+                'message' => 'Data tugas akhir aktif belum tersedia.',
+            ];
+        }
+
+        $now = time();
+        $openSkripsi  = $tugasAkhir['open_skripsi'] ?? null;
+        $closeSkripsi = $tugasAkhir['close_skripsi'] ?? null;
+
+        if (!empty($openSkripsi)) {
+            $openTs = strtotime((string) $openSkripsi);
+            if ($openTs !== false && $now < $openTs) {
+                return [
+                    'is_open' => false,
+                    'message' => 'Periode pendaftaran sidang skripsi baru dibuka pada ' . date('d M Y H:i', $openTs) . ' WIB.',
+                ];
+            }
+        }
+
+        if (!empty($closeSkripsi)) {
+            $closeTs = strtotime((string) $closeSkripsi);
+            if ($closeTs !== false && $now > $closeTs) {
+                return [
+                    'is_open' => false,
+                    'message' => 'Periode pendaftaran sidang skripsi telah ditutup pada ' . date('d M Y H:i', $closeTs) . ' WIB.',
+                ];
+            }
+        }
+
+        return [
+            'is_open' => true,
+            'message' => null,
+        ];
+    }
+
+    /**
+     * Menampilkan halaman pendaftaran sidang skripsi mahasiswa.
+     */
     public function index(): void
     {
-        $user = Auth::user() ?? [];
+        $mahasiswaId = $this->getMahasiswaId();
+        $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
 
-        $this->load->view('views/mahasiswa/skripsi/pendaftaran.php', [
-            'currentUser' => $user,
-            'mahasiswa' => [
-                'nama_lengkap' => $user['nama_lengkap'] ?? 'Bagas Wicaksono',
-                'nim' => $user['nim'] ?? '2300010001',
-            ],
-            'tugasAkhir' => [
-                'judul' => 'Implementasi Sistem Informasi Akademik untuk Pengelolaan Tugas Akhir',
-            ],
-            'jumlahBimbingan' => 10,
-            'isCertificateVerified' => ($_GET['sertifikat'] ?? 'terverifikasi') !== 'belum',
-            'baseRoute' => $this->baseRoute,
-            'success' => Auth::pullFlash('success'),
-            'error' => Auth::pullFlash('error'),
+        $members       = [];
+        $currentMember = null;
+        $jadwalSkripsi = null;
+
+        if ($tugasAkhir !== null) {
+            $kelompokId = !empty($tugasAkhir['kelompok_id']) ? (string) $tugasAkhir['kelompok_id'] : null;
+            $tahunAkademikId = (string) ($tugasAkhir['tahun_akademik_id'] ?? '');
+
+            $members = $this->model->getGroupMembersWithVerification(
+                $mahasiswaId,
+                $kelompokId,
+                $tahunAkademikId
+            );
+
+            foreach ($members as $member) {
+                if ((string) $member['mahasiswa_id'] === $mahasiswaId) {
+                    $currentMember = $member;
+                    break;
+                }
+            }
+
+            $jadwalSkripsi = $this->model->getJadwalSkripsiByMahasiswa($mahasiswaId);
+        }
+
+        $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
+
+        $this->load->view('views/mahasiswa/pendaftaran-skripsi/index.php', [
+            'currentUser'   => Auth::user(),
+            'mahasiswaId'   => $mahasiswaId,
+            'tugasAkhir'    => $tugasAkhir,
+            'members'       => $members,
+            'currentMember' => $currentMember,
+            'jadwalSkripsi' => $jadwalSkripsi,
+            'windowStatus'  => $windowStatus,
+            'baseRoute'     => $this->baseRoute,
+            'success'       => Auth::pullFlash('success'),
+            'error'         => Auth::pullFlash('error'),
         ]);
     }
 
     /**
-     * Penyimpanan belum tersedia pada mockup ini. Beri umpan balik yang jujur
-     * kepada pengguna sampai alur pendaftaran tersambung ke backend.
+     * Mengirim notice "Pengajuan Mau Sidang Skripsi" ke dosen pembimbing.
      */
-    public function store(): void
+    public function ajukan(): void
     {
-        Auth::flash('error', 'Pengajuan sidang belum dapat dikirim dari halaman ini.');
+        $user        = Auth::user();
+        $userId      = (string) ($user['id'] ?? '');
+        $mahasiswaId = $this->getMahasiswaId();
+        $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
+
+        if ($tugasAkhir === null) {
+            Auth::flash('error', 'Data tugas akhir aktif belum ditemukan.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
+        if (!$windowStatus['is_open']) {
+            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran sidang skripsi belum aktif.'));
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        if (empty($tugasAkhir['dosen_pembimbing_id'])) {
+            Auth::flash('error', 'Dosen pembimbing belum ditetapkan untuk tugas akhir Anda.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $kelompokId = !empty($tugasAkhir['kelompok_id']) ? (string) $tugasAkhir['kelompok_id'] : null;
+        $tahunAkademikId = (string) ($tugasAkhir['tahun_akademik_id'] ?? '');
+
+        $members = $this->model->getGroupMembersWithVerification(
+            $mahasiswaId,
+            $kelompokId,
+            $tahunAkademikId
+        );
+
+        $eligibleTaIds   = [];
+        $blockedMessages = [];
+
+        foreach ($members as $member) {
+            if (!empty($member['sudah_daftar'])) {
+                continue;
+            }
+
+            $approvalStatus = (string) ($member['status_persetujuan_dosen'] ?? 'belum_diajukan');
+            if (in_array($approvalStatus, ['menunggu', 'disetujui'], true)) {
+                continue;
+            }
+
+            if (empty($member['bimbingan_cukup'])) {
+                $blockedMessages[] = $member['nama'] . ' (bimbingan ' . $member['jumlah_bimbingan'] . '/' . $member['min_bimbingan'] . ')';
+                continue;
+            }
+
+            if (empty($member['sertifikat_cukup'])) {
+                $blockedMessages[] = $member['nama'] . ' (belum unggah minimal 1 sertifikat)';
+                continue;
+            }
+
+            $certSummary = $member['sertifikat_summary'] ?? [];
+            if (!empty($certSummary['rejected_count']) && empty($certSummary['valid_count']) && empty($certSummary['pending_count'])) {
+                $blockedMessages[] = $member['nama'] . ' (sertifikat ditolak oleh admin, perbarui di profil)';
+                continue;
+            }
+
+            $eligibleTaIds[] = (string) $member['tugas_akhir_id'];
+        }
+
+        if (empty($eligibleTaIds)) {
+            $detail = !empty($blockedMessages)
+                ? ' Syarat belum terpenuhi: ' . implode(', ', $blockedMessages) . '.'
+                : ' Semua anggota yang memenuhi syarat sudah mengajukan atau telah terdaftar.';
+            Auth::flash('error', 'Pengajuan ke dosen pembimbing belum dapat dikirim.' . $detail);
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        try {
+            $this->model->ajukanSidang($eligibleTaIds, $userId);
+            Auth::flash('success', 'Notice "Pengajuan Mau Sidang Skripsi" berhasil dikirim ke dosen pembimbing.');
+        } catch (\Throwable $e) {
+            error_log('PendaftaranSkripsi::ajukan error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal mengirim pengajuan ke dosen pembimbing. Silakan coba kembali.');
+        }
+
+        header('Location: ' . BASE_URL . $this->baseRoute);
+        exit;
+    }
+
+    /**
+     * Memfinalisasi pendaftaran sidang skripsi untuk mahasiswa yang dipilih & terverifikasi.
+     */
+    public function daftar(): void
+    {
+        $user        = Auth::user();
+        $userId      = (string) ($user['id'] ?? '');
+        $mahasiswaId = $this->getMahasiswaId();
+        $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
+
+        if ($tugasAkhir === null) {
+            Auth::flash('error', 'Data tugas akhir aktif belum ditemukan.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
+        if (!$windowStatus['is_open']) {
+            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran sidang skripsi belum aktif.'));
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $selectedRaw = $_POST['anggota_kelompok'] ?? [];
+        if (!is_array($selectedRaw)) {
+            $selectedRaw = [$selectedRaw];
+        }
+
+        $selectedIds = array_values(array_unique(array_filter(
+            array_map(static fn($id): string => trim((string) $id), $selectedRaw),
+            static fn(string $id): bool => $id !== ''
+        )));
+
+        // Jika form tidak mengirim anggota_kelompok (mode perorangan), gunakan mahasiswa login
+        if (empty($selectedIds)) {
+            $selectedIds = [$mahasiswaId];
+        }
+
+        $kelompokId = !empty($tugasAkhir['kelompok_id']) ? (string) $tugasAkhir['kelompok_id'] : null;
+        $tahunAkademikId = (string) ($tugasAkhir['tahun_akademik_id'] ?? '');
+
+        $members = $this->model->getGroupMembersWithVerification(
+            $mahasiswaId,
+            $kelompokId,
+            $tahunAkademikId
+        );
+
+        $membersById = [];
+        foreach ($members as $member) {
+            $membersById[(string) $member['mahasiswa_id']] = $member;
+        }
+
+        $taIdsToRegister = [];
+        $registeredNames = [];
+        $invalidReasons  = [];
+
+        foreach ($selectedIds as $selectedId) {
+            if (!isset($membersById[$selectedId])) {
+                $invalidReasons[] = 'Mahasiswa yang dipilih tidak termasuk dalam kelompok atau data tugas akhir Anda.';
+                continue;
+            }
+
+            $member = $membersById[$selectedId];
+            if (empty($member['siap_daftar'])) {
+                $reason = !empty($member['alasan_belum_siap'])
+                    ? (string) $member['alasan_belum_siap']
+                    : 'komponen verifikasi belum lengkap';
+                $invalidReasons[] = $member['nama'] . ' (' . $reason . ')';
+                continue;
+            }
+
+            $taIdsToRegister[] = (string) $member['tugas_akhir_id'];
+            $registeredNames[] = (string) $member['nama'];
+        }
+
+        if (!empty($invalidReasons)) {
+            Auth::flash('error', 'Pendaftaran tidak dapat diproses: ' . implode('; ', $invalidReasons) . '.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        try {
+            $this->model->daftarSidang($taIdsToRegister, $userId);
+            Auth::flash(
+                'success',
+                'Pendaftaran sidang skripsi berhasil dikirim untuk: ' . implode(', ', $registeredNames) . '. Menunggu penetapan jadwal dari admin.'
+            );
+        } catch (\Throwable $e) {
+            error_log('PendaftaranSkripsi::daftar error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal memproses pendaftaran sidang skripsi. Silakan coba kembali.');
+        }
+
         header('Location: ' . BASE_URL . $this->baseRoute);
         exit;
     }
