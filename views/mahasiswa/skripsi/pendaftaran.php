@@ -80,11 +80,26 @@ $isCertificateVerified = isset($isCertificateVerified) ? (bool) $isCertificateVe
             <li class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <p class="text-sm font-semibold text-slate-800">Sertifikat persyaratan</p>
-                    <p class="mt-1 text-sm text-slate-500">Status verifikasi sertifikat oleh Admin.</p>
+                    <p class="mt-1 text-sm text-slate-500">Status verifikasi sertifikat oleh Admin (minimum 1 sertifikat terverifikasi valid).</p>
                 </div>
-                <span id="certificate-status" class="inline-flex items-center gap-1.5 self-start rounded-lg border px-3 py-1.5 text-xs font-semibold sm:self-auto"></span>
+                <?php if ($isCertificateVerified): ?>
+                    <span class="inline-flex items-center gap-1.5 self-start rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:self-auto">
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.415l-7.2 7.2a1 1 0 01-1.415 0l-3.6-3.6a1 1 0 011.415-1.415l2.892 2.893 6.493-6.493a1 1 0 011.415 0z" clip-rule="evenodd"/></svg>
+                        Terverifikasi
+                    </span>
+                <?php else: ?>
+                    <span class="inline-flex items-center gap-1.5 self-start rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 sm:self-auto">
+                        Belum diverifikasi
+                    </span>
+                <?php endif; ?>
             </li>
         </ul>
+        <?php if (!$isCertificateVerified): ?>
+            <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
+                <p class="font-bold mb-1">Perhatian Sertifikat:</p>
+                <p>Anda belum memiliki sertifikat yang diverifikasi valid oleh Admin. Silakan unggah sertifikat di halaman <a href="<?= BASE_URL ?>/profil/edit" class="font-semibold underline hover:text-primary">Edit Profil</a>.</p>
+            </div>
+        <?php endif; ?>
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="form-pendaftaran-title">
@@ -99,42 +114,15 @@ $isCertificateVerified = isset($isCertificateVerified) ? (bool) $isCertificateVe
                 <span class="text-sm leading-relaxed text-slate-700">Saya menyatakan bahwa persyaratan pendaftaran sidang skripsi telah dipenuhi dan data yang disampaikan benar.</span>
             </label>
             <div class="flex flex-col items-start justify-between gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center">
-                <p id="certificate-warning" class="hidden text-sm font-medium text-red-700" role="alert">Sertifikat Anda belum diverifikasi oleh Admin.</p>
-                <button id="submit-registration" type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none sm:ml-auto sm:w-auto">
+                <?php if (!$isCertificateVerified): ?>
+                    <p class="text-sm font-medium text-red-700" role="alert">Sertifikat Anda belum diverifikasi oleh Admin.</p>
+                <?php endif; ?>
+                <button type="submit" <?= ($isCertificateVerified && $bimbinganTercapai) ? '' : 'disabled' ?> class="inline-flex w-full items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none sm:ml-auto sm:w-auto">
                     Ajukan Sidang Skripsi
                 </button>
             </div>
         </form>
     </section>
 </main>
-
-<script>
-    // Demo UI: ubah ke false untuk memperlihatkan status sertifikat belum terverifikasi.
-    let isCertificateVerified = <?= $isCertificateVerified ? 'true' : 'false' ?>;
-
-    const certificateStatus = document.getElementById('certificate-status');
-    const submitButton = document.getElementById('submit-registration');
-    const certificateWarning = document.getElementById('certificate-warning');
-    const declarationCheckbox = document.getElementById('pernyataan-sidang');
-    const hasEnoughGuidance = <?= $bimbinganTercapai ? 'true' : 'false' ?>;
-
-    function updateRegistrationState() {
-        const canSubmit = isCertificateVerified && hasEnoughGuidance && declarationCheckbox.checked;
-        submitButton.disabled = !canSubmit;
-        certificateWarning.classList.toggle('hidden', isCertificateVerified);
-
-        certificateStatus.className = 'inline-flex items-center gap-1.5 self-start rounded-lg border px-3 py-1.5 text-xs font-semibold sm:self-auto';
-        if (isCertificateVerified) {
-            certificateStatus.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-700');
-            certificateStatus.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.704 5.29a1 1 0 010 1.415l-7.2 7.2a1 1 0 01-1.415 0l-3.6-3.6a1 1 0 011.415-1.415l2.892 2.893 6.493-6.493a1 1 0 011.415 0z" clip-rule="evenodd"/></svg>Terverifikasi';
-        } else {
-            certificateStatus.classList.add('border-red-200', 'bg-red-50', 'text-red-700');
-            certificateStatus.textContent = 'Belum diverifikasi';
-        }
-    }
-
-    declarationCheckbox.addEventListener('change', updateRegistrationState);
-    updateRegistrationState();
-</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

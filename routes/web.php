@@ -39,10 +39,10 @@ Route::post('/logout', 'Logout@logout');
 
 // ----------------------------------------------------------------------------
 // 3. Profil Pengguna (Dosen, Mahasiswa, Admin)
-// Mendukung URL /profil maupun /profile langsung tanpa 404
+// Mendukung URL /profil langsung tanpa 404
+
 // ----------------------------------------------------------------------------
 Route::get('/profil', 'Profile@index');
-Route::get('/profile', 'Profile@index');
 
 Route::get('/profil/edit', 'Profile@edit');
 Route::get('/profil/edit/{id}', 'Profile@edit');
