@@ -611,7 +611,6 @@ class MahasiswaPendaftaranSkripsiModel
         }
 
         // Ambil daftar penguji sidang skripsi
-        $jadwalId = (string) $row['jadwal_id'];
         $pengujiStmt = $this->db->prepare("
             SELECT p.peran,
                    d.nama_lengkap,
@@ -619,11 +618,12 @@ class MahasiswaPendaftaranSkripsiModel
                    d.gelar_belakang
             FROM penguji p
             JOIN dosen d ON d.id = p.dosen_id AND d.deleted_at IS NULL
-            WHERE p.jadwal_id = ?
+            WHERE p.tugas_akhir_id = ?
+              AND p.kategori = 'skripsi'
               AND p.deleted_at IS NULL
-            ORDER BY CASE WHEN p.peran = 'ketua_penguji' THEN 0 ELSE 1 END, d.nama_lengkap ASC
+            ORDER BY CASE WHEN LOWER(p.peran) = 'ketua' THEN 0 ELSE 1 END, d.nama_lengkap ASC
         ");
-        $pengujiStmt->execute([$jadwalId]);
+        $pengujiStmt->execute([(string) $row['jadwal_tugas_akhir_id']]);
         $row['penguji'] = $pengujiStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         return $row;
