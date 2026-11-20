@@ -82,7 +82,29 @@ $initials = static function (string $name): string {
                 </li>
             <?php endforeach; ?>
         </ol>
-        <?php if ($passed): ?><div class="border-t border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900 sm:px-6"><p class="font-semibold">Seminar proposal lulus dengan revisi.</p><p class="mt-1">Silakan perbaiki proposal berdasarkan catatan penguji sebelum melanjutkan ke tahap berikutnya.</p></div><?php endif; ?>
+        <?php if ($passed): ?>
+            <div class="border-t border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900 sm:px-6">
+                <p class="font-semibold">Seminar proposal lulus dengan revisi.</p>
+                <p class="mt-1">Nilai Anda telah memenuhi batas minimum kelulusan. Silakan masuk ke tahap revisi proposal dan perbaiki proposal berdasarkan catatan dewan penguji.</p>
+                <div class="mt-3">
+                    <a href="<?= BASE_URL ?>/mahasiswa/sempro/revisi" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700">
+                        <span>Lanjut ke Revisi Proposal</span>
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                    </a>
+                </div>
+            </div>
+        <?php else: ?>
+            <div class="border-t border-red-200 bg-red-50 px-5 py-4 text-sm text-red-900 sm:px-6">
+                <p class="font-semibold">Hasil Seminar Proposal: Tidak Diterima</p>
+                <p class="mt-1">Total nilai yang diperoleh (<?= $totalScore ?>) belum mencapai ambang batas minimum (<?= (int) ($result['minimum_score'] ?? 0) ?>). Sesuai ketentuan akademik, Anda wajib mendaftar seminar proposal kembali dari awal. Silakan penuhi bimbingan tambahan (+1 kali), unggah draft proposal terbaru, mintakan persetujuan pembimbing kembali, lalu daftarkan seminar proposal ulang.</p>
+                <div class="mt-3">
+                    <a href="<?= BASE_URL ?>/mahasiswa/sempro/pendaftaran" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-red-700">
+                        <span>Daftar Sempro Lagi (Kembali ke Pendaftaran Sempro)</span>
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                    </a>
+                </div>
+            </div>
+        <?php endif; ?>
     </section>
 </main>
 

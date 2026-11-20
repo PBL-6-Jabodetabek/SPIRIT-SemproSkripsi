@@ -770,6 +770,24 @@ class AdminPenjadwalanModel
             return $locationId;
         }
 
+        $selectedLocationId = (int) ($data['lokasi_id'] ?? 0);
+        if ($selectedLocationId > 0) {
+            $find = $this->db->prepare("SELECT id, link FROM lokasi WHERE id = ? AND jenis_pelaksanaan = 'daring' AND deleted_at IS NULL LIMIT 1");
+            $find->execute([$selectedLocationId]);
+            $location = $find->fetch(PDO::FETCH_ASSOC);
+            if (!$location) {
+                throw new RuntimeException('Lokasi seminar daring tidak valid.');
+            }
+
+            $link = trim((string) ($location['link'] ?? ''));
+            $parts = parse_url($link);
+            if (!filter_var($link, FILTER_VALIDATE_URL) || !in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)) {
+                throw new RuntimeException('Link seminar harus berupa URL http atau https yang valid.');
+            }
+
+            return (int) $location['id'];
+        }
+
         $link = trim((string) ($data['link'] ?? $data['lokasi_link'] ?? ''));
         $parts = parse_url($link);
         if (!filter_var($link, FILTER_VALIDATE_URL) || !in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)) {

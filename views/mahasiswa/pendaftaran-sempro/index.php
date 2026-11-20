@@ -196,6 +196,21 @@ if ($sudahAdaJadwal) {
                     </span>
                 </div>
             </section>
+
+            <?php if ($pernahDitolakPenguji && !$sudahAdaJadwal && in_array((string)($ta['status'] ?? ''), ['bimbingan_proposal', 'pengajuan_seminar'], true)): ?>
+                <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900" role="alert">
+                    <svg class="mt-0.5 h-5 w-5 shrink-0 text-red-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                    <div>
+                        <p class="font-bold">Hasil Seminar Proposal Sebelumnya: Tidak Diterima (Nilai di Bawah Batas Minimum)</p>
+                        <p class="mt-1 text-xs leading-relaxed">
+                            Sesuai hasil penilaian dewan penguji, Anda harus mendaftar seminar proposal kembali dari awal:
+                            penuhi bimbingan tambahan (+1 kali bimbingan sebelum seminar menjadi <?= $minBimbingan ?> kali), unggah draft proposal perbaikan terbaru, kirim notice pengajuan ke pembimbing kembali, lalu daftarkan seminar proposal ulang.
+                        </p>
+                    </div>
+                </div>
+            <?php endif; ?>
         <?php endif; ?>
     </header>
 
