@@ -2,7 +2,7 @@
 $page = 'bimbingan-skripsi';
 $tipeBimbingan = 'skripsi';
 $jenisLabel = 'Skripsi';
-$minimumBimbingan = 10;
+$minimumBimbingan = max(1, (int) ($minimumBimbingan ?? 10));
 $title = 'Log Bimbingan Skripsi - SPIRIT Academic';
 $baseRoute = rtrim((string) ($baseRoute ?? '/mahasiswa/skripsi/bimbingan'), '/');
 require_once __DIR__ . '/../../layout/header.php';
@@ -163,11 +163,11 @@ $oldTopik = (string) ($old['topik_bimbingan'] ?? '');
             </div>
             <div class="border-b border-slate-100 p-5 sm:px-6">
                 <div class="flex items-center justify-between gap-3">
-                    <p class="text-sm font-semibold text-slate-700">Progress bimbingan diterima</p>
+                    <p class="text-sm font-semibold text-slate-700">Progress bimbingan diterima · Minimal bimbingan: <?= $minimumBimbingan ?> kali</p>
                     <p class="text-sm font-bold text-emerald-700"><span id="accepted-count"><?= $acceptedCount ?></span> / <span id="minimum-count"><?= $minimumBimbingan ?></span></p>
                 </div>
                 <div class="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div id="accepted-progress" class="h-full rounded-full bg-emerald-500 transition-all" style="width: <?= $progress ?>%"></div></div>
-                <p class="mt-2 text-xs leading-relaxed text-slate-500">Yang dihitung hanya log berstatus Diterima. Jika seminar atau sidang tidak lulus, target berikutnya dapat bertambah 1 log; pemberitahuan log yang tidak diterima disampaikan di luar sistem.</p>
+                <p class="mt-2 text-xs leading-relaxed text-slate-500">Yang dihitung hanya log berstatus Diterima. Jika sidang skripsi tidak lulus, target berikutnya dapat bertambah 1 log; pemberitahuan log yang tidak diterima disampaikan di luar sistem.</p>
             </div>
             <div id="history-list" class="space-y-4 p-5 sm:p-6">
                 <?php if (empty($riwayat)): ?>

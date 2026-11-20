@@ -13,6 +13,7 @@ class BimbinganSkripsi
     private Loader $load;
     private string $tipe = 'skripsi';
     private string $baseRoute = '/mahasiswa/skripsi/bimbingan';
+    private int $minimumBimbingan = 10;
 
     public function __construct()
     {
@@ -63,6 +64,7 @@ class BimbinganSkripsi
             'bimbinganList' => $bimbinganList,
             'tugasAkhir'    => $tugasAkhir,
             'baseRoute'     => $this->baseRoute,
+            'minimumBimbingan' => $this->minimumBimbingan,
             'success'       => Auth::pullFlash('success'),
             'error'         => Auth::pullFlash('error'),
         ]);
