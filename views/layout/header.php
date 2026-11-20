@@ -21,6 +21,7 @@ $isAdminHasilSeminarPage = str_starts_with($requestPath, '/admin/hasil-seminar')
 $isAdminPenjadwalanSemproPage = str_starts_with($requestPath, '/admin/sempro/penjadwalan');
 $isAdminPenilaianSemproPage = str_starts_with($requestPath, '/admin/sempro/penilaian');
 $isAdminRevisiSemproPage = str_starts_with($requestPath, '/admin/sempro/revisi');
+$isAdminRevisiSkripsiPage = str_starts_with($requestPath, '/admin/skripsi/revisi') || str_starts_with($requestPath, '/revisi-skripsi');
 $isAdminPendaftaranSkripsiPage = str_starts_with($requestPath, '/admin/skripsi/pendaftaran');
 $isAdminPenjadwalanSkripsiPage = str_starts_with($requestPath, '/admin/skripsi/penjadwalan');
 $isAdminPenilaianSkripsiPage = str_starts_with($requestPath, '/admin/skripsi/penilaian');
@@ -29,9 +30,11 @@ $isMahasiswaPendaftaranSemproPage = str_starts_with($requestPath, '/mahasiswa/se
 $isMahasiswaPendaftaranSkripsiPage = str_starts_with($requestPath, '/mahasiswa/skripsi/pendaftaran');
 $isMahasiswaHasilSkripsiPage = str_starts_with($requestPath, '/mahasiswa/skripsi/hasil') || str_starts_with($requestPath, '/hasil-skripsi');
 $isMahasiswaRevisiSemproPage = str_starts_with($requestPath, '/mahasiswa/sempro/revisi');
+$isMahasiswaRevisiSkripsiPage = str_starts_with($requestPath, '/mahasiswa/skripsi/revisi');
 $isDosenPengajuanSemproPage = str_starts_with($requestPath, '/dosen/sempro/pengajuan');
 $isDosenPengajuanSkripsiPage = str_starts_with($requestPath, '/dosen/skripsi/pengajuan');
 $isDosenRevisiSemproPage = str_starts_with($requestPath, '/dosen/sempro/revisi');
+$isDosenRevisiSkripsiPage = str_starts_with($requestPath, '/dosen/skripsi/revisi');
 $isDosenPenjadwalanSemproPage = str_starts_with($requestPath, '/dosen/sempro/penjadwalan');
 $isDosenPenjadwalanSkripsiPage = str_starts_with($requestPath, '/dosen/skripsi/penjadwalan');
 $isDosenHasilSkripsiPage = str_starts_with($requestPath, '/dosen/skripsi/hasil') || str_starts_with($requestPath, '/dosen/hasil-skripsi');
@@ -167,18 +170,18 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
 
       // Grup menu Admin
       $isAdminMahasiswaOpen = $isMahasiswaPage || str_contains($requestPath, '/admin/sempro/bimbingan') || $isAdminPendaftaranSemproPage || $isAdminHasilSeminarPage || $isAdminPenilaianSemproPage;
-      $isAdminDosenOpen     = $isDosenPage || $isTopikPage || str_contains($requestPath, '/admin/skripsi/bimbingan') || $isAdminPendaftaranSkripsiPage || $isAdminPenjadwalanSkripsiPage || $isAdminPenilaianSkripsiPage || $isAdminHasilSkripsiPage;
+      $isAdminDosenOpen     = $isDosenPage || $isTopikPage || str_contains($requestPath, '/admin/skripsi/bimbingan') || $isAdminPendaftaranSkripsiPage || $isAdminPenjadwalanSkripsiPage || $isAdminPenilaianSkripsiPage || $isAdminHasilSkripsiPage || $isAdminRevisiSkripsiPage;
 
       // Grup menu Mahasiswa
       $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'sempro/bimbingan', 'hasil-sempro', 'sempro/pendaftaran'];
       $skripsiGroup   = ['pengajuan-skripsi', 'bimbingan-skripsi', 'skripsi/bimbingan', 'hasil-skripsi', 'skripsi/pendaftaran'];
       $isProposalOpen = str_contains($requestPath, '/pengajuan-judul') || str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/hasil-sempro') || $isMahasiswaPendaftaranSemproPage || $isMahasiswaRevisiSemproPage;
-      $isSkripsiOpen  = str_contains($requestPath, '/pengajuan-skripsi') || str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi') || $isMahasiswaPendaftaranSkripsiPage;
+      $isSkripsiOpen  = str_contains($requestPath, '/pengajuan-skripsi') || str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi') || $isMahasiswaPendaftaranSkripsiPage || $isMahasiswaRevisiSkripsiPage;
 
       // Grup menu Dosen
       $bimbinganGroup  = ['dosen/sempro/bimbingan', 'dosen/skripsi/bimbingan', 'dosen/skripsi/pengajuan'];
       $penilaianGroup  = ['penilaian-sempro', 'penilaian-skripsi'];
-      $isBimbinganOpen = str_contains($requestPath, '/dosen/sempro/bimbingan') || str_contains($requestPath, '/dosen/skripsi/bimbingan') || $isDosenPengajuanSemproPage || $isDosenPengajuanSkripsiPage || $isDosenRevisiSemproPage;
+      $isBimbinganOpen = str_contains($requestPath, '/dosen/sempro/bimbingan') || str_contains($requestPath, '/dosen/skripsi/bimbingan') || $isDosenPengajuanSemproPage || $isDosenPengajuanSkripsiPage || $isDosenRevisiSemproPage || $isDosenRevisiSkripsiPage;
       $isPenilaianOpen = str_contains($requestPath, '/penilaian-sempro') || str_contains($requestPath, '/penilaian-skripsi');
     ?>
     <nav class="p-3 flex-1 mt-2 overflow-y-auto space-y-0.5 whitespace-nowrap">
@@ -316,9 +319,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>
               Penilaian Skripsi
             </a>
-            <a href="<?= BASE_URL ?>/revisi-skripsi"
+            <a href="<?= BASE_URL ?>/admin/skripsi/revisi"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/revisi-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= $isAdminRevisiSkripsiPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
               Revisi Skripsi
             </a>
@@ -553,6 +556,13 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
               Hasil Skripsi
             </a>
+            <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isMahasiswaRevisiSkripsiPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>"
+               <?= $isMahasiswaRevisiSkripsiPage ? 'aria-current="page"' : '' ?>>
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path><path d="m16 16 2 2 4-4"></path></svg>
+              Revisi Skripsi
+            </a>
           </div>
         </div>
       </div>
@@ -611,6 +621,13 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                       <?= $isDosenPengajuanSkripsiPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 14l2 2 4-4"></path></svg>
               Pengajuan Maju Skripsi
+            </a>
+            <a href="<?= BASE_URL ?>/dosen/skripsi/revisi"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isDosenRevisiSkripsiPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>"
+               <?= $isDosenRevisiSkripsiPage ? 'aria-current="page"' : '' ?>>
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path><path d="m16 16 2 2 4-4"></path></svg>
+              Review Revisi Skripsi
             </a>
           </div>
         </div>
