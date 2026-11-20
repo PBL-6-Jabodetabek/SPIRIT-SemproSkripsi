@@ -2,7 +2,7 @@
 $page = 'bimbingan-skripsi';
 $tipeBimbingan = 'skripsi';
 $jenisLabel = 'Skripsi';
-$minimumBimbingan = 10;
+$minimumBimbingan = max(1, (int) ($minimumBimbingan ?? 10));
 $title = 'Log Bimbingan Skripsi - SPIRIT Academic';
 $baseRoute = rtrim((string) ($baseRoute ?? '/mahasiswa/skripsi/bimbingan'), '/');
 require_once __DIR__ . '/../../layout/header.php';
