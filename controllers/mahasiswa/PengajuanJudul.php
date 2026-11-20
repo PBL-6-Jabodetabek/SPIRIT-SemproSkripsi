@@ -64,18 +64,29 @@ class PengajuanJudul
 
     public function store(): void
     {
+        $this->storeSubmission('/mahasiswa/pengajuan-judul', 'judul');
+    }
+
+    public function storeSkripsi(): void
+    {
+        $this->storeSubmission('/pengajuan-skripsi', 'skripsi');
+    }
+
+    private function storeSubmission(string $redirectPath, string $submissionLabel): void
+    {
+        $redirectUrl = BASE_URL . $redirectPath;
         $user = Auth::user();
         $mahasiswaId = $this->model->mahasiswaIdForUser((string) ($user['id'] ?? ''));
         $year = $this->model->getCurrentAcademicYear();
         $groupContext = $mahasiswaId === null ? null : $this->model->getGroupContext($mahasiswaId);
         if ($mahasiswaId === null || ($year === null && $groupContext === null)) {
             Auth::flash('error', $year === null ? 'Tahun akademik aktif belum tersedia.' : 'Profil mahasiswa tidak ditemukan.');
-            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
+            header('Location: ' . $redirectUrl);
             exit;
         }
         if ($this->model->hasSubmitted($mahasiswaId)) {
-            Auth::flash('error', 'Anda sudah pernah mengirim pengajuan judul. Pengajuan hanya dapat dikirim satu kali.');
-            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
+            Auth::flash('error', 'Tugas akhir Anda sudah terdaftar. Pengajuan hanya dapat dikirim satu kali.');
+            header('Location: ' . $redirectUrl);
             exit;
         }
 
@@ -140,7 +151,7 @@ class PengajuanJudul
         if ($errors) {
             Auth::flash('errors', json_encode($errors));
             Auth::flash('old', json_encode($_POST));
-            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
+            header('Location: ' . $redirectUrl);
             exit;
         }
 
@@ -149,19 +160,19 @@ class PengajuanJudul
         try {
             $id = $this->model->create($data);
             if ($id === null) {
-                Auth::flash('error', 'Anda sudah pernah mengirim pengajuan judul. Pengajuan hanya dapat dikirim satu kali.');
-                header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
+                Auth::flash('error', 'Tugas akhir Anda sudah terdaftar. Pengajuan hanya dapat dikirim satu kali.');
+                header('Location: ' . $redirectUrl);
                 exit;
             }
-            Auth::flash('success', 'Pengajuan judul berhasil dikirim.');
-            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
+            Auth::flash('success', 'Pengajuan ' . $submissionLabel . ' berhasil dikirim.');
+            header('Location: ' . $redirectUrl);
         } catch (DomainException $e) {
             Auth::flash('error', $e->getMessage());
-            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
+            header('Location: ' . $redirectUrl);
         } catch (Throwable $e) {
             error_log('MahasiswaPengajuanJudul::store gagal: ' . $e->getMessage());
-            Auth::flash('error', 'Pengajuan judul gagal disimpan. Silakan coba kembali.');
-            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-judul');
+            Auth::flash('error', 'Pengajuan ' . $submissionLabel . ' gagal disimpan. Silakan coba kembali.');
+            header('Location: ' . $redirectUrl);
         }
         exit;
     }
