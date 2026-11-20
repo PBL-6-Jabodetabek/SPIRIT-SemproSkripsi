@@ -111,7 +111,9 @@ class AdminPenjadwalanModel
 
         $result = [];
         foreach ($rows as $row) {
-            $result[] = $this->hydrateScheduleRow($row);
+            $schedule = $this->hydrateScheduleRow($row);
+            $schedule['penguji_ids'] = $this->getScheduleExaminerIds((string) $row['tugas_akhir_id'], (string) $row['type']);
+            $result[] = $schedule;
         }
 
         return $result;
@@ -182,7 +184,9 @@ class AdminPenjadwalanModel
 
         $result = [];
         foreach ($rows as $row) {
-            $result[] = $this->hydrateScheduleRow($row);
+            $schedule = $this->hydrateScheduleRow($row);
+            $schedule['penguji_ids'] = $this->getScheduleExaminerIds((string) $row['tugas_akhir_id'], $type);
+            $result[] = $schedule;
         }
 
         return $result;
@@ -807,6 +811,22 @@ class AdminPenjadwalanModel
         $insert->execute([$locationId, $link]);
 
         return $locationId;
+    }
+
+    /** @return array<int, string> */
+    private function getScheduleExaminerIds(string $taId, string $type): array
+    {
+        $stmt = $this->db->prepare("
+            SELECT dosen_id
+            FROM penguji
+            WHERE tugas_akhir_id = ?
+              AND (kategori = ? OR kategori IS NULL)
+              AND deleted_at IS NULL
+            ORDER BY CASE WHEN LOWER(peran) = 'ketua' THEN 0 ELSE 1 END, created_at ASC
+        ");
+        $stmt->execute([$taId, $type]);
+
+        return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
     }
 
     /** @return array<int, string> */

@@ -32,7 +32,9 @@ class PenjadwalanSkripsi
         $user = Auth::user();
         $dosenId = $this->model->dosenIdForUser((string) ($user['id'] ?? ''));
         $this->load->view('views/dosen/penjadwalan-skripsi/index.php', [
-            'schedules' => $this->model->getSchedulesForExaminer($dosenId ?? ''),
+            'schedules'   => $this->model->getSchedulesForExaminer($dosenId ?? ''),
+            'success'     => Auth::pullFlash('success'),
+            'error'       => Auth::pullFlash('error'),
             'currentUser' => $user,
         ]);
     }

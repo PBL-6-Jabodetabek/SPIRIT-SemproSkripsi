@@ -19,6 +19,18 @@ $now = new DateTimeImmutable('now', $timezone);
         <span class="inline-flex w-fit items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600"><?= count($schedules) ?> jadwal</span>
     </header>
 
+    <?php if (!empty($success)): ?>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800" role="status">
+            <?= $escape($success) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if (!empty($error)): ?>
+        <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800" role="alert">
+            <?= $escape($error) ?>
+        </div>
+    <?php endif; ?>
+
     <?php if (!$schedules): ?>
         <section class="rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-8">
             <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500" aria-hidden="true">
@@ -36,12 +48,33 @@ $now = new DateTimeImmutable('now', $timezone);
                     (string) ($schedule['tanggal'] ?? '') . ' ' . (string) ($schedule['waktu_mulai'] ?? '00:00'),
                     $timezone
                 );
-                $isPast = $dateTime instanceof DateTimeImmutable && $dateTime < $now;
-                $isActive = in_array($schedule['jadwal_aktif'] ?? null, [true, 1, '1', 't', 'true'], true);
-                $statusLabel = !$isActive ? 'Dibatalkan' : ($isPast ? 'Waktu dimulai' : 'Terjadwal');
-                $statusClass = !$isActive
-                    ? 'border-red-200 bg-red-50 text-red-800'
-                    : ($isPast ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800');
+                $isPast = isset($schedule['time_reached'])
+                    ? (bool) $schedule['time_reached']
+                    : ($dateTime instanceof DateTimeImmutable && $dateTime <= $now);
+                $isActive = in_array($schedule['jadwal_aktif'] ?? null, [true, 1, '1', 't', 'true', 'TRUE'], true);
+                $sessionStatus = (string) ($schedule['session_status'] ?? 'belum_dimulai');
+                $isChair = !empty($schedule['is_chair']);
+                $canStart = !empty($schedule['can_start']);
+
+                if ($sessionStatus === 'ditutup') {
+                    $statusLabel = 'Sesi Ditutup';
+                    $statusClass = 'border-slate-300 bg-slate-100 text-slate-700';
+                } elseif ($sessionStatus === 'berlangsung') {
+                    $statusLabel = 'Sesi Sedang Berjalan';
+                    $statusClass = 'border-emerald-200 bg-emerald-50 text-emerald-800';
+                } elseif (!$isActive) {
+                    $statusLabel = 'Dibatalkan';
+                    $statusClass = 'border-red-200 bg-red-50 text-red-800';
+                } elseif ($isPast) {
+                    $statusLabel = 'Siap Dimulai';
+                    $statusClass = 'border-emerald-200 bg-emerald-50 text-emerald-800';
+                } else {
+                    $statusLabel = 'Terjadwal';
+                    $statusClass = 'border-amber-200 bg-amber-50 text-amber-800';
+                }
+
+                $nilaiUrl = BASE_URL . '/dosen/skripsi/penjadwalan/' . rawurlencode((string) ($schedule['jadwal_id'] ?? '')) . '/nilai';
+                $startUrl = $nilaiUrl . '/mulai';
                 $link = trim((string) ($schedule['link'] ?? ''));
                 $scheme = strtolower((string) parse_url($link, PHP_URL_SCHEME));
                 $validLink = filter_var($link, FILTER_VALIDATE_URL) && in_array($scheme, ['http', 'https'], true);
@@ -90,7 +123,7 @@ $now = new DateTimeImmutable('now', $timezone);
                                 </div>
                                 <div>
                                     <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Peran penguji</dt>
-                                    <dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['peran_penguji'] ?? 'Penguji') ?></dd>
+                                    <dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['peran_label'] ?? $schedule['peran_penguji'] ?? 'Penguji') ?></dd>
                                 </div>
                             </dl>
                         </section>
@@ -118,6 +151,20 @@ $now = new DateTimeImmutable('now', $timezone);
                                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Jenis jadwal</p>
                                 <p class="mt-1 text-sm font-semibold text-slate-800">Sidang Skripsi</p>
                             </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <?php if ($canStart): ?>
+                                    <form method="POST" action="<?= $escape($startUrl) ?>">
+                                        <?= Auth::csrfField() ?>
+                                        <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:ring-offset-2">Mulai Sesi Penilaian</button>
+                                    </form>
+                                <?php endif; ?>
+                                <a href="<?= $escape($nilaiUrl) ?>" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2">
+                                    <?= $sessionStatus === 'ditutup' ? 'Lihat Hasil Penilaian' : ($sessionStatus === 'berlangsung' ? 'Lanjutkan Penilaian' : 'Buka Penilaian') ?>
+                                </a>
+                            </div>
+                            <?php if ($isChair && $sessionStatus === 'belum_dimulai' && !$isPast && $isActive): ?>
+                                <p class="text-xs text-slate-500">Sesi sidang baru dapat dimulai pada <?= $escape($schedule['tanggal'] ?? '-') ?> pukul <?= $escape($schedule['waktu_mulai'] ?? '-') ?> WIB.</p>
+                            <?php endif; ?>
                         </section>
                     </div>
                 </article>

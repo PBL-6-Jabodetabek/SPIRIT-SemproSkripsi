@@ -363,6 +363,7 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
                                 data-mulai="<?= $escape($row['mulai']) ?>"
                                 data-type="sempro"
                                 data-lokasi-id="<?= (int) ($row['lokasi_id'] ?? 0) ?>"
+                                data-penguji-ids="<?= $escape(json_encode($row['penguji_ids'] ?? [])) ?>"
                                 class="transition-colors hover:bg-slate-50/60">
                                 <td class="whitespace-nowrap px-4 py-4">
                                     <p class="font-semibold text-slate-700"><?= $escape($row['short_id']) ?></p>
@@ -612,6 +613,9 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
       scheduleForm.action = (scheduleForm.dataset.updateTemplate || '').replace('__ID__', encodeURIComponent(id));
       studentSelect.value = row.dataset.taId || '';
       syncStudentFields();
+      var examinerIds = [];
+      try { examinerIds = JSON.parse(row.dataset.pengujiIds || '[]'); } catch (error) {}
+      examinerSelects.forEach(function (select, index) { select.value = examinerIds[index] || ''; });
       dateInput.value    = row.dataset.tanggal || initialDate;
       startInput.value   = row.dataset.mulai || '';
       locationSelect.value = row.dataset.lokasiId || '';
