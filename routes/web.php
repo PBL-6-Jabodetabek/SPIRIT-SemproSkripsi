@@ -57,6 +57,9 @@ Route::get('/mahasiswa/dosen/topik', 'mahasiswa/TopikDosen@index');
 Route::get('/mahasiswa/dosen/topik/{id}', 'mahasiswa/TopikDosen@detail');
 Route::get('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@index');
 Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
+Route::get('/pengajuan-skripsi', 'mahasiswa/PengajuanSkripsi@index');
+Route::get('/mahasiswa/skripsi/pengajuan', 'mahasiswa/PengajuanSkripsi@index');
+Route::post('/mahasiswa/skripsi/pengajuan/store', 'mahasiswa/PengajuanJudul@storeSkripsi');
 // ----------------------------------------------------------------------------
 // Bimbingan Mahasiswa
 // ----------------------------------------------------------------------------
@@ -74,7 +77,13 @@ Route::group('/mahasiswa/sempro/pendaftaran', function () {
     Route::post('/daftar', 'mahasiswa/PendaftaranSempro@daftar');
 });
 Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
+Route::get('/dosen/hasil-seminar', 'dosen/HasilSeminar@index');
+Route::get('/admin/hasil-seminar', 'admin/HasilSeminar@index');
 Route::get('/mahasiswa/sempro/revisi', 'mahasiswa/RevisiProposal@index');
+
+// Pendaftaran Sidang Skripsi mahasiswa.
+Route::get('/mahasiswa/skripsi/pendaftaran', 'mahasiswa/PendaftaranSkripsi@index');
+Route::post('/mahasiswa/skripsi/pendaftaran/store', 'mahasiswa/PendaftaranSkripsi@store');
 
 Route::group('/mahasiswa/sempro/bimbingan', function () {
     Route::get('/', 'mahasiswa/BimbinganSempro@index');

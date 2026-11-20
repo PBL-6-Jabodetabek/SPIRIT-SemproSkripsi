@@ -8,6 +8,7 @@ class BimbinganSkripsi
     private DosenBimbinganSkripsi $model;
     private Loader $load;
     private string $dosenId;
+    private string $basePath = '/dosen/skripsi/bimbingan';
 
     public function __construct()
     {
@@ -22,14 +23,14 @@ class BimbinganSkripsi
     public function index(): void
     {
         $filters = ['nama' => trim((string) ($_GET['nama'] ?? '')), 'tanggal' => trim((string) ($_GET['tanggal'] ?? '')), 'tahapan' => trim((string) ($_GET['tahapan'] ?? ''))];
-        $this->load->view('views/dosen/bimbingan-skripsi/index.php', ['tipe' => 'skripsi', 'title' => 'Bimbingan Skripsi', 'basePath' => '/dosen/skripsi/bimbingan', 'filters' => $filters, 'requests' => $this->model->getList($this->dosenId, $filters), 'success' => Auth::pullFlash('success'), 'error' => Auth::pullFlash('error'), 'currentUser' => Auth::user()]);
+        $this->load->view('views/dosen/bimbingan-skripsi/index.php', ['tipe' => 'skripsi', 'title' => 'Bimbingan Skripsi', 'basePath' => $this->basePath, 'filters' => $filters, 'requests' => $this->model->getList($this->dosenId, $filters), 'success' => Auth::pullFlash('success'), 'error' => Auth::pullFlash('error'), 'currentUser' => Auth::user()]);
     }
 
     public function detail(string $id): void
     {
         $request = $this->model->getDetail($id, $this->dosenId);
         if (!$request) { http_response_code(404); require __DIR__ . '/../../views/errors/404.php'; return; }
-        $this->load->view('views/dosen/bimbingan-skripsi/detail.php', ['title' => 'Detail Bimbingan Skripsi', 'basePath' => '/dosen/skripsi/bimbingan', 'request' => $request, 'success' => Auth::pullFlash('success'), 'error' => Auth::pullFlash('error'), 'currentUser' => Auth::user()]);
+        $this->load->view('views/dosen/bimbingan-skripsi/detail.php', ['title' => 'Detail Bimbingan Skripsi', 'basePath' => $this->basePath, 'request' => $request, 'success' => Auth::pullFlash('success'), 'error' => Auth::pullFlash('error'), 'currentUser' => Auth::user()]);
     }
 
     public function accept(string $id): void { $this->decide($id, 'diterima'); }
