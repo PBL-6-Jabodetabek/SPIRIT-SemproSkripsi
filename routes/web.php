@@ -59,6 +59,7 @@ Route::get('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@index');
 Route::post('/mahasiswa/pengajuan-judul', 'mahasiswa/PengajuanJudul@store');
 Route::get('/pengajuan-skripsi', 'mahasiswa/PengajuanSkripsi@index');
 Route::get('/mahasiswa/skripsi/pengajuan', 'mahasiswa/PengajuanSkripsi@index');
+Route::post('/mahasiswa/skripsi/pengajuan/store', 'mahasiswa/PengajuanJudul@storeSkripsi');
 // ----------------------------------------------------------------------------
 // Bimbingan Mahasiswa
 // ----------------------------------------------------------------------------

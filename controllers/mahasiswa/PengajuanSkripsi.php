@@ -42,17 +42,19 @@ class PengajuanSkripsi
         }
 
         $academicYear = $this->model->getCurrentAcademicYear();
+        $submission = $this->model->getSubmissionForMahasiswa($mahasiswaId);
+        $groupContext = $submission === null ? $this->model->getGroupContext($mahasiswaId) : null;
 
         $this->load->view('views/mahasiswa/skripsi/pengajuan.php', [
             'mahasiswaId' => $mahasiswaId,
-            'hasSubmitted' => false,
-            'submission' => [],
+            'hasSubmitted' => $submission !== null,
+            'submission' => $submission ?? [],
             'academicYear' => $academicYear,
             'topics' => $academicYear ? $this->model->getTopics($academicYear['id']) : [],
             'dosenOptions' => $this->model->getDosen(),
             'mahasiswaOptions' => $this->model->getMahasiswaOptions($mahasiswaId),
-            'groupMembers' => [],
-            'groupContext' => null,
+            'groupMembers' => $this->model->getGroupMembers($mahasiswaId),
+            'groupContext' => $groupContext,
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'error' => Auth::pullFlash('error'),
             'success' => Auth::pullFlash('success'),
