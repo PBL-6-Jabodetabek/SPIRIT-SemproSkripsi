@@ -10,6 +10,29 @@ class Profile
     private ProfileModel $model;
     private Loader $load;
 
+    /** Redirect legacy profile URLs to the canonical Indonesian route. */
+    private function redirectLegacyProfileRoute(): void
+    {
+        $requestUri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+        $requestPath = parse_url($requestUri, PHP_URL_PATH);
+        $basePath = parse_url((string) BASE_URL, PHP_URL_PATH) ?: '';
+        $legacyBase = rtrim($basePath, '/') . '/profile';
+
+        if (!is_string($requestPath) || ($requestPath !== $legacyBase && !str_starts_with($requestPath, $legacyBase . '/'))) {
+            return;
+        }
+
+        $suffix = substr($requestPath, strlen($legacyBase));
+        $query = parse_url($requestUri, PHP_URL_QUERY);
+        $location = rtrim((string) BASE_URL, '/') . '/profil' . $suffix;
+        if (is_string($query) && $query !== '') {
+            $location .= '?' . $query;
+        }
+
+        header('Location: ' . $location, true, 302);
+        exit;
+    }
+
     public function __construct()
     {
         Auth::startSession();
@@ -29,6 +52,8 @@ class Profile
      */
     public function index(): void
     {
+        $this->redirectLegacyProfileRoute();
+
         $currentUser = Auth::user();
         $userId = $currentUser['id'] ?? '';
         $profile = $this->model->getProfile($userId);
@@ -68,6 +93,8 @@ class Profile
      */
     public function edit(?string $id = null): void
     {
+        $this->redirectLegacyProfileRoute();
+
         $currentUser = Auth::user();
         $userId = $currentUser['id'] ?? '';
         $profile = $this->model->getProfile($userId);
