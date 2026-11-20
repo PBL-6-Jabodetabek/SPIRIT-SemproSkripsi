@@ -3,11 +3,11 @@
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
 
-/** Preview statis UI pendaftaran Sidang Skripsi, tanpa akses database. */
-class PendaftaranSkripsiPreview
+/** Menangani halaman pendaftaran Sidang Skripsi mahasiswa. */
+class PendaftaranSkripsi
 {
     private Loader $load;
-    private string $baseRoute = '/mahasiswa/skripsi/pendaftaran-preview';
+    private string $baseRoute = '/mahasiswa/skripsi/pendaftaran';
 
     public function __construct()
     {
@@ -31,6 +31,7 @@ class PendaftaranSkripsiPreview
     public function index(): void
     {
         $user = Auth::user() ?? [];
+
         $this->load->view('views/mahasiswa/skripsi/pendaftaran.php', [
             'currentUser' => $user,
             'mahasiswa' => [
@@ -48,10 +49,13 @@ class PendaftaranSkripsiPreview
         ]);
     }
 
-    /** Menerima submit secara simulasi agar tombol preview tidak menuju 404. */
-    public function submitPreview(): void
+    /**
+     * Penyimpanan belum tersedia pada mockup ini. Beri umpan balik yang jujur
+     * kepada pengguna sampai alur pendaftaran tersambung ke backend.
+     */
+    public function store(): void
     {
-        Auth::flash('success', 'Pengajuan berhasil disimulasikan. Tidak ada data yang disimpan.');
+        Auth::flash('error', 'Pengajuan sidang belum dapat dikirim dari halaman ini.');
         header('Location: ' . BASE_URL . $this->baseRoute);
         exit;
     }

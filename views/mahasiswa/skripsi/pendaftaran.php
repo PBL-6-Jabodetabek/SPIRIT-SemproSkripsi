@@ -13,7 +13,7 @@ $judul = (string) ($ta['judul'] ?? $ta['judul_topik'] ?? 'Judul skripsi belum te
 $jumlahBimbingan = (int) ($jumlahBimbingan ?? $ta['jumlah_bimbingan_skripsi'] ?? 10);
 $minimumBimbingan = 10;
 $bimbinganTercapai = $jumlahBimbingan >= $minimumBimbingan;
-$baseRoute = rtrim((string) ($baseRoute ?? '/mahasiswa/skripsi/pendaftaran-preview'), '/');
+$baseRoute = rtrim((string) ($baseRoute ?? '/mahasiswa/skripsi/pendaftaran'), '/');
 $isCertificateVerified = isset($isCertificateVerified) ? (bool) $isCertificateVerified : true;
 ?>
 
