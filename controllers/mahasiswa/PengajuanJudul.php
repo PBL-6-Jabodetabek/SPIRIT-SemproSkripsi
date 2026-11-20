@@ -85,7 +85,7 @@ class PengajuanJudul
             exit;
         }
         if ($this->model->hasSubmitted($mahasiswaId)) {
-            Auth::flash('error', 'Tugas akhir Anda sudah terdaftar. Pengajuan tidak dapat dikirim ulang.');
+            Auth::flash('error', 'Tugas akhir Anda sudah terdaftar. Pengajuan hanya dapat dikirim satu kali.');
             header('Location: ' . $redirectUrl);
             exit;
         }
@@ -160,7 +160,7 @@ class PengajuanJudul
         try {
             $id = $this->model->create($data);
             if ($id === null) {
-                Auth::flash('error', 'Tugas akhir Anda sudah terdaftar. Pengajuan tidak dapat dikirim ulang.');
+                Auth::flash('error', 'Tugas akhir Anda sudah terdaftar. Pengajuan hanya dapat dikirim satu kali.');
                 header('Location: ' . $redirectUrl);
                 exit;
             }
