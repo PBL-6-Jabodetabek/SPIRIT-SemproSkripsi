@@ -285,7 +285,7 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                         </div>
                     </section>
                 </div>
-            </section>
+            <?php endforeach; ?>
         </section>
 
         <aside class="lg:sticky lg:top-6" aria-labelledby="summary-heading">
