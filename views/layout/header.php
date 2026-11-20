@@ -20,6 +20,7 @@ $isAdminPendaftaranSemproPage = str_starts_with($requestPath, '/admin/sempro/pen
 $isAdminHasilSeminarPage = str_starts_with($requestPath, '/admin/hasil-seminar');
 $isAdminPenjadwalanSemproPage = str_starts_with($requestPath, '/admin/sempro/penjadwalan');
 $isAdminPenilaianSemproPage = str_starts_with($requestPath, '/admin/sempro/penilaian');
+$isAdminRevisiSemproPage = str_starts_with($requestPath, '/admin/sempro/revisi') || str_starts_with($requestPath, '/revisi-sempro');
 $isAdminPenjadwalanSkripsiPage = str_starts_with($requestPath, '/admin/skripsi/penjadwalan');
 $isMahasiswaPendaftaranSemproPage = str_starts_with($requestPath, '/mahasiswa/sempro/pendaftaran');
 $isMahasiswaPendaftaranSkripsiPage = str_starts_with($requestPath, '/mahasiswa/skripsi/pendaftaran');
@@ -231,9 +232,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h7"></path></svg>
               Pendaftaran Sempro
             </a>
-            <a href="<?= BASE_URL ?>/revisi-sempro"
+            <a href="<?= BASE_URL ?>/admin/sempro/revisi"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/revisi-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= $isAdminRevisiSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
               Revisi Sempro
             </a>
@@ -249,13 +250,6 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                <?= $isAdminHasilSeminarPage ? 'aria-current="page"' : '' ?>>
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 2.5 2.5L16 9"></path></svg>
               Hasil Sempro
-            </a>
-            <a href="<?= BASE_URL ?>/mahasiswa/sempro/revisi"
-               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= $isMahasiswaRevisiSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>"
-               <?= $isMahasiswaRevisiSemproPage ? 'aria-current="page"' : '' ?>>
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path><path d="m16 16 2 2 4-4"></path></svg>
-              Revisi Proposal
             </a>
           </div>
         </div>
@@ -480,6 +474,13 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                       <?= str_contains($requestPath, '/hasil-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
               Hasil Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/mahasiswa/sempro/revisi"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isMahasiswaRevisiSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>"
+               <?= $isMahasiswaRevisiSemproPage ? 'aria-current="page"' : '' ?>>
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path><path d="m16 16 2 2 4-4"></path></svg>
+              Revisi Sempro
             </a>
           </div>
         </div>

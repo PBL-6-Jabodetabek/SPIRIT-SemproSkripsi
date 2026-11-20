@@ -79,7 +79,11 @@ Route::group('/mahasiswa/sempro/pendaftaran', function () {
 Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
 Route::get('/dosen/hasil-seminar', 'dosen/HasilSeminar@index');
 Route::get('/admin/hasil-seminar', 'admin/HasilSeminar@index');
-Route::get('/mahasiswa/sempro/revisi', 'mahasiswa/RevisiProposal@index');
+
+// Revisi Seminar Proposal Mahasiswa
+Route::get('/mahasiswa/sempro/revisi', 'mahasiswa/RevisiSempro@index');
+Route::post('/mahasiswa/sempro/revisi/ajukan', 'mahasiswa/RevisiSempro@ajukan');
+Route::post('/mahasiswa/sempro/revisi/store', 'mahasiswa/RevisiSempro@ajukan');
 
 // Pendaftaran Sidang Skripsi mahasiswa.
 Route::get('/mahasiswa/skripsi/pendaftaran', 'mahasiswa/PendaftaranSkripsi@index');
@@ -141,7 +145,10 @@ Route::post('/dosen/sempro/penjadwalan/{id}/nilai/tutup', 'dosen/PenilaianSempro
 Route::get('/dosen/skripsi/penjadwalan', 'dosen/PenjadwalanSkripsi@index');
 
 Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');
-Route::get('/dosen/sempro/revisi', 'dosen/RevisiProposal@index');
+Route::get('/dosen/sempro/revisi', 'dosen/RevisiSempro@index');
+Route::get('/dosen/sempro/revisi/{id}', 'dosen/RevisiSempro@detail');
+Route::post('/dosen/sempro/revisi/{id}/terima', 'dosen/RevisiSempro@terima');
+Route::post('/dosen/sempro/revisi/{id}/tolak', 'dosen/RevisiSempro@tolak');
 Route::get('/dosen/sempro/pengajuan/{id}', 'dosen/PengajuanSempro@detail');
 Route::post('/dosen/sempro/pengajuan/{id}/setujui', 'dosen/PengajuanSempro@approve');
 Route::post('/dosen/sempro/pengajuan/{id}/tolak', 'dosen/PengajuanSempro@reject');
@@ -310,6 +317,18 @@ Route::group('/admin/sempro/penilaian', function () {
     Route::post('/{id}/delete', 'admin/PenilaianSempro@delete');
     Route::get('/{id}/detail', 'admin/PenilaianSempro@detail');
     Route::get('/{id}', 'admin/PenilaianSempro@detail');
+});
+
+
+Route::group('/admin/sempro/revisi', function () {
+    Route::get('/', 'admin/RevisiSempro@index');
+    Route::get('/create', 'admin/RevisiSempro@create');
+    Route::post('/store', 'admin/RevisiSempro@store');
+    Route::get('/{id}/edit', 'admin/RevisiSempro@edit');
+    Route::post('/{id}/update', 'admin/RevisiSempro@update');
+    Route::post('/{id}/delete', 'admin/RevisiSempro@delete');
+    Route::get('/{id}/detail', 'admin/RevisiSempro@detail');
+    Route::get('/{id}', 'admin/RevisiSempro@detail');
 });
 
 Route::group('/admin/skripsi/penjadwalan', function () {
