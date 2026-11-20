@@ -251,16 +251,15 @@ class AdminPenjadwalanModel
      */
     public function getLokasiOptionsByType(string $type): array
     {
-        $jenisPelaksanaan = $type === 'sempro' ? 'daring' : 'luring';
+        $jenisFilter = $type === 'sempro' ? "= 'daring'" : "IN ('luring', 'daring')";
 
-        $stmt = $this->db->prepare("
+        $stmt = $this->db->query("
             SELECT id, gedung, ruangan, jenis_pelaksanaan, link
             FROM lokasi
             WHERE deleted_at IS NULL
-              AND jenis_pelaksanaan = ?
+              AND jenis_pelaksanaan {$jenisFilter}
             ORDER BY gedung ASC, ruangan ASC
         ");
-        $stmt->execute([$jenisPelaksanaan]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         $options = [];
@@ -931,11 +930,19 @@ class AdminPenjadwalanModel
         if (!$lokasi) {
             throw new RuntimeException('Lokasi yang dipilih tidak ditemukan.');
         }
-        $expectedLocationType = $type === 'sempro' ? 'daring' : 'luring';
-        if (strtolower((string) $lokasi['jenis_pelaksanaan']) !== $expectedLocationType) {
-            throw new RuntimeException($type === 'sempro'
-                ? 'Seminar proposal harus menggunakan lokasi daring dengan link rapat.'
-                : 'Sidang skripsi harus menggunakan ruangan luring.');
+        $locationType = strtolower((string) $lokasi['jenis_pelaksanaan']);
+        if ($type === 'sempro' && $locationType !== 'daring') {
+            throw new RuntimeException('Seminar proposal harus menggunakan lokasi daring dengan link rapat.');
+        }
+        if ($type === 'skripsi' && !in_array($locationType, ['luring', 'daring'], true)) {
+            throw new RuntimeException('Lokasi sidang skripsi harus berupa ruangan luring atau lokasi daring.');
+        }
+        if ($locationType === 'daring') {
+            $link = trim((string) ($lokasi['link'] ?? ''));
+            $parts = parse_url($link);
+            if (!filter_var($link, FILTER_VALIDATE_URL) || !in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true)) {
+                throw new RuntimeException('Lokasi daring harus memiliki link http atau https yang valid.');
+            }
         }
 
         // Cek bentrok jadwal di lokasi & tanggal yang sama
