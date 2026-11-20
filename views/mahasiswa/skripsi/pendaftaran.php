@@ -93,6 +93,7 @@ $isCertificateVerified = isset($isCertificateVerified) ? (bool) $isCertificateVe
             <h2 id="form-pendaftaran-title" class="mt-1 text-base font-bold text-slate-800">Pernyataan Pendaftaran</h2>
         </div>
         <form method="POST" action="<?= BASE_URL . $escape($baseRoute) ?>/store" class="space-y-5">
+            <?= Auth::csrfField() ?>
             <label for="pernyataan-sidang" class="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <input id="pernyataan-sidang" name="pernyataan" type="checkbox" value="1" required class="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary/50">
                 <span class="text-sm leading-relaxed text-slate-700">Saya menyatakan bahwa persyaratan pendaftaran sidang skripsi telah dipenuhi dan data yang disampaikan benar.</span>
