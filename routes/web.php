@@ -77,13 +77,29 @@ Route::group('/mahasiswa/sempro/pendaftaran', function () {
     Route::post('/daftar', 'mahasiswa/PendaftaranSempro@daftar');
 });
 Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
+Route::get('/mahasiswa/sempro/hasil', 'mahasiswa/HasilSempro@index');
+Route::get('/hasil-skripsi', 'mahasiswa/HasilSkripsi@index');
+Route::get('/mahasiswa/skripsi/hasil', 'mahasiswa/HasilSkripsi@index');
+
 Route::get('/dosen/hasil-seminar', 'dosen/HasilSeminar@index');
+Route::get('/dosen/sempro/hasil', 'dosen/HasilSeminar@index');
+Route::get('/dosen/hasil-skripsi', 'dosen/HasilSkripsi@index');
+Route::get('/dosen/skripsi/hasil', 'dosen/HasilSkripsi@index');
+
 Route::get('/admin/hasil-seminar', 'admin/HasilSeminar@index');
+Route::get('/admin/sempro/hasil', 'admin/HasilSeminar@index');
+Route::get('/admin/hasil-skripsi', 'admin/HasilSkripsi@index');
+Route::get('/admin/skripsi/hasil', 'admin/HasilSkripsi@index');
 
 // Revisi Seminar Proposal Mahasiswa
 Route::get('/mahasiswa/sempro/revisi', 'mahasiswa/RevisiSempro@index');
 Route::post('/mahasiswa/sempro/revisi/ajukan', 'mahasiswa/RevisiSempro@ajukan');
 Route::post('/mahasiswa/sempro/revisi/store', 'mahasiswa/RevisiSempro@ajukan');
+
+// Revisi Sidang Skripsi Mahasiswa
+Route::get('/mahasiswa/skripsi/revisi', 'mahasiswa/RevisiSkripsi@index');
+Route::post('/mahasiswa/skripsi/revisi/ajukan', 'mahasiswa/RevisiSkripsi@ajukan');
+Route::post('/mahasiswa/skripsi/revisi/store', 'mahasiswa/RevisiSkripsi@ajukan');
 
 // Pendaftaran Sidang Skripsi mahasiswa.
 Route::get('/mahasiswa/skripsi/pendaftaran', 'mahasiswa/PendaftaranSkripsi@index');
@@ -134,6 +150,7 @@ Route::get('/admin/sempro/bimbingan/create', 'admin/BimbinganSempro@create');
 Route::post('/admin/sempro/bimbingan/store', 'admin/BimbinganSempro@store');
 Route::get('/admin/sempro/bimbingan/{id}/edit', 'admin/BimbinganSempro@edit');
 Route::post('/admin/sempro/bimbingan/{id}/update', 'admin/BimbinganSempro@update');
+
 Route::post('/admin/sempro/bimbingan/{id}/delete', 'admin/BimbinganSempro@delete');
 Route::get('/admin/sempro/bimbingan/{id}', 'admin/BimbinganSempro@detail');
 
@@ -154,12 +171,21 @@ Route::post('/dosen/sempro/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSempro
 Route::post('/dosen/sempro/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSempro@saveDraft');
 Route::post('/dosen/sempro/penjadwalan/{id}/nilai/tutup', 'dosen/PenilaianSempro@close');
 Route::get('/dosen/skripsi/penjadwalan', 'dosen/PenjadwalanSkripsi@index');
+Route::get('/penilaian-skripsi', 'dosen/PenilaianSkripsi@legacyRedirect');
+Route::get('/dosen/skripsi/penjadwalan/{id}/nilai', 'dosen/PenilaianSkripsi@index');
+Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSkripsi@start');
+Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSkripsi@saveDraft');
+Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/tutup', 'dosen/PenilaianSkripsi@close');
 
 Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');
 Route::get('/dosen/sempro/revisi', 'dosen/RevisiSempro@index');
 Route::get('/dosen/sempro/revisi/{id}', 'dosen/RevisiSempro@detail');
 Route::post('/dosen/sempro/revisi/{id}/terima', 'dosen/RevisiSempro@terima');
 Route::post('/dosen/sempro/revisi/{id}/tolak', 'dosen/RevisiSempro@tolak');
+Route::get('/dosen/skripsi/revisi', 'dosen/RevisiSkripsi@index');
+Route::get('/dosen/skripsi/revisi/{id}', 'dosen/RevisiSkripsi@detail');
+Route::post('/dosen/skripsi/revisi/{id}/terima', 'dosen/RevisiSkripsi@terima');
+Route::post('/dosen/skripsi/revisi/{id}/tolak', 'dosen/RevisiSkripsi@tolak');
 Route::get('/dosen/sempro/pengajuan/{id}', 'dosen/PengajuanSempro@detail');
 Route::post('/dosen/sempro/pengajuan/{id}/setujui', 'dosen/PengajuanSempro@approve');
 Route::post('/dosen/sempro/pengajuan/{id}/tolak', 'dosen/PengajuanSempro@reject');
@@ -349,6 +375,18 @@ Route::group('/admin/sempro/revisi', function () {
     Route::get('/{id}', 'admin/RevisiSempro@detail');
 });
 
+Route::get('/revisi-skripsi', 'admin/RevisiSkripsi@legacyRedirect');
+Route::group('/admin/skripsi/revisi', function () {
+    Route::get('/', 'admin/RevisiSkripsi@index');
+    Route::get('/create', 'admin/RevisiSkripsi@create');
+    Route::post('/store', 'admin/RevisiSkripsi@store');
+    Route::get('/{id}/edit', 'admin/RevisiSkripsi@edit');
+    Route::post('/{id}/update', 'admin/RevisiSkripsi@update');
+    Route::post('/{id}/delete', 'admin/RevisiSkripsi@delete');
+    Route::get('/{id}/detail', 'admin/RevisiSkripsi@detail');
+    Route::get('/{id}', 'admin/RevisiSkripsi@detail');
+});
+
 Route::group('/admin/skripsi/pendaftaran', function () {
     Route::get('/', 'admin/PendaftaranSkripsi@index');
     Route::get('/create', 'admin/PendaftaranSkripsi@create');
@@ -369,6 +407,17 @@ Route::group('/admin/skripsi/penjadwalan', function () {
     Route::post('/{id}/delete', 'admin/PenjadwalanSkripsi@delete');
     Route::get('/{id}/detail', 'admin/PenjadwalanSkripsi@detail');
     Route::get('/{id}', 'admin/PenjadwalanSkripsi@detail');
+});
+
+Route::group('/admin/skripsi/penilaian', function () {
+    Route::get('/', 'admin/PenilaianSkripsi@index');
+    Route::get('/create', 'admin/PenilaianSkripsi@create');
+    Route::post('/store', 'admin/PenilaianSkripsi@store');
+    Route::get('/{id}/edit', 'admin/PenilaianSkripsi@edit');
+    Route::post('/{id}/update', 'admin/PenilaianSkripsi@update');
+    Route::post('/{id}/delete', 'admin/PenilaianSkripsi@delete');
+    Route::get('/{id}/detail', 'admin/PenilaianSkripsi@detail');
+    Route::get('/{id}', 'admin/PenilaianSkripsi@detail');
 });
 
 Route::group('/admin/tahun-akademik', function () {

@@ -28,7 +28,7 @@ class AdminPenjadwalanSkripsiModel extends AdminPenjadwalanModel
     }
 
     /**
-     * Ambil daftar lokasi luring saja (untuk skripsi).
+     * Ambil daftar lokasi luring dan daring (untuk skripsi).
      */
     public function getLokasiOptions(): array
     {
