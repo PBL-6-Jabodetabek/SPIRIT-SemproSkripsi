@@ -6,8 +6,8 @@
   - Mahasiswa: `controllers/mahasiswa/HasilSkripsi.php`
 - **Skrip Uji:**
   - `test/unit-test/case/AdminPenilaianSkripsiTest.php` (`--group=admin-penilaian-skripsi`, 7 cases)
-  - `test/unit-test/case/DosenPenilaianSkripsiTest.php` (`--group=dosen-penilaian-skripsi`, 7 cases)
-- **Total Test Cases:** 14 (`TC-ADM-PNSK-001` – `TC-ADM-PNSK-007`, `TC-DSN-PNSK-001` – `TC-DSN-PNSK-007`)
+  - `test/unit-test/case/DosenPenilaianSkripsiTest.php` (`--group=dosen-penilaian-skripsi`, 10 cases)
+- **Total Test Cases:** 17 (`TC-ADM-PNSK-001` – `TC-ADM-PNSK-007`, `TC-DSN-PNSK-001` – `TC-DSN-PNSK-010`)
 
 ---
 
@@ -25,7 +25,7 @@
 
 ---
 
-## B. Dosen Penilaian & Hasil Skripsi + Mahasiswa Hasil Skripsi (`TC-DSN-PNSK-001` – `TC-DSN-PNSK-007`)
+## B. Dosen Penilaian & Hasil Skripsi + Mahasiswa Hasil Skripsi (`TC-DSN-PNSK-001` – `TC-DSN-PNSK-010`)
 
 | ID | Kategori | Prioritas | Target | Prasyarat | Langkah & Data Uji | Hasil yang Diharapkan |
 |---|---|---|---|---|---|---|
@@ -36,3 +36,6 @@
 | `TC-DSN-PNSK-005` | Positif | P0 | `Dosen\PenilaianSkripsi::saveDraft()`, `close()`, `Dosen\HasilSkripsi::index()` | Sesi dimulai oleh Ketua Penguji, `min_skripsi = 70` | Simpan draft `42 + 43 = 85`, tutup sesi via `close()`, lalu buka `Dosen\HasilSkripsi::index()`. | `tugas_akhir.status = 'revisi_skripsi'`, `jadwal.status = FALSE`, hasil muncul pada `getExaminerResultsList()` dan `index()` HTTP `200`. |
 | `TC-DSN-PNSK-006` | Positif | P0 | `Dosen\PenilaianSkripsi::close()` | Sesi dimulai oleh Ketua Penguji, 8 bimbingan | Tutup sesi dengan skor `25 + 30 = 55` (`< 70`). | `tugas_akhir.status = 'bimbingan_skripsi'`, `status_hasil = 'Tidak Diterima'`, `min_bimbingan_baru = 9`. |
 | `TC-DSN-PNSK-007` | RBAC | P0 | `Mahasiswa\HasilSkripsi::index()` & `getStudentSkripsiResult()` | 1) Sebelum sesi ditutup.<br>2) Setelah Ketua Penguji menutup sesi (`90`). | Periksa hasil mahasiswa sebelum dan sesudah penutupan sesi, lalu render `index()`. | Sebelum tutup: `sessionClosed = false`, status `Menunggu`; sesudah tutup: `sessionClosed = true`, total `90`, status `Diterima`, catatan revisi tampil, HTTP `200`. |
+| `TC-DSN-PNSK-008` | RBAC | P0 | `Mahasiswa\HasilSkripsi::konfirmasi()` & `routes/web.php` | Sesi tamu, `admin`, `dosen`, dan `mahasiswa` tanpa profil aktif | Cek registrasi `POST /mahasiswa/skripsi/hasil/konfirmasi`, rute tunggal `GET /pengajuan-skripsi`, serta RBAC 4 kondisi sesi. | Rute POST-only terdaftar; `/pengajuan-skripsi` tidak duplikat; tamu `/login`; `admin`/`dosen`/mahasiswa tanpa profil ditolak `403`. |
+| `TC-DSN-PNSK-009` | Positif | P0 | `Mahasiswa\HasilSkripsi::konfirmasi()` | Mahasiswa login dengan `tugas_akhir` berstatus `revisi_skripsi` & jadwal ditutup | Kirim `action_type = 'invalid_action'`, lalu `action_type = 'terima'` dengan `ta_id` valid. | Input invalid ditolak dengan flash error; `terima` mengubah status ke `lulus` dan mencatat `log_tugas_akhir` tanpa fatal error. |
+| `TC-DSN-PNSK-010` | Keamanan | P0 | `Mahasiswa\HasilSkripsi::konfirmasi()` (Anti-IDOR & State Guard) | Mahasiswa login (`mhs1`, status `bimbingan_proposal`) & TA milik `mhs2` (`bimbingan_skripsi`) | Kirim `POST` `action_type = 'terima'` dengan `ta_id` milik `mhs2`, lalu dengan `ta_id` sendiri saat masih `bimbingan_proposal`. | Status `mhs2` tetap `bimbingan_skripsi` (Anti-IDOR horizontal) dan status `mhs1` tetap `bimbingan_proposal` (tidak bisa self-graduation). |

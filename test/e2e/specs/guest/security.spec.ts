@@ -117,6 +117,16 @@ test.describe('E2E-SEC — Keamanan Sesi, HTTP Method, & Injeksi (OWASP Top 10)'
       '/admin/prodi/store',
       '/admin/tahun-akademik/store',
       '/admin/dosen/topik/store',
+      '/admin/sempro/penilaian/store',
+      '/admin/sempro/revisi/store',
+      '/admin/skripsi/pendaftaran/store',
+      '/admin/skripsi/penilaian/store',
+      '/admin/skripsi/revisi/store',
+      '/mahasiswa/skripsi/pendaftaran/ajukan',
+      '/mahasiswa/skripsi/pendaftaran/daftar',
+      '/mahasiswa/skripsi/hasil/konfirmasi',
+      '/mahasiswa/sempro/revisi/ajukan',
+      '/mahasiswa/skripsi/revisi/ajukan',
     ];
 
     for (const target of protectedPostTargets) {

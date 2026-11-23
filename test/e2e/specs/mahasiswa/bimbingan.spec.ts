@@ -9,20 +9,23 @@ test.describe('E2E-MHS-BIM — Modul Bimbingan & Topik Mahasiswa (sesi mahasiswa
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/mahasiswa\/sempro\/bimbingan\/?$/);
 
-    await expect(page.locator('main').getByRole('heading', { level: 1, name: /bimbingan seminar proposal/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /log bimbingan proposal/i })).toBeVisible();
 
     await expectNoServerLeak(page);
   });
 
-  test('E2E-MHS-BIM-002: halaman bimbingan sempro /mahasiswa/sempro/bimbingan memuat navigasi dan tombol pengajuan', async ({
+  test('E2E-MHS-BIM-002: halaman bimbingan sempro /mahasiswa/sempro/bimbingan memuat form tambah log dan riwayat', async ({
     page,
   }) => {
     const response = await page.goto('/mahasiswa/sempro/bimbingan');
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/mahasiswa\/sempro\/bimbingan\/?$/);
 
-    await expect(page.getByRole('heading', { level: 1, name: /bimbingan seminar proposal/i })).toBeVisible();
-    await expect(page.getByRole('link', { name: /ajukan bimbingan/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /log bimbingan proposal/i })).toBeVisible();
+    await expect(page.locator('#bimbingan-form')).toBeVisible();
+    await expect(page.locator('#tanggal_bimbingan')).toBeVisible();
+    await expect(page.locator('#topik_bimbingan')).toBeVisible();
+    await expect(page.locator('#submit-log')).toBeVisible();
 
     await expectNoServerLeak(page);
   });
@@ -43,7 +46,7 @@ test.describe('E2E-MHS-BIM — Modul Bimbingan & Topik Mahasiswa (sesi mahasiswa
       await expect(mhsPage.tanggalBimbinganInput).toBeVisible();
     } else {
       await expect(page).toHaveURL(/\/mahasiswa\/sempro\/bimbingan\/?$/);
-      await expect(page.getByRole('heading', { level: 1, name: /bimbingan seminar proposal/i })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: /log bimbingan proposal/i })).toBeVisible();
     }
 
     await expectNoServerLeak(page);

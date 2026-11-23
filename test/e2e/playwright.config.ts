@@ -17,7 +17,7 @@ const PORT = Number(process.env.E2E_PORT ?? 8000);
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://${HOST}:${PORT}`;
 
 /**
- * Matriks Target Perangkat: 3 Desktop Browser (Laptop/Desktop) + 1 Tablet (iPad) + 1 Mobile (Smartphone).
+ * Matriks Target Perangkat: 3 Desktop Browser (Laptop/Desktop) + 2 Tablet (iPad Portrait & Landscape) + 1 Mobile (Smartphone).
  * Ukuran layar mobile menggunakan profil Google Pixel 7 (412x839 touch viewport).
  */
 const TARGET_DEVICES = [
@@ -26,8 +26,9 @@ const TARGET_DEVICES = [
   { id: 'firefox', device: devices['Desktop Firefox'] },
   { id: 'webkit', device: devices['Desktop Safari'] },
 
-  // Tablet (iPad / Tablet Landscape & Portrait)
+  // Tablet Portrait & Landscape (iPad Pro 11)
   { id: 'tablet', device: devices['iPad Pro 11'] },
+  { id: 'tablet-landscape', device: devices['iPad Pro 11 landscape'] },
 
   // Mobile (Smartphone Portrait)
   { id: 'mobile', device: devices['Pixel 7'] },

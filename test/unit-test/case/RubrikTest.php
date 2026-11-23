@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/admin/Rubrik.php';
-require_once dirname(__DIR__, 3) . '/models/RubrikModel.php';
+require_once dirname(__DIR__, 3) . '/models/AdminRubrikModel.php';
 
 function getRubrikTestCases(): array
 {
@@ -48,11 +48,11 @@ function getRubrikTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Mengambil daftar rubrik aktif beserta total komponen dan tahun akademik',
-            'target'   => 'RubrikModel::getAll(), Rubrik::index()',
+            'target'   => 'AdminRubrikModel::getAll(), Rubrik::index()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
-                $model = new RubrikModel();
+                $model = new AdminRubrikModel();
                 $list = $model->getAll();
                 BackendTestCase::assertTrue(is_array($list));
                 BackendTestCase::assertTrue(count($list) >= 2);
@@ -65,10 +65,10 @@ function getRubrikTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Pencarian rubrik berdasarkan keyword nama atau tipe',
-            'target'   => 'RubrikModel::getAll($search)',
+            'target'   => 'AdminRubrikModel::getAll($search)',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new RubrikModel();
+                $model = new AdminRubrikModel();
                 $filtered = $model->getAll('Skripsi');
                 BackendTestCase::assertTrue(is_array($filtered));
                 BackendTestCase::assertTrue(count($filtered) >= 1);
@@ -81,11 +81,11 @@ function getRubrikTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Mengambil detail rubrik berdasarkan UUID valid',
-            'target'   => 'RubrikModel::getById(), Rubrik::detail()',
+            'target'   => 'AdminRubrikModel::getById(), Rubrik::detail()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
-                $model = new RubrikModel();
+                $model = new AdminRubrikModel();
                 $rubrik = $model->getById('99999999-9999-4999-8999-999999999901');
                 BackendTestCase::assertTrue($rubrik !== null);
                 BackendTestCase::assertEquals('Rubrik Seminar Proposal 2026', $rubrik['nama']);
@@ -114,10 +114,10 @@ function getRubrikTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Menambahkan rubrik penilaian baru ke database',
-            'target'   => 'RubrikModel::create()',
+            'target'   => 'AdminRubrikModel::create()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new RubrikModel();
+                $model = new AdminRubrikModel();
                 $newId = $model->create([
                     'tahun_akademik_id' => '88888888-8888-4888-8888-888888888801',
                     'nama'              => 'Rubrik Uji Coba Baru',
@@ -181,10 +181,10 @@ function getRubrikTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Memperbarui data rubrik penilaian',
-            'target'   => 'RubrikModel::update()',
+            'target'   => 'AdminRubrikModel::update()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new RubrikModel();
+                $model = new AdminRubrikModel();
                 $ok = $model->update('99999999-9999-4999-8999-999999999901', [
                     'tahun_akademik_id' => '88888888-8888-4888-8888-888888888801',
                     'nama' => 'Rubrik Seminar Proposal Diperbarui',
@@ -201,10 +201,10 @@ function getRubrikTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Soft delete rubrik beserta komponen aktifnya',
-            'target'   => 'RubrikModel::delete()',
+            'target'   => 'AdminRubrikModel::delete()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new RubrikModel();
+                $model = new AdminRubrikModel();
                 $ok = $model->delete('99999999-9999-4999-8999-999999999901');
                 BackendTestCase::assertTrue($ok);
                 BackendTestCase::assertEquals(null, $model->getById('99999999-9999-4999-8999-999999999901'));
@@ -216,10 +216,10 @@ function getRubrikTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Menambahkan komponen penilaian dan auto-rebalance pada rubrik sempro',
-            'target'   => 'RubrikModel::createComponent(), RubrikModel::rebalanceSemproComponents()',
+            'target'   => 'AdminRubrikModel::createComponent(), AdminRubrikModel::rebalanceSemproComponents()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new RubrikModel();
+                $model = new AdminRubrikModel();
                 $rubrikId = '99999999-9999-4999-8999-999999999901';
                 $cId = $model->createComponent($rubrikId, [
                     'nama'      => 'Tanya Jawab',
@@ -266,10 +266,10 @@ function getRubrikTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Memperbarui dan menghapus komponen penilaian',
-            'target'   => 'RubrikModel::updateComponent(), RubrikModel::deleteComponent()',
+            'target'   => 'AdminRubrikModel::updateComponent(), AdminRubrikModel::deleteComponent()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new RubrikModel();
+                $model = new AdminRubrikModel();
                 $rubrikId = '99999999-9999-4999-8999-999999999901';
                 $cId = 'aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaa01';
                 $ok = $model->updateComponent($cId, $rubrikId, [
@@ -289,12 +289,12 @@ function getRubrikTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'getAcademicYears() mengembalikan daftar tahun akademik dan store() memvalidasi serta menyimpan tahun_akademik_id pilihan form',
-            'target'   => 'RubrikModel::getAcademicYears(), Rubrik::create(), Rubrik::store()',
+            'target'   => 'AdminRubrikModel::getAcademicYears(), Rubrik::create(), Rubrik::store()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
 
-                $model = new RubrikModel();
+                $model = new AdminRubrikModel();
                 $years = $model->getAcademicYears();
                 BackendTestCase::assertTrue(count($years) >= 1);
                 $selectedYearId = (string) $years[0]['id'];

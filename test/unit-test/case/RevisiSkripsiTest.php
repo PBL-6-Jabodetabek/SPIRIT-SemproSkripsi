@@ -149,14 +149,13 @@ function getRevisiSkripsiTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P0',
             'target'   => 'MahasiswaRevisiSkripsiController::index(), ajukan()',
-            'title'    => 'Mahasiswa index() merender catatan penguji skripsi dan ajukan() memvalidasi tahap revisi_skripsi, catatan wajib, serta berkas PDF',
+            'title'    => 'Mahasiswa index() merender catatan penguji skripsi dan ajukan() memvalidasi tahap revisi_skripsi serta catatan wajib',
             'run'      => function (): void {
                 // 1. Status masih sidang_skripsi -> ajukan ditolak
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('mahasiswa');
                 seedRevisiSkripsiState('sidang_skripsi', false);
-                $_POST  = ['catatan_perubahan' => 'Perbaikan'];
-                $_FILES = [];
+                $_POST = ['catatan_perubahan' => 'Perbaikan'];
                 $rStage = TestRuntime::run(fn() => (new MahasiswaRevisiSkripsiController())->ajukan());
                 BackendTestCase::assertEquals('/mahasiswa/skripsi/revisi', $rStage->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'tahap revisi skripsi'));
@@ -172,21 +171,15 @@ function getRevisiSkripsiTestCases(): array
                 BackendTestCase::assertTrue(str_contains($notes[0]['catatan'], 'lampiran kode'));
 
                 // 3. Catatan perubahan kosong -> ditolak
-                $_POST  = ['catatan_perubahan' => '   '];
-                $_FILES = [];
+                $_POST = ['catatan_perubahan' => '   '];
                 TestRuntime::run(fn() => (new MahasiswaRevisiSkripsiController())->ajukan());
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'wajib diisi'));
 
-                // 4. Tanpa file -> ditolak
-                $_POST  = ['catatan_perubahan' => 'Sudah diperbaiki'];
-                $_FILES = ['draft_skripsi' => ['name' => '', 'tmp_name' => '', 'size' => 0, 'error' => UPLOAD_ERR_NO_FILE]];
-                TestRuntime::run(fn() => (new MahasiswaRevisiSkripsiController())->ajukan());
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'wajib diunggah'));
-
-                // 5. File bukan PDF -> ditolak
-                $_FILES = ['draft_skripsi' => ['name' => 'revisi.docx', 'tmp_name' => __FILE__, 'size' => 256, 'error' => UPLOAD_ERR_OK]];
-                TestRuntime::run(fn() => (new MahasiswaRevisiSkripsiController())->ajukan());
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'Hanya file PDF'));
+                // 4. Catatan perubahan valid -> berhasil diajukan ke dosen pembimbing
+                $_POST = ['catatan_perubahan' => 'Sudah melengkapi analisis kesimpulan dan lampiran kode.'];
+                $rOk = TestRuntime::run(fn() => (new MahasiswaRevisiSkripsiController())->ajukan());
+                BackendTestCase::assertEquals('/mahasiswa/skripsi/revisi', $rOk->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'berhasil diajukan'));
             },
         ],
         [
@@ -195,42 +188,37 @@ function getRevisiSkripsiTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'target'   => 'MahasiswaRevisiSkripsiModel::ajukanRevisi(), getRevisiSkripsi()',
-            'title'    => 'ajukanRevisi() membuat record baru (menunggu_review) dan mengganti draft lama + mereset catatan_dosen saat ajukan ulang',
+            'title'    => 'ajukanRevisi() membuat record baru (menunggu_review) dan memperbarui catatan serta mereset status saat ajukan ulang',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
                 $ids   = seedRevisiSkripsiState('revisi_skripsi', false);
                 $model = new MahasiswaRevisiSkripsiModel();
 
-                $old1 = $model->ajukanRevisi(
+                $model->ajukanRevisi(
                     $ids['ta1Id'],
                     $ids['dosen1Id'],
-                    'https://storage.spirit.local/rev-skripsi-1.pdf',
                     'Revisi pertama Bab V',
                     '33333333-3333-4333-8333-333333333301'
                 );
-                BackendTestCase::assertEquals(null, $old1);
 
                 $rev = $model->getRevisiSkripsi($ids['ta1Id']);
                 BackendTestCase::assertNotNull($rev);
                 BackendTestCase::assertEquals('menunggu_review', $rev['status_code']);
-                BackendTestCase::assertEquals('https://storage.spirit.local/rev-skripsi-1.pdf', $rev['file_path']);
+                BackendTestCase::assertEquals('Revisi pertama Bab V', $rev['catatan']);
 
-                // Simulasi ditolak dosen lalu ajukan ulang -> mengganti draft lama dan reset catatan_dosen
-                $conn->tables['revisi_skripsi'][$rev['id']]['catatan_dosen'] = 'Perbaiki daftar pustaka';
-                $old2 = $model->ajukanRevisi(
+                // Ajukan ulang -> memperbarui catatan dan mempertahankan status menunggu_review (FALSE)
+                $model->ajukanRevisi(
                     $ids['ta1Id'],
                     $ids['dosen1Id'],
-                    'https://storage.spirit.local/rev-skripsi-2.pdf',
                     'Revisi kedua setelah masukan',
                     '33333333-3333-4333-8333-333333333301'
                 );
-                BackendTestCase::assertEquals('https://storage.spirit.local/rev-skripsi-1.pdf', $old2);
 
                 $rev2 = $model->getRevisiSkripsi($ids['ta1Id']);
+                BackendTestCase::assertEquals($rev['id'], $rev2['id']);
                 BackendTestCase::assertEquals('menunggu_review', $rev2['status_code']);
-                BackendTestCase::assertEquals(null, $rev2['catatan_dosen']);
-                BackendTestCase::assertEquals('https://storage.spirit.local/rev-skripsi-2.pdf', $rev2['file_path']);
+                BackendTestCase::assertEquals('Revisi kedua setelah masukan', $rev2['catatan']);
             },
         ],
         [
@@ -268,30 +256,26 @@ function getRevisiSkripsiTestCases(): array
         [
             'id'       => 'TC-REV-SKR-005',
             'group'    => 'revisi-skripsi',
-            'category' => 'Negatif',
+            'category' => 'Positif',
             'priority' => 'P0',
             'target'   => 'DosenRevisiSkripsiController::tolak() & tolakRevisi()',
-            'title'    => 'Dosen tolak() mewajibkan catatan perbaikan, menyimpan catatan_dosen, dan mempertahankan status tugas_akhir di revisi_skripsi',
+            'title'    => 'Dosen tolak() mempertahankan status revisi FALSE dan tugas_akhir di revisi_skripsi serta menolak IDOR dosen lain',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
                 $ids = seedRevisiSkripsiState('revisi_skripsi', true);
 
-                // Catatan kosong -> ditolak
-                $_POST = ['catatan_dosen' => '   '];
-                $rEmpty = TestRuntime::run(fn() => (new DosenRevisiSkripsiController())->tolak($ids['rev1Id']));
-                BackendTestCase::assertEquals('/dosen/skripsi/revisi/' . $ids['rev1Id'], $rEmpty->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'Catatan perbaikan wajib diisi'));
-
-                // Catatan valid -> status tetap FALSE, catatan tersimpan, TA tetap revisi_skripsi
-                $_POST = ['catatan_dosen' => 'Tambahkan pengujian beban di Bab IV.'];
+                // Tolak revisi milik bimbingan sendiri -> status tetap FALSE, TA tetap revisi_skripsi
                 $rOk = TestRuntime::run(fn() => (new DosenRevisiSkripsiController())->tolak($ids['rev1Id']));
                 BackendTestCase::assertEquals('/dosen/skripsi/revisi', $rOk->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'ditolak'));
                 BackendTestCase::assertFalse((bool)$conn->tables['revisi_skripsi'][$ids['rev1Id']]['status']);
-                BackendTestCase::assertEquals('Tambahkan pengujian beban di Bab IV.', $conn->tables['revisi_skripsi'][$ids['rev1Id']]['catatan_dosen']);
                 BackendTestCase::assertEquals('revisi_skripsi', $conn->tables['tugas_akhir'][$ids['ta1Id']]['status']);
+
+                // Anti-IDOR tolak revisi milik dosen lain -> gagal
+                TestRuntime::run(fn() => (new DosenRevisiSkripsiController())->tolak($ids['rev2Id']));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'bukan dosen pembimbing'));
             },
         ],
         [

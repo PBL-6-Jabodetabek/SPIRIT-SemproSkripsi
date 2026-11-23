@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
-require_once dirname(__DIR__, 3) . '/controllers/mahasiswa/PengajuanSkripsi.php';
 require_once dirname(__DIR__, 3) . '/controllers/dosen/PengajuanSkripsi.php';
 require_once dirname(__DIR__, 3) . '/models/DosenPengajuanSkripsiModel.php';
 
@@ -125,27 +124,14 @@ function getPengajuanSkripsiTestCases(): array
             'group'    => 'pengajuan-skripsi',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'target'   => 'MahasiswaPengajuanSkripsiController, DosenPengajuanSkripsiController',
-            'title'    => 'RBAC PengajuanSkripsi mahasiswa & dosen mengarahkan tamu ke /login, menolak lintas role 403, dan merender halaman mahasiswa',
+            'target'   => 'DosenPengajuanSkripsiController',
+            'title'    => 'RBAC PengajuanSkripsi dosen mengarahkan tamu ke /login dan menolak role mahasiswa serta admin dengan HTTP 403',
             'run'      => function (): void {
                 // 1) Tamu -> /login
                 BackendTestCase::resetState();
-                BackendTestCase::assertEquals('/login', TestRuntime::run(fn() => new MahasiswaPengajuanSkripsiController())->redirectUrl);
                 BackendTestCase::assertEquals('/login', TestRuntime::run(fn() => new DosenPengajuanSkripsiController())->redirectUrl);
 
-                // 2) MahasiswaPengajuanSkripsiController: role dosen -> 403
-                BackendTestCase::resetState();
-                BackendTestCase::loginAs('dosen');
-                BackendTestCase::assertEquals(403, TestRuntime::run(fn() => new MahasiswaPengajuanSkripsiController())->statusCode);
-
-                // 3) MahasiswaPengajuanSkripsiController: role mahasiswa -> render 200
-                BackendTestCase::resetState();
-                BackendTestCase::loginAs('mahasiswa');
-                $rMhs = TestRuntime::run(fn() => (new MahasiswaPengajuanSkripsiController())->index());
-                BackendTestCase::assertEquals(200, $rMhs->statusCode);
-                BackendTestCase::assertTrue(strlen($rMhs->body) > 50, 'View pengajuan skripsi mahasiswa harus ter-render.');
-
-                // 4) DosenPengajuanSkripsiController: role mahasiswa & admin -> 403
+                // 2) DosenPengajuanSkripsiController: role mahasiswa & admin -> 403
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('mahasiswa');
                 BackendTestCase::assertEquals(403, TestRuntime::run(fn() => new DosenPengajuanSkripsiController())->statusCode);

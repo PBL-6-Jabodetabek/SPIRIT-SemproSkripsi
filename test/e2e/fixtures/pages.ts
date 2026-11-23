@@ -100,20 +100,26 @@ export class AdminLokasiPage extends AdminCrudListPage {
 }
 
 /**
- * POM untuk Penjadwalan Sidang Admin (/admin/penjadwalan).
+ * POM untuk Penjadwalan Sidang Admin (/admin/sempro/penjadwalan & /admin/skripsi/penjadwalan).
  */
 export class AdminPenjadwalanPage extends AdminCrudListPage {
   readonly scheduleDateInput: Locator;
   readonly scheduleStartInput: Locator;
-  readonly scheduleTypeSelect: Locator;
+  readonly studentSelect: Locator;
   readonly calendarPrevButton: Locator;
   readonly calendarNextButton: Locator;
 
-  constructor(page: Page) {
-    super(page, '/admin/penjadwalan', /penjadwalan seminar & sidang/i, '#search-input');
+  constructor(
+    page: Page,
+    basePath: '/admin/sempro/penjadwalan' | '/admin/skripsi/penjadwalan' = '/admin/sempro/penjadwalan',
+    headingPattern: RegExp = basePath.includes('skripsi')
+      ? /penjadwalan sidang skripsi/i
+      : /penjadwalan seminar proposal/i
+  ) {
+    super(page, basePath, headingPattern, '#schedule-search');
     this.scheduleDateInput = page.locator('#schedule-date');
     this.scheduleStartInput = page.locator('#schedule-start');
-    this.scheduleTypeSelect = page.locator('#schedule-type');
+    this.studentSelect = page.locator('#student-name');
     this.calendarPrevButton = page.locator('#calendar-prev');
     this.calendarNextButton = page.locator('#calendar-next');
   }
@@ -126,7 +132,7 @@ export class AdminRubrikPage extends AdminCrudListPage {
   readonly addLink: Locator;
   readonly namaInput: Locator;
   readonly tipeSelect: Locator;
-  readonly tahunAkademikDisplay: Locator;
+  readonly tahunAkademikSelect: Locator;
   readonly totalBobotWrap: Locator;
   readonly submitButton: Locator;
 
@@ -135,7 +141,7 @@ export class AdminRubrikPage extends AdminCrudListPage {
     this.addLink = page.getByRole('link', { name: /tambah rubrik/i });
     this.namaInput = page.locator('#nama');
     this.tipeSelect = page.locator('#tipe');
-    this.tahunAkademikDisplay = page.locator('#tahun_akademik_display');
+    this.tahunAkademikSelect = page.locator('#tahun_akademik_id');
     this.totalBobotWrap = page.locator('#total-bobot-wrap');
     this.submitButton = page.getByRole('button', { name: /simpan/i });
   }

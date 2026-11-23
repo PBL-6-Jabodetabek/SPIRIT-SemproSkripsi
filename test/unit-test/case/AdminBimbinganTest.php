@@ -141,7 +141,7 @@ function getAdminBimbinganTestCases(): array
                 });
                 BackendTestCase::assertEquals('/admin/sempro/bimbingan', $resDel->redirectUrl);
                 BackendTestCase::assertEquals('Bimbingan berhasil dihapus.', Auth::pullFlash('success'));
-                BackendTestCase::assertNull((new AdminBimbinganSempro())->getById($createdId));
+                BackendTestCase::assertNull((new AdminBimbinganSemproModel())->getById($createdId));
             },
         ],
         [
@@ -150,7 +150,7 @@ function getAdminBimbinganTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'RBAC dan siklus store/update/delete pada modul Admin Bimbingan Skripsi',
-            'target'   => 'AdminBimbinganSkripsiController, AdminBimbinganSkripsi',
+            'target'   => 'AdminBimbinganSkripsiController, AdminBimbinganSkripsiModel',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
@@ -188,7 +188,7 @@ function getAdminBimbinganTestCases(): array
                     (new AdminBimbinganSkripsiController())->delete($createdId);
                 });
                 BackendTestCase::assertEquals('/admin/skripsi/bimbingan', $resDel->redirectUrl);
-                BackendTestCase::assertNull((new AdminBimbinganSkripsi())->getById($createdId));
+                BackendTestCase::assertNull((new AdminBimbinganSkripsiModel())->getById($createdId));
             },
         ],
     ];

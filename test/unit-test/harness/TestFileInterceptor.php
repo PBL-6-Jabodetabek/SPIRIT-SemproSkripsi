@@ -42,7 +42,11 @@ class TestFileInterceptor
         }
 
         if (str_contains($norm, '/models/') && str_ends_with($norm, '.php')) {
-            $raw = (string)file_get_contents($real);
+            $raw = @file_get_contents($real);
+            if ($raw === false) {
+                self::wrap();
+                return false;
+            }
             $raw = preg_replace('/\bprivate\s+PDO\s+\$db\s*;/', 'private $db;', $raw);
             $this->content = $raw;
             $this->pos     = 0;
@@ -57,12 +61,7 @@ class TestFileInterceptor
                 self::wrap();
                 return false;
             }
-            // Rename class Dosen/Mahasiswa di root controllers/ jika bentrok dengan controllers/admin/
-            if (str_ends_with($norm, '/controllers/Dosen.php')) {
-                $raw = preg_replace('/\bclass\s+Dosen\b/', 'class PublicDosenRedirectController', $raw);
-            } elseif (str_ends_with($norm, '/controllers/Mahasiswa.php')) {
-                $raw = preg_replace('/\bclass\s+Mahasiswa\b/', 'class PublicMahasiswaRedirectController', $raw);
-            } elseif (str_ends_with($norm, '/controllers/admin/TopikDosen.php')) {
+            if (str_ends_with($norm, '/controllers/admin/TopikDosen.php')) {
                 $raw = preg_replace('/\bclass\s+TopikDosen\b/', 'class AdminTopikDosen', $raw);
                 $raw .= "\nif (!class_exists('TopikDosen', false)) { class_alias('AdminTopikDosen', 'TopikDosen'); }\n";
             } elseif (str_ends_with($norm, '/controllers/dosen/TopikDosen.php')) {
@@ -137,9 +136,6 @@ class TestFileInterceptor
             } elseif (str_ends_with($norm, '/controllers/admin/RevisiSempro.php')) {
                 $raw = preg_replace('/\bclass\s+RevisiSempro\b/', 'class AdminRevisiSemproController', $raw);
                 $raw .= "\nif (!class_exists('RevisiSempro', false)) { class_alias('AdminRevisiSemproController', 'RevisiSempro'); }\n";
-            } elseif (str_ends_with($norm, '/controllers/mahasiswa/PengajuanSkripsi.php')) {
-                $raw = preg_replace('/\bclass\s+PengajuanSkripsi\b/', 'class MahasiswaPengajuanSkripsiController', $raw);
-                $raw .= "\nif (!class_exists('PengajuanSkripsi', false)) { class_alias('MahasiswaPengajuanSkripsiController', 'PengajuanSkripsi'); }\n";
             } elseif (str_ends_with($norm, '/controllers/dosen/PengajuanSkripsi.php')) {
                 $raw = preg_replace('/\bclass\s+PengajuanSkripsi\b/', 'class DosenPengajuanSkripsiController', $raw);
                 $raw .= "\nif (!class_exists('PengajuanSkripsi', false)) { class_alias('DosenPengajuanSkripsiController', 'PengajuanSkripsi'); }\n";

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/admin/TahunAkademik.php';
-require_once dirname(__DIR__, 3) . '/models/TahunAkademikModel.php';
+require_once dirname(__DIR__, 3) . '/models/AdminTahunAkademikModel.php';
 
 function getTahunAkademikTestCases(): array
 {
@@ -73,12 +73,12 @@ function getTahunAkademikTestCases(): array
             'group'    => 'admin-tahun-akademik',
             'category' => 'Boundary',
             'priority' => 'P0',
-            'title'    => 'Menolak penambahan tahun akademik duplikat via TahunAkademikModel::isDuplicate() dan store()',
-            'target'   => 'TahunAkademikModel::isDuplicate(), TahunAkademik::store()',
+            'title'    => 'Menolak penambahan tahun akademik duplikat via AdminTahunAkademikModel::isDuplicate() dan store()',
+            'target'   => 'AdminTahunAkademikModel::isDuplicate(), TahunAkademik::store()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
-                $model = new TahunAkademikModel();
+                $model = new AdminTahunAkademikModel();
                 $existing = $model->getById('88888888-8888-4888-8888-888888888801');
                 BackendTestCase::assertTrue($existing !== null, 'Seed tahun akademik aktif harus ditemukan');
 
@@ -111,11 +111,11 @@ function getTahunAkademikTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Mengambil detail serta menjalankan store, update, dan delete tahun akademik',
-            'target'   => 'TahunAkademikModel::getById/create/update/delete(), TahunAkademik::store/update/delete()',
+            'target'   => 'AdminTahunAkademikModel::getById/create/update/delete(), TahunAkademik::store/update/delete()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
-                $model = new TahunAkademikModel();
+                $model = new AdminTahunAkademikModel();
                 BackendTestCase::assertEquals(null, $model->getById('uuid-tidak-ada'));
 
                 // 1. Create tahun akademik baru via controller store()
