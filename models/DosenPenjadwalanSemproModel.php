@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/DosenPenjadwalanModel.php';
-require_once __DIR__ . '/DosenPenilaianSempro.php';
+require_once __DIR__ . '/DosenPenilaianSemproModel.php';
 
 /**
  * Model penjadwalan khusus Dosen Penguji Seminar Proposal (type = 'sempro').
@@ -11,14 +11,14 @@ class DosenPenjadwalanSemproModel extends DosenPenjadwalanModel
     public const TYPE = 'sempro';
 
     private PDO $semproDb;
-    private DosenPenilaianSempro $penilaianModel;
+    private DosenPenilaianSemproModel $penilaianModel;
 
     public function __construct()
     {
         parent::__construct();
         global $conn;
         $this->semproDb = $conn;
-        $this->penilaianModel = new DosenPenilaianSempro();
+        $this->penilaianModel = new DosenPenilaianSemproModel();
     }
 
     /**
@@ -82,15 +82,15 @@ class DosenPenjadwalanSemproModel extends DosenPenjadwalanModel
         $stmt->execute([
             $dosenId,
             self::TYPE,
-            DosenPenilaianSempro::EVENT_RESULT_ACCEPTED,
-            DosenPenilaianSempro::EVENT_RESULT_REJECTED,
+            DosenPenilaianSemproModel::EVENT_RESULT_ACCEPTED,
+            DosenPenilaianSemproModel::EVENT_RESULT_REJECTED,
         ]);
         $schedules = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         $jadwalIds = array_map(static fn (array $row): string => (string) $row['jadwal_id'], $schedules);
         $sessionMap = $this->penilaianModel->getSessionStatusesForSchedules($jadwalIds);
 
-        $timezone = new DateTimeZone(DosenPenilaianSempro::TIMEZONE);
+        $timezone = new DateTimeZone(DosenPenilaianSemproModel::TIMEZONE);
         $now = new DateTimeImmutable('now', $timezone);
 
         foreach ($schedules as &$schedule) {
