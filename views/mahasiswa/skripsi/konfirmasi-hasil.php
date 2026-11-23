@@ -68,7 +68,7 @@ $badgeStatus = match ($statusFinal) {
 };
 ?>
 
-<main class="mx-auto max-w-4xl space-y-6 font-sans">
+<main class="mx-auto max-w-5xl space-y-6 font-sans">
     <!-- Breadcrumb / Tombol Navigasi Kembali -->
     <div>
         <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil" class="inline-flex items-center gap-2 text-sm font-semibold text-neutral-dark transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light rounded-lg">

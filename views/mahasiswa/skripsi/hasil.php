@@ -20,20 +20,29 @@ $reviewer = (string) ($result['reviewer'] ?? '-');
 $studentName = (string) ($result['student'] ?? 'Mahasiswa');
 ?>
 
-<main class="mx-auto max-w-4xl space-y-6 font-sans">
-    <header class="rounded-2xl border border-slate-200 bg-gradient-to-r from-primary to-primaryhover p-5 shadow-sm sm:p-7">
+<main class="mx-auto max-w-5xl space-y-6 font-sans">
+    <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <div class="min-w-0">
-                <p class="text-xs font-semibold uppercase tracking-wider text-white/75">Hasil Sidang Skripsi · Tahun Akademik <?= $escape($result['academic_year'] ?? '-') ?></p>
-                <h1 class="mt-2 text-xl font-bold tracking-tight text-white sm:text-2xl"><?= $escape($studentName) ?></h1>
-                <p class="mt-1 text-sm text-white/80">NIM <?= $escape($result['nim'] ?? '-') ?> <span class="px-1" aria-hidden="true">·</span> <?= $escape($result['class'] ?? '-') ?></p>
-                <div class="mt-5 max-w-2xl">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-white/70">Judul Skripsi</p>
-                    <p class="mt-1 text-sm font-medium leading-relaxed text-white"><?= $escape($result['topic'] ?? '-') ?></p>
+            <div class="min-w-0 max-w-3xl space-y-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                        Hasil Sidang Skripsi
+                    </span>
+                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-neutral-dark">
+                        TA <?= $escape($result['academic_year'] ?? '-') ?>
+                    </span>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-neutral-dark sm:text-3xl"><?= $escape($studentName) ?></h1>
+                    <p class="mt-1 text-sm font-semibold text-neutral-muted">NIM: <span class="text-neutral-dark"><?= $escape($result['nim'] ?? '-') ?></span> · Kelas <?= $escape($result['class'] ?? '-') ?></p>
+                </div>
+                <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+                    <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Judul Skripsi</p>
+                    <p class="mt-1 text-sm font-medium leading-relaxed text-neutral-dark"><?= $escape($result['topic'] ?? '-') ?></p>
                 </div>
             </div>
             <div class="flex shrink-0 flex-col gap-3 sm:items-end">
-                <span class="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm font-semibold text-white" role="status">
+                <span class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold <?= $statusClasses ?>" role="status">
                     <?php if ($passed): ?>
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>
                     <?php elseif ($isWaiting): ?>
@@ -43,9 +52,9 @@ $studentName = (string) ($result['student'] ?? 'Mahasiswa');
                     <?php endif; ?>
                     <?= $statusLabel ?>
                 </span>
-                <div class="text-sm leading-relaxed text-white/80 sm:text-right">
-                    <p><span class="font-semibold text-white">Jadwal:</span> <?= $escape($result['date'] ?? '-') ?> · <?= $escape($result['time'] ?? '-') ?></p>
-                    <p><span class="font-semibold text-white">Lokasi:</span> <?= $escape($result['location'] ?? '-') ?></p>
+                <div class="text-xs text-neutral-muted sm:text-right space-y-0.5">
+                    <p><span class="font-bold text-neutral-dark">Jadwal:</span> <?= $escape($result['date'] ?? '-') ?> · <?= $escape($result['time'] ?? '-') ?></p>
+                    <p><span class="font-bold text-neutral-dark">Lokasi:</span> <?= $escape($result['location'] ?? '-') ?></p>
                 </div>
             </div>
         </div>
@@ -116,9 +125,13 @@ $studentName = (string) ($result['student'] ?? 'Mahasiswa');
         <?php if ($passed): ?>
             <div class="border-t border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900 sm:px-6">
                 <p class="font-semibold">Selamat! Anda dinyatakan Lulus Sidang Skripsi.</p>
-                <p class="mt-1">Nilai Anda telah memenuhi batas minimum kelulusan skripsi. Silakan segera menyelesaikan revisi skripsi sesuai catatan dewan penguji.</p>
-                <div class="mt-3">
-                    <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700">
+                <p class="mt-1">Nilai Anda telah memenuhi batas minimum kelulusan skripsi. Silakan lakukan konfirmasi hasil sidang dan lanjutkan ke tahap revisi skripsi.</p>
+                <div class="mt-3 flex flex-wrap gap-2.5">
+                    <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/konfirmasi" class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        <span>Konfirmasi Hasil Sidang</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-neutral-dark transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-light">
                         <span>Lanjut ke Revisi Skripsi</span>
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
                     </a>
@@ -129,7 +142,7 @@ $studentName = (string) ($result['student'] ?? 'Mahasiswa');
                 <p class="font-semibold">Hasil Sidang Skripsi: Tidak Diterima</p>
                 <p class="mt-1">Total nilai yang diperoleh (<?= $totalScore ?>) belum mencapai batas minimum kelulusan (<?= (float) ($result['minimum_score'] ?? 0) ?>). Sesuai ketentuan akademik, Anda wajib mengulang tahap bimbingan skripsi (+1 kali bimbingan tambahan) sebelum mendaftar sidang skripsi kembali.</p>
                 <div class="mt-3">
-                    <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-red-700">
+                    <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan" class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400">
                         <span>Kembali ke Bimbingan Skripsi</span>
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
                     </a>
