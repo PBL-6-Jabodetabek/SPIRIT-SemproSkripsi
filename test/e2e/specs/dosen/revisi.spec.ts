@@ -2,8 +2,20 @@ import { test, expect, expectNoServerLeak } from '../../fixtures/test';
 
 test.describe('E2E-DSN-REV — Modul Revisi Sempro & Skripsi Dosen (sesi dosen)', () => {
   for (const target of [
-    { id: 'Sempro', path: '/dosen/sempro/revisi' },
-    { id: 'Skripsi', path: '/dosen/skripsi/revisi' },
+    {
+      id: 'Sempro',
+      path: '/dosen/sempro/revisi',
+      heading: /daftar revisi mahasiswa bimbingan/i,
+      searchSelector: 'input[name="search"]',
+      extraSelector: 'select[name="status"]',
+    },
+    {
+      id: 'Skripsi',
+      path: '/dosen/skripsi/revisi',
+      heading: /antrean konfirmasi revisi sidang skripsi/i,
+      searchSelector: '#tableSearchInput',
+      extraSelector: '#tableRevisiSkripsi',
+    },
   ]) {
     test(`E2E-DSN-REV-001 [${target.id}]: halaman ${target.path} dimuat dengan HTTP 200 dan kontrol filter`, async ({
       page,
@@ -13,10 +25,10 @@ test.describe('E2E-DSN-REV — Modul Revisi Sempro & Skripsi Dosen (sesi dosen)'
       await expect(page).toHaveURL(new RegExp(`${target.path.replace(/\//g, '\\/')}/?$`));
 
       await expect(
-        page.locator('main').getByRole('heading', { level: 1, name: /daftar revisi mahasiswa bimbingan/i })
+        page.locator('main').first().getByRole('heading', { level: 1, name: target.heading })
       ).toBeVisible();
-      await expect(page.locator('input[name="search"]')).toBeVisible();
-      await expect(page.locator('select[name="status"]')).toBeVisible();
+      await expect(page.locator(target.searchSelector)).toBeVisible();
+      await expect(page.locator(target.extraSelector)).toBeVisible();
       await expectNoServerLeak(page);
     });
 

@@ -124,6 +124,7 @@ test.describe('E2E-SEC — Keamanan Sesi, HTTP Method, & Injeksi (OWASP Top 10)'
       '/admin/skripsi/revisi/store',
       '/mahasiswa/skripsi/pendaftaran/ajukan',
       '/mahasiswa/skripsi/pendaftaran/daftar',
+      '/mahasiswa/skripsi/hasil/konfirmasi',
       '/mahasiswa/sempro/revisi/ajukan',
       '/mahasiswa/skripsi/revisi/ajukan',
     ];

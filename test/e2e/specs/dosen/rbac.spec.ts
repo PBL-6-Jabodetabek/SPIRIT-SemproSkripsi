@@ -78,4 +78,14 @@ test.describe('E2E-DSN — RBAC, IDOR, & Profil (sesi dosen)', () => {
     await expect(page.locator('input[name="email"]')).toHaveValue(USERS.dosen.email);
     await expectNoServerLeak(page);
   });
+
+  test('E2E-DSN-005: akses lintas role POST /mahasiswa/skripsi/hasil/konfirmasi ditolak (403 Forbidden) untuk dosen', async ({
+    request,
+  }) => {
+    const response = await request.post('/mahasiswa/skripsi/hasil/konfirmasi', {
+      form: { action_type: 'terima', ta_id: '00000000-0000-0000-0000-000000000000' },
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(403);
+  });
 });

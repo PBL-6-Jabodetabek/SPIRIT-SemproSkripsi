@@ -11,13 +11,15 @@ test.describe('E2E-MHS-REV — Modul Revisi Sempro & Skripsi Mahasiswa (sesi mah
     await expectNoServerLeak(page);
   });
 
-  test('E2E-MHS-REV-002: halaman /mahasiswa/skripsi/revisi dimuat dengan HTTP 200 dan heading Revisi Skripsi', async ({
+  test('E2E-MHS-REV-002: halaman /mahasiswa/skripsi/revisi dimuat dengan HTTP 200 dan bagian status & catatan revisi', async ({
     page,
   }) => {
     const response = await page.goto('/mahasiswa/skripsi/revisi');
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/mahasiswa\/skripsi\/revisi\/?$/);
-    await expect(page.locator('main').getByRole('heading', { level: 1, name: /revisi skripsi/i })).toBeVisible();
+    await expect(page.locator('main').first()).toBeVisible();
+    await expect(page.locator('#status-revisi-heading')).toBeVisible();
+    await expect(page.locator('#catatan-revisi-heading')).toBeVisible();
     await expectNoServerLeak(page);
   });
 

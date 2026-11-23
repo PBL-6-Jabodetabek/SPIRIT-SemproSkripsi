@@ -32,4 +32,14 @@ test.describe('E2E-MHS-HSKR — Modul Hasil Sidang Skripsi Mahasiswa (sesi mahas
       await expectNoServerLeak(page);
     }
   });
+
+  test('E2E-MHS-HSKR-004: akses GET ke endpoint mutasi /mahasiswa/skripsi/hasil/konfirmasi ditolak 404/405', async ({
+    page,
+  }) => {
+    const response = await page.goto('/mahasiswa/skripsi/hasil/konfirmasi');
+    expect([404, 405], 'GET /mahasiswa/skripsi/hasil/konfirmasi harus menghasilkan 404 atau 405').toContain(
+      response?.status()
+    );
+    await expectNoServerLeak(page);
+  });
 });
