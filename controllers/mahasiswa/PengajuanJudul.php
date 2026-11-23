@@ -67,11 +67,6 @@ class PengajuanJudul
         $this->storeSubmission('/mahasiswa/pengajuan-judul', 'judul');
     }
 
-    public function storeSkripsi(): void
-    {
-        $this->storeSubmission('/pengajuan-skripsi', 'skripsi');
-    }
-
     private function storeSubmission(string $redirectPath, string $submissionLabel): void
     {
         $redirectUrl = BASE_URL . $redirectPath;
