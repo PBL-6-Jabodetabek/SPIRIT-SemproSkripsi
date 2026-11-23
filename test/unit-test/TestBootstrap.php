@@ -8,6 +8,26 @@ if (!defined('BASE_URL')) {
     define('BASE_URL', '');
 }
 
+// Polyfill ringan ext-fileinfo khusus lingkungan CLI lokal tanpa fileinfo
+if (!defined('FILEINFO_MIME_TYPE')) {
+    define('FILEINFO_MIME_TYPE', 16);
+}
+if (!class_exists('finfo', false)) {
+    class finfo
+    {
+        public function __construct(int $flags = FILEINFO_MIME_TYPE) {}
+        public function file(string $filename): string|false
+        {
+            $head = @file_get_contents($filename, false, null, 0, 8);
+            if ($head === false) return false;
+            if (str_starts_with($head, '%PDF-')) return 'application/pdf';
+            if (str_starts_with($head, "\x89PNG")) return 'image/png';
+            if (str_starts_with($head, "\xFF\xD8\xFF")) return 'image/jpeg';
+            return 'text/plain';
+        }
+    }
+}
+
 require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 // =============================================================================

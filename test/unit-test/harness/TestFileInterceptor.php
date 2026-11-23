@@ -128,6 +128,27 @@ class TestFileInterceptor
             } elseif (str_ends_with($norm, '/controllers/dosen/HasilSeminar.php')) {
                 $raw = preg_replace('/\bclass\s+HasilSeminar\b/', 'class DosenHasilSeminarController', $raw);
                 $raw .= "\nif (!class_exists('HasilSeminar', false)) { class_alias('DosenHasilSeminarController', 'HasilSeminar'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/mahasiswa/RevisiSempro.php')) {
+                $raw = preg_replace('/\bclass\s+RevisiSempro\b/', 'class MahasiswaRevisiSemproController', $raw);
+                $raw .= "\nif (!class_exists('RevisiSempro', false)) { class_alias('MahasiswaRevisiSemproController', 'RevisiSempro'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/dosen/RevisiSempro.php')) {
+                $raw = preg_replace('/\bclass\s+RevisiSempro\b/', 'class DosenRevisiSemproController', $raw);
+                $raw .= "\nif (!class_exists('RevisiSempro', false)) { class_alias('DosenRevisiSemproController', 'RevisiSempro'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/admin/RevisiSempro.php')) {
+                $raw = preg_replace('/\bclass\s+RevisiSempro\b/', 'class AdminRevisiSemproController', $raw);
+                $raw .= "\nif (!class_exists('RevisiSempro', false)) { class_alias('AdminRevisiSemproController', 'RevisiSempro'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/mahasiswa/PengajuanSkripsi.php')) {
+                $raw = preg_replace('/\bclass\s+PengajuanSkripsi\b/', 'class MahasiswaPengajuanSkripsiController', $raw);
+                $raw .= "\nif (!class_exists('PengajuanSkripsi', false)) { class_alias('MahasiswaPengajuanSkripsiController', 'PengajuanSkripsi'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/dosen/PengajuanSkripsi.php')) {
+                $raw = preg_replace('/\bclass\s+PengajuanSkripsi\b/', 'class DosenPengajuanSkripsiController', $raw);
+                $raw .= "\nif (!class_exists('PengajuanSkripsi', false)) { class_alias('DosenPengajuanSkripsiController', 'PengajuanSkripsi'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/mahasiswa/PendaftaranSkripsi.php')) {
+                $raw = preg_replace('/\bclass\s+PendaftaranSkripsi\b/', 'class MahasiswaPendaftaranSkripsiController', $raw);
+                $raw .= "\nif (!class_exists('PendaftaranSkripsi', false)) { class_alias('MahasiswaPendaftaranSkripsiController', 'PendaftaranSkripsi'); }\n";
+            } elseif (str_ends_with($norm, '/controllers/admin/PendaftaranSkripsi.php')) {
+                $raw = preg_replace('/\bclass\s+PendaftaranSkripsi\b/', 'class AdminPendaftaranSkripsiController', $raw);
+                $raw .= "\nif (!class_exists('PendaftaranSkripsi', false)) { class_alias('AdminPendaftaranSkripsiController', 'PendaftaranSkripsi'); }\n";
             }
             // Instrumentasi header(), http_response_code(), dan exit di memori
             $raw = preg_replace('/\bheader\s*\(/', '\\TestRuntime::header(', $raw);
