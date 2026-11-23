@@ -433,4 +433,4 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
   });
 })();
 </script>
-<?php require_once __DIR__ . '/../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
