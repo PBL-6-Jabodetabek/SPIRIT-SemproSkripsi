@@ -15,7 +15,7 @@
           <h3 class="text-base font-bold text-slate-800">Progress Sempro</h3>
           <div class="flex items-center gap-2 text-xs text-slate-500 font-medium">
             <span>Tahap Saat Ini:</span>
-            <span class="bg-[#6528D7] text-white px-3 py-1 rounded-md text-xs font-semibold">Sidang Skripsi</span>
+            <span class="bg-primary text-white px-3 py-1 rounded-md text-xs font-semibold">Sidang Skripsi</span>
           </div>
         </div>
         
@@ -36,7 +36,7 @@
           <h3 class="text-base font-bold text-slate-800">Status Skripsi</h3>
           <div class="flex items-center gap-2 text-xs text-slate-600 font-medium">
             <span>Tahap Saat Ini:</span>
-            <span class="bg-[#6528D7] text-white px-3 py-1 rounded-md text-xs font-semibold">Sidang Skripsi</span>
+            <span class="bg-primary text-white px-3 py-1 rounded-md text-xs font-semibold">Sidang Skripsi</span>
           </div>
         </div>
 
@@ -90,7 +90,7 @@
       <!-- 3. Jadwal Mendatang Card -->
       <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
         <div class="flex items-center gap-3 mb-6">
-          <div class="w-8 h-8 rounded-lg bg-[#6528D7] text-white flex items-center justify-center">
+          <div class="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           </div>
           <h3 class="text-base font-bold text-slate-800">Jadwal Mendatang</h3>
@@ -145,35 +145,35 @@
           <div class="relative pl-6 space-y-6 before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-[2px] before:bg-slate-200">
             
             <div class="relative">
-              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-[#6528D7] ring-4 ring-white"></span>
+              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
               <p class="text-[11px] text-slate-400 font-semibold tracking-wide">22:23 | 14 Juni 2026</p>
               <h4 class="text-xs font-bold text-slate-800 mt-0.5">Hasil Seminar Hasil Diterima</h4>
               <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Koordinator Prodi mengirim hasil Seminar Hasil: Diterima</p>
             </div>
 
             <div class="relative">
-              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-[#6528D7] ring-4 ring-white"></span>
+              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
               <p class="text-[11px] text-slate-400 font-semibold tracking-wide">22:23 | 14 Juni 2026</p>
               <h4 class="text-xs font-bold text-slate-800 mt-0.5">Penilaian Seminar Hasil</h4>
               <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Pembahas 2 telah memberikan nilai Seminar Hasil</p>
             </div>
 
             <div class="relative">
-              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-[#6528D7] ring-4 ring-white"></span>
+              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
               <p class="text-[11px] text-slate-400 font-semibold tracking-wide">22:22 | 14 Juni 2026</p>
               <h4 class="text-xs font-bold text-slate-800 mt-0.5">Penilaian Seminar Hasil</h4>
               <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Pembahas 1 telah memberikan nilai Seminar Hasil</p>
             </div>
 
             <div class="relative">
-              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-[#6528D7] ring-4 ring-white"></span>
+              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
               <p class="text-[11px] text-slate-400 font-semibold tracking-wide">22:21 | 14 Juni 2026</p>
               <h4 class="text-xs font-bold text-slate-800 mt-0.5">Penilaian Seminar Hasil</h4>
               <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Dosen telah memberikan nilai Seminar Hasil</p>
             </div>
 
             <div class="relative">
-              <div class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-[#6528D7] ring-4 ring-white"></div>
+              <div class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></div>
               <p class="text-[11px] text-slate-400 font-semibold tracking-wide">22:18 | 14 Juni 2026</p>
               <h4 class="text-xs font-bold text-slate-800 mt-0.5">Koordinator Prodi Menetapkan Jadwal Seminar Hasil</h4>
               <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Koordinator Prodi menetapkan jadwal seminar dan pembahas hasil</p>
@@ -184,7 +184,7 @@
 
         <!-- Footer Link -->
         <div class="pt-6 mt-6 border-t border-slate-100 text-center">
-          <a href="<?= BASE_URL ?>/riwayat" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6528D7] hover:underline">
+          <a href="<?= BASE_URL ?>/riwayat" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
             <span>Lihat Riwayat Selengkapnya</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
           </a>
