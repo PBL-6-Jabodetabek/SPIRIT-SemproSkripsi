@@ -134,10 +134,6 @@ Route::group('/mahasiswa/skripsi/pendaftaran', function () {
     Route::post('/ajukan', 'mahasiswa/PendaftaranSkripsi@ajukan');
     Route::post('/daftar', 'mahasiswa/PendaftaranSkripsi@daftar');
 });
-Route::get('/pengajuan-skripsi', function () {
-    header('Location: ' . BASE_URL . '/mahasiswa/skripsi/pendaftaran');
-    exit;
-});
 
 // Pengajuan pembimbing untuk dosen
 Route::get('/dosen/pengajuan-judul', 'dosen/PengajuanJudul@index');
