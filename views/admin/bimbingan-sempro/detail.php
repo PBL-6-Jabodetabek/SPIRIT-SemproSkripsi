@@ -1,6 +1,6 @@
 <?php
 $page = 'bimbingan';
-$title = 'Detail Bimbingan Sempro - SPIRIT Academic';
+$title = 'Detail Bimbingan Proposal - SPIRIT Academic';
 $bimbinganRoute = '/admin/sempro/bimbingan';
 require_once __DIR__ . '/../../layout/header.php';
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
@@ -19,7 +19,7 @@ $statusClass = match ($status) {
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
         Kembali ke daftar
       </a>
-      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800">Detail Bimbingan Sempro</h1>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800">Detail Bimbingan Proposal</h1>
     </div>
     <div class="flex items-center gap-2">
       <a href="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($request['id']) ?>/edit" class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
