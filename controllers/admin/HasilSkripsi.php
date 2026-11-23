@@ -42,7 +42,7 @@ class HasilSkripsi
 
         $academicYears = array_values(array_unique(array_filter(array_column($results, 'tahun'), static fn ($y) => $y !== '-')));
 
-        $this->load->view('views/admin/skripsi/hasil.php', [
+        $this->load->view('views/admin/hasil-skripsi/index.php', [
             'results'       => $results,
             'search'        => $search,
             'selectedTahun' => $tahun,

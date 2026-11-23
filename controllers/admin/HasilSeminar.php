@@ -29,7 +29,7 @@ class HasilSeminar
     /** Menampilkan mockup rekap hasil seminar lintas tahun akademik untuk pratinjau admin. */
     public function index(): void
     {
-        $this->load->view('views/admin/hasil-seminar/index.php', [
+        $this->load->view('views/admin/hasil-sempro/index.php', [
             'currentUser' => Auth::user(),
         ]);
     }

@@ -10,53 +10,40 @@ $studentName = (string) ($currentUser['nama_lengkap'] ?? 'Ahmad Fauzi');
 $studentNim = (string) ($currentUser['nim'] ?? '2101012345');
 $studentProdi = (string) ($tugasAkhir['nama_prodi'] ?? 'Teknik Informatika');
 $thesisTitle = (string) ($tugasAkhir['judul'] ?? 'Rancang Bangun Sistem Informasi Manajemen Tugas Akhir dan Skripsi Berbasis Web Menggunakan Arsitektur Clean Enterprise');
-$sidangDate = (string) ($tugasAkhir['tanggal_sidang'] ?? '25 November 2026');
-$chairName = (string) ($tugasAkhir['ketua_penguji'] ?? 'Dr. Eng. Ir. Hendra Gunawan, S.T., M.T.');
-$deadlineDate = (string) ($tugasAkhir['batas_revisi'] ?? '09 Desember 2026');
+$sidangDate = '25 November 2026';
+$chairName = 'Dr. Eng. Ir. Hendra Gunawan, S.T., M.T.';
+$deadlineDate = '09 Desember 2026'; // 14 hari kerja
 
-// Daftar catatan revisi dewan penilai (jika ada data asli $catatanPenguji dari DB, prioritaskan)
-$revisionNotes = [];
-if (!empty($catatanPenguji) && is_array($catatanPenguji)) {
-    foreach ($catatanPenguji as $cp) {
-        $revisionNotes[] = [
-            'dosen'    => $cp['dosen_nama'] ?? ($cp['nama'] ?? 'Dosen Penguji'),
-            'peran'    => $cp['peran'] ?? 'Dewan Penguji',
-            'is_chair' => !empty($cp['is_chair']),
-            'catatan'  => $cp['catatan'] ?? ($cp['revisi'] ?? '-'),
-        ];
-    }
-} else {
-    // Fallback dummy 4 Dosen
-    $revisionNotes = [
-        [
-            'dosen' => 'Dr. Eng. Ir. Hendra Gunawan, S.T., M.T.',
-            'peran' => 'Ketua Penguji',
-            'is_chair' => true,
-            'catatan' => 'Perbaiki perumusan masalah pada Bab 1 agar lebih spesifik pada metrik performa sistem. Tambahkan analisis komparasi pengujian beban dengan arsitektur monolitik konvensional.',
-        ],
-        [
-            'dosen' => 'Prof. Dr. Ir. Siti Nurhaliza, M.Kom.',
-            'peran' => 'Anggota Penguji 1',
-            'is_chair' => false,
-            'catatan' => 'Diagram relasi database (ERD) pada Bab 3 belum menyertakan kardinalitas relasi untuk tabel jejak audit dan log perubahan status penilaian. Format penulisan sitasi IEEE wajib diseragamkan.',
-        ],
-        [
-            'dosen' => 'Budi Santoso, S.Kom., M.T.',
-            'peran' => 'Anggota Penguji 2',
-            'is_chair' => false,
-            'catatan' => 'Implementasi pengujian black-box pada form penilaian dosen perlu ditambahkan skenario validasi nilai batas bawah dan batas atas. Tambahkan tangkapan layar responsif pada tablet.',
-        ],
-        [
-            'dosen' => 'Dr. Anita Rahmawati, S.T., M.Kom.',
-            'peran' => 'Dosen Pembimbing',
-            'is_chair' => false,
-            'catatan' => 'Pastikan seluruh revisi dari Ketua Penguji dan Dosen Penguji 1 & 2 diselesaikan dalam jangka waktu maksimal 14 hari kalender sebelum pengajuan tanda tangan lembar pengesahan naskah.',
-        ],
-    ];
-}
+// Daftar catatan revisi dewan penilai (4 Dosen: Ketua, Anggota 1, Anggota 2, Pembimbing)
+$revisionNotes = [
+    [
+        'dosen' => 'Dr. Eng. Ir. Hendra Gunawan, S.T., M.T.',
+        'peran' => 'Ketua Penguji',
+        'is_chair' => true,
+        'catatan' => 'Perbaiki perumusan masalah pada Bab 1 agar lebih spesifik pada metrik performa sistem. Tambahkan analisis komparasi pengujian beban dengan arsitektur monolitik konvensional.',
+    ],
+    [
+        'dosen' => 'Prof. Dr. Ir. Siti Nurhaliza, M.Kom.',
+        'peran' => 'Anggota Penguji 1',
+        'is_chair' => false,
+        'catatan' => 'Diagram relasi database (ERD) pada Bab 3 belum menyertakan kardinalitas relasi untuk tabel jejak audit dan log perubahan status penilaian. Format penulisan sitasi IEEE wajib diseragamkan.',
+    ],
+    [
+        'dosen' => 'Budi Santoso, S.Kom., M.T.',
+        'peran' => 'Anggota Penguji 2',
+        'is_chair' => false,
+        'catatan' => 'Implementasi pengujian black-box pada form penilaian dosen perlu ditambahkan skenario validasi nilai batas bawah dan batas atas. Tambahkan tangkapan layar responsif pada tablet.',
+    ],
+    [
+        'dosen' => 'Dr. Anita Rahmawati, S.T., M.Kom.',
+        'peran' => 'Dosen Pembimbing',
+        'is_chair' => false,
+        'catatan' => 'Pastikan seluruh revisi dari Ketua Penguji dan Dosen Penguji 1 & 2 diselesaikan dalam jangka waktu maksimal 14 hari kalender sebelum pengajuan tanda tangan lembar pengesahan naskah.',
+    ],
+];
 ?>
 
-<main class="mx-auto max-w-5xl space-y-6 font-sans">
+<main class="mx-auto max-w-4xl space-y-6 font-sans">
     <!-- Breadcrumb / Tombol Kembali -->
     <div>
         <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil" class="inline-flex items-center gap-2 text-sm font-semibold text-neutral-dark transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light rounded-lg">

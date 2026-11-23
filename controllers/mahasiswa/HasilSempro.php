@@ -73,7 +73,7 @@ class HasilSempro
             ];
         }
 
-        $this->load->view('views/mahasiswa/sempro/hasil.php', [
+        $this->load->view('views/mahasiswa/hasil-sempro/index.php', [
             'result'           => $data['result'],
             'members'          => $data['members'],
             'selectedMemberId' => $data['selectedMemberId'],

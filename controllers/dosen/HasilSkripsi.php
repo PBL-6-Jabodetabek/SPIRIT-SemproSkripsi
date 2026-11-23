@@ -40,7 +40,7 @@ class HasilSkripsi
             ? $this->model->getExaminerResultsList($dosenId, ['q' => $search])
             : [];
 
-        $this->load->view('views/dosen/skripsi/hasil.php', [
+        $this->load->view('views/dosen/hasil-skripsi/index.php', [
             'results'     => $results,
             'search'      => $search,
             'currentUser' => $user,

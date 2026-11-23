@@ -73,7 +73,7 @@ class HasilSkripsi
             ];
         }
 
-        $this->load->view('views/mahasiswa/skripsi/hasil.php', [
+        $this->load->view('views/mahasiswa/hasil-skripsi/index.php', [
             'result'           => $data['result'],
             'members'          => $data['members'],
             'selectedMemberId' => $data['selectedMemberId'],

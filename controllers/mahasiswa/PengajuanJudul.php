@@ -44,7 +44,7 @@ class PengajuanJudul
             $requestedTopicId = trim((string) $_GET['topik_dosen_id']);
             if ($year !== null && $this->model->getTopicDetail($requestedTopicId, $year['id']) !== null) $old['topik_dosen_id'] = $requestedTopicId;
         }
-        $this->load->view('views/mahasiswa/pengajuan-judul.php', [
+        $this->load->view('views/mahasiswa/pengajuan-judul/index.php', [
             'mahasiswaId' => $mahasiswaId,
             'hasSubmitted' => $submission !== null,
             'submission' => $submission,
