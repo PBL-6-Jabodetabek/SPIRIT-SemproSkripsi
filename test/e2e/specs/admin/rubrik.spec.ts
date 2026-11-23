@@ -51,7 +51,7 @@ test.describe('E2E-ADM-RBK — Modul Rubrik Penilaian Admin (sesi admin)', () =>
 
     await expect(rubrikPage.namaInput).toBeVisible();
     await expect(rubrikPage.tipeSelect).toBeVisible();
-    await expect(rubrikPage.tahunAkademikDisplay).toBeVisible();
+    await expect(rubrikPage.tahunAkademikSelect).toBeVisible();
 
     await rubrikPage.tipeSelect.selectOption('skripsi');
     await expect(rubrikPage.totalBobotWrap).toBeVisible();

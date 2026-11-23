@@ -43,16 +43,28 @@ test.describe('E2E-AUTH — Autentikasi & RBAC Guest', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test('E2E-AUTH-006: akses halaman admin tanpa login diarahkan ke /login', async ({ page }) => {
-    const adminPaths = [
+  test('E2E-AUTH-006: akses halaman terproteksi Sempro & Skripsi tanpa login diarahkan ke /login', async ({ page }) => {
+    const protectedPaths = [
       '/admin/dosen',
       '/admin/mahasiswa',
       '/admin/prodi',
       '/admin/tahun-akademik',
       '/admin/dosen/topik',
       '/admin/jejak-audit',
+      '/admin/sempro/penilaian',
+      '/admin/sempro/revisi',
+      '/admin/skripsi/pendaftaran',
+      '/admin/skripsi/penilaian',
+      '/admin/skripsi/revisi',
+      '/dosen/skripsi/pengajuan',
+      '/dosen/sempro/revisi',
+      '/dosen/skripsi/revisi',
+      '/mahasiswa/skripsi/pendaftaran',
+      '/mahasiswa/sempro/revisi',
+      '/mahasiswa/skripsi/revisi',
+      '/mahasiswa/skripsi/hasil',
     ];
-    for (const path of adminPaths) {
+    for (const path of protectedPaths) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/login$/);
     }

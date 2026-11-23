@@ -8,12 +8,20 @@ const ADMIN_GET_PATHS = [
   '/admin/tahun-akademik',
   '/admin/dosen/topik',
   '/admin/lokasi',
-  '/admin/penjadwalan',
+  '/admin/sempro/penjadwalan',
+  '/admin/skripsi/penjadwalan',
   '/admin/rubrik',
   '/admin/pengajuan-judul',
   '/admin/sempro/pendaftaran',
   '/admin/sempro/bimbingan',
+  '/admin/sempro/penilaian',
+  '/admin/hasil-seminar',
+  '/admin/sempro/revisi',
   '/admin/skripsi/bimbingan',
+  '/admin/skripsi/pendaftaran',
+  '/admin/skripsi/penilaian',
+  '/admin/skripsi/hasil',
+  '/admin/skripsi/revisi',
   '/admin/jejak-audit',
 ];
 
@@ -24,8 +32,14 @@ const ADMIN_POST_PATHS = [
   '/admin/tahun-akademik/store',
   '/admin/dosen/topik/store',
   '/admin/lokasi/store',
-  '/admin/penjadwalan/store',
+  '/admin/sempro/penjadwalan/store',
+  '/admin/skripsi/penjadwalan/store',
   '/admin/rubrik/store',
+  '/admin/sempro/penilaian/store',
+  '/admin/sempro/revisi/store',
+  '/admin/skripsi/pendaftaran/store',
+  '/admin/skripsi/penilaian/store',
+  '/admin/skripsi/revisi/store',
 ];
 
 test.describe('E2E-DSN — RBAC, IDOR, & Profil (sesi dosen)', () => {
