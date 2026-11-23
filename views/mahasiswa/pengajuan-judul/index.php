@@ -1,7 +1,7 @@
 <?php
 $page = 'pengajuan-judul';
 $title = 'Pengajuan Judul - SPIRIT Academic';
-require_once __DIR__ . '/../layout/header.php';
+require_once __DIR__ . '/../../layout/header.php';
 
 $old = $old ?? [];
 $submission = $submission ?? [];
