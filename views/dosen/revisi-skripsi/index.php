@@ -245,9 +245,9 @@ $students = is_array($students ?? null) && !empty($students) ? $students : [
             </div>
 
             <!-- Form Submit Aksi Konfirmasi -->
-            <form id="formConfirmRevisi" method="POST" action="<?= BASE_URL ?>/dosen/skripsi/revisi/konfirmasi" class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+            <form id="formConfirmRevisi" method="POST" action="" class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <?= Auth::csrfField() ?>
-                <input type="hidden" name="ta_id" id="modalInputTaId" value="">
+                <input type="hidden" name="catatan_dosen" value="Revisi skripsi telah diperiksa offline dan dikonfirmasi selesai.">
 
                 <button
                     type="button"
@@ -281,16 +281,21 @@ document.addEventListener('DOMContentLoaded', function () {
     const modalStudentName = document.getElementById('modalStudentName');
     const modalStudentNim = document.getElementById('modalStudentNim');
     const modalStudentTitle = document.getElementById('modalStudentTitle');
-    const modalInputTaId = document.getElementById('modalInputTaId');
     const buttons = document.querySelectorAll('.btn-konfirmasi-selesai');
     const searchInput = document.getElementById('tableSearchInput');
+    const baseActionUrl = <?= json_encode(BASE_URL . '/dosen/skripsi/revisi') ?>;
 
     function openModal(data) {
         if (!modal) return;
         if (modalStudentName) modalStudentName.textContent = data.nama || '-';
         if (modalStudentNim) modalStudentNim.textContent = data.nim || '-';
         if (modalStudentTitle) modalStudentTitle.textContent = data.judul || '-';
-        if (modalInputTaId) modalInputTaId.value = data.id || '';
+        
+        // Arahkan action form ke endpoint bawaan: /dosen/skripsi/revisi/{id}/terima
+        if (formConfirm && data.id) {
+            formConfirm.action = baseActionUrl + '/' + encodeURIComponent(data.id) + '/terima';
+        }
+        
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
     }
