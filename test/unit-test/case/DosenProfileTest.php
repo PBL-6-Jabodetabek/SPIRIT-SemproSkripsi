@@ -398,6 +398,32 @@ function getDosenProfileTestCases(): array
                 BackendTestCase::assertEquals($model->getDefaultProdiId(), $after['prodi_id']);
             },
         ],
+        [
+            'id'       => 'TC-DSN-PRF-014',
+            'group'    => 'dosen-profile',
+            'category' => 'Positif',
+            'priority' => 'P2',
+            'title'    => 'Rute legacy /profile dan /profile/edit diarahkan (302) ke rute kanonik /profil beserta query string',
+            'target'   => 'Profile::redirectLegacyProfileRoute(), Profile::index(), Profile::edit()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('dosen');
+
+                $_SERVER['REQUEST_URI'] = '/profile';
+                $resIndex = TestRuntime::run(function () {
+                    (new Profile())->index();
+                });
+                BackendTestCase::assertEquals('/profil', $resIndex->redirectUrl);
+
+                $_SERVER['REQUEST_URI'] = '/profile/edit?tab=security';
+                $resEdit = TestRuntime::run(function () {
+                    (new Profile())->edit();
+                });
+                BackendTestCase::assertEquals('/profil/edit?tab=security', $resEdit->redirectUrl);
+
+                unset($_SERVER['REQUEST_URI']);
+            },
+        ],
     ];
 }
 

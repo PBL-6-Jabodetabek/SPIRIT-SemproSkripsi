@@ -31,6 +31,15 @@ require_once __DIR__ . '/case/AdminPendaftaranSemproTest.php';
 require_once __DIR__ . '/case/DosenBimbinganTest.php';
 require_once __DIR__ . '/case/AdminBimbinganTest.php';
 require_once __DIR__ . '/case/RootAndPreviewControllersTest.php';
+require_once __DIR__ . '/case/AdminPenilaianSemproTest.php';
+require_once __DIR__ . '/case/DosenPenilaianSemproTest.php';
+require_once __DIR__ . '/case/RevisiSemproTest.php';
+require_once __DIR__ . '/case/PengajuanSkripsiTest.php';
+require_once __DIR__ . '/case/MahasiswaPendaftaranSkripsiTest.php';
+require_once __DIR__ . '/case/AdminPendaftaranSkripsiTest.php';
+require_once __DIR__ . '/case/AdminPenilaianSkripsiTest.php';
+require_once __DIR__ . '/case/DosenPenilaianSkripsiTest.php';
+require_once __DIR__ . '/case/RevisiSkripsiTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),
@@ -60,7 +69,16 @@ $allCases = array_merge(
     getAdminPendaftaranSemproTestCases(),
     getDosenBimbinganTestCases(),
     getAdminBimbinganTestCases(),
-    getRootAndPreviewControllersTestCases()
+    getRootAndPreviewControllersTestCases(),
+    getAdminPenilaianSemproTestCases(),
+    getDosenPenilaianSemproTestCases(),
+    getRevisiSemproTestCases(),
+    getPengajuanSkripsiTestCases(),
+    getMahasiswaPendaftaranSkripsiTestCases(),
+    getAdminPendaftaranSkripsiTestCases(),
+    getAdminPenilaianSkripsiTestCases(),
+    getDosenPenilaianSkripsiTestCases(),
+    getRevisiSkripsiTestCases()
 );
 
 $groupAliases = [
@@ -122,6 +140,21 @@ $groupAliases = [
     'admin-bimbingan-skripsi'    => 'admin-bimbingan-skripsi',
     'root-preview-controllers'   => 'root-preview-controllers',
     'root-preview'               => 'root-preview-controllers',
+    'admin-penilaian-sempro'     => 'admin-penilaian-sempro',
+    'penilaian-sempro-admin'     => 'admin-penilaian-sempro',
+    'dosen-penilaian-sempro'     => 'dosen-penilaian-sempro',
+    'penilaian-sempro'           => 'dosen-penilaian-sempro',
+    'revisi-sempro'                 => 'revisi-sempro',
+    'pengajuan-skripsi'             => 'pengajuan-skripsi',
+    'dosen-pengajuan-skripsi'       => 'pengajuan-skripsi',
+    'mahasiswa-pendaftaran-skripsi' => 'mahasiswa-pendaftaran-skripsi',
+    'pendaftaran-skripsi'           => 'mahasiswa-pendaftaran-skripsi',
+    'admin-pendaftaran-skripsi'     => 'admin-pendaftaran-skripsi',
+    'admin-penilaian-skripsi'       => 'admin-penilaian-skripsi',
+    'penilaian-skripsi-admin'       => 'admin-penilaian-skripsi',
+    'dosen-penilaian-skripsi'       => 'dosen-penilaian-skripsi',
+    'penilaian-skripsi'             => 'dosen-penilaian-skripsi',
+    'revisi-skripsi'                => 'revisi-skripsi',
 ];
 
 $groupLabels = [
@@ -155,6 +188,15 @@ $groupLabels = [
     'admin-bimbingan-sempro'       => '28. Admin Bimbingan Sempro (Admin Sempro Guidance Monitoring)',
     'admin-bimbingan-skripsi'      => '29. Admin Bimbingan Skripsi (Admin Skripsi Guidance Monitoring)',
     'root-preview-controllers'     => '30. Root & Preview Controllers (Dashboard, Forbidden, HasilSempro, PenilaianSempro, Aliases)',
+    'admin-penilaian-sempro'       => '31. Admin Penilaian Sempro & Hasil Seminar (Admin Sempro Assessment)',
+    'dosen-penilaian-sempro'       => '32. Dosen Penilaian Sempro & Hasil Sempro/Seminar (Examiner Sempro Assessment)',
+    'revisi-sempro'                 => '33. Revisi Sempro Multi-Role (Mahasiswa, Dosen, Admin Proposal Revision)',
+    'pengajuan-skripsi'             => '34. Pengajuan Skripsi (Mahasiswa & Dosen Thesis Approval)',
+    'mahasiswa-pendaftaran-skripsi' => '35. Mahasiswa Pendaftaran Skripsi (Student Thesis Defense Registration)',
+    'admin-pendaftaran-skripsi'     => '36. Admin Pendaftaran Skripsi (Admin Certificate Verification & CRUD)',
+    'admin-penilaian-skripsi'       => '37. Admin Penilaian & Hasil Skripsi (Admin Thesis Defense Assessment)',
+    'dosen-penilaian-skripsi'       => '38. Dosen Penilaian & Hasil Skripsi (Examiner & Student Thesis Results)',
+    'revisi-skripsi'                => '39. Revisi Skripsi Multi-Role (Mahasiswa, Dosen, Admin Thesis Revision)',
 ];
 
 $args           = array_slice($_SERVER['argv'] ?? [], 1);
@@ -247,7 +289,10 @@ if ($showHelp) {
     echo "                                mahasiswa-pendaftaran-sempro, dosen-pengajuan-sempro,\n";
     echo "                                admin-pendaftaran-sempro, dosen-bimbingan-sempro,\n";
     echo "                                dosen-bimbingan-skripsi, admin-bimbingan-sempro,\n";
-    echo "                                admin-bimbingan-skripsi, root-preview-controllers\n";
+    echo "                                admin-bimbingan-skripsi, root-preview-controllers,\n";
+    echo "                                admin-penilaian-sempro, dosen-penilaian-sempro, revisi-sempro,\n";
+    echo "                                pengajuan-skripsi, mahasiswa-pendaftaran-skripsi, admin-pendaftaran-skripsi,\n";
+    echo "                                admin-penilaian-skripsi, dosen-penilaian-skripsi, revisi-skripsi\n";
     echo "  --id=<TC_ID>                Menjalankan test case spesifik (contoh: --id=TC-AUTH-001)\n";
     echo "                              Mendukung multi-ID dengan koma (--id=TC-AUTH-001,TC-PRD-014)\n";
     echo "  --category=<kategori>       Filter berdasarkan kategori (Positif, Negatif, Boundary, RBAC)\n";
