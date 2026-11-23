@@ -176,8 +176,7 @@ class PendaftaranSempro
         }
 
         $ext  = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = (string) $finfo->file((string) $file['tmp_name']);
+        $mime = (string) (mime_content_type((string) $file['tmp_name']) ?: '');
 
         if ($ext !== 'pdf' || $mime !== 'application/pdf') {
             Auth::flash('error', 'Format draft proposal tidak valid. Hanya file PDF yang diperbolehkan.');
