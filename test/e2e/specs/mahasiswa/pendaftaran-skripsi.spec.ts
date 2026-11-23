@@ -11,13 +11,11 @@ test.describe('E2E-MHS-PSKR — Modul Pengajuan & Pendaftaran Sidang Skripsi Mah
     await expectNoServerLeak(page);
   });
 
-  test('E2E-MHS-PSKR-002: halaman /mahasiswa/skripsi/pengajuan dimuat dengan HTTP 200 dan heading Pengajuan Skripsi', async ({
+  test('E2E-MHS-PSKR-002: rute legacy /mahasiswa/skripsi/pengajuan telah dihapus dan mengembalikan 404 tanpa kebocoran error', async ({
     page,
   }) => {
     const response = await page.goto('/mahasiswa/skripsi/pengajuan');
-    expect(response?.status()).toBe(200);
-    await expect(page).toHaveURL(/\/mahasiswa\/skripsi\/pengajuan\/?$/);
-    await expect(page.getByRole('heading', { level: 1, name: /pengajuan skripsi/i })).toBeVisible();
+    expect(response?.status()).toBe(404);
     await expectNoServerLeak(page);
   });
 
