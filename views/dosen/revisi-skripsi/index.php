@@ -266,7 +266,6 @@ if (!empty($revisiList) && is_array($revisiList)) {
             <!-- Form Submit Aksi Konfirmasi -->
             <form id="formConfirmRevisi" method="POST" action="" class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <?= Auth::csrfField() ?>
-                <input type="hidden" name="catatan_dosen" value="Revisi skripsi telah diperiksa offline dan dikonfirmasi selesai.">
 
                 <button
                     type="button"

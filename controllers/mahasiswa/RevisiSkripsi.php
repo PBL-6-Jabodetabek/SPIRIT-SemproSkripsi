@@ -2,14 +2,12 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../core/S3.php';
 require_once __DIR__ . '/../../models/MahasiswaRevisiSkripsiModel.php';
 
 class RevisiSkripsi
 {
     private MahasiswaRevisiSkripsiModel $model;
     private Loader $load;
-    private const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 
     public function __construct()
     {
@@ -69,7 +67,7 @@ class RevisiSkripsi
     }
 
     /**
-     * Proses pengajuan / update hasil revisi skripsi oleh mahasiswa.
+     * Proses pengajuan / update catatan revisi skripsi oleh mahasiswa.
      */
     public function ajukan(): void
     {
@@ -111,72 +109,17 @@ class RevisiSkripsi
             exit;
         }
 
-        if (!isset($_FILES['draft_skripsi']) || $_FILES['draft_skripsi']['error'] === UPLOAD_ERR_NO_FILE) {
-            Auth::flash('error', 'File dokumen draft hasil revisi wajib diunggah.');
-            header('Location: ' . BASE_URL . '/mahasiswa/skripsi/revisi');
-            exit;
-        }
-
-        $file = $_FILES['draft_skripsi'];
-        if ((int) $file['error'] !== UPLOAD_ERR_OK) {
-            Auth::flash('error', 'Gagal mengunggah file (kode error: ' . (int) $file['error'] . ').');
-            header('Location: ' . BASE_URL . '/mahasiswa/skripsi/revisi');
-            exit;
-        }
-
-        $ext  = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
-        $mime = (string) (mime_content_type((string) $file['tmp_name']) ?: '');
-
-        if ($ext !== 'pdf' || $mime !== 'application/pdf') {
-            Auth::flash('error', 'Format file dokumen tidak valid. Hanya file PDF yang diperbolehkan.');
-            header('Location: ' . BASE_URL . '/mahasiswa/skripsi/revisi');
-            exit;
-        }
-
-        if ((int) $file['size'] > self::MAX_FILE_BYTES) {
-            Auth::flash('error', 'Ukuran file draft revisi maksimal 10MB.');
-            header('Location: ' . BASE_URL . '/mahasiswa/skripsi/revisi');
-            exit;
-        }
-
-        $s3Key = 'mahasiswa/revisi-skripsi/' . (string) $tugasAkhir['tugas_akhir_id'] . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.pdf';
-
         try {
-            S3::uploadFile($s3Key, (string) $file['tmp_name'], $mime);
-        } catch (Throwable $e) {
-            error_log('RevisiSkripsi::ajukan S3 upload error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal mengunggah dokumen revisi ke penyimpanan cloud. Silakan coba kembali.');
-            header('Location: ' . BASE_URL . '/mahasiswa/skripsi/revisi');
-            exit;
-        }
-
-        try {
-            $oldFilePath = $this->model->ajukanRevisi(
+            $this->model->ajukanRevisi(
                 (string) $tugasAkhir['tugas_akhir_id'],
                 $dosenId,
-                $s3Key,
                 $catatan,
                 $userId
             );
 
-            // Jika ada draft revisi lama yang digantikan, bersihkan dari S3
-            if ($oldFilePath !== null) {
-                try {
-                    S3::delete($oldFilePath);
-                } catch (Throwable $cleanupErr) {
-                    error_log('RevisiSkripsi::ajukan old S3 cleanup error: ' . $cleanupErr->getMessage());
-                }
-            }
-
-            Auth::flash('success', 'Draft hasil revisi skripsi berhasil diajukan ke Dosen Pembimbing.');
+            Auth::flash('success', 'Catatan hasil revisi skripsi berhasil diajukan ke Dosen Pembimbing.');
         } catch (Throwable $e) {
             error_log('RevisiSkripsi::ajukan DB error: ' . $e->getMessage());
-            try {
-                S3::delete($s3Key);
-            } catch (Throwable $cleanupErr) {
-                error_log('RevisiSkripsi::ajukan rollback S3 error: ' . $cleanupErr->getMessage());
-            }
-
             Auth::flash('error', 'Gagal menyimpan pengajuan revisi: ' . $e->getMessage());
         }
 

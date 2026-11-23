@@ -111,20 +111,6 @@ if (!empty($rev['deadline'])) {
                 <textarea id="catatan" name="catatan" rows="3" placeholder="Poin-poin perubahan skripsi..." class="block w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $escape($rev['catatan'] ?? '') ?></textarea>
             </div>
 
-            <div>
-                <label for="catatan_dosen" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Catatan / Feedback Dosen Pembimbing
-                </label>
-                <textarea id="catatan_dosen" name="catatan_dosen" rows="3" placeholder="Catatan evaluasi pembimbing..." class="block w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $escape($rev['catatan_dosen'] ?? '') ?></textarea>
-            </div>
-
-            <div>
-                <label for="file_path" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                    File Path Dokumen Revisi (S3 Key)
-                </label>
-                <input id="file_path" name="file_path" type="text" value="<?= $escape($rev['file_path'] ?? '') ?>" placeholder="mahasiswa/revisi-skripsi/nama_file.pdf" class="block w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-            </div>
-
             <div class="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
                 <a href="<?= BASE_URL ?>/admin/skripsi/revisi" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
                     Batal

@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
@@ -174,17 +173,12 @@ class MahasiswaRevisiSkripsiModel
             return null;
         }
 
-        $row['file_url'] = $this->buildFileUrl($row['file_path'] ?? null);
         $row['is_accepted'] = (bool) $row['status'];
 
         if ($row['is_accepted']) {
             $row['status_label'] = 'Diterima';
             $row['status_badge'] = 'border-emerald-200 bg-emerald-50 text-emerald-800';
             $row['status_code']  = 'disetujui';
-        } elseif (!empty($row['catatan_dosen'])) {
-            $row['status_label'] = 'Perlu Perbaikan';
-            $row['status_badge'] = 'border-red-200 bg-red-50 text-red-800';
-            $row['status_code']  = 'ditolak';
         } else {
             $row['status_label'] = 'Menunggu Review';
             $row['status_badge'] = 'border-amber-200 bg-amber-50 text-amber-800';
@@ -199,15 +193,13 @@ class MahasiswaRevisiSkripsiModel
 
     /**
      * Ajukan hasil revisi skripsi oleh mahasiswa.
-     * Jika sebelumnya pernah ditolak, replace draft lama di S3.
      */
     public function ajukanRevisi(
         string $tugasAkhirId,
         string $dosenId,
-        string $filePath,
         string $catatan,
         string $userId
-    ): ?string {
+    ): void {
         if (!Uuid::isValid($tugasAkhirId) || !Uuid::isValid($dosenId)) {
             throw new InvalidArgumentException('ID tugas akhir atau dosen tidak valid.');
         }
@@ -219,7 +211,7 @@ class MahasiswaRevisiSkripsiModel
 
         try {
             $checkStmt = $this->db->prepare('
-                SELECT id, file_path, status, catatan_dosen
+                SELECT id, status
                 FROM revisi_skripsi
                 WHERE tugas_akhir_id = ?
                 ORDER BY created_at DESC
@@ -229,33 +221,29 @@ class MahasiswaRevisiSkripsiModel
             $checkStmt->execute([$tugasAkhirId]);
             $existing = $checkStmt->fetch(PDO::FETCH_ASSOC);
 
-            $oldFilePath = null;
             $revisiId = null;
 
             if ($existing) {
                 $revisiId = (string) $existing['id'];
-                $oldFilePath = !empty($existing['file_path']) ? (string) $existing['file_path'] : null;
 
                 $updStmt = $this->db->prepare('
                     UPDATE revisi_skripsi
-                    SET file_path = ?,
-                        catatan = ?,
-                        catatan_dosen = NULL,
+                    SET catatan = ?,
                         status = FALSE,
                         created_at = CURRENT_TIMESTAMP
                     WHERE id = ?
                 ');
-                $updStmt->execute([$filePath, $catatan, $revisiId]);
+                $updStmt->execute([$catatan, $revisiId]);
             } else {
                 $revisiId = Uuid::uuid4()->toString();
                 $insStmt = $this->db->prepare("
                     INSERT INTO revisi_skripsi (
-                        id, dosen_id, tugas_akhir_id, status, catatan, catatan_dosen, deadline, file_path, created_at
+                        id, dosen_id, tugas_akhir_id, status, catatan, deadline, created_at
                     ) VALUES (
-                        ?, ?, ?, FALSE, ?, NULL, CURRENT_TIMESTAMP + INTERVAL '14 days', ?, CURRENT_TIMESTAMP
+                        ?, ?, ?, FALSE, ?, CURRENT_TIMESTAMP + INTERVAL '14 days', CURRENT_TIMESTAMP
                     )
                 ");
-                $insStmt->execute([$revisiId, $dosenId, $tugasAkhirId, $catatan, $filePath]);
+                $insStmt->execute([$revisiId, $dosenId, $tugasAkhirId, $catatan]);
             }
 
             // Catat log tugas akhir
@@ -274,42 +262,17 @@ class MahasiswaRevisiSkripsiModel
             AuditTrailModel::log($existing ? 'UPDATE' : 'INSERT', 'revisi_skripsi', [
                 'id'             => $revisiId,
                 'tugas_akhir_id' => $tugasAkhirId,
-                'file_path'      => $filePath,
                 'catatan'        => $catatan,
-            ], $existing ? [
-                'id'             => $revisiId,
-                'file_path'      => $oldFilePath,
-            ] : [], $userId, $this->db);
+            ], [], $userId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
-
-            return ($oldFilePath !== null && $oldFilePath !== $filePath) ? $oldFilePath : null;
         } catch (Throwable $e) {
             if (!$hasOuterTx && $this->db->inTransaction()) {
                 $this->db->rollBack();
             }
             throw $e;
-        }
-    }
-
-    private function buildFileUrl(?string $key): ?string
-    {
-        if ($key === null || trim($key) === '') {
-            return null;
-        }
-
-        $clean = trim($key);
-        if (str_starts_with($clean, 'http://') || str_starts_with($clean, 'https://')) {
-            return $clean;
-        }
-
-        try {
-            return S3::getPresignedUrl($clean);
-        } catch (Throwable $e) {
-            error_log('MahasiswaRevisiSkripsiModel::buildFileUrl error: ' . $e->getMessage());
-            return null;
         }
     }
 }
