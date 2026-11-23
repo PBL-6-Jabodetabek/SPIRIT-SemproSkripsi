@@ -1657,4 +1657,82 @@ class DosenPenilaianSkripsiModel
 
         return in_array($str, ['1', 'true', 't', 'yes'], true);
     }
+
+    /**
+     * Konfirmasi penerimaan / penolakan hasil Sidang Skripsi oleh mahasiswa.
+     *
+     * @return array{success: bool, message: string}
+     */
+    public function confirmStudentSkripsiResult(string $tugasAkhirId, string $userId, string $actionType): array
+    {
+        if (!Uuid::isValid($tugasAkhirId) || !Uuid::isValid($userId)) {
+            return ['success' => false, 'message' => 'Data tidak valid.'];
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $stmt = $this->db->prepare('SELECT id, status, judul FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
+            $stmt->execute([$tugasAkhirId]);
+            $tugasAkhir = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$tugasAkhir) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return ['success' => false, 'message' => 'Tugas akhir tidak ditemukan.'];
+            }
+
+            $statusLama = (string) $tugasAkhir['status'];
+
+            if ($actionType === 'terima') {
+                $statusBaru = 'lulus';
+                $aktivitas = 'Mahasiswa menerima hasil sidang skripsi. Status dinyatakan Lulus.';
+                $flashMsg = 'Hasil sidang skripsi berhasil diterima. Selamat, Anda dinyatakan Lulus Sidang Skripsi!';
+            } elseif ($actionType === 'tolak') {
+                $statusBaru = 'bimbingan_skripsi';
+                $aktivitas = 'Mahasiswa menolak hasil sidang skripsi. Status dikembalikan ke Bimbingan Skripsi.';
+                $flashMsg = 'Anda telah menolak hasil sidang. Status Anda dikembalikan ke tahap Bimbingan Skripsi.';
+            } else {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return ['success' => false, 'message' => 'Pilihan konfirmasi tidak valid.'];
+            }
+
+            $updStmt = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $updStmt->execute([$statusBaru, $tugasAkhirId]);
+
+            $logStmt = $this->db->prepare("
+                INSERT INTO log_tugas_akhir (
+                    id, tugas_akhir_id, user_id, tipe, aktivitas,
+                    status_lama, status_baru, keterangan, created_at
+                ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+            $logStmt->execute([
+                Uuid::uuid4()->toString(),
+                $tugasAkhirId,
+                $userId,
+                $aktivitas,
+                $statusLama,
+                $statusBaru,
+                $aktivitas
+            ]);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return ['success' => true, 'message' => $flashMsg];
+        } catch (\Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log('confirmStudentSkripsiResult error: ' . $e->getMessage());
+            return ['success' => false, 'message' => 'Terjadi kesalahan sistem saat memproses konfirmasi hasil sidang.'];
+        }
+    }
 }
