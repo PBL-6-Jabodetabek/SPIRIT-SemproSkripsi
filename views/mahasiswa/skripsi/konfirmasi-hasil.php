@@ -231,6 +231,7 @@ $badgeStatus = match ($statusFinal) {
         <!-- Tombol Aksi Form Konfirmasi -->
         <form id="formKonfirmasiHasil" method="POST" action="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/konfirmasi" class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-3 border-t border-slate-100">
             <?= Auth::csrfField() ?>
+            <input type="hidden" name="ta_id" value="<?= $escape($result['tugas_akhir_id'] ?? ($result['id'] ?? '')) ?>">
             <input type="hidden" name="action_type" id="actionTypeInput" value="terima">
 
             <!-- Tombol Tolak Hasil (bg-red-600) -->
