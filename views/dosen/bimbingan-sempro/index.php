@@ -24,7 +24,7 @@ $formatDate = static function (?string $value): string {
     $ts = strtotime($value);
     return $ts ? date('d M Y', $ts) : '-';
 };
-$jenisLabel = $currentTipe === 'skripsi' ? 'Skripsi' : 'Sempro';
+$jenisLabel = $currentTipe === 'skripsi' ? 'Skripsi' : 'Proposal';
 ?>
 
 <div class="space-y-6 max-w-7xl mx-auto">
