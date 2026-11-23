@@ -203,6 +203,12 @@ function getDosenBimbinganTestCases(): array
                 BackendTestCase::assertEquals('/dosen/skripsi/bimbingan', $resAccept->redirectUrl);
                 BackendTestCase::assertEquals('Bimbingan berhasil diterima.', Auth::pullFlash('success'));
                 BackendTestCase::assertEquals('diterima', $GLOBALS['conn']->tables['bimbingan'][$ids['bimSkrId']]['status']);
+
+                $resIndex = TestRuntime::run(function () {
+                    (new DosenBimbinganSkripsiController())->index();
+                });
+                BackendTestCase::assertEquals(200, $resIndex->statusCode);
+                BackendTestCase::assertTrue(str_contains($resIndex->body, '/dosen/skripsi/bimbingan'));
             },
         ],
     ];

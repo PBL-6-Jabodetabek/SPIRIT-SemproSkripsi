@@ -2627,7 +2627,7 @@ class TestMockPDO extends PDO
         }
 
         // Lokasi GetPaginated / GetAll
-        if (stripos($norm, 'SELECT') !== false && stripos($norm, 'FROM lokasi') !== false && stripos($norm, 'ORDER BY gedung') !== false) {
+        if (stripos($norm, 'SELECT') !== false && stripos($norm, 'FROM lokasi') !== false && stripos($norm, 'ORDER BY gedung') !== false && stripos($norm, 'AND jenis_pelaksanaan') === false) {
             $rows = array_values(array_filter($this->tables['lokasi'], fn($loc) => $loc['deleted_at'] === null));
             if (!empty($params[0])) {
                 $kw = str_replace('%', '', strtolower((string)$params[0]));
@@ -2703,10 +2703,27 @@ class TestMockPDO extends PDO
         if (stripos($norm, 'FROM jadwal j') !== false && stripos($norm, 'pg.dosen_id = ?') !== false) {
             $dosenId = (string)($params[0] ?? '');
             $typeFilter = (stripos($norm, 'AND j.type = ?') !== false && isset($params[1])) ? (string)$params[1] : null;
+            $allowClosedWithResult = stripos($norm, 'OR EXISTS (') !== false && stripos($norm, 'FROM log_tugas_akhir lt') !== false;
+            $resultEvents = $allowClosedWithResult ? array_filter([(string)($params[2] ?? ''), (string)($params[3] ?? '')]) : [];
             $result = [];
             foreach ($this->tables['jadwal'] as $j) {
-                if ($j['deleted_at'] !== null || empty($j['status'])) continue;
+                if ($j['deleted_at'] !== null) continue;
                 if ($typeFilter !== null && $j['type'] !== $typeFilter) continue;
+                $isActive = !empty($j['status']);
+                if (!$isActive) {
+                    if (!$allowClosedWithResult) continue;
+                    $hasClosedLog = false;
+                    foreach ($this->tables['log_tugas_akhir'] as $lt) {
+                        if (($lt['tipe'] ?? '') === $j['type']
+                            && in_array((string)($lt['aktivitas'] ?? ''), $resultEvents, true)
+                            && str_contains((string)($lt['keterangan'] ?? ''), (string)$j['id'])
+                        ) {
+                            $hasClosedLog = true;
+                            break;
+                        }
+                    }
+                    if (!$hasClosedLog) continue;
+                }
                 $ta = $this->tables['tugas_akhir'][$j['tugas_akhir_id']] ?? null;
                 if (!$ta || $ta['deleted_at'] !== null) continue;
                 $isPenguji = false;
@@ -2751,6 +2768,24 @@ class TestMockPDO extends PDO
                 ];
             }
             return $result;
+        }
+
+        // DosenPenilaianSempro / DosenPenilaianSkripsiModel::getSessionStatusesForSchedules
+        if (stripos($norm, 'SELECT aktivitas, keterangan, created_at FROM log_tugas_akhir WHERE tipe =') !== false && stripos($norm, 'AND aktivitas IN (?, ?, ?)') !== false) {
+            $tipe = stripos($norm, "tipe = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $allowedAkt = array_map('strval', $params);
+            $rows = [];
+            foreach ($this->tables['log_tugas_akhir'] as $lt) {
+                if (($lt['tipe'] ?? '') === $tipe && in_array((string)($lt['aktivitas'] ?? ''), $allowedAkt, true)) {
+                    $rows[] = [
+                        'aktivitas'  => $lt['aktivitas'],
+                        'keterangan' => $lt['keterangan'] ?? '',
+                        'created_at' => $lt['created_at'] ?? $now,
+                    ];
+                }
+            }
+            usort($rows, fn($a, $b) => strcmp((string)$a['created_at'], (string)$b['created_at']));
+            return $rows;
         }
 
         // MahasiswaPenjadwalanModel::getMahasiswaByUserId
@@ -2837,7 +2872,14 @@ class TestMockPDO extends PDO
 
         // AdminPenjadwalanModel: getLokasiOptions / getLokasiOptionsByType
         if (stripos($norm, 'SELECT id, gedung, ruangan, jenis_pelaksanaan, link FROM lokasi WHERE deleted_at IS NULL') !== false) {
-            $jenisFilter = (stripos($norm, 'jenis_pelaksanaan = ?') !== false && isset($params[0])) ? (string)$params[0] : null;
+            $jenisFilter = null;
+            if (stripos($norm, 'jenis_pelaksanaan = ?') !== false && isset($params[0])) {
+                $jenisFilter = strtolower((string)$params[0]);
+            } elseif (stripos($norm, "jenis_pelaksanaan = 'daring'") !== false) {
+                $jenisFilter = 'daring';
+            } elseif (stripos($norm, "jenis_pelaksanaan = 'luring'") !== false) {
+                $jenisFilter = 'luring';
+            }
             $rows = array_values(array_filter($this->tables['lokasi'], function ($l) use ($jenisFilter) {
                 if ($l['deleted_at'] !== null) return false;
                 if ($jenisFilter !== null && strtolower((string)($l['jenis_pelaksanaan'] ?? '')) !== $jenisFilter) return false;
@@ -3153,16 +3195,24 @@ class TestMockPDO extends PDO
             return [[$count]];
         }
 
-        if (stripos($norm, 'SELECT dosen_id FROM penguji WHERE tugas_akhir_id = ? AND kategori = ? AND deleted_at IS NULL') !== false) {
+        if (stripos($norm, 'SELECT dosen_id FROM penguji WHERE tugas_akhir_id = ? AND') !== false && stripos($norm, 'deleted_at IS NULL') !== false) {
             $taId = (string)($params[0] ?? '');
             $kat  = (string)($params[1] ?? '');
-            $rows = [];
+            $allowNullKategori = stripos($norm, 'OR kategori IS NULL') !== false;
+            $matched = [];
             foreach ($this->tables['penguji'] as $pg) {
-                if (($pg['tugas_akhir_id'] ?? null) === $taId && ($pg['kategori'] ?? '') === $kat && ($pg['deleted_at'] ?? null) === null) {
-                    $rows[] = [$pg['dosen_id']];
+                if (($pg['tugas_akhir_id'] ?? null) !== $taId || ($pg['deleted_at'] ?? null) !== null) continue;
+                $pgKat = $pg['kategori'] ?? null;
+                if ($pgKat === $kat || ($allowNullKategori && $pgKat === null)) {
+                    $matched[] = $pg;
                 }
             }
-            return $rows;
+            usort($matched, static function (array $a, array $b): int {
+                $aChair = strtolower((string)($a['peran'] ?? '')) === 'ketua' ? 0 : 1;
+                $bChair = strtolower((string)($b['peran'] ?? '')) === 'ketua' ? 0 : 1;
+                return $aChair <=> $bChair ?: strcmp((string)($a['created_at'] ?? ''), (string)($b['created_at'] ?? ''));
+            });
+            return array_map(static fn (array $pg): array => [$pg['dosen_id']], $matched);
         }
 
         if (stripos($norm, 'UPDATE penguji SET deleted_at = CURRENT_TIMESTAMP') !== false && stripos($norm, 'AND dosen_id IN (') !== false) {
@@ -3391,6 +3441,7 @@ class TestMockPDO extends PDO
         if (stripos($norm, "FROM bimbingan WHERE tugas_akhir_id = ? AND tahun_akademik_id = ? AND tipe = 'sempro' AND status = 'diterima'") !== false) {
             $taId    = (string)($params[0] ?? '');
             $tahunId = (string)($params[1] ?? '');
+            $untilAt = (stripos($norm, 'COALESCE(updated_at, created_at) <= ?') !== false && isset($params[2])) ? (string)$params[2] : null;
             $count   = 0;
             foreach ($this->tables['bimbingan'] as $b) {
                 if (($b['deleted_at'] ?? null) === null
@@ -3399,10 +3450,47 @@ class TestMockPDO extends PDO
                     && $b['tipe'] === 'sempro'
                     && $b['status'] === 'diterima'
                 ) {
+                    if ($untilAt !== null) {
+                        $ts = (string)($b['updated_at'] ?? $b['created_at'] ?? '');
+                        if ($ts > $untilAt) continue;
+                    }
                     $count++;
                 }
             }
             return [[$count]];
+        }
+
+        if (stripos($norm, "SELECT COUNT(*) FROM log_tugas_akhir WHERE tugas_akhir_id = ? AND tipe = 'sempro' AND created_at > ? AND ( aktivitas ILIKE '%ditolak pembimbing%'") !== false) {
+            $taId  = (string)($params[0] ?? '');
+            $after = (string)($params[1] ?? '');
+            $cnt   = 0;
+            foreach ($this->tables['log_tugas_akhir'] as $l) {
+                if ($l['tugas_akhir_id'] === $taId && $l['tipe'] === 'sempro' && (string)($l['created_at'] ?? '') > $after) {
+                    if (stripos((string)($l['aktivitas'] ?? ''), 'ditolak pembimbing') !== false
+                        || (($l['status_lama'] ?? '') === 'pengajuan_seminar' && ($l['status_baru'] ?? '') === 'bimbingan_proposal')
+                    ) {
+                        $cnt++;
+                    }
+                }
+            }
+            return [[$cnt]];
+        }
+
+        if (stripos($norm, "SELECT keterangan, created_at FROM log_tugas_akhir WHERE tugas_akhir_id = ? AND tipe = 'sempro' AND ( (status_lama = 'seminar_proposal'") !== false) {
+            $taId = (string)($params[0] ?? '');
+            $rows = [];
+            foreach ($this->tables['log_tugas_akhir'] as $l) {
+                if ($l['tugas_akhir_id'] === $taId && $l['tipe'] === 'sempro') {
+                    if ((($l['status_lama'] ?? '') === 'seminar_proposal' && in_array($l['status_baru'] ?? '', ['bimbingan_proposal', 'tidak_lulus'], true))
+                        || stripos((string)($l['aktivitas'] ?? ''), 'ditolak penguji') !== false
+                        || stripos((string)($l['aktivitas'] ?? ''), 'tidak diterima') !== false
+                    ) {
+                        $rows[] = ['keterangan' => $l['keterangan'] ?? '', 'created_at' => $l['created_at'] ?? $now];
+                    }
+                }
+            }
+            usort($rows, fn($a, $b) => strcmp((string)$b['created_at'], (string)$a['created_at']));
+            return array_slice($rows, 0, 1);
         }
 
         if (stripos($norm, "FROM log_tugas_akhir WHERE tugas_akhir_id = ? AND tipe = 'sempro' AND ( aktivitas ILIKE '%ditolak pembimbing%'") !== false) {

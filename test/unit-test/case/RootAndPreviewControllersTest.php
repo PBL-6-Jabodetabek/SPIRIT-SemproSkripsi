@@ -7,9 +7,8 @@ require_once dirname(__DIR__, 3) . '/controllers/Dashboard.php';
 require_once dirname(__DIR__, 3) . '/controllers/Forbidden.php';
 require_once dirname(__DIR__, 3) . '/controllers/Dosen.php';
 require_once dirname(__DIR__, 3) . '/controllers/Mahasiswa.php';
-// Temporarily disabled while PenilaianSempro & HasilSempro features are still in progress
-// require_once dirname(__DIR__, 3) . '/controllers/dosen/PenilaianSempro.php';
-// require_once dirname(__DIR__, 3) . '/controllers/mahasiswa/HasilSempro.php';
+require_once dirname(__DIR__, 3) . '/controllers/dosen/PenilaianSempro.php';
+require_once dirname(__DIR__, 3) . '/controllers/mahasiswa/HasilSempro.php';
 
 function getRootAndPreviewControllersTestCases(): array
 {
@@ -92,15 +91,13 @@ function getRootAndPreviewControllersTestCases(): array
                 BackendTestCase::assertEquals('/admin/mahasiswa/create', $r4->redirectUrl);
             },
         ],
-        // Temporarily disabled: PenilaianSempro & HasilSempro features are not fully implemented yet (re-enable at end-of-week evaluation)
-        /*
         [
             'id'       => 'TC-DSN-PEN-001',
             'group'    => 'root-preview-controllers',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'title'    => 'PenilaianSempro (Dosen) menegakkan RBAC (/login & 403) dan merender pratinjau penilaian untuk role dosen',
-            'target'   => 'PenilaianSempro::__construct(), index() [controllers/dosen/PenilaianSempro.php]',
+            'title'    => 'PenilaianSempro (Dosen) menegakkan RBAC (/login & 403), legacyRedirect(), serta guard UUID/jadwal 404',
+            'target'   => 'PenilaianSempro::__construct(), legacyRedirect(), index(string $id) [controllers/dosen/PenilaianSempro.php]',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $resGuest = TestRuntime::run(function () {
@@ -119,12 +116,28 @@ function getRootAndPreviewControllersTestCases(): array
 
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
-                $_GET['preview_role'] = 'penguji';
-                $resOk = TestRuntime::run(function () {
-                    (new PenilaianSempro())->index();
+                $_GET = [];
+                $resLegacyDefault = TestRuntime::run(function () {
+                    (new PenilaianSempro())->legacyRedirect();
                 });
-                BackendTestCase::assertEquals(200, $resOk->statusCode);
-                BackendTestCase::assertTrue(strlen($resOk->body) > 0);
+                BackendTestCase::assertEquals('/dosen/sempro/penjadwalan', $resLegacyDefault->redirectUrl);
+
+                $validJadwalId = '99999999-9999-4999-8999-999999999901';
+                $_GET = ['jadwal_id' => $validJadwalId];
+                $resLegacyWithId = TestRuntime::run(function () {
+                    (new PenilaianSempro())->legacyRedirect();
+                });
+                BackendTestCase::assertEquals('/dosen/sempro/penjadwalan/' . $validJadwalId . '/nilai', $resLegacyWithId->redirectUrl);
+
+                $resInvalidUuid = TestRuntime::run(function () {
+                    (new PenilaianSempro())->index('bukan-uuid');
+                });
+                BackendTestCase::assertEquals(404, $resInvalidUuid->statusCode);
+
+                $resMissing = TestRuntime::run(function () use ($validJadwalId) {
+                    (new PenilaianSempro())->index($validJadwalId);
+                });
+                BackendTestCase::assertEquals(404, $resMissing->statusCode);
             },
         ],
         [
@@ -132,7 +145,7 @@ function getRootAndPreviewControllersTestCases(): array
             'group'    => 'root-preview-controllers',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'title'    => 'HasilSempro (Mahasiswa) menegakkan RBAC (/login & 403) dan merender pratinjau hasil sempro untuk role mahasiswa',
+            'title'    => 'HasilSempro (Mahasiswa) menegakkan RBAC (/login & 403) dan merender halaman hasil sempro untuk role mahasiswa',
             'target'   => 'HasilSempro::__construct(), index() [controllers/mahasiswa/HasilSempro.php]',
             'run'      => function (): void {
                 BackendTestCase::resetState();
@@ -152,15 +165,14 @@ function getRootAndPreviewControllersTestCases(): array
 
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('mahasiswa');
-                $_GET = ['mahasiswa' => 'MHS-002', 'preview_status' => 'ditutup'];
+                $_GET = [];
                 $resOk = TestRuntime::run(function () {
                     (new HasilSempro())->index();
                 });
                 BackendTestCase::assertEquals(200, $resOk->statusCode);
-                BackendTestCase::assertTrue(str_contains($resOk->body, 'Nadia Putri'));
+                BackendTestCase::assertTrue(str_contains($resOk->body, 'Belum ada jadwal Seminar Proposal'));
             },
         ],
-        */
     ];
 }
 

@@ -252,6 +252,25 @@ function getMahasiswaBimbinganSkripsiTestCases(): array
                 BackendTestCase::assertEquals(null, $detail);
             },
         ],
+        [
+            'id'       => 'TC-MHS-BIM-SKR-010',
+            'group'    => 'mahasiswa-bimbingan-skripsi',
+            'category' => 'Positif',
+            'priority' => 'P1',
+            'title'    => 'BimbinganSkripsi::index() merender halaman dengan ambang minimum bimbingan skripsi 10 kali',
+            'target'   => 'BimbinganSkripsi::index() [controllers/mahasiswa/BimbinganSkripsi.php]',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                seedSkripsiBimbinganState();
+                BackendTestCase::loginAs('mahasiswa');
+
+                $res = TestRuntime::run(function () {
+                    (new BimbinganSkripsi())->index();
+                });
+                BackendTestCase::assertEquals(200, $res->statusCode);
+                BackendTestCase::assertTrue(str_contains($res->body, '/10') || str_contains($res->body, '10'));
+            },
+        ],
     ];
 }
 

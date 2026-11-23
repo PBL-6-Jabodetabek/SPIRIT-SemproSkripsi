@@ -135,11 +135,15 @@ function getAdminPenjadwalanTestCases(): array
 
                 $lokasiDaring = $semproModel->getLokasiOptions();
                 BackendTestCase::assertTrue(count($lokasiDaring) >= 1);
-                BackendTestCase::assertEquals('daring', $lokasiDaring[0]['jenis_pelaksanaan']);
+                foreach ($lokasiDaring as $loc) {
+                    BackendTestCase::assertEquals('daring', $loc['jenis_pelaksanaan']);
+                }
 
-                $lokasiLuring = $skripsiModel->getLokasiOptions();
-                BackendTestCase::assertTrue(count($lokasiLuring) >= 1);
-                BackendTestCase::assertEquals('luring', $lokasiLuring[0]['jenis_pelaksanaan']);
+                $lokasiSkripsi = $skripsiModel->getLokasiOptions();
+                BackendTestCase::assertTrue(count($lokasiSkripsi) >= 2);
+                $jenisSkripsi = array_values(array_unique(array_column($lokasiSkripsi, 'jenis_pelaksanaan')));
+                BackendTestCase::assertTrue(in_array('luring', $jenisSkripsi, true));
+                BackendTestCase::assertTrue(in_array('daring', $jenisSkripsi, true));
 
                 BackendTestCase::assertTrue(count($semproModel->getDosenOptions()) >= 1);
                 BackendTestCase::assertTrue(count($semproModel->getStudentOptions()) >= 1);
@@ -156,8 +160,32 @@ function getAdminPenjadwalanTestCases(): array
                 BackendTestCase::resetState();
                 seedAdminPenjadwalanState();
 
+                $GLOBALS['conn']->tables['penguji']['pg-sempro-anggota'] = [
+                    'id'             => 'pg-sempro-anggota',
+                    'tugas_akhir_id' => '77777777-7777-4777-8777-777777777701',
+                    'dosen_id'       => '44444444-4444-4444-8444-444444444401',
+                    'kategori'       => 'sempro',
+                    'peran'          => 'anggota',
+                    'created_at'     => '2026-11-20 08:00:00',
+                    'deleted_at'     => null,
+                ];
+                $GLOBALS['conn']->tables['penguji']['pg-sempro-ketua'] = [
+                    'id'             => 'pg-sempro-ketua',
+                    'tugas_akhir_id' => '77777777-7777-4777-8777-777777777701',
+                    'dosen_id'       => '44444444-4444-4444-8444-444444444402',
+                    'kategori'       => 'sempro',
+                    'peran'          => 'ketua',
+                    'created_at'     => '2026-11-20 08:01:00',
+                    'deleted_at'     => null,
+                ];
+
                 $semproRows = (new AdminPenjadwalanSemproModel())->getAll();
                 BackendTestCase::assertTrue(count($semproRows) >= 1);
+                BackendTestCase::assertTrue(isset($semproRows[0]['penguji_ids']) && is_array($semproRows[0]['penguji_ids']));
+                BackendTestCase::assertEquals(
+                    ['44444444-4444-4444-8444-444444444402', '44444444-4444-4444-8444-444444444401'],
+                    $semproRows[0]['penguji_ids']
+                );
                 BackendTestCase::assertEquals('Rancang Bangun Sistem Informasi Seminar dan Sidang', $semproRows[0]['judul']);
                 BackendTestCase::assertEquals('sempro', $semproRows[0]['type']);
 

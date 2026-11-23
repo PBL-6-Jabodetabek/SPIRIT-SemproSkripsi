@@ -283,6 +283,54 @@ function getRubrikTestCases(): array
                 BackendTestCase::assertEquals(null, $model->getComponent($cId, $rubrikId));
             },
         ],
+        [
+            'id'       => 'TC-ADM-RBK-015',
+            'group'    => 'admin-rubrik',
+            'category' => 'Positif',
+            'priority' => 'P1',
+            'title'    => 'getAcademicYears() mengembalikan daftar tahun akademik dan store() memvalidasi serta menyimpan tahun_akademik_id pilihan form',
+            'target'   => 'RubrikModel::getAcademicYears(), Rubrik::create(), Rubrik::store()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('admin');
+
+                $model = new RubrikModel();
+                $years = $model->getAcademicYears();
+                BackendTestCase::assertTrue(count($years) >= 1);
+                $selectedYearId = (string) $years[0]['id'];
+
+                // 1. Form create merender daftar tahun akademik
+                $resForm = TestRuntime::run(function () {
+                    (new Rubrik())->create();
+                });
+                BackendTestCase::assertEquals(200, $resForm->statusCode);
+
+                // 2. store() menolak tahun_akademik_id kosong/tidak valid
+                $_POST = [
+                    'tahun_akademik_id' => 'invalid-year-id',
+                    'nama'              => 'Rubrik Tahun Tidak Valid',
+                    'tipe'              => 'sempro',
+                ];
+                $resInvalid = TestRuntime::run(function () {
+                    (new Rubrik())->store();
+                });
+                BackendTestCase::assertEquals('/admin/rubrik/create', $resInvalid->redirectUrl);
+                $errors = json_decode((string) Auth::pullFlash('errors'), true) ?: [];
+                BackendTestCase::assertInArray('Tahun akademik wajib dipilih dan harus valid.', $errors);
+
+                // 3. store() menerima tahun_akademik_id pilihan form dan menyimpan ke database
+                $_POST = [
+                    'tahun_akademik_id' => $selectedYearId,
+                    'nama'              => 'Rubrik Pilihan Tahun Akademik',
+                    'tipe'              => 'sempro',
+                ];
+                $resOk = TestRuntime::run(function () {
+                    (new Rubrik())->store();
+                });
+                BackendTestCase::assertTrue(str_starts_with((string) $resOk->redirectUrl, '/admin/rubrik/'));
+                BackendTestCase::assertEquals('Rubrik berhasil ditambahkan.', Auth::pullFlash('success'));
+            },
+        ],
     ];
 }
 
