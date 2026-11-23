@@ -101,7 +101,7 @@ function getRootAndPreviewControllersTestCases(): array
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $resGuest = TestRuntime::run(function () {
-                    new PenilaianSempro();
+                    new DosenPenilaianSemproController();
                 });
                 BackendTestCase::assertEquals('/login', $resGuest->redirectUrl);
 
@@ -109,7 +109,7 @@ function getRootAndPreviewControllersTestCases(): array
                     BackendTestCase::resetState();
                     BackendTestCase::loginAs($role);
                     $resRole = TestRuntime::run(function () {
-                        new PenilaianSempro();
+                        new DosenPenilaianSemproController();
                     });
                     BackendTestCase::assertEquals(403, $resRole->statusCode);
                 }
@@ -118,24 +118,24 @@ function getRootAndPreviewControllersTestCases(): array
                 BackendTestCase::loginAs('dosen');
                 $_GET = [];
                 $resLegacyDefault = TestRuntime::run(function () {
-                    (new PenilaianSempro())->legacyRedirect();
+                    (new DosenPenilaianSemproController())->legacyRedirect();
                 });
                 BackendTestCase::assertEquals('/dosen/sempro/penjadwalan', $resLegacyDefault->redirectUrl);
 
                 $validJadwalId = '99999999-9999-4999-8999-999999999901';
                 $_GET = ['jadwal_id' => $validJadwalId];
                 $resLegacyWithId = TestRuntime::run(function () {
-                    (new PenilaianSempro())->legacyRedirect();
+                    (new DosenPenilaianSemproController())->legacyRedirect();
                 });
                 BackendTestCase::assertEquals('/dosen/sempro/penjadwalan/' . $validJadwalId . '/nilai', $resLegacyWithId->redirectUrl);
 
                 $resInvalidUuid = TestRuntime::run(function () {
-                    (new PenilaianSempro())->index('bukan-uuid');
+                    (new DosenPenilaianSemproController())->index('bukan-uuid');
                 });
                 BackendTestCase::assertEquals(404, $resInvalidUuid->statusCode);
 
                 $resMissing = TestRuntime::run(function () use ($validJadwalId) {
-                    (new PenilaianSempro())->index($validJadwalId);
+                    (new DosenPenilaianSemproController())->index($validJadwalId);
                 });
                 BackendTestCase::assertEquals(404, $resMissing->statusCode);
             },
