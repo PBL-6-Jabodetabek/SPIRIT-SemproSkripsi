@@ -233,7 +233,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
                       <?= str_contains($requestPath, '/admin/sempro/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-              Bimbingan Sempro
+              Bimbingan Proposal
             </a>
             <a href="<?= BASE_URL ?>/admin/sempro/pendaftaran"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
@@ -488,7 +488,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
                       <?= (str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro')) ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-              Bimbingan Sempro
+              Bimbingan Proposal
             </a>
             <a href="<?= BASE_URL ?>/mahasiswa/sempro/pendaftaran"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
@@ -590,7 +590,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
                       <?= str_contains($requestPath, '/dosen/sempro/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-              Bimbingan Sempro
+              Bimbingan Proposal
             </a>
             <a href="<?= BASE_URL ?>/dosen/sempro/pengajuan"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150

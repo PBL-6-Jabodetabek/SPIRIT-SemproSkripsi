@@ -1,7 +1,7 @@
 <?php
 $currentTipe = str_contains((string) ($basePath ?? ''), 'skripsi') ? 'skripsi' : 'sempro';
 $page = 'bimbingan';
-$jenisLabel = $currentTipe === 'skripsi' ? 'Skripsi' : 'Sempro';
+$jenisLabel = $currentTipe === 'skripsi' ? 'Skripsi' : 'Proposal';
 $title = 'Manajemen Bimbingan ' . $jenisLabel . ' - SPIRIT Academic';
 $bimbinganRoute = rtrim((string) ($basePath ?? ($currentTipe === 'skripsi' ? '/admin/skripsi/bimbingan' : '/admin/sempro/bimbingan')), '/');
 require_once __DIR__ . '/../../layout/header.php';

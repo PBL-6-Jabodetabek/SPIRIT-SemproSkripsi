@@ -1,6 +1,6 @@
 <?php
 $page = 'bimbingan';
-$title = ($title ?? 'Bimbingan Sempro') . ' - SPIRIT Academic';
+$title = ($title ?? 'Bimbingan Proposal') . ' - SPIRIT Academic';
 $bimbinganRoute = '/admin/sempro/bimbingan';
 require_once __DIR__ . '/../../layout/header.php';
 $escape = static fn ($v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES, 'UTF-8');
