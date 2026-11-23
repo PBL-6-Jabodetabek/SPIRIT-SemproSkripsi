@@ -365,6 +365,128 @@ function getDosenPenilaianSkripsiTestCases(): array
                 BackendTestCase::assertTrue(strlen($rMhs->body) > 50);
             },
         ],
+        [
+            'id'       => 'TC-DSN-PNSK-008',
+            'group'    => 'dosen-penilaian-skripsi',
+            'category' => 'RBAC',
+            'priority' => 'P0',
+            'target'   => 'MahasiswaHasilSkripsiController::konfirmasi() & routes/web.php',
+            'title'    => 'RBAC konfirmasi hasil skripsi menolak tamu/lintas role/profil kosong (403) serta rute POST-only & /pengajuan-skripsi tunggal valid',
+            'run'      => function (): void {
+                global $conn;
+
+                // 1) Verifikasi registrasi rute POST-only dan tidak ada duplikasi /pengajuan-skripsi
+                $routesSrc = (string)file_get_contents(dirname(__DIR__, 3) . '/routes/web.php');
+                BackendTestCase::assertTrue(
+                    str_contains($routesSrc, "Route::post('/mahasiswa/skripsi/hasil/konfirmasi', 'mahasiswa/HasilSkripsi@konfirmasi');"),
+                    'Rute POST /mahasiswa/skripsi/hasil/konfirmasi harus terdaftar di routes/web.php'
+                );
+                BackendTestCase::assertFalse(
+                    str_contains($routesSrc, "Route::get('/mahasiswa/skripsi/hasil/konfirmasi'"),
+                    'Endpoint konfirmasi hasil skripsi tidak boleh terdaftar sebagai GET'
+                );
+                BackendTestCase::assertEquals(
+                    1,
+                    substr_count($routesSrc, "Route::get('/pengajuan-skripsi'"),
+                    'Rute GET /pengajuan-skripsi harus terdaftar tepat satu kali tanpa blok redirect duplikat'
+                );
+
+                // 2) Tamu -> /login
+                BackendTestCase::resetState();
+                BackendTestCase::assertEquals('/login', TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi())->redirectUrl);
+
+                // 3) Admin & Dosen -> 403
+                foreach (['admin', 'dosen'] as $role) {
+                    BackendTestCase::resetState();
+                    BackendTestCase::loginAs($role);
+                    BackendTestCase::assertEquals(403, TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi())->statusCode);
+                }
+
+                // 4) Mahasiswa tanpa baris profil di tabel `mahasiswa` -> 403
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('mahasiswa');
+                $conn->tables['mahasiswa']['55555555-5555-4555-8555-555555555501']['deleted_at'] = date('Y-m-d H:i:s');
+                BackendTestCase::assertEquals(403, TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi())->statusCode);
+            },
+        ],
+        [
+            'id'       => 'TC-DSN-PNSK-009',
+            'group'    => 'dosen-penilaian-skripsi',
+            'category' => 'Positif',
+            'priority' => 'P0',
+            'target'   => 'MahasiswaHasilSkripsiController::konfirmasi()',
+            'title'    => 'konfirmasi() memproses penerimaan (terima -> lulus) dan menolak action_type tidak valid tanpa fatal error',
+            'run'      => function (): void {
+                global $conn;
+                BackendTestCase::resetState();
+                $seed = seedDosenPenilaianSkripsiState();
+                $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'] = 'revisi_skripsi';
+                $conn->tables['jadwal'][$seed['jadwalId']]['status'] = false;
+
+                BackendTestCase::loginAs('mahasiswa');
+
+                // 1) action_type invalid -> flash error, status tidak berubah
+                $_POST = ['action_type' => 'invalid_action', 'ta_id' => $seed['ta1Id']];
+                $rInvalid = TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi());
+                BackendTestCase::assertEquals('/mahasiswa/skripsi/hasil', $rInvalid->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'tidak valid'));
+                BackendTestCase::assertEquals('revisi_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
+
+                // 2) action_type=terima -> status berubah menjadi lulus + log_tugas_akhir tercatat
+                $_POST = ['action_type' => 'terima', 'ta_id' => $seed['ta1Id']];
+                $rOk = TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi());
+                BackendTestCase::assertEquals('/mahasiswa/skripsi/hasil', $rOk->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'Lulus'));
+                BackendTestCase::assertEquals('lulus', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
+            },
+        ],
+        [
+            'id'       => 'TC-DSN-PNSK-010',
+            'group'    => 'dosen-penilaian-skripsi',
+            'category' => 'Keamanan',
+            'priority' => 'P0',
+            'target'   => 'MahasiswaHasilSkripsiController::konfirmasi() (Anti-IDOR & State Guard)',
+            'title'    => 'Anti-IDOR & state guard konfirmasi() menolak ta_id milik mahasiswa lain serta melarang lompatan status sebelum sidang selesai',
+            'run'      => function (): void {
+                global $conn;
+                BackendTestCase::resetState();
+                $seed = seedDosenPenilaianSkripsiState();
+
+                // Buat tugas akhir milik mahasiswa lain (mhs2) berstatus bimbingan_skripsi
+                $otherTaId = '77777777-7777-4777-8777-777777777999';
+                $conn->tables['tugas_akhir'][$otherTaId] = array_merge(
+                    $conn->tables['tugas_akhir'][$seed['ta1Id']],
+                    [
+                        'id'           => $otherTaId,
+                        'mahasiswa_id' => '55555555-5555-4555-8555-555555555502',
+                        'status'       => 'bimbingan_skripsi',
+                    ]
+                );
+
+                // Tugas akhir milik mahasiswa login masih di tahap bimbingan_proposal
+                $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'] = 'bimbingan_proposal';
+
+                BackendTestCase::loginAs('mahasiswa');
+
+                // 1) Percobaan IDOR horizontal terhadap ta_id mahasiswa lain
+                $_POST = ['action_type' => 'terima', 'ta_id' => $otherTaId];
+                TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi());
+                BackendTestCase::assertEquals(
+                    'bimbingan_skripsi',
+                    $conn->tables['tugas_akhir'][$otherTaId]['status'],
+                    'Mahasiswa tidak boleh mengubah status tugas akhir milik mahasiswa lain (Horizontal IDOR)'
+                );
+
+                // 2) Percobaan self-graduation saat status masih bimbingan_proposal
+                $_POST = ['action_type' => 'terima', 'ta_id' => $seed['ta1Id']];
+                TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi());
+                BackendTestCase::assertEquals(
+                    'bimbingan_proposal',
+                    $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'],
+                    'Mahasiswa pada tahap bimbingan_proposal tidak boleh melompat langsung ke status lulus'
+                );
+            },
+        ],
     ];
 }
 
