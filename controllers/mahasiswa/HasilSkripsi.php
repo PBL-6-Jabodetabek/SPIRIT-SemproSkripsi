@@ -117,7 +117,7 @@ class HasilSkripsi
             exit;
         }
 
-        $result = $this->model->confirmStudentSkripsiResult($taId, $userId, $actionType);
+        $result = $this->model->confirmStudentSkripsiResult($taId, $mahasiswaId, $userId, $actionType);
 
         if ($result['success']) {
             Auth::flash('success', $result['message']);
