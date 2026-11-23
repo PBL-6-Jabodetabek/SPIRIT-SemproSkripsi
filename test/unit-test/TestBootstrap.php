@@ -27,6 +27,12 @@ if (!class_exists('finfo', false)) {
         }
     }
 }
+if (!function_exists('mime_content_type')) {
+    function mime_content_type(string $filename): string|false
+    {
+        return (new finfo(FILEINFO_MIME_TYPE))->file($filename);
+    }
+}
 
 require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
@@ -55,15 +61,13 @@ require_once $projectRoot . '/models/LoginModel.php';
 require_once $projectRoot . '/models/DosenModel.php';
 require_once $projectRoot . '/models/MahasiswaModel.php';
 require_once $projectRoot . '/models/ProfileModel.php';
-require_once $projectRoot . '/models/ProdiModel.php';
+require_once $projectRoot . '/models/AdminProdiModel.php';
 
 require_once $projectRoot . '/controllers/Login.php';
 require_once $projectRoot . '/controllers/Logout.php';
 require_once $projectRoot . '/controllers/Dashboard.php';
 require_once $projectRoot . '/controllers/Forbidden.php';
 require_once $projectRoot . '/controllers/Profile.php';
-require_once $projectRoot . '/controllers/Dosen.php';
-require_once $projectRoot . '/controllers/Mahasiswa.php';
 require_once $projectRoot . '/controllers/admin/Dosen.php';
 require_once $projectRoot . '/controllers/admin/Mahasiswa.php';
 require_once $projectRoot . '/controllers/admin/Prodi.php';

@@ -7,6 +7,7 @@ require_once dirname(__DIR__, 3) . '/controllers/dosen/PenjadwalanSempro.php';
 require_once dirname(__DIR__, 3) . '/controllers/dosen/PenjadwalanSkripsi.php';
 require_once dirname(__DIR__, 3) . '/models/DosenPenjadwalanSemproModel.php';
 require_once dirname(__DIR__, 3) . '/models/DosenPenjadwalanSkripsiModel.php';
+require_once dirname(__DIR__, 3) . '/models/DosenPenilaianSemproModel.php';
 
 function seedDosenPenjadwalanState(): void
 {
@@ -172,7 +173,7 @@ function getDosenPenjadwalanTestCases(): array
                     'tugas_akhir_id' => $taId,
                     'user_id'        => '22222222-2222-4222-8222-222222222202',
                     'tipe'           => 'sempro',
-                    'aktivitas'      => DosenPenilaianSempro::EVENT_SESSION_STARTED,
+                    'aktivitas'      => DosenPenilaianSemproModel::EVENT_SESSION_STARTED,
                     'status_lama'    => 'seminar_proposal',
                     'status_baru'    => 'seminar_proposal',
                     'keterangan'     => json_encode(['jadwal_id' => $jadwalId]),
@@ -189,7 +190,7 @@ function getDosenPenjadwalanTestCases(): array
                     'tugas_akhir_id' => $taId,
                     'user_id'        => '22222222-2222-4222-8222-222222222202',
                     'tipe'           => 'sempro',
-                    'aktivitas'      => DosenPenilaianSempro::EVENT_RESULT_ACCEPTED,
+                    'aktivitas'      => DosenPenilaianSemproModel::EVENT_RESULT_ACCEPTED,
                     'status_lama'    => 'seminar_proposal',
                     'status_baru'    => 'revisi_sempro',
                     'keterangan'     => json_encode(['jadwal_id' => $jadwalId]),

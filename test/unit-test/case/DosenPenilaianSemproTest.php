@@ -6,7 +6,7 @@ require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/dosen/PenilaianSempro.php';
 require_once dirname(__DIR__, 3) . '/controllers/dosen/HasilSeminar.php';
 require_once dirname(__DIR__, 3) . '/controllers/mahasiswa/HasilSempro.php';
-require_once dirname(__DIR__, 3) . '/models/DosenPenilaianSempro.php';
+require_once dirname(__DIR__, 3) . '/models/DosenPenilaianSemproModel.php';
 
 function seedDosenPenilaianSemproState(string $tanggal = '2025-01-10', string $waktuMulai = '08:00'): array
 {
@@ -201,7 +201,7 @@ function getDosenPenilaianSemproTestCases(): array
                 $GLOBALS['conn']->tables['penguji']['pg-dsn-member']['peran'] = 'ketua';
                 BackendTestCase::loginAs('dosen');
 
-                $session = (new DosenPenilaianSempro())->getGradingSession($ids['jadwalId'], $ids['dosen1Id']);
+                $session = (new DosenPenilaianSemproModel())->getGradingSession($ids['jadwalId'], $ids['dosen1Id']);
                 BackendTestCase::assertTrue($session['authorized']);
                 BackendTestCase::assertFalse($session['isChair']);
 
@@ -224,7 +224,7 @@ function getDosenPenilaianSemproTestCases(): array
             'category' => 'Boundary',
             'priority' => 'P0',
             'title'    => 'start() menolak sebelum waktu mulai, berhasil memulai sesi oleh Ketua Penguji, dan menolak start ulang',
-            'target'   => 'DosenPenilaianSemproController::start(), DosenPenilaianSempro::startSession()',
+            'target'   => 'DosenPenilaianSemproController::start(), DosenPenilaianSemproModel::startSession()',
             'run'      => function (): void {
                 // 1. Jadwal masa depan -> ditolak
                 BackendTestCase::resetState();
@@ -241,7 +241,7 @@ function getDosenPenilaianSemproTestCases(): array
                 BackendTestCase::assertEquals('/dosen/sempro/penjadwalan/' . $idsFuture['jadwalId'] . '/nilai', $resStart->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('success'), 'berhasil dimulai'));
 
-                $session = (new DosenPenilaianSempro())->getGradingSession($idsFuture['jadwalId'], $idsFuture['dosen1Id']);
+                $session = (new DosenPenilaianSemproModel())->getGradingSession($idsFuture['jadwalId'], $idsFuture['dosen1Id']);
                 BackendTestCase::assertTrue($session['isStarted']);
                 BackendTestCase::assertFalse($session['isClosed']);
 
@@ -256,7 +256,7 @@ function getDosenPenilaianSemproTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'saveDraft() menolak sebelum sesi dimulai, memvalidasi rentang nilai, dan menyimpan draft penilaian saat sesi berjalan',
-            'target'   => 'DosenPenilaianSemproController::saveDraft(), DosenPenilaianSempro::saveDraft()',
+            'target'   => 'DosenPenilaianSemproController::saveDraft(), DosenPenilaianSemproModel::saveDraft()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
@@ -272,7 +272,7 @@ function getDosenPenilaianSemproTestCases(): array
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'belum dimulai'));
 
                 // 2. Mulai sesi lalu uji nilai negatif -> ditolak
-                (new DosenPenilaianSempro())->startSession($ids['jadwalId'], $ids['dosen1Id'], $dosenUid);
+                (new DosenPenilaianSemproModel())->startSession($ids['jadwalId'], $ids['dosen1Id'], $dosenUid);
                 $_POST['scores'][$ids['taId']][$ids['comp1Id']] = '-5';
                 $resNeg = TestRuntime::run(fn () => (new DosenPenilaianSemproController())->saveDraft($ids['jadwalId']));
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'antara 0 hingga 50'));
@@ -286,7 +286,7 @@ function getDosenPenilaianSemproTestCases(): array
                 BackendTestCase::assertEquals('/dosen/sempro/penjadwalan/' . $ids['jadwalId'] . '/nilai', $resOk->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('success'), 'berhasil disimpan'));
 
-                $session = (new DosenPenilaianSempro())->getGradingSession($ids['jadwalId'], $ids['dosen1Id']);
+                $session = (new DosenPenilaianSemproModel())->getGradingSession($ids['jadwalId'], $ids['dosen1Id']);
                 BackendTestCase::assertEquals('42.5', $session['session']['members'][0]['scores'][$ids['comp1Id']]);
                 BackendTestCase::assertEquals('Lengkapi diagram alur.', $session['session']['members'][0]['revision']);
             },
@@ -297,14 +297,14 @@ function getDosenPenilaianSemproTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'close() mewajibkan seluruh komponen terisi, memfinalisasi Diterima (revisi_proposal), menutup jadwal, dan mengunci ubahan ulang',
-            'target'   => 'DosenPenilaianSemproController::close(), DosenPenilaianSempro::closeSession()',
+            'target'   => 'DosenPenilaianSemproController::close(), DosenPenilaianSemproModel::closeSession()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
                 $ids = seedDosenPenilaianSemproState();
                 $dosenUid = (string) Auth::user()['id'];
 
-                (new DosenPenilaianSempro())->startSession($ids['jadwalId'], $ids['dosen1Id'], $dosenUid);
+                (new DosenPenilaianSemproModel())->startSession($ids['jadwalId'], $ids['dosen1Id'], $dosenUid);
 
                 // 1. Komponen kedua kosong -> ditolak
                 $_POST = [
@@ -334,14 +334,14 @@ function getDosenPenilaianSemproTestCases(): array
             'category' => 'Boundary',
             'priority' => 'P0',
             'title'    => 'close() dengan skor < min_sempro memfinalisasi Tidak Diterima, mengembalikan status bimbingan_proposal, dan menghitung min_bimbingan_baru = bimbingan + 1',
-            'target'   => 'DosenPenilaianSempro::closeSession()',
+            'target'   => 'DosenPenilaianSemproModel::closeSession()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
                 $ids = seedDosenPenilaianSemproState();
                 $dosenUid = (string) Auth::user()['id'];
 
-                $model = new DosenPenilaianSempro();
+                $model = new DosenPenilaianSemproModel();
                 $model->startSession($ids['jadwalId'], $ids['dosen1Id'], $dosenUid);
                 $summary = $model->closeSession(
                     $ids['jadwalId'],
@@ -366,11 +366,11 @@ function getDosenPenilaianSemproTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'HasilSempro (Mahasiswa) menyembunyikan skor sebelum sesi ditutup dan menampilkan hasil lengkap setelah Ketua Penguji menutup sesi',
-            'target'   => 'DosenPenilaianSempro::getStudentSemproResult(), HasilSempro::index()',
+            'target'   => 'DosenPenilaianSemproModel::getStudentSemproResult(), HasilSempro::index()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $ids = seedDosenPenilaianSemproState();
-                $model = new DosenPenilaianSempro();
+                $model = new DosenPenilaianSemproModel();
                 $dosenUid = '22222222-2222-4222-8222-222222222202';
 
                 // 1. Sebelum sesi ditutup -> sessionClosed = false, status Menunggu, total 0

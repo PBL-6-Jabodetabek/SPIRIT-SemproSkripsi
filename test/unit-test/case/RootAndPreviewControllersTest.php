@@ -5,8 +5,6 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/Dashboard.php';
 require_once dirname(__DIR__, 3) . '/controllers/Forbidden.php';
-require_once dirname(__DIR__, 3) . '/controllers/Dosen.php';
-require_once dirname(__DIR__, 3) . '/controllers/Mahasiswa.php';
 require_once dirname(__DIR__, 3) . '/controllers/dosen/PenilaianSempro.php';
 require_once dirname(__DIR__, 3) . '/controllers/mahasiswa/HasilSempro.php';
 
@@ -59,36 +57,6 @@ function getRootAndPreviewControllersTestCases(): array
                 });
                 BackendTestCase::assertEquals(403, $res->statusCode);
                 BackendTestCase::assertTrue(str_contains($res->body, '403'));
-            },
-        ],
-        [
-            'id'       => 'TC-SYS-RDR-001',
-            'group'    => 'root-preview-controllers',
-            'category' => 'Positif',
-            'priority' => 'P1',
-            'title'    => 'Root redirect controller Dosen dan Mahasiswa mengarahkan ke rute /admin/dosen dan /admin/mahasiswa',
-            'target'   => 'Dosen::index/create(), Mahasiswa::index/create()',
-            'run'      => function (): void {
-                BackendTestCase::resetState();
-                $r1 = TestRuntime::run(function () {
-                    (new PublicDosenRedirectController())->index();
-                });
-                BackendTestCase::assertEquals('/admin/dosen', $r1->redirectUrl);
-
-                $r2 = TestRuntime::run(function () {
-                    (new PublicDosenRedirectController())->create();
-                });
-                BackendTestCase::assertEquals('/admin/dosen/create', $r2->redirectUrl);
-
-                $r3 = TestRuntime::run(function () {
-                    (new PublicMahasiswaRedirectController())->index();
-                });
-                BackendTestCase::assertEquals('/admin/mahasiswa', $r3->redirectUrl);
-
-                $r4 = TestRuntime::run(function () {
-                    (new PublicMahasiswaRedirectController())->create();
-                });
-                BackendTestCase::assertEquals('/admin/mahasiswa/create', $r4->redirectUrl);
             },
         ],
         [

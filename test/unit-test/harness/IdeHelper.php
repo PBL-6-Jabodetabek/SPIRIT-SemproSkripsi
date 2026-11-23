@@ -58,15 +58,5 @@ if (false) {
         public function update(): void {}
         public function delete(): void {}
     }
-
-    class PublicDosenRedirectController
-    {
-        public function __construct() {}
-    }
-
-    class PublicMahasiswaRedirectController
-    {
-        public function __construct() {}
-    }
 }
 

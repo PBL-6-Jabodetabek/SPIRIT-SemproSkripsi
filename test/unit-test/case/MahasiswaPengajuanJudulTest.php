@@ -238,66 +238,6 @@ function getMahasiswaPengajuanJudulTestCases(): array
                 BackendTestCase::assertEquals('pengajuan_judul', $submission['status']);
             },
         ],
-        [
-            'id'       => 'TC-MHS-JUD-010',
-            'group'    => 'mahasiswa-pengajuan-judul',
-            'category' => 'Positif',
-            'priority' => 'P1',
-            'title'    => 'storeSkripsi() memvalidasi input dan mengarahkan redirect ke /pengajuan-skripsi pada gagal maupun sukses',
-            'target'   => 'MahasiswaPengajuanJudul::storeSkripsi() [controllers/mahasiswa/PengajuanJudul.php]',
-            'run'      => function (): void {
-                // 1. Validasi gagal -> redirect ke /pengajuan-skripsi
-                BackendTestCase::resetState();
-                BackendTestCase::loginAs('mahasiswa');
-                $_POST = [
-                    'judul'            => '',
-                    'sub_judul'        => '',
-                    'abstrak'          => '',
-                    'pembimbing_ids'   => [],
-                    'sumber_referensi' => [],
-                ];
-                $resInvalid = TestRuntime::run(function () {
-                    (new MahasiswaPengajuanJudul())->storeSkripsi();
-                });
-                BackendTestCase::assertEquals('/pengajuan-skripsi', $resInvalid->redirectUrl);
-                $errors = json_decode((string) Auth::pullFlash('errors'), true) ?: [];
-                BackendTestCase::assertTrue(count($errors) >= 2);
-
-                // 2. Pengajuan valid dengan 3 dosen pembimbing -> sukses dan redirect ke /pengajuan-skripsi
-                BackendTestCase::resetState();
-                BackendTestCase::loginAs('mahasiswa');
-                $d3Id = '44444444-4444-4444-8444-444444444403';
-                $GLOBALS['conn']->tables['dosen'][$d3Id] = [
-                    'id'             => $d3Id,
-                    'nip'            => '199001012018011003',
-                    'nidn'           => '0001019003',
-                    'nama_lengkap'   => 'Hendra Gunawan',
-                    'gelar_depan'    => 'Dr.',
-                    'gelar_belakang' => 'M.Kom.',
-                    'prodi_id'       => '33333333-3333-4333-8333-333333333301',
-                    'user_id'        => '22222222-2222-4222-8222-222222222299',
-                    'created_at'     => date('Y-m-d H:i:s'),
-                    'deleted_at'     => null,
-                ];
-                $_POST = [
-                    'judul'            => 'Implementasi Arsitektur Microservices untuk Skripsi',
-                    'sub_judul'        => 'Studi Kasus Portal Akademik',
-                    'abstrak'          => 'Abstrak penelitian skripsi berbasis microservices.',
-                    'pembimbing_ids'   => [
-                        '44444444-4444-4444-8444-444444444401',
-                        '44444444-4444-4444-8444-444444444402',
-                        $d3Id,
-                    ],
-                    'sumber_referensi' => ['IEEE Software 2026'],
-                ];
-                $resOk = TestRuntime::run(function () {
-                    (new MahasiswaPengajuanJudul())->storeSkripsi();
-                });
-                BackendTestCase::assertEquals('/pengajuan-skripsi', $resOk->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('success'), 'skripsi'));
-                BackendTestCase::assertTrue((new MahasiswaPengajuanJudulModel())->hasSubmitted('55555555-5555-4555-8555-555555555501'));
-            },
-        ],
     ];
 }
 

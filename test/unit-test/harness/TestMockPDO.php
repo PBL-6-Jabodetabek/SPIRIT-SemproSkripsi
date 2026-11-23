@@ -4523,6 +4523,7 @@ class TestMockPDO extends PDO
                 if (stripos($norm, 'AND r.status = TRUE') !== false && empty($r['status'])) continue;
                 if (stripos($norm, 'AND r.status = FALSE AND r.catatan_dosen IS NOT NULL') !== false && (!empty($r['status']) || empty($r['catatan_dosen']))) continue;
                 if (stripos($norm, 'AND r.status = FALSE AND r.catatan_dosen IS NULL') !== false && (!empty($r['status']) || !empty($r['catatan_dosen']))) continue;
+                if (stripos($norm, 'AND r.status = FALSE') !== false && stripos($norm, 'catatan_dosen') === false && !empty($r['status'])) continue;
 
                 $pIdx = $isDosenList ? 1 : 0;
                 if (stripos($norm, 'm.nama_lengkap ILIKE ?') !== false) {
@@ -5363,6 +5364,68 @@ class TestMockPDO extends PDO
             return [[1]];
         }
 
+        // === KONFIRMASI HASIL SKRIPSI MAHASISWA ===
+        if (stripos($norm, 'SELECT id, kelompok_id FROM mahasiswa WHERE id = ? AND deleted_at IS NULL') !== false) {
+            $m = $this->tables['mahasiswa'][(string)($params[0] ?? '')] ?? null;
+            if ($m && ($m['deleted_at'] ?? null) === null) {
+                return [[
+                    'id'          => $m['id'],
+                    'kelompok_id' => $m['kelompok_id'] ?? null,
+                ]];
+            }
+            return [];
+        }
+
+        if (
+            stripos($norm, 'SELECT ta.id, ta.status, ta.judul, ta.mahasiswa_id, ta.tahun_akademik_id FROM tugas_akhir ta') !== false
+            && stripos($norm, 'LEFT JOIN mahasiswa m_owner') !== false
+        ) {
+            $taId       = (string)($params[0] ?? '');
+            $mhsId      = (string)($params[1] ?? '');
+            $kelompokId = $params[2] ?? null;
+            $ta = $this->tables['tugas_akhir'][$taId] ?? null;
+            if ($ta && ($ta['deleted_at'] ?? null) === null) {
+                $owner = $this->tables['mahasiswa'][$ta['mahasiswa_id']] ?? null;
+                $ownerKelompok = ($owner && ($owner['deleted_at'] ?? null) === null) ? ($owner['kelompok_id'] ?? null) : null;
+                $owned = ($ta['mahasiswa_id'] === $mhsId)
+                    || ($kelompokId !== null && $kelompokId !== '' && $ownerKelompok === $kelompokId);
+                if ($owned) {
+                    return [[
+                        'id'                => $ta['id'],
+                        'status'            => $ta['status'],
+                        'judul'             => $ta['judul'],
+                        'mahasiswa_id'      => $ta['mahasiswa_id'],
+                        'tahun_akademik_id' => $ta['tahun_akademik_id'],
+                    ]];
+                }
+            }
+            return [];
+        }
+
+        if (
+            stripos($norm, "SELECT aktivitas, created_at, keterangan FROM log_tugas_akhir WHERE tugas_akhir_id = ? AND tipe = 'skripsi' AND aktivitas IN (?, ?)") !== false
+        ) {
+            $taId = (string)($params[0] ?? '');
+            $a1   = (string)($params[1] ?? '');
+            $a2   = (string)($params[2] ?? '');
+            $rows = [];
+            foreach ($this->tables['log_tugas_akhir'] as $log) {
+                if (
+                    ($log['tugas_akhir_id'] ?? '') === $taId
+                    && ($log['tipe'] ?? '') === 'skripsi'
+                    && in_array((string)($log['aktivitas'] ?? ''), [$a1, $a2], true)
+                ) {
+                    $rows[] = [
+                        'aktivitas'  => $log['aktivitas'],
+                        'created_at' => $log['created_at'] ?? $now,
+                        'keterangan' => $log['keterangan'] ?? null,
+                    ];
+                }
+            }
+            usort($rows, fn($a, $b) => strcmp((string)$b['created_at'], (string)$a['created_at']));
+            return array_slice($rows, 0, 1);
+        }
+
         // === REVISI SKRIPSI (MAHASISWA, DOSEN, ADMIN) ===
         if (stripos($norm, 'SELECT r.*, d.nama_lengkap AS pembimbing_nama') !== false && stripos($norm, 'FROM revisi_skripsi r') !== false) {
             $taId = (string)($params[0] ?? '');
@@ -5381,7 +5444,10 @@ class TestMockPDO extends PDO
             return array_slice($rows, 0, 1);
         }
 
-        if (stripos($norm, 'SELECT id, file_path, status, catatan_dosen FROM revisi_skripsi WHERE tugas_akhir_id = ?') !== false) {
+        if (
+            stripos($norm, 'SELECT id, file_path, status, catatan_dosen FROM revisi_skripsi WHERE tugas_akhir_id = ?') !== false
+            || stripos($norm, 'SELECT id, status FROM revisi_skripsi WHERE tugas_akhir_id = ?') !== false
+        ) {
             $taId = (string)($params[0] ?? '');
             $rows = [];
             foreach ($this->tables['revisi_skripsi'] as $r) {
@@ -5431,6 +5497,7 @@ class TestMockPDO extends PDO
                 if (stripos($norm, 'AND r.status = TRUE') !== false && empty($r['status'])) continue;
                 if (stripos($norm, 'AND r.status = FALSE AND r.catatan_dosen IS NOT NULL') !== false && (!empty($r['status']) || empty($r['catatan_dosen']))) continue;
                 if (stripos($norm, 'AND r.status = FALSE AND r.catatan_dosen IS NULL') !== false && (!empty($r['status']) || !empty($r['catatan_dosen']))) continue;
+                if (stripos($norm, 'AND r.status = FALSE') !== false && stripos($norm, 'catatan_dosen') === false && !empty($r['status'])) continue;
 
                 $pIdx = $isDosenList ? 1 : 0;
                 if (stripos($norm, 'm.nama_lengkap ILIKE ?') !== false) {
@@ -5495,7 +5562,17 @@ class TestMockPDO extends PDO
 
         if (stripos($norm, 'INSERT INTO revisi_skripsi') !== false) {
             $id = (string)$params[0];
-            if (count($params) === 5) {
+            if (count($params) === 4) {
+                $this->tables['revisi_skripsi'][$id] = [
+                    'id'             => $id,
+                    'dosen_id'       => (string)$params[1],
+                    'tugas_akhir_id' => (string)$params[2],
+                    'status'         => false,
+                    'catatan'        => $params[3],
+                    'deadline'       => date('Y-m-d H:i:s', strtotime('+14 days')),
+                    'created_at'     => $now,
+                ];
+            } elseif (count($params) === 5) {
                 $this->tables['revisi_skripsi'][$id] = [
                     'id'             => $id,
                     'dosen_id'       => (string)$params[1],
@@ -5505,6 +5582,17 @@ class TestMockPDO extends PDO
                     'catatan_dosen'  => null,
                     'deadline'       => date('Y-m-d H:i:s', strtotime('+14 days')),
                     'file_path'      => (string)$params[4],
+                    'created_at'     => $now,
+                ];
+            } elseif (count($params) === 6) {
+                $st = in_array($params[3], [true, 1, '1', 'true', 'TRUE'], true);
+                $this->tables['revisi_skripsi'][$id] = [
+                    'id'             => $id,
+                    'dosen_id'       => (string)$params[1],
+                    'tugas_akhir_id' => (string)$params[2],
+                    'status'         => $st,
+                    'catatan'        => $params[4],
+                    'deadline'       => (string)$params[5],
                     'created_at'     => $now,
                 ];
             } else {
@@ -5524,6 +5612,16 @@ class TestMockPDO extends PDO
             return [[1]];
         }
 
+        if (stripos($norm, 'UPDATE revisi_skripsi SET catatan = ?, status = FALSE, created_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
+            $id = (string)($params[1] ?? '');
+            if (isset($this->tables['revisi_skripsi'][$id])) {
+                $this->tables['revisi_skripsi'][$id]['catatan']    = (string)$params[0];
+                $this->tables['revisi_skripsi'][$id]['status']     = false;
+                $this->tables['revisi_skripsi'][$id]['created_at'] = $now;
+            }
+            return [[1]];
+        }
+
         if (stripos($norm, 'UPDATE revisi_skripsi SET file_path = ?, catatan = ?, catatan_dosen = NULL, status = FALSE') !== false) {
             $id = (string)($params[2] ?? '');
             if (isset($this->tables['revisi_skripsi'][$id])) {
@@ -5532,6 +5630,22 @@ class TestMockPDO extends PDO
                 $this->tables['revisi_skripsi'][$id]['catatan_dosen'] = null;
                 $this->tables['revisi_skripsi'][$id]['status']        = false;
                 $this->tables['revisi_skripsi'][$id]['created_at']    = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE revisi_skripsi SET status = TRUE WHERE id = ?') !== false) {
+            $id = (string)($params[0] ?? '');
+            if (isset($this->tables['revisi_skripsi'][$id])) {
+                $this->tables['revisi_skripsi'][$id]['status'] = true;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE revisi_skripsi SET status = FALSE WHERE id = ?') !== false) {
+            $id = (string)($params[0] ?? '');
+            if (isset($this->tables['revisi_skripsi'][$id])) {
+                $this->tables['revisi_skripsi'][$id]['status'] = false;
             }
             return [[1]];
         }
@@ -5550,6 +5664,16 @@ class TestMockPDO extends PDO
             if (isset($this->tables['revisi_skripsi'][$id])) {
                 $this->tables['revisi_skripsi'][$id]['status']        = false;
                 $this->tables['revisi_skripsi'][$id]['catatan_dosen'] = (string)$params[0];
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE revisi_skripsi SET status = ?, catatan = ?, deadline = ? WHERE id = ?') !== false) {
+            $id = (string)($params[3] ?? '');
+            if (isset($this->tables['revisi_skripsi'][$id])) {
+                $this->tables['revisi_skripsi'][$id]['status']   = in_array($params[0], [true, 1, '1', 'true', 'TRUE'], true);
+                $this->tables['revisi_skripsi'][$id]['catatan']  = $params[1];
+                $this->tables['revisi_skripsi'][$id]['deadline'] = (string)$params[2];
             }
             return [[1]];
         }

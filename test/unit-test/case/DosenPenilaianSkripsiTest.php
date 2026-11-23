@@ -386,9 +386,9 @@ function getDosenPenilaianSkripsiTestCases(): array
                     'Endpoint konfirmasi hasil skripsi tidak boleh terdaftar sebagai GET'
                 );
                 BackendTestCase::assertEquals(
-                    1,
+                    0,
                     substr_count($routesSrc, "Route::get('/pengajuan-skripsi'"),
-                    'Rute GET /pengajuan-skripsi harus terdaftar tepat satu kali tanpa blok redirect duplikat'
+                    'Rute legacy GET /pengajuan-skripsi harus sudah dihapus setelah alur pendaftaran skripsi langsung aktif'
                 );
 
                 // 2) Tamu -> /login
@@ -422,6 +422,17 @@ function getDosenPenilaianSkripsiTestCases(): array
                 $seed = seedDosenPenilaianSkripsiState();
                 $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'] = 'revisi_skripsi';
                 $conn->tables['jadwal'][$seed['jadwalId']]['status'] = false;
+                $conn->tables['log_tugas_akhir']['log-skripsi-close-accepted'] = [
+                    'id'             => 'log-skripsi-close-accepted',
+                    'tugas_akhir_id' => $seed['ta1Id'],
+                    'user_id'        => '22222222-2222-4222-8222-222222222202',
+                    'tipe'           => 'skripsi',
+                    'aktivitas'      => DosenPenilaianSkripsiModel::EVENT_RESULT_ACCEPTED,
+                    'status_lama'    => 'sidang_skripsi',
+                    'status_baru'    => 'revisi_skripsi',
+                    'keterangan'     => json_encode(['jadwal_id' => $seed['jadwalId'], 'total_score' => 88]),
+                    'created_at'     => date('Y-m-d H:i:s'),
+                ];
 
                 BackendTestCase::loginAs('mahasiswa');
 

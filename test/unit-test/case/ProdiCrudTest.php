@@ -54,10 +54,10 @@ function getProdiCrudTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Mengambil daftar prodi aktif beserta agregasi total_mahasiswa & total_dosen',
-            'target'   => 'ProdiModel::countAll(), ProdiModel::getPaginated()',
+            'target'   => 'AdminProdiModel::countAll(), AdminProdiModel::getPaginated()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new ProdiModel();
+                $model = new AdminProdiModel();
 
                 BackendTestCase::assertEquals(5, $model->countAll());
                 $list = $model->getPaginated(null, 1, 3);
@@ -74,10 +74,10 @@ function getProdiCrudTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Pencarian prodi berdasarkan kode_prodi, nama_prodi, atau jenjang',
-            'target'   => 'ProdiModel::getAll(), ProdiModel::countAll()',
+            'target'   => 'AdminProdiModel::getAll(), AdminProdiModel::countAll()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new ProdiModel();
+                $model = new AdminProdiModel();
 
                 BackendTestCase::assertEquals(1, $model->countAll('Informatika'));
                 BackendTestCase::assertEquals(1, $model->countAll('TKJ'));
@@ -92,13 +92,13 @@ function getProdiCrudTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Mengambil detail prodi berdasarkan UUID valid',
-            'target'   => 'ProdiModel::getById(), Prodi::detail()',
+            'target'   => 'AdminProdiModel::getById(), Prodi::detail()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
 
                 $id    = '11111111-1111-4111-8111-111111111101';
-                $model = new ProdiModel();
+                $model = new AdminProdiModel();
                 $prodi = $model->getById($id);
 
                 BackendTestCase::assertTrue($prodi !== null);
@@ -113,12 +113,12 @@ function getProdiCrudTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P1',
             'title'    => 'Mengambil detail prodi dengan UUID tidak valid atau tidak ditemukan menghasilkan null / 404',
-            'target'   => 'ProdiModel::getById(), Prodi::detail()',
+            'target'   => 'AdminProdiModel::getById(), Prodi::detail()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
 
-                $model = new ProdiModel();
+                $model = new AdminProdiModel();
                 BackendTestCase::assertEquals(null, $model->getById('bukan-uuid'));
                 BackendTestCase::assertEquals(null, $model->getById('00000000-0000-4000-8000-000000000999'));
 
@@ -135,7 +135,7 @@ function getProdiCrudTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Menambahkan prodi baru dengan normalisasi otomatis kode_prodi & jenjang uppercase',
-            'target'   => 'Prodi::store(), ProdiModel::create()',
+            'target'   => 'Prodi::store(), AdminProdiModel::create()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
@@ -157,7 +157,7 @@ function getProdiCrudTestCases(): array
                     Auth::pullFlash('success')
                 );
 
-                $model = new ProdiModel();
+                $model = new AdminProdiModel();
                 BackendTestCase::assertTrue($model->isKodeProdiExists('EC'));
                 $found = $model->getAll('E-Commerce');
                 BackendTestCase::assertEquals(1, count($found));
@@ -229,7 +229,7 @@ function getProdiCrudTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P0',
             'title'    => 'Gagal menambah prodi jika kode_prodi sudah terdaftar (case-insensitive)',
-            'target'   => 'ProdiModel::isKodeProdiExists(), Prodi::store()',
+            'target'   => 'AdminProdiModel::isKodeProdiExists(), Prodi::store()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
@@ -256,7 +256,7 @@ function getProdiCrudTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Memperbarui data prodi (kode_prodi, nama_prodi, jenjang)',
-            'target'   => 'Prodi::update(), ProdiModel::update()',
+            'target'   => 'Prodi::update(), AdminProdiModel::update()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
@@ -279,7 +279,7 @@ function getProdiCrudTestCases(): array
                     Auth::pullFlash('success')
                 );
 
-                $model   = new ProdiModel();
+                $model   = new AdminProdiModel();
                 $updated = $model->getById($id);
                 BackendTestCase::assertEquals('TIF', $updated['kode_prodi']);
                 BackendTestCase::assertEquals('Teknik Informatika Terapan', $updated['nama_prodi']);
@@ -291,7 +291,7 @@ function getProdiCrudTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P0',
             'title'    => 'Gagal memperbarui prodi jika kode_prodi bentrok dengan prodi lain (excludeId check)',
-            'target'   => 'ProdiModel::isKodeProdiExists(), Prodi::update()',
+            'target'   => 'AdminProdiModel::isKodeProdiExists(), Prodi::update()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
@@ -319,14 +319,14 @@ function getProdiCrudTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Soft delete prodi yang tidak memiliki relasi mahasiswa maupun dosen aktif',
-            'target'   => 'Prodi::delete(), ProdiModel::delete()',
+            'target'   => 'Prodi::delete(), AdminProdiModel::delete()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
 
                 // Prodi TKJ (11111111-1111-4111-8111-111111111105) tidak memiliki dosen & mahasiswa
                 $idTkj = '11111111-1111-4111-8111-111111111105';
-                $model = new ProdiModel();
+                $model = new AdminProdiModel();
                 BackendTestCase::assertEquals(['mahasiswa' => 0, 'dosen' => 0], $model->countRelations($idTkj));
 
                 $res = TestRuntime::run(function () use ($idTkj) {
@@ -349,14 +349,14 @@ function getProdiCrudTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P0',
             'title'    => 'Proteksi integritas referensial: Gagal menghapus prodi yang masih digunakan mahasiswa/dosen aktif',
-            'target'   => 'ProdiModel::countRelations(), Prodi::delete()',
+            'target'   => 'AdminProdiModel::countRelations(), Prodi::delete()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
 
                 // Prodi TI memiliki 1 mahasiswa aktif dan 1 dosen aktif
                 $idTi  = '11111111-1111-4111-8111-111111111101';
-                $model = new ProdiModel();
+                $model = new AdminProdiModel();
                 BackendTestCase::assertEquals(['mahasiswa' => 1, 'dosen' => 1], $model->countRelations($idTi));
 
                 $res = TestRuntime::run(function () use ($idTi) {

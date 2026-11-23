@@ -5,8 +5,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/dosen/BimbinganSempro.php';
 require_once dirname(__DIR__, 3) . '/controllers/dosen/BimbinganSkripsi.php';
-require_once dirname(__DIR__, 3) . '/models/DosenBimbinganSempro.php';
-require_once dirname(__DIR__, 3) . '/models/DosenBimbinganSkripsi.php';
+require_once dirname(__DIR__, 3) . '/models/DosenBimbinganSemproModel.php';
+require_once dirname(__DIR__, 3) . '/models/DosenBimbinganSkripsiModel.php';
 
 function seedDosenBimbinganState(): array
 {
@@ -93,13 +93,13 @@ function getDosenBimbinganTestCases(): array
             'category' => 'Keamanan',
             'priority' => 'P0',
             'title'    => 'getList() & detail() hanya menampilkan bimbingan sempro milik dosen login (Anti-IDOR & SEC-06 non-UUID 404)',
-            'target'   => 'DosenBimbinganSemproController::detail(), DosenBimbinganSempro::getList/getDetail()',
+            'target'   => 'DosenBimbinganSemproController::detail(), DosenBimbinganSemproModel::getList/getDetail()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
                 $ids = seedDosenBimbinganState();
 
-                $model = new DosenBimbinganSempro();
+                $model = new DosenBimbinganSemproModel();
                 $list  = $model->getList($ids['dosen1Id']);
                 BackendTestCase::assertEquals(1, count($list));
                 BackendTestCase::assertEquals($ids['bimSemId'], $list[0]['id']);
@@ -123,7 +123,7 @@ function getDosenBimbinganTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'accept() mengubah status bimbingan sempro pending menjadi diterima dan menolak pemrosesan ulang',
-            'target'   => 'DosenBimbinganSemproController::accept(), DosenBimbinganSempro::decide()',
+            'target'   => 'DosenBimbinganSemproController::accept(), DosenBimbinganSemproModel::decide()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
@@ -180,7 +180,7 @@ function getDosenBimbinganTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'RBAC dan siklus accept/reject pada modul Dosen Bimbingan Skripsi',
-            'target'   => 'DosenBimbinganSkripsiController, DosenBimbinganSkripsi',
+            'target'   => 'DosenBimbinganSkripsiController, DosenBimbinganSkripsiModel',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('mahasiswa');
@@ -193,7 +193,7 @@ function getDosenBimbinganTestCases(): array
                 BackendTestCase::loginAs('dosen');
                 $ids = seedDosenBimbinganState();
 
-                $list = (new DosenBimbinganSkripsi())->getList($ids['dosen1Id']);
+                $list = (new DosenBimbinganSkripsiModel())->getList($ids['dosen1Id']);
                 BackendTestCase::assertEquals(1, count($list));
                 BackendTestCase::assertEquals($ids['bimSkrId'], $list[0]['id']);
 

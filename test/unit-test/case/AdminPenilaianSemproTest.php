@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/admin/PenilaianSempro.php';
 require_once dirname(__DIR__, 3) . '/controllers/admin/HasilSeminar.php';
-require_once dirname(__DIR__, 3) . '/models/AdminPenilaianSempro.php';
+require_once dirname(__DIR__, 3) . '/models/AdminPenilaianSemproModel.php';
 
 function seedAdminPenilaianSemproState(string $statusTa = 'seminar_proposal', bool $withChair = true): array
 {
@@ -195,13 +195,13 @@ function getAdminPenilaianSemproTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'getSummaryAndList() dan index() menghitung ringkasan penilaian, mendukung filter status/pencarian, dan menampilkan jadwal creatable',
-            'target'   => 'AdminPenilaianSempro::getSummaryAndList(), getCreatableScheduleOptions(), AdminPenilaianSemproController::index()',
+            'target'   => 'AdminPenilaianSemproModel::getSummaryAndList(), getCreatableScheduleOptions(), AdminPenilaianSemproController::index()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
                 $ids = seedAdminPenilaianSemproState();
 
-                $model = new AdminPenilaianSempro();
+                $model = new AdminPenilaianSemproModel();
                 $data = $model->getSummaryAndList();
                 BackendTestCase::assertEquals(1, $data['summary']['total']);
                 BackendTestCase::assertEquals(1, $data['summary']['belum']);
@@ -226,7 +226,7 @@ function getAdminPenilaianSemproTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'store() mode draft menyimpan nilai parsial & catatan revisi tanpa menutup jadwal',
-            'target'   => 'AdminPenilaianSemproController::store(), AdminPenilaianSempro::saveAssessment()',
+            'target'   => 'AdminPenilaianSemproController::store(), AdminPenilaianSemproModel::saveAssessment()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
@@ -250,7 +250,7 @@ function getAdminPenilaianSemproTestCases(): array
                 BackendTestCase::assertEquals('/admin/sempro/penilaian/' . $ids['jadwalId'], $res->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('success'), 'Draft penilaian'));
 
-                $detail = (new AdminPenilaianSempro())->getDetailByJadwalId($ids['jadwalId']);
+                $detail = (new AdminPenilaianSemproModel())->getDetailByJadwalId($ids['jadwalId']);
                 BackendTestCase::assertNotNull($detail);
                 BackendTestCase::assertEquals('draft', $detail['assessment_key']);
                 BackendTestCase::assertFalse($detail['is_closed']);
@@ -264,7 +264,7 @@ function getAdminPenilaianSemproTestCases(): array
             'category' => 'Boundary',
             'priority' => 'P0',
             'title'    => 'store() mode final memvalidasi kelengkapan & batas skor [0, max_nilai] lalu memfinalisasi Diterima (revisi_proposal)',
-            'target'   => 'AdminPenilaianSemproController::store(), AdminPenilaianSempro::saveAssessment()',
+            'target'   => 'AdminPenilaianSemproController::store(), AdminPenilaianSemproModel::saveAssessment()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
@@ -303,7 +303,7 @@ function getAdminPenilaianSemproTestCases(): array
                 BackendTestCase::assertEquals('revisi_proposal', $GLOBALS['conn']->tables['tugas_akhir'][$ids['taId']]['status']);
                 BackendTestCase::assertFalse($GLOBALS['conn']->tables['jadwal'][$ids['jadwalId']]['status']);
 
-                $detail = (new AdminPenilaianSempro())->getDetailByJadwalId($ids['jadwalId']);
+                $detail = (new AdminPenilaianSemproModel())->getDetailByJadwalId($ids['jadwalId']);
                 BackendTestCase::assertTrue($detail['is_closed']);
                 BackendTestCase::assertEquals('selesai', $detail['assessment_key']);
                 BackendTestCase::assertEquals(80.0, (float) $detail['members'][0]['total_score']);
@@ -316,14 +316,14 @@ function getAdminPenilaianSemproTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'update() dapat mengubah hasil final menjadi Tidak Diterima (min_bimbingan_baru = 4), menolak downgrade ke draft, dan memblokir jika sudah tahap skripsi',
-            'target'   => 'AdminPenilaianSemproController::update(), AdminPenilaianSempro::saveAssessment()',
+            'target'   => 'AdminPenilaianSemproController::update(), AdminPenilaianSemproModel::saveAssessment()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
                 $ids = seedAdminPenilaianSemproState();
                 $adminUid = (string) Auth::user()['id'];
 
-                $model = new AdminPenilaianSempro();
+                $model = new AdminPenilaianSemproModel();
                 $model->saveAssessment($ids['jadwalId'], $adminUid, [
                     $ids['taId'] => [$ids['comp1Id'] => '40', $ids['comp2Id'] => '40'],
                 ], [$ids['taId'] => 'Awal'], 'final', true);
@@ -362,7 +362,7 @@ function getAdminPenilaianSemproTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'delete() menolak jika belum ada penilaian atau sudah tahap skripsi, dan mereset penilaian + membuka kembali jadwal jika valid',
-            'target'   => 'AdminPenilaianSemproController::delete(), AdminPenilaianSempro::deleteAssessment()',
+            'target'   => 'AdminPenilaianSemproController::delete(), AdminPenilaianSemproModel::deleteAssessment()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
@@ -375,7 +375,7 @@ function getAdminPenilaianSemproTestCases(): array
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'belum memiliki data penilaian'));
 
                 // 2. Simpan penilaian final lalu ubah status mahasiswa ke bimbingan_skripsi -> ditolak
-                $model = new AdminPenilaianSempro();
+                $model = new AdminPenilaianSemproModel();
                 $model->saveAssessment($ids['jadwalId'], $adminUid, [
                     $ids['taId'] => [$ids['comp1Id'] => '45', $ids['comp2Id'] => '40'],
                 ], [$ids['taId'] => 'Baik'], 'final', true);
