@@ -3,227 +3,191 @@ $page = 'revisi-skripsi';
 $title = 'Revisi Sidang Skripsi - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
-$escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+$escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
 
-$ta = is_array($tugasAkhir ?? null) ? $tugasAkhir : [];
-$statusTa = (string) ($ta['status_ta'] ?? '');
-$revisi = is_array($revisiSkripsi ?? null) ? $revisiSkripsi : null;
-$pengujiNotes = is_array($catatanPenguji ?? null) ? $catatanPenguji : [];
+// Data mahasiswa & skripsi (dapat dari controller atau default dummy)
+$studentName = (string) ($currentUser['nama_lengkap'] ?? 'Ahmad Fauzi');
+$studentNim = (string) ($currentUser['nim'] ?? '2101012345');
+$studentProdi = (string) ($tugasAkhir['nama_prodi'] ?? 'Teknik Informatika');
+$thesisTitle = (string) ($tugasAkhir['judul'] ?? 'Rancang Bangun Sistem Informasi Manajemen Tugas Akhir dan Skripsi Berbasis Web Menggunakan Arsitektur Clean Enterprise');
+$sidangDate = '25 November 2026';
+$chairName = 'Dr. Eng. Ir. Hendra Gunawan, S.T., M.T.';
+$deadlineDate = '09 Desember 2026'; // 14 hari kerja
 
-$isLulus = in_array($statusTa, ['revisi_skripsi', 'lulus'], true);
-$isDone = ($revisi !== null && !empty($revisi['is_accepted'])) || $statusTa === 'lulus';
-$isRejected = ($revisi !== null && !$revisi['is_accepted'] && !empty($revisi['catatan_dosen']));
-$isWaiting = ($revisi !== null && !$revisi['is_accepted'] && empty($revisi['catatan_dosen']));
+// Daftar catatan revisi dewan penilai (4 Dosen: Ketua, Anggota 1, Anggota 2, Pembimbing)
+$revisionNotes = [
+    [
+        'dosen' => 'Dr. Eng. Ir. Hendra Gunawan, S.T., M.T.',
+        'peran' => 'Ketua Penguji',
+        'is_chair' => true,
+        'catatan' => 'Perbaiki perumusan masalah pada Bab 1 agar lebih spesifik pada metrik performa sistem. Tambahkan analisis komparasi pengujian beban dengan arsitektur monolitik konvensional.',
+    ],
+    [
+        'dosen' => 'Prof. Dr. Ir. Siti Nurhaliza, M.Kom.',
+        'peran' => 'Anggota Penguji 1',
+        'is_chair' => false,
+        'catatan' => 'Diagram relasi database (ERD) pada Bab 3 belum menyertakan kardinalitas relasi untuk tabel jejak audit dan log perubahan status penilaian. Format penulisan sitasi IEEE wajib diseragamkan.',
+    ],
+    [
+        'dosen' => 'Budi Santoso, S.Kom., M.T.',
+        'peran' => 'Anggota Penguji 2',
+        'is_chair' => false,
+        'catatan' => 'Implementasi pengujian black-box pada form penilaian dosen perlu ditambahkan skenario validasi nilai batas bawah dan batas atas. Tambahkan tangkapan layar responsif pada tablet.',
+    ],
+    [
+        'dosen' => 'Dr. Anita Rahmawati, S.T., M.Kom.',
+        'peran' => 'Dosen Pembimbing',
+        'is_chair' => false,
+        'catatan' => 'Pastikan seluruh revisi dari Ketua Penguji dan Dosen Penguji 1 & 2 diselesaikan dalam jangka waktu maksimal 14 hari kalender sebelum pengajuan tanda tangan lembar pengesahan naskah.',
+    ],
+];
 ?>
 
-<main class="mx-auto max-w-5xl space-y-6 font-sans">
-    <?php if (!empty($success)): ?>
-        <div class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
-            <svg class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-            </svg>
-            <p><?= $escape($success) ?></p>
-        </div>
-    <?php endif; ?>
-
-    <?php if (!empty($error)): ?>
-        <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
-            <svg class="mt-0.5 h-5 w-5 shrink-0 text-red-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-            </svg>
-            <p><?= $escape($error) ?></p>
-        </div>
-    <?php endif; ?>
-
-    <header class="space-y-4">
-        <a href="<?= BASE_URL ?>/hasil-skripsi" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40">
+<main class="mx-auto max-w-4xl space-y-6 font-sans">
+    <!-- Breadcrumb / Tombol Kembali -->
+    <div>
+        <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil" class="inline-flex items-center gap-2 text-sm font-semibold text-neutral-dark transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light rounded-lg">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path>
+                <path d="m15 18-6-6 6-6"></path>
+                <path d="M20 12H9"></path>
             </svg>
-            Kembali ke Hasil Skripsi
+            Kembali ke Hasil Sidang Skripsi
         </a>
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-primary">Sidang Skripsi</p>
-                <h1 class="mt-1 text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Revisi Skripsi</h1>
-                <p class="mt-1 text-sm text-slate-500">Tinjau catatan penguji, perbaiki naskah skripsi, dan ajukan persetujuan ke dosen pembimbing.</p>
+    </div>
+
+    <!-- Header Informasi Mahasiswa & Skripsi -->
+    <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                    <span class="rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                        Tahap Revisi Skripsi
+                    </span>
+                    <span class="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                        Lulus dengan Revisi
+                    </span>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-neutral-dark mt-2">
+                    <?= $escape($studentName) ?>
+                </h1>
+                <p class="text-sm font-semibold text-neutral-muted">
+                    NIM: <span class="text-neutral-dark"><?= $escape($studentNim) ?></span> · Prodi <?= $escape($studentProdi) ?>
+                </p>
+                <div class="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+                    <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Judul Skripsi</p>
+                    <p class="mt-1 text-sm font-medium text-neutral-dark leading-relaxed">
+                        <?= $escape($thesisTitle) ?>
+                    </p>
+                </div>
             </div>
-            <?php if ($isDone): ?>
-                <span class="inline-flex self-start rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 sm:self-center">
-                    Revisi Disetujui Pembimbing (Lulus)
-                </span>
-            <?php elseif ($isRejected): ?>
-                <span class="inline-flex self-start rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-800 sm:self-center">
-                    Perlu Perbaikan
-                </span>
-            <?php elseif ($isWaiting): ?>
-                <span class="inline-flex self-start rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 sm:self-center">
-                    Menunggu Review Pembimbing
-                </span>
-            <?php endif; ?>
         </div>
     </header>
 
-    <?php if (!$isLulus): ?>
-        <section class="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900 shadow-sm" role="alert">
-            <h2 class="text-base font-bold">Hasil Sidang Skripsi Belum Memenuhi Syarat Revisi</h2>
-            <p class="mt-2 text-sm leading-relaxed">
-                Anda belum berada pada tahap revisi skripsi. Jika total nilai sidang skripsi sebelumnya berada di bawah ambang minimum, Anda wajib mengulang bimbingan skripsi dan mendaftar sidang kembali.
-            </p>
-            <div class="mt-4 flex flex-wrap gap-3">
-                <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan" class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-primaryhover">
-                    <span>Kembali ke Bimbingan Skripsi</span>
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-                </a>
-                <a href="<?= BASE_URL ?>/hasil-skripsi" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
-                    Lihat Rincian Nilai Skripsi
-                </a>
-            </div>
-        </section>
-    <?php else: ?>
-        <!-- Card Informasi Tugas Akhir & Pembimbing -->
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="info-ta-heading">
-            <div class="mb-4">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Informasi Tugas Akhir</p>
-                <h2 id="info-ta-heading" class="mt-1 text-base font-bold text-slate-800"><?= $escape($ta['judul'] ?? 'Judul Skripsi Belum Tersedia') ?></h2>
-            </div>
-            <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div class="rounded-xl border border-slate-100 bg-slate-50 p-3.5">
-                    <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Pembimbing</dt>
-                    <dd class="mt-1 text-sm font-bold text-slate-800"><?= $escape($ta['pembimbing_lengkap'] ?? '-') ?></dd>
-                    <p class="mt-0.5 text-xs text-slate-500">Persetujuan revisi skripsi dilakukan oleh Dosen Pembimbing.</p>
+    <!-- CARD STATUS REVISI (OFFLINE / DI LUAR SISTEM) -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4" aria-labelledby="status-revisi-heading">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 id="status-revisi-heading" class="text-base font-bold text-neutral-dark">
+                Status Pelaksanaan Revisi
+            </h2>
+            <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 border border-blue-200">
+                Offline / Luar Sistem
+            </span>
+        </div>
+
+        <!-- Banner Informasi Utama Revisi di Luar Sistem -->
+        <div class="rounded-2xl border border-blue-200 bg-blue-50/70 p-5">
+            <div class="flex items-start gap-4">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
                 </div>
-                <div class="rounded-xl border border-slate-100 bg-slate-50 p-3.5">
-                    <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tahun Akademik</dt>
-                    <dd class="mt-1 text-sm font-bold text-slate-800">
-                        <?= $escape(trim(($ta['tahun_akademik_tahun'] ?? '') . ' ' . ucfirst((string) ($ta['tahun_akademik_semester'] ?? '')))) ?>
-                    </dd>
-                    <p class="mt-0.5 text-xs text-slate-500">Status Tugas Akhir: <span class="font-semibold text-primary uppercase"><?= $escape($statusTa) ?></span></p>
-                </div>
-            </dl>
-        </section>
-
-        <!-- Card Catatan Dewan Penguji -->
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="catatan-penguji-heading">
-            <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
-                <h2 id="catatan-penguji-heading" class="text-base font-bold text-slate-800">Catatan Dewan Penguji Sidang Skripsi</h2>
-                <p class="mt-1 text-sm text-slate-500">Gunakan catatan penguji berikut sebagai acuan utama perbaikan naskah skripsi Anda.</p>
-            </div>
-            <?php if (!empty($pengujiNotes)): ?>
-                <ol class="space-y-3 p-5 sm:p-6">
-                    <?php foreach ($pengujiNotes as $index => $note): ?>
-                        <li class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
-                            <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                                <div class="flex items-start gap-3">
-                                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary" aria-hidden="true"><?= $index + 1 ?></span>
-                                    <div>
-                                        <h3 class="text-sm font-semibold text-slate-800"><?= $escape($note['penguji']) ?></h3>
-                                        <p class="text-xs text-slate-500"><?= $escape($note['peran']) ?></p>
-                                    </div>
-                                </div>
-                                <time class="text-xs text-slate-500"><?= $escape($note['tanggal']) ?></time>
-                            </div>
-                            <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700"><?= $escape($note['catatan']) ?></p>
-                        </li>
-                    <?php endforeach; ?>
-                </ol>
-            <?php else: ?>
-                <div class="p-5 sm:p-6 text-sm text-slate-500">
-                    <p>Catatan khusus dari penguji tidak ditemukan pada log sidang skripsi. Silakan perbaiki skripsi sesuai arahan saat sesi sidang berlangsung.</p>
-                </div>
-            <?php endif; ?>
-        </section>
-
-        <!-- Status Hasil Pengajuan Revisi Saat Ini -->
-        <?php if ($revisi !== null): ?>
-            <section class="rounded-2xl border <?= $revisi['status_badge'] ?? 'border-slate-200 bg-white' ?> p-5 shadow-sm sm:p-6" aria-labelledby="status-revisi-heading">
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-600">Status Revisi Terakhir</p>
-                        <h2 id="status-revisi-heading" class="mt-1 text-base font-bold text-slate-800">
-                            <?= $escape($revisi['status_label'] ?? 'Menunggu Review') ?>
-                        </h2>
-                    </div>
-                    <p class="text-xs text-slate-500">Diajukan: <?= $escape($revisi['tanggal_submit'] ?? '-') ?></p>
-                </div>
-
-                <div class="mt-4 space-y-3">
-                    <div class="rounded-xl border border-slate-200 bg-white p-4">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan Perubahan Mahasiswa</p>
-                        <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-700"><?= $escape($revisi['catatan'] ?? '-') ?></p>
-                    </div>
-
-                    <?php if (!empty($revisi['file_url'])): ?>
-                        <div class="flex items-center gap-3">
-                            <a href="<?= $escape($revisi['file_url']) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-primary shadow-sm hover:bg-slate-50">
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8"></path></svg>
-                                <span>Lihat File Draft Revisi yang Diajukan</span>
-                            </a>
-                        </div>
-                    <?php endif; ?>
-
-                    <?php if (!empty($revisi['catatan_dosen'])): ?>
-                        <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-red-900">
-                            <p class="text-xs font-bold uppercase tracking-wider text-red-700">Catatan dari Dosen Pembimbing:</p>
-                            <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed font-medium"><?= $escape($revisi['catatan_dosen']) ?></p>
-                            <p class="mt-2 text-xs text-red-600">Revisi ditolak. Silakan perbaiki kembali dokumen Anda sesuai catatan di atas, lalu unggah draft revisi baru di bawah ini.</p>
-                        </div>
-                    <?php endif; ?>
-
-                    <?php if ($isDone): ?>
-                        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
-                            <p class="font-bold text-sm">Selamat! Revisi skripsi telah disetujui oleh dosen pembimbing.</p>
-                            <p class="mt-1 text-xs">Status tugas akhir Anda telah dinyatakan <strong>LULUS</strong>. Silakan hubungi bagian akademik atau prodi untuk proses yudisium selanjutnya.</p>
-                        </div>
-                    <?php endif; ?>
-                </div>
-            </section>
-        <?php endif; ?>
-
-        <!-- Form Pengajuan Revisi Skripsi (Hanya jika belum disetujui) -->
-        <?php if (!$isDone): ?>
-            <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="form-revisi-heading">
-                <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
-                    <h2 id="form-revisi-heading" class="text-base font-bold text-slate-800">
-                        <?= $isRejected ? 'Unggah Draft Revisi Baru (Perbaikan)' : 'Formulir Pengajuan Revisi Skripsi' ?>
-                    </h2>
-                    <p class="mt-1 text-sm text-slate-500">
-                        <?= $isRejected ? 'Draft baru yang Anda unggah akan menggantikan file revisi sebelumnya di penyimpanan cloud.' : 'Unggah naskah skripsi yang telah diperbaiki dalam format PDF dan jelaskan perubahannya.' ?>
+                <div class="min-w-0 flex-1 space-y-1">
+                    <p class="text-sm font-bold text-blue-950">
+                        Revisi sedang dikerjakan di luar sistem. Silakan hubungi Ketua Penguji untuk konfirmasi.
+                    </p>
+                    <p class="text-xs text-blue-800 leading-relaxed">
+                        Seluruh proses perbaikan naskah, asistensi lembar revisi, dan pemeriksaan dokumen tugas akhir dilakukan secara luring/offline langsung dengan dewan penguji. Sistem ini tidak memerlukan unggah berkas (upload file).
                     </p>
                 </div>
+            </div>
+        </div>
 
-                <form action="<?= BASE_URL ?>/mahasiswa/skripsi/revisi/ajukan" method="POST" enctype="multipart/form-data" class="space-y-5 p-5 sm:p-6">
-                    <?= Auth::csrfField() ?>
+        <!-- Detail Informasi Kontak & Batas Waktu -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Ketua Penguji</p>
+                <p class="mt-1 text-sm font-bold text-neutral-dark"><?= $escape($chairName) ?></p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Tanggal Sidang</p>
+                <p class="mt-1 text-sm font-bold text-neutral-dark"><?= $escape($sidangDate) ?></p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Batas Waktu Revisi</p>
+                <p class="mt-1 text-sm font-bold text-semantic-danger"><?= $escape($deadlineDate) ?></p>
+            </div>
+        </div>
+    </section>
 
-                    <div>
-                        <label for="draft-skripsi-file" class="mb-1.5 block text-sm font-semibold text-slate-700">
-                            File Dokumen Draft Hasil Revisi <span class="text-red-500">*</span>
-                        </label>
-                        <input id="draft-skripsi-file" name="draft_skripsi" type="file" accept="application/pdf,.pdf" required class="block w-full rounded-lg border border-slate-300 bg-white text-sm text-slate-700 shadow-sm file:mr-4 file:border-0 file:border-r file:border-slate-200 file:bg-slate-50 file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/30">
-                        <p class="mt-1.5 text-xs text-slate-500">Format PDF, ukuran maksimal 10 MB. Seluruh catatan perbaikan penguji wajib sudah diintegrasikan ke dalam dokumen ini.</p>
+    <!-- DAFTAR CATATAN REVISI DARI DEWAN PENILAI -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4" aria-labelledby="catatan-revisi-heading">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+                <h2 id="catatan-revisi-heading" class="text-base font-bold text-neutral-dark">
+                    Daftar Catatan Revisi Dewan Penguji
+                </h2>
+                <p class="text-xs text-neutral-muted mt-0.5">
+                    Gunakan poin perbaikan berikut sebagai panduan konsultasi dan perbaikan dokumen offline Anda.
+                </p>
+            </div>
+            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-neutral-dark">
+                4 Dosen
+            </span>
+        </div>
+
+        <div class="space-y-3 pt-1">
+            <?php foreach ($revisionNotes as $index => $item): ?>
+                <div class="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md <?= !empty($item['is_chair']) ? 'bg-primary text-white' : 'bg-slate-100 text-neutral-dark' ?> text-xs font-bold">
+                                <?= $index + 1 ?>
+                            </span>
+                            <div>
+                                <p class="text-sm font-bold text-neutral-dark"><?= $escape($item['dosen']) ?></p>
+                                <p class="text-xs font-medium <?= !empty($item['is_chair']) ? 'text-primary font-semibold' : 'text-neutral-muted' ?>">
+                                    <?= $escape($item['peran']) ?>
+                                </p>
+                            </div>
+                        </div>
+                        <?php if (!empty($item['is_chair'])): ?>
+                            <span class="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
+                                Verifikator Akhir
+                            </span>
+                        <?php endif; ?>
                     </div>
-
-                    <div>
-                        <label for="change-notes" class="mb-1.5 block text-sm font-semibold text-slate-700">
-                            Catatan Perubahan (Apa Saja yang Diubah) <span class="text-red-500">*</span>
-                        </label>
-                        <textarea id="change-notes" name="catatan_perubahan" rows="5" required placeholder="Jelaskan secara rinci bagian apa saja yang telah Anda ubah sesuai catatan dewan penguji..." class="block w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"></textarea>
-                        <p class="mt-1.5 text-xs text-slate-500">Jelaskan halaman, bab, maupun poin-poin yang diperbarui agar memudahkan dosen pembimbing dalam memverifikasi.</p>
-                    </div>
-
-                    <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
-                        <p class="text-xs leading-relaxed text-slate-500">
-                            Pastikan seluruh kolom telah diisi dengan benar sebelum menekan tombol pengajuan.
+                    <div class="mt-3 pl-8 sm:pl-8.5">
+                        <p class="text-xs text-neutral-dark leading-relaxed font-medium">
+                            <?= nl2br($escape($item['catatan'])) ?>
                         </p>
-                        <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"></path><path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2"></path></svg>
-                            <span><?= $isRejected ? 'Kirim Draft Revisi Baru' : 'Ajukan Hasil Revisi' ?></span>
-                        </button>
                     </div>
-                </form>
-            </section>
-        <?php endif; ?>
-    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <!-- Petunjuk Alur Offline -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 mt-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-dark">Langkah Setelah Revisi Selesai Disetujui:</h3>
+            <ol class="mt-2 list-decimal list-inside space-y-1 text-xs text-neutral-muted leading-relaxed">
+                <li>Bawa draf skripsi dan lembar persetujuan revisi fisik ke seluruh anggota dewan penguji dan pembimbing.</li>
+                <li>Setelah semua tanda tangan terpenuhi, serahkan lembar bukti kepada <strong>Ketua Penguji</strong>.</li>
+                <li>Ketua Penguji akan menekan tombol konfirmasi di sistem untuk mengupdate <strong>Berita Acara</strong> dan menerbitkan <strong>Surat Keputusan (SK) Kelulusan</strong> Anda secara otomatis.</li>
+            </ol>
+        </div>
+    </section>
 </main>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
