@@ -5,9 +5,8 @@ require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
 
-// Data antrean mahasiswa status "Lulus dengan Revisi"
-// Dapat di-pass dari controller via $students atau menggunakan dummy antrean
-$students = is_array($students ?? null) && !empty($students) ? $students : [
+// Ambil data riil dari controller ($revisiList), jika kosong gunakan data dummy antrean
+$dummyStudents = [
     [
         'id'             => 'ta-skripsi-101',
         'nama_mahasiswa' => 'Ahmad Fauzi',
@@ -42,6 +41,26 @@ $students = is_array($students ?? null) && !empty($students) ? $students : [
         'deadline'       => '06 Des 2026',
     ],
 ];
+
+// Mapping data riil $revisiList jika tersedia dari database
+$students = [];
+if (!empty($revisiList) && is_array($revisiList)) {
+    foreach ($revisiList as $item) {
+        $students[] = [
+            'id'             => $item['revisi_id'] ?? ($item['id'] ?? ''),
+            'nama_mahasiswa' => $item['nama_mahasiswa'] ?? ($item['nama'] ?? '-'),
+            'nim'            => $item['nim'] ?? '-',
+            'prodi'          => $item['nama_prodi'] ?? ($item['prodi'] ?? 'Teknik Informatika'),
+            'judul'          => $item['judul_skripsi'] ?? ($item['judul'] ?? '-'),
+            'tanggal_sidang' => $item['tanggal_format'] ?? ($item['tanggal_pengajuan'] ?? date('d M Y')),
+            'status_revisi'  => $item['status_label'] ?? 'Lulus dengan Revisi',
+            'status_detail'  => 'Proses Offline',
+            'deadline'       => date('d M Y', strtotime('+14 days')),
+        ];
+    }
+} else {
+    $students = $dummyStudents;
+}
 ?>
 
 <main class="mx-auto max-w-7xl space-y-6 font-sans">
