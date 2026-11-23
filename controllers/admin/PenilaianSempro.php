@@ -2,14 +2,14 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/AdminPenilaianSempro.php';
+require_once __DIR__ . '/../../models/AdminPenilaianSemproModel.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
 class PenilaianSempro
 {
-    private AdminPenilaianSempro $model;
+    private AdminPenilaianSemproModel $model;
     private Loader $load;
     private string $baseRoute = '/admin/sempro/penilaian';
 
@@ -29,7 +29,7 @@ class PenilaianSempro
             exit;
         }
 
-        $this->model = new AdminPenilaianSempro();
+        $this->model = new AdminPenilaianSemproModel();
         $this->load = new Loader();
     }
 

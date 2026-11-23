@@ -5,7 +5,7 @@ require_once __DIR__ . '/AuditTrailModel.php';
 
 use Ramsey\Uuid\Uuid;
 
-class ProdiModel
+class AdminProdiModel
 {
     private PDO $db;
 

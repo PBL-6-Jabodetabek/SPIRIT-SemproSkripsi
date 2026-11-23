@@ -2,18 +2,18 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/AuditTrailModel.php';
-require_once __DIR__ . '/DosenPenilaianSempro.php';
+require_once __DIR__ . '/DosenPenilaianSemproModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
-class AdminPenilaianSempro
+class AdminPenilaianSemproModel
 {
-    public const TIMEZONE = DosenPenilaianSempro::TIMEZONE;
-    public const EVENT_SESSION_STARTED = DosenPenilaianSempro::EVENT_SESSION_STARTED;
-    public const EVENT_RESULT_ACCEPTED = DosenPenilaianSempro::EVENT_RESULT_ACCEPTED;
-    public const EVENT_RESULT_REJECTED = DosenPenilaianSempro::EVENT_RESULT_REJECTED;
-    public const EVENT_DRAFT_NOTE = DosenPenilaianSempro::EVENT_DRAFT_NOTE;
+    public const TIMEZONE = DosenPenilaianSemproModel::TIMEZONE;
+    public const EVENT_SESSION_STARTED = DosenPenilaianSemproModel::EVENT_SESSION_STARTED;
+    public const EVENT_RESULT_ACCEPTED = DosenPenilaianSemproModel::EVENT_RESULT_ACCEPTED;
+    public const EVENT_RESULT_REJECTED = DosenPenilaianSemproModel::EVENT_RESULT_REJECTED;
+    public const EVENT_DRAFT_NOTE = DosenPenilaianSemproModel::EVENT_DRAFT_NOTE;
 
     private const LOCKED_POST_SEMPRO_STATUSES = [
         'bimbingan_skripsi',
@@ -24,13 +24,13 @@ class AdminPenilaianSempro
     ];
 
     private PDO $db;
-    private DosenPenilaianSempro $dosenModel;
+    private DosenPenilaianSemproModel $dosenModel;
 
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
-        $this->dosenModel = new DosenPenilaianSempro();
+        $this->dosenModel = new DosenPenilaianSemproModel();
     }
 
     /**

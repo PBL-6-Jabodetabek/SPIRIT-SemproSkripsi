@@ -1,11 +1,11 @@
 <?php
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/AdminBimbinganSempro.php';
+require_once __DIR__ . '/../../models/AdminBimbinganSemproModel.php';
 
 class BimbinganSempro
 {
-    protected AdminBimbinganSempro $model;
+    protected AdminBimbinganSemproModel $model;
     protected Loader $load;
 
     public function __construct()
@@ -21,7 +21,7 @@ class BimbinganSempro
             require __DIR__ . '/../../views/errors/403.php';
             exit;
         }
-        $this->model = new AdminBimbinganSempro();
+        $this->model = new AdminBimbinganSemproModel();
         $this->load = new Loader();
     }
 
