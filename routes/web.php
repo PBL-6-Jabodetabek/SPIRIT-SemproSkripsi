@@ -80,6 +80,7 @@ Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
 Route::get('/mahasiswa/sempro/hasil', 'mahasiswa/HasilSempro@index');
 Route::get('/hasil-skripsi', 'mahasiswa/HasilSkripsi@index');
 Route::get('/mahasiswa/skripsi/hasil', 'mahasiswa/HasilSkripsi@index');
+Route::post('/mahasiswa/skripsi/hasil/konfirmasi', 'mahasiswa/HasilSkripsi@konfirmasi');
 
 Route::get('/dosen/hasil-seminar', 'dosen/HasilSeminar@index');
 Route::get('/dosen/sempro/hasil', 'dosen/HasilSeminar@index');
@@ -132,10 +133,6 @@ Route::group('/mahasiswa/skripsi/pendaftaran', function () {
     Route::get('/', 'mahasiswa/PendaftaranSkripsi@index');
     Route::post('/ajukan', 'mahasiswa/PendaftaranSkripsi@ajukan');
     Route::post('/daftar', 'mahasiswa/PendaftaranSkripsi@daftar');
-});
-Route::get('/pengajuan-skripsi', function () {
-    header('Location: ' . BASE_URL . '/mahasiswa/skripsi/pendaftaran');
-    exit;
 });
 
 // Pengajuan pembimbing untuk dosen

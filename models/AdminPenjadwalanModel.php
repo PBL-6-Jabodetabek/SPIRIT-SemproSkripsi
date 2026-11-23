@@ -255,15 +255,24 @@ class AdminPenjadwalanModel
      */
     public function getLokasiOptionsByType(string $type): array
     {
-        $jenisFilter = $type === 'sempro' ? "= 'daring'" : "IN ('luring', 'daring')";
-
-        $stmt = $this->db->query("
-            SELECT id, gedung, ruangan, jenis_pelaksanaan, link
-            FROM lokasi
-            WHERE deleted_at IS NULL
-              AND jenis_pelaksanaan {$jenisFilter}
-            ORDER BY gedung ASC, ruangan ASC
-        ");
+        if ($type === 'sempro') {
+            $stmt = $this->db->prepare("
+                SELECT id, gedung, ruangan, jenis_pelaksanaan, link
+                FROM lokasi
+                WHERE deleted_at IS NULL
+                  AND jenis_pelaksanaan = ?
+                ORDER BY gedung ASC, ruangan ASC
+            ");
+            $stmt->execute(['daring']);
+        } else {
+            $stmt = $this->db->query("
+                SELECT id, gedung, ruangan, jenis_pelaksanaan, link
+                FROM lokasi
+                WHERE deleted_at IS NULL
+                  AND jenis_pelaksanaan IN ('luring', 'daring')
+                ORDER BY gedung ASC, ruangan ASC
+            ");
+        }
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         $options = [];
