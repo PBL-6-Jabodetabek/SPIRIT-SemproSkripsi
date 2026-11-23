@@ -329,8 +329,7 @@ class Profile
                     $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
 
                     $fotoExt = strtolower(pathinfo($fotoFile['name'], PATHINFO_EXTENSION));
-                    $finfo = new finfo(FILEINFO_MIME_TYPE);
-                    $fotoMime = $finfo->file($fotoFile['tmp_name']);
+                    $fotoMime = mime_content_type($fotoFile['tmp_name']) ?: '';
 
                     if (!in_array($fotoExt, $allowedExts, true) || !in_array($fotoMime, $allowedMimes, true)) {
                         $errors[] = 'Format foto profil tidak valid. Hanya JPG, PNG, dan WEBP yang diperbolehkan.';
@@ -372,7 +371,6 @@ class Profile
 
                 $allowedCertExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
                 $allowedCertMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
-                $finfo = new finfo(FILEINFO_MIME_TYPE);
 
                 for ($i = 0; $i < count($names); $i++) {
                     if ($errorCodes[$i] === UPLOAD_ERR_NO_FILE) {
@@ -385,7 +383,7 @@ class Profile
                     }
 
                     $ext = strtolower(pathinfo($names[$i], PATHINFO_EXTENSION));
-                    $mime = $finfo->file($tmpNames[$i]);
+                    $mime = mime_content_type($tmpNames[$i]) ?: '';
 
                     if (!in_array($ext, $allowedCertExts, true) || !in_array($mime, $allowedCertMimes, true)) {
                         $errors[] = 'Format file sertifikat "' . htmlspecialchars($names[$i]) . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';

@@ -43,8 +43,8 @@ $isAccepted = !empty($rev['is_accepted']);
                 <h1 id="admin-rev-detail" class="mt-1 text-lg font-bold text-slate-800"><?= $escape($rev['nama_mahasiswa'] ?? 'Mahasiswa') ?></h1>
                 <p class="text-xs text-slate-500">NIM: <?= $escape($rev['nim'] ?? '-') ?> · Prodi: <?= $escape($rev['nama_prodi'] ?? '-') ?> · Kelas: <?= $escape($rev['kelas'] ?? '-') ?></p>
             </div>
-            <span class="inline-flex rounded-lg border px-3 py-1.5 text-xs font-semibold <?= $isAccepted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : (!empty($rev['catatan_dosen']) ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-800') ?>">
-                <?= $isAccepted ? 'Diterima (Lulus)' : (!empty($rev['catatan_dosen']) ? 'Perlu Perbaikan' : 'Menunggu Review') ?>
+            <span class="inline-flex rounded-lg border px-3 py-1.5 text-xs font-semibold <?= $isAccepted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800' ?>">
+                <?= $isAccepted ? 'Diterima (Lulus)' : 'Menunggu Review' ?>
             </span>
         </div>
 
@@ -72,26 +72,9 @@ $isAccepted = !empty($rev['is_accepted']);
         </dl>
 
         <div class="mt-5 space-y-4 border-t border-slate-100 pt-5">
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dokumen File Draft Revisi:</p>
-                <?php if (!empty($rev['file_url'])): ?>
-                    <a href="<?= $escape($rev['file_url']) ?>" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primaryhover">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8"></path></svg>
-                        <span>Unduh / Buka Dokumen Revisi (PDF)</span>
-                    </a>
-                <?php else: ?>
-                    <p class="mt-1 text-xs text-slate-400">File dokumen tidak tersedia.</p>
-                <?php endif; ?>
-            </div>
-
             <div class="rounded-xl border border-slate-200 bg-white p-4">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan Perubahan Mahasiswa:</p>
                 <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-800"><?= $escape($rev['catatan'] ?? '-') ?></p>
-            </div>
-
-            <div class="rounded-xl border border-slate-200 bg-white p-4">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan / Feedback Dosen Pembimbing:</p>
-                <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-800"><?= $escape($rev['catatan_dosen'] ?? '-') ?></p>
             </div>
         </div>
     </section>

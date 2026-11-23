@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
@@ -45,9 +44,7 @@ class DosenRevisiSkripsiModel
                    r.dosen_id,
                    r.status AS revisi_status,
                    r.catatan AS catatan_mahasiswa,
-                   r.catatan_dosen,
                    r.deadline,
-                   r.file_path,
                    r.created_at AS tanggal_pengajuan,
                    ta.judul AS judul_skripsi,
                    ta.status AS status_ta,
@@ -77,10 +74,8 @@ class DosenRevisiSkripsiModel
         $statusFilter = trim((string) ($filters['status'] ?? ''));
         if ($statusFilter === 'disetujui') {
             $sql .= ' AND r.status = TRUE';
-        } elseif ($statusFilter === 'ditolak') {
-            $sql .= ' AND r.status = FALSE AND r.catatan_dosen IS NOT NULL';
         } elseif ($statusFilter === 'menunggu') {
-            $sql .= ' AND r.status = FALSE AND r.catatan_dosen IS NULL';
+            $sql .= ' AND r.status = FALSE';
         }
 
         $sql .= ' ORDER BY r.created_at DESC';
@@ -92,16 +87,11 @@ class DosenRevisiSkripsiModel
         $result = [];
         foreach ($rows as $row) {
             $isAccepted = (bool) $row['revisi_status'];
-            $hasNotes   = !empty($row['catatan_dosen']);
 
             if ($isAccepted) {
                 $statusLabel = 'Diterima';
                 $statusBadge = 'border-emerald-200 bg-emerald-50 text-emerald-800';
                 $statusCode  = 'disetujui';
-            } elseif ($hasNotes) {
-                $statusLabel = 'Perlu Perbaikan';
-                $statusBadge = 'border-red-200 bg-red-50 text-red-800';
-                $statusCode  = 'ditolak';
             } else {
                 $statusLabel = 'Menunggu Review';
                 $statusBadge = 'border-amber-200 bg-amber-50 text-amber-800';
@@ -111,7 +101,6 @@ class DosenRevisiSkripsiModel
             $row['status_label']   = $statusLabel;
             $row['status_badge']   = $statusBadge;
             $row['status_code']    = $statusCode;
-            $row['file_url']       = $this->buildFileUrl($row['file_path'] ?? null);
             $row['tanggal_format'] = !empty($row['tanggal_pengajuan']) ? date('d F Y H:i', strtotime((string) $row['tanggal_pengajuan'])) : '-';
 
             $result[] = $row;
@@ -135,9 +124,7 @@ class DosenRevisiSkripsiModel
                    r.dosen_id,
                    r.status AS revisi_status,
                    r.catatan AS catatan_mahasiswa,
-                   r.catatan_dosen,
                    r.deadline,
-                   r.file_path,
                    r.created_at AS tanggal_pengajuan,
                    ta.judul AS judul_skripsi,
                    ta.status AS status_ta,
@@ -161,23 +148,17 @@ class DosenRevisiSkripsiModel
         }
 
         $isAccepted = (bool) $row['revisi_status'];
-        $hasNotes   = !empty($row['catatan_dosen']);
 
         if ($isAccepted) {
             $row['status_label'] = 'Diterima';
             $row['status_badge'] = 'border-emerald-200 bg-emerald-50 text-emerald-800';
             $row['status_code']  = 'disetujui';
-        } elseif ($hasNotes) {
-            $row['status_label'] = 'Perlu Perbaikan';
-            $row['status_badge'] = 'border-red-200 bg-red-50 text-red-800';
-            $row['status_code']  = 'ditolak';
         } else {
             $row['status_label'] = 'Menunggu Review';
             $row['status_badge'] = 'border-amber-200 bg-amber-50 text-amber-800';
             $row['status_code']  = 'menunggu';
         }
 
-        $row['file_url']       = $this->buildFileUrl($row['file_path'] ?? null);
         $row['tanggal_format'] = !empty($row['tanggal_pengajuan']) ? date('d F Y H:i', strtotime((string) $row['tanggal_pengajuan'])) : '-';
 
         // Ambil catatan revisi penguji saat sidang skripsi
@@ -211,7 +192,7 @@ class DosenRevisiSkripsiModel
     /**
      * Dosen pembimbing menerima hasil revisi skripsi mahasiswa (Mahasiswa resmi lulus).
      */
-    public function terimaRevisi(string $revisiId, string $dosenId, string $userId, ?string $catatanDosen = null): bool
+    public function terimaRevisi(string $revisiId, string $dosenId, string $userId): bool
     {
         if (!Uuid::isValid($revisiId) || !Uuid::isValid($dosenId)) {
             throw new InvalidArgumentException('ID revisi atau dosen tidak valid.');
@@ -239,16 +220,15 @@ class DosenRevisiSkripsiModel
 
             $tugasAkhirId = (string) $row['tugas_akhir_id'];
             $oldTaStatus  = (string) $row['status_ta'];
-            $note         = trim((string) ($catatanDosen ?? 'Revisi skripsi disetujui oleh dosen pembimbing.'));
+            $note         = 'Revisi skripsi disetujui oleh dosen pembimbing.';
 
             // 1. Update status revisi_skripsi menjadi TRUE
             $updRev = $this->db->prepare('
                 UPDATE revisi_skripsi
-                SET status = TRUE,
-                    catatan_dosen = ?
+                SET status = TRUE
                 WHERE id = ?
             ');
-            $updRev->execute([$note, $revisiId]);
+            $updRev->execute([$revisiId]);
 
             // 2. Update status tugas_akhir menjadi lulus
             $newTaStatus = 'lulus';
@@ -276,14 +256,13 @@ class DosenRevisiSkripsiModel
             ]);
 
             AuditTrailModel::log('UPDATE', 'revisi_skripsi', [
-                'id'            => $revisiId,
-                'status'        => true,
-                'catatan_dosen' => $note,
-                'ta_status'     => $newTaStatus,
+                'id'        => $revisiId,
+                'status'    => true,
+                'ta_status' => $newTaStatus,
             ], [
-                'id'            => $revisiId,
-                'status'        => $row['status'],
-                'ta_status'     => $oldTaStatus,
+                'id'        => $revisiId,
+                'status'    => $row['status'],
+                'ta_status' => $oldTaStatus,
             ], $userId, $this->db);
 
             if (!$hasOuterTx) {
@@ -300,18 +279,15 @@ class DosenRevisiSkripsiModel
     }
 
     /**
-     * Dosen pembimbing menolak hasil revisi skripsi mahasiswa (memberikan catatan perbaikan).
+     * Dosen pembimbing menolak hasil revisi skripsi mahasiswa.
      */
-    public function tolakRevisi(string $revisiId, string $dosenId, string $userId, string $catatanDosen): bool
+    public function tolakRevisi(string $revisiId, string $dosenId, string $userId): bool
     {
         if (!Uuid::isValid($revisiId) || !Uuid::isValid($dosenId)) {
             throw new InvalidArgumentException('ID revisi atau dosen tidak valid.');
         }
 
-        $note = trim($catatanDosen);
-        if ($note === '') {
-            throw new InvalidArgumentException('Catatan perbaikan wajib diisi saat menolak revisi skripsi.');
-        }
+        $note = 'Revisi skripsi belum disetujui oleh dosen pembimbing.';
 
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
@@ -336,14 +312,13 @@ class DosenRevisiSkripsiModel
             $tugasAkhirId = (string) $row['tugas_akhir_id'];
             $taStatus     = (string) $row['status_ta'];
 
-            // 1. Update revisi_skripsi: status = FALSE, catatan_dosen = $note
+            // 1. Update revisi_skripsi: status = FALSE
             $updRev = $this->db->prepare('
                 UPDATE revisi_skripsi
-                SET status = FALSE,
-                    catatan_dosen = ?
+                SET status = FALSE
                 WHERE id = ?
             ');
-            $updRev->execute([$note, $revisiId]);
+            $updRev->execute([$revisiId]);
 
             // Status tugas akhir tetap revisi_skripsi
             $updTa = $this->db->prepare('UPDATE tugas_akhir SET updated_at = CURRENT_TIMESTAMP WHERE id = ?');
@@ -364,9 +339,8 @@ class DosenRevisiSkripsiModel
             ]);
 
             AuditTrailModel::log('UPDATE', 'revisi_skripsi', [
-                'id'            => $revisiId,
-                'status'        => false,
-                'catatan_dosen' => $note,
+                'id'     => $revisiId,
+                'status' => false,
             ], [
                 'id'     => $revisiId,
                 'status' => $row['status'],
@@ -382,25 +356,6 @@ class DosenRevisiSkripsiModel
                 $this->db->rollBack();
             }
             throw $e;
-        }
-    }
-
-    private function buildFileUrl(?string $key): ?string
-    {
-        if ($key === null || trim($key) === '') {
-            return null;
-        }
-
-        $clean = trim($key);
-        if (str_starts_with($clean, 'http://') || str_starts_with($clean, 'https://')) {
-            return $clean;
-        }
-
-        try {
-            return S3::getPresignedUrl($clean);
-        } catch (Throwable $e) {
-            error_log('DosenRevisiSkripsiModel::buildFileUrl error: ' . $e->getMessage());
-            return null;
         }
     }
 }

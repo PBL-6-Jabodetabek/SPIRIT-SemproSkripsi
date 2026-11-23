@@ -6,7 +6,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
-class DosenPenilaianSempro
+class DosenPenilaianSemproModel
 {
     public const TIMEZONE = 'Asia/Jakarta';
     public const NON_CHAIR_VIEW_DELAY_SECONDS = 10;

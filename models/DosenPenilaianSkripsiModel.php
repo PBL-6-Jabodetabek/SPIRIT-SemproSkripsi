@@ -1657,4 +1657,156 @@ class DosenPenilaianSkripsiModel
 
         return in_array($str, ['1', 'true', 't', 'yes'], true);
     }
+
+    /**
+     * Konfirmasi penerimaan / penolakan hasil Sidang Skripsi oleh mahasiswa.
+     *
+     * @return array{success: bool, message: string}
+     */
+    public function confirmStudentSkripsiResult(string $tugasAkhirId, string $mahasiswaId, string $userId, string $actionType): array
+    {
+        if (!Uuid::isValid($tugasAkhirId) || !Uuid::isValid($mahasiswaId) || !Uuid::isValid($userId)) {
+            return ['success' => false, 'message' => 'Parameter tidak valid.'];
+        }
+
+        $actionType = strtolower(trim($actionType));
+        if (!in_array($actionType, ['terima', 'tolak'], true)) {
+            return ['success' => false, 'message' => 'Pilihan konfirmasi tidak valid.'];
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            // 1. Ambil data kelompok mahasiswa login (jika tugas akhir kelompok)
+            $mhsStmt = $this->db->prepare('SELECT id, kelompok_id FROM mahasiswa WHERE id = ? AND deleted_at IS NULL');
+            $mhsStmt->execute([$mahasiswaId]);
+            $student = $mhsStmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$student) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return ['success' => false, 'message' => 'Data mahasiswa tidak ditemukan.'];
+            }
+
+            $kelompokId = !empty($student['kelompok_id']) ? (string) $student['kelompok_id'] : null;
+
+            // 2. Lock & validasi kepemilikan tugas_akhir (mencegah IDOR antar mahasiswa)
+            $lockSql = '
+                SELECT ta.id, ta.status, ta.judul, ta.mahasiswa_id, ta.tahun_akademik_id
+                FROM tugas_akhir ta
+                LEFT JOIN mahasiswa m_owner ON m_owner.id = ta.mahasiswa_id AND m_owner.deleted_at IS NULL
+                WHERE ta.id = ?
+                  AND ta.deleted_at IS NULL
+                  AND (
+                      ta.mahasiswa_id = ?
+                      OR (?::uuid IS NOT NULL AND m_owner.kelompok_id = ?::uuid)
+                  )
+                FOR UPDATE
+            ';
+            $stmt = $this->db->prepare($lockSql);
+            $stmt->execute([$tugasAkhirId, $mahasiswaId, $kelompokId, $kelompokId]);
+            $tugasAkhir = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$tugasAkhir) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return ['success' => false, 'message' => 'Data tugas akhir tidak valid atau Anda tidak memiliki akses ke tugas akhir ini.'];
+            }
+
+            $statusLama = (string) $tugasAkhir['status'];
+
+            // 3. Validasi status tugas akhir (mencegah bypass dari tahap seperti bimbingan_proposal, pengajuan_judul, dsb)
+            $allowedStatuses = ['revisi_skripsi', 'sidang_skripsi'];
+            if (!in_array($statusLama, $allowedStatuses, true)) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                if ($statusLama === 'lulus') {
+                    return ['success' => false, 'message' => 'Hasil sidang skripsi sudah dikonfirmasi sebelumnya (status sudah Lulus).'];
+                }
+                return ['success' => false, 'message' => "Konfirmasi hasil sidang tidak dapat dilakukan pada status tugas akhir saat ini ({$statusLama})."];
+            }
+
+            // 4. Validasi status penutupan sidang skripsi oleh dewan penguji
+            $logStmt = $this->db->prepare("
+                SELECT aktivitas, created_at, keterangan
+                FROM log_tugas_akhir
+                WHERE tugas_akhir_id = ?
+                  AND tipe = 'skripsi'
+                  AND aktivitas IN (?, ?)
+                ORDER BY created_at DESC
+                LIMIT 1
+            ");
+            $logStmt->execute([
+                $tugasAkhirId,
+                self::EVENT_RESULT_ACCEPTED,
+                self::EVENT_RESULT_REJECTED,
+            ]);
+            $closureLog = $logStmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$closureLog) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return ['success' => false, 'message' => 'Sesi sidang skripsi belum ditutup atau hasil penilaian belum disahkan oleh dewan penguji.'];
+            }
+
+            // Jika mahasiswa ingin menerima hasil, pastikan keputusan penguji adalah Diterima (bukan Tidak Diterima)
+            if ($actionType === 'terima' && $closureLog['aktivitas'] !== self::EVENT_RESULT_ACCEPTED) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return ['success' => false, 'message' => 'Anda tidak dapat menerima hasil karena sidang skripsi dinyatakan Tidak Diterima oleh dewan penguji.'];
+            }
+
+            // 5. Tentukan status baru & aktivitas log
+            if ($actionType === 'terima') {
+                $statusBaru = 'lulus';
+                $aktivitas = 'Mahasiswa menerima hasil sidang skripsi. Status dinyatakan Lulus.';
+                $flashMsg = 'Hasil sidang skripsi berhasil diterima. Selamat, Anda dinyatakan Lulus Sidang Skripsi!';
+            } else { // tolak
+                $statusBaru = 'bimbingan_skripsi';
+                $aktivitas = 'Mahasiswa menolak hasil sidang skripsi. Status dikembalikan ke Bimbingan Skripsi.';
+                $flashMsg = 'Anda telah menolak hasil sidang. Status Anda dikembalikan ke tahap Bimbingan Skripsi.';
+            }
+
+            // 6. Update status tugas akhir
+            $updStmt = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $updStmt->execute([$statusBaru, $tugasAkhirId]);
+
+            // 7. Catat ke log_tugas_akhir
+            $insertLog = $this->db->prepare("
+                INSERT INTO log_tugas_akhir (
+                    id, tugas_akhir_id, user_id, tipe, aktivitas,
+                    status_lama, status_baru, keterangan, created_at
+                ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+            $insertLog->execute([
+                Uuid::uuid4()->toString(),
+                $tugasAkhirId,
+                $userId,
+                $aktivitas,
+                $statusLama,
+                $statusBaru,
+                $aktivitas
+            ]);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return ['success' => true, 'message' => $flashMsg];
+        } catch (\Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log('confirmStudentSkripsiResult error: ' . $e->getMessage());
+            return ['success' => false, 'message' => 'Terjadi kesalahan sistem saat memproses konfirmasi hasil sidang.'];
+        }
+    }
 }

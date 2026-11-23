@@ -51,7 +51,6 @@ $statusVal = (string) ($filters['status'] ?? '');
                         <select name="status" class="block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-700 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-auto">
                             <option value="">Semua Status</option>
                             <option value="menunggu" <?= $statusVal === 'menunggu' ? 'selected' : '' ?>>Menunggu Review</option>
-                            <option value="ditolak" <?= $statusVal === 'ditolak' ? 'selected' : '' ?>>Perlu Perbaikan</option>
                             <option value="disetujui" <?= $statusVal === 'disetujui' ? 'selected' : '' ?>>Diterima (Lulus)</option>
                         </select>
                     </div>

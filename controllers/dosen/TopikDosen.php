@@ -38,7 +38,7 @@ class TopikDosen
 
     public function index(): void
     {
-        $this->load->view('views/dosen/topik/index.php', [
+        $this->load->view('views/dosen/topik-dosen/index.php', [
             'topics' => $this->model->getAllForDosen($this->dosenId),
             'success' => Auth::pullFlash('success'),
             'error' => Auth::pullFlash('error'),
@@ -73,7 +73,7 @@ class TopikDosen
     {
         $topic = $this->ownedTopic($id);
         if ($topic === null) return;
-        $this->load->view('views/dosen/topik/detail.php', [
+        $this->load->view('views/dosen/topik-dosen/detail.php', [
             'topic' => $topic,
             'success' => Auth::pullFlash('success'),
             'error' => Auth::pullFlash('error'),
@@ -128,7 +128,7 @@ class TopikDosen
 
     private function showForm(bool $isEdit, ?string $id = null, ?array $topic = null): void
     {
-        $this->load->view('views/dosen/topik/form.php', [
+        $this->load->view('views/dosen/topik-dosen/form.php', [
             'isEdit' => $isEdit,
             'id' => $id,
             'topic' => $topic,

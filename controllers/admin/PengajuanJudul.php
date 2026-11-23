@@ -2,11 +2,11 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/PengajuanJudulModel.php';
+require_once __DIR__ . '/../../models/AdminPengajuanJudulModel.php';
 
 class PengajuanJudul
 {
-    private PengajuanJudulModel $model;
+    private AdminPengajuanJudulModel $model;
     private Loader $load;
 
     public function __construct()
@@ -22,7 +22,7 @@ class PengajuanJudul
             require __DIR__ . '/../../views/errors/403.php';
             exit;
         }
-        $this->model = new PengajuanJudulModel();
+        $this->model = new AdminPengajuanJudulModel();
         $this->load = new Loader();
     }
 

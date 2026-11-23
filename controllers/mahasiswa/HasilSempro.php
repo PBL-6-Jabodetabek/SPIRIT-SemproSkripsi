@@ -2,11 +2,11 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/DosenPenilaianSempro.php';
+require_once __DIR__ . '/../../models/DosenPenilaianSemproModel.php';
 
 class HasilSempro
 {
-    private DosenPenilaianSempro $model;
+    private DosenPenilaianSemproModel $model;
     private Loader $load;
 
     public function __construct()
@@ -25,7 +25,7 @@ class HasilSempro
             exit;
         }
 
-        $this->model = new DosenPenilaianSempro();
+        $this->model = new DosenPenilaianSemproModel();
         $this->load = new Loader();
     }
 
@@ -73,7 +73,7 @@ class HasilSempro
             ];
         }
 
-        $this->load->view('views/mahasiswa/sempro/hasil.php', [
+        $this->load->view('views/mahasiswa/hasil-sempro/index.php', [
             'result'           => $data['result'],
             'members'          => $data['members'],
             'selectedMemberId' => $data['selectedMemberId'],

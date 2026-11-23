@@ -103,10 +103,8 @@ class RevisiSkripsi
             exit;
         }
 
-        $catatanDosen = trim((string) ($_POST['catatan_dosen'] ?? ''));
-
         try {
-            $this->model->terimaRevisi($id, $dosenId, $userId, $catatanDosen !== '' ? $catatanDosen : null);
+            $this->model->terimaRevisi($id, $dosenId, $userId);
             Auth::flash('success', 'Hasil revisi skripsi berhasil disetujui. Mahasiswa resmi dinyatakan LULUS.');
         } catch (Throwable $e) {
             error_log('DosenRevisiSkripsi::terima error: ' . $e->getMessage());
@@ -118,7 +116,7 @@ class RevisiSkripsi
     }
 
     /**
-     * Dosen pembimbing menolak hasil revisi skripsi mahasiswa (Memberikan catatan perbaikan).
+     * Dosen pembimbing menolak hasil revisi skripsi mahasiswa.
      */
     public function tolak(string $id): void
     {
@@ -132,16 +130,9 @@ class RevisiSkripsi
             exit;
         }
 
-        $catatanDosen = trim((string) ($_POST['catatan_dosen'] ?? ''));
-        if ($catatanDosen === '') {
-            Auth::flash('error', 'Catatan perbaikan wajib diisi saat menolak revisi skripsi.');
-            header('Location: ' . BASE_URL . '/dosen/skripsi/revisi/' . $id);
-            exit;
-        }
-
         try {
-            $this->model->tolakRevisi($id, $dosenId, $userId, $catatanDosen);
-            Auth::flash('success', 'Hasil revisi skripsi ditolak. Catatan perbaikan telah dikirim ke mahasiswa.');
+            $this->model->tolakRevisi($id, $dosenId, $userId);
+            Auth::flash('success', 'Hasil revisi skripsi ditolak.');
         } catch (Throwable $e) {
             error_log('DosenRevisiSkripsi::tolak error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menolak revisi skripsi: ' . $e->getMessage());

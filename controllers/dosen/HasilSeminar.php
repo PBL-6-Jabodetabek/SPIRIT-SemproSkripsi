@@ -29,7 +29,7 @@ class HasilSeminar
     /** Menampilkan mockup rekap hasil seminar untuk pratinjau dosen. */
     public function index(): void
     {
-        $this->load->view('views/dosen/hasil-seminar/index.php', [
+        $this->load->view('views/dosen/hasil-sempro/index.php', [
             'currentUser' => Auth::user(),
         ]);
     }

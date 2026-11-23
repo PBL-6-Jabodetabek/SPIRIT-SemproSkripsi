@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
@@ -28,9 +27,7 @@ class AdminRevisiSkripsiModel
                    r.dosen_id,
                    r.status AS revisi_status,
                    r.catatan AS catatan_mahasiswa,
-                   r.catatan_dosen,
                    r.deadline,
-                   r.file_path,
                    r.created_at AS tanggal_pengajuan,
                    ta.judul AS judul_skripsi,
                    ta.status AS status_ta,
@@ -68,10 +65,8 @@ class AdminRevisiSkripsiModel
         $statusFilter = trim((string) ($filters['status'] ?? ''));
         if ($statusFilter === 'disetujui') {
             $sql .= ' AND r.status = TRUE';
-        } elseif ($statusFilter === 'ditolak') {
-            $sql .= ' AND r.status = FALSE AND r.catatan_dosen IS NOT NULL';
         } elseif ($statusFilter === 'menunggu') {
-            $sql .= ' AND r.status = FALSE AND r.catatan_dosen IS NULL';
+            $sql .= ' AND r.status = FALSE';
         }
 
         $prodiFilter = trim((string) ($filters['prodi_id'] ?? ''));
@@ -89,14 +84,10 @@ class AdminRevisiSkripsiModel
         $result = [];
         foreach ($rows as $row) {
             $isAccepted = (bool) $row['revisi_status'];
-            $hasNotes   = !empty($row['catatan_dosen']);
 
             if ($isAccepted) {
                 $statusLabel = 'Diterima';
                 $statusBadge = 'border-emerald-200 bg-emerald-50 text-emerald-800';
-            } elseif ($hasNotes) {
-                $statusLabel = 'Perlu Perbaikan';
-                $statusBadge = 'border-red-200 bg-red-50 text-red-800';
             } else {
                 $statusLabel = 'Menunggu Review';
                 $statusBadge = 'border-amber-200 bg-amber-50 text-amber-800';
@@ -109,7 +100,6 @@ class AdminRevisiSkripsiModel
                 . (string) $row['nama_dosen']
                 . (!empty($row['gelar_belakang']) ? ', ' . $row['gelar_belakang'] : '')
             );
-            $row['file_url'] = $this->buildFileUrl($row['file_path'] ?? null);
             $row['tanggal_format'] = !empty($row['tanggal_pengajuan']) ? date('d M Y H:i', strtotime((string) $row['tanggal_pengajuan'])) : '-';
             $row['deadline_format'] = !empty($row['deadline']) ? date('d M Y H:i', strtotime((string) $row['deadline'])) : '-';
 
@@ -165,7 +155,6 @@ class AdminRevisiSkripsiModel
             . (string) $row['nama_dosen']
             . (!empty($row['gelar_belakang']) ? ', ' . $row['gelar_belakang'] : '')
         );
-        $row['file_url'] = $this->buildFileUrl($row['file_path'] ?? null);
 
         return $row;
     }
@@ -212,17 +201,11 @@ class AdminRevisiSkripsiModel
         $tugasAkhirId = trim((string) ($data['tugas_akhir_id'] ?? ''));
         $dosenId      = trim((string) ($data['dosen_id'] ?? ''));
         $catatan      = trim((string) ($data['catatan'] ?? ''));
-        $catatanDosen = trim((string) ($data['catatan_dosen'] ?? ''));
         $status       = !empty($data['status']) && ($data['status'] === '1' || $data['status'] === true);
-        $filePath     = trim((string) ($data['file_path'] ?? ''));
         $deadlineRaw  = trim((string) ($data['deadline'] ?? ''));
 
         if (!Uuid::isValid($tugasAkhirId) || !Uuid::isValid($dosenId)) {
             throw new InvalidArgumentException('Tugas akhir dan dosen pembimbing wajib dipilih.');
-        }
-
-        if ($filePath === '') {
-            $filePath = 'mahasiswa/revisi-skripsi/draft_' . time() . '.pdf';
         }
 
         $deadline = !empty($deadlineRaw) ? date('Y-m-d H:i:s', strtotime($deadlineRaw)) : date('Y-m-d H:i:s', strtotime('+14 days'));
@@ -236,8 +219,8 @@ class AdminRevisiSkripsiModel
         try {
             $stmt = $this->db->prepare("
                 INSERT INTO revisi_skripsi (
-                    id, dosen_id, tugas_akhir_id, status, catatan, catatan_dosen, deadline, file_path, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    id, dosen_id, tugas_akhir_id, status, catatan, deadline, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ");
             $stmt->execute([
                 $newId,
@@ -245,9 +228,7 @@ class AdminRevisiSkripsiModel
                 $tugasAkhirId,
                 $status ? 'true' : 'false',
                 $catatan !== '' ? $catatan : null,
-                $catatanDosen !== '' ? $catatanDosen : null,
                 $deadline,
-                $filePath,
             ]);
 
             if ($status) {
@@ -289,12 +270,10 @@ class AdminRevisiSkripsiModel
             throw new RuntimeException('Data revisi tidak ditemukan.');
         }
 
-        $status       = !empty($data['status']) && ($data['status'] === '1' || $data['status'] === true);
-        $catatan      = trim((string) ($data['catatan'] ?? ''));
-        $catatanDosen = trim((string) ($data['catatan_dosen'] ?? ''));
-        $deadlineRaw  = trim((string) ($data['deadline'] ?? ''));
-        $deadline     = !empty($deadlineRaw) ? date('Y-m-d H:i:s', strtotime($deadlineRaw)) : (string) $existing['deadline'];
-        $filePath     = !empty($data['file_path']) ? trim((string) $data['file_path']) : (string) $existing['file_path'];
+        $status      = !empty($data['status']) && ($data['status'] === '1' || $data['status'] === true);
+        $catatan     = trim((string) ($data['catatan'] ?? ''));
+        $deadlineRaw = trim((string) ($data['deadline'] ?? ''));
+        $deadline    = !empty($deadlineRaw) ? date('Y-m-d H:i:s', strtotime($deadlineRaw)) : (string) $existing['deadline'];
 
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
@@ -306,17 +285,13 @@ class AdminRevisiSkripsiModel
                 UPDATE revisi_skripsi
                 SET status = ?,
                     catatan = ?,
-                    catatan_dosen = ?,
-                    deadline = ?,
-                    file_path = ?
+                    deadline = ?
                 WHERE id = ?
             ');
             $stmt->execute([
                 $status ? 'true' : 'false',
                 $catatan !== '' ? $catatan : null,
-                $catatanDosen !== '' ? $catatanDosen : null,
                 $deadline,
-                $filePath,
                 $id,
             ]);
 
@@ -330,17 +305,15 @@ class AdminRevisiSkripsiModel
             }
 
             AuditTrailModel::log('UPDATE', 'revisi_skripsi', [
-                'id'            => $id,
-                'status'        => $status,
-                'catatan'       => $catatan,
-                'catatan_dosen' => $catatanDosen,
-                'deadline'      => $deadline,
+                'id'       => $id,
+                'status'   => $status,
+                'catatan'  => $catatan,
+                'deadline' => $deadline,
             ], [
-                'id'            => $id,
-                'status'        => $existing['status'],
-                'catatan'       => $existing['catatan'],
-                'catatan_dosen' => $existing['catatan_dosen'],
-                'deadline'      => $existing['deadline'],
+                'id'       => $id,
+                'status'   => $existing['status'],
+                'catatan'  => $existing['catatan'],
+                'deadline' => $existing['deadline'],
             ], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {
@@ -379,14 +352,6 @@ class AdminRevisiSkripsiModel
             $stmt = $this->db->prepare('DELETE FROM revisi_skripsi WHERE id = ?');
             $stmt->execute([$id]);
 
-            if (!empty($existing['file_path'])) {
-                try {
-                    S3::delete((string) $existing['file_path']);
-                } catch (Throwable $cleanupErr) {
-                    error_log('AdminRevisiSkripsiModel::delete S3 cleanup error: ' . $cleanupErr->getMessage());
-                }
-            }
-
             AuditTrailModel::log('DELETE', 'revisi_skripsi', [
                 'id' => $id,
             ], [
@@ -406,25 +371,6 @@ class AdminRevisiSkripsiModel
                 $this->db->rollBack();
             }
             throw $e;
-        }
-    }
-
-    private function buildFileUrl(?string $key): ?string
-    {
-        if ($key === null || trim($key) === '') {
-            return null;
-        }
-
-        $clean = trim($key);
-        if (str_starts_with($clean, 'http://') || str_starts_with($clean, 'https://')) {
-            return $clean;
-        }
-
-        try {
-            return S3::getPresignedUrl($clean);
-        } catch (Throwable $e) {
-            error_log('AdminRevisiSkripsiModel::buildFileUrl error: ' . $e->getMessage());
-            return null;
         }
     }
 }

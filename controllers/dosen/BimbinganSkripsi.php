@@ -1,11 +1,11 @@
 <?php
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/DosenBimbinganSkripsi.php';
+require_once __DIR__ . '/../../models/DosenBimbinganSkripsiModel.php';
 
 class BimbinganSkripsi
 {
-    private DosenBimbinganSkripsi $model;
+    private DosenBimbinganSkripsiModel $model;
     private Loader $load;
     private string $dosenId;
     private string $basePath = '/dosen/skripsi/bimbingan';
@@ -15,7 +15,7 @@ class BimbinganSkripsi
         Auth::startSession();
         if (!Auth::check()) { header('Location: ' . BASE_URL . '/login'); exit; }
         if (!Auth::hasRole('dosen')) { http_response_code(403); require __DIR__ . '/../../views/errors/403.php'; exit; }
-        $this->model = new DosenBimbinganSkripsi();
+        $this->model = new DosenBimbinganSkripsiModel();
         $this->load = new Loader();
         $this->dosenId = $this->model->dosenIdForUser((string) (Auth::user()['id'] ?? '')) ?? '';
     }

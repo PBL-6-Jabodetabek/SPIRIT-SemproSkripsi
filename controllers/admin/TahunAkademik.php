@@ -2,13 +2,13 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/TahunAkademikModel.php';
+require_once __DIR__ . '/../../models/AdminTahunAkademikModel.php';
 
 use Ramsey\Uuid\Uuid;
 
 class TahunAkademik
 {
-    private TahunAkademikModel $model;
+    private AdminTahunAkademikModel $model;
     private Loader $load;
 
     public function __construct()
@@ -28,7 +28,7 @@ class TahunAkademik
             exit;
         }
 
-        $this->model = new TahunAkademikModel();
+        $this->model = new AdminTahunAkademikModel();
         $this->load  = new Loader();
     }
 

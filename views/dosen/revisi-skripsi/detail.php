@@ -65,30 +65,8 @@ $isAccepted = (bool) ($rev['revisi_status'] ?? false);
                     <p class="whitespace-pre-line text-sm leading-relaxed text-slate-800"><?= $escape($rev['catatan_mahasiswa'] ?? '-') ?></p>
                 </div>
             </div>
-
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">File Dokumen Revisi:</p>
-                <?php if (!empty($rev['file_url'])): ?>
-                    <div class="mt-2 flex items-center gap-3">
-                        <a href="<?= $escape($rev['file_url']) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-primaryhover">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8"></path></svg>
-                            <span>Buka / Unduh Draft Skripsi Revisi (PDF)</span>
-                        </a>
-                    </div>
-                <?php else: ?>
-                    <p class="mt-1 text-xs text-slate-400">File dokumen revisi belum tersedia.</p>
-                <?php endif; ?>
-            </div>
         </div>
     </section>
-
-    <!-- Catatan Dosen Sebelumnya (Jika Ada) -->
-    <?php if (!empty($rev['catatan_dosen'])): ?>
-        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan Terakhir dari Anda:</h2>
-            <p class="mt-2 whitespace-pre-line text-sm text-slate-700"><?= $escape($rev['catatan_dosen']) ?></p>
-        </section>
-    <?php endif; ?>
 
     <!-- Keputusan Dosen Pembimbing -->
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="keputusan-heading">
@@ -111,10 +89,6 @@ $isAccepted = (bool) ($rev['revisi_status'] ?? false);
                         <h3 class="text-sm font-bold text-emerald-900">Terima Hasil Revisi</h3>
                         <p class="mt-0.5 text-xs text-emerald-700">Mahasiswa akan resmi dinyatakan <strong>LULUS</strong>.</p>
                     </div>
-                    <div>
-                        <label for="terima-note" class="block text-xs font-semibold uppercase tracking-wider text-emerald-800 mb-1">Catatan Tambahan (Opsional)</label>
-                        <textarea id="terima-note" name="catatan_dosen" rows="3" placeholder="Tuliskan catatan apresiasi atau arahan yudisium..." class="block w-full rounded-lg border border-emerald-200 bg-white p-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"></textarea>
-                    </div>
                     <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400">
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>
                         <span>Terima Revisi & Nyatakan Lulus</span>
@@ -126,15 +100,11 @@ $isAccepted = (bool) ($rev['revisi_status'] ?? false);
                     <?= Auth::csrfField() ?>
                     <div>
                         <h3 class="text-sm font-bold text-red-900">Tolak & Minta Perbaikan</h3>
-                        <p class="mt-0.5 text-xs text-red-700">Mahasiswa harus memperbaiki dan mengunggah draft skripsi baru.</p>
-                    </div>
-                    <div>
-                        <label for="tolak-note" class="block text-xs font-semibold uppercase tracking-wider text-red-800 mb-1">Catatan Apa yang Belum Sesuai <span class="text-red-500">*</span></label>
-                        <textarea id="tolak-note" name="catatan_dosen" rows="3" required placeholder="Jelaskan secara spesifik apa saja yang masih perlu diperbaiki pada naskah skripsi..." class="block w-full rounded-lg border border-red-200 bg-white p-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-400"></textarea>
+                        <p class="mt-0.5 text-xs text-red-700">Mahasiswa harus melanjutkan perbaikan revisi skripsi secara offline.</p>
                     </div>
                     <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400">
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"></path></svg>
-                        <span>Tolak & Kirim Catatan Perbaikan</span>
+                        <span>Tolak Revisi</span>
                     </button>
                 </form>
             </div>

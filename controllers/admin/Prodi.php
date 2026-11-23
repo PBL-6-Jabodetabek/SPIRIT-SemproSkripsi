@@ -2,11 +2,11 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/ProdiModel.php';
+require_once __DIR__ . '/../../models/AdminProdiModel.php';
 
 class Prodi
 {
-    private ProdiModel $model;
+    private AdminProdiModel $model;
     private Loader $load;
 
     public function __construct()
@@ -26,7 +26,7 @@ class Prodi
             exit;
         }
 
-        $this->model = new ProdiModel();
+        $this->model = new AdminProdiModel();
         $this->load  = new Loader();
     }
 

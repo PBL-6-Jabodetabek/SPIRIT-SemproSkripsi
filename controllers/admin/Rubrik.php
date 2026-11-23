@@ -2,13 +2,13 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/RubrikModel.php';
+require_once __DIR__ . '/../../models/AdminRubrikModel.php';
 
 use Ramsey\Uuid\Uuid;
 
 class Rubrik
 {
-    private RubrikModel $model;
+    private AdminRubrikModel $model;
     private Loader $load;
 
     public function __construct()
@@ -24,7 +24,7 @@ class Rubrik
             require __DIR__ . '/../../views/errors/403.php';
             exit;
         }
-        $this->model = new RubrikModel();
+        $this->model = new AdminRubrikModel();
         $this->load = new Loader();
     }
 

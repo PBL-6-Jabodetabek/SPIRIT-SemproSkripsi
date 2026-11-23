@@ -2,14 +2,14 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/DosenPenilaianSempro.php';
+require_once __DIR__ . '/../../models/DosenPenilaianSemproModel.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
 class PenilaianSempro
 {
-    private DosenPenilaianSempro $model;
+    private DosenPenilaianSemproModel $model;
     private Loader $load;
     private string $dosenId;
 
@@ -29,7 +29,7 @@ class PenilaianSempro
             exit;
         }
 
-        $this->model = new DosenPenilaianSempro();
+        $this->model = new DosenPenilaianSemproModel();
         $this->load = new Loader();
 
         $user = Auth::user();
