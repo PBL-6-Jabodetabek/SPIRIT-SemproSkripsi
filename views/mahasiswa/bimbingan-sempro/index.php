@@ -55,14 +55,16 @@ foreach ($riwayat as $row) {
 }
 $progress = $minimumBimbingan > 0 ? min(100, (int) round(($acceptedCount / $minimumBimbingan) * 100)) : 0;
 
-// Cek apakah ada log bimbingan yang masih pending (belum di-ACC)
-$hasPending = false;
+// Cek apakah ada log bimbingan yang belum diterima (pending atau ditolak)
+$unacceptedBimbingan = null;
 foreach ($riwayat as $row) {
-    if (strtolower((string) ($row['status'] ?? '')) === 'pending') {
-        $hasPending = true;
+    if (strtolower((string) ($row['status'] ?? '')) !== 'diterima') {
+        $unacceptedBimbingan = $row;
         break;
     }
 }
+$hasUnaccepted = ($unacceptedBimbingan !== null);
+$unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['status'] ?? '')) : null;
 ?>
 
 <main class="mx-auto max-w-7xl space-y-6 font-sans">
@@ -109,17 +111,29 @@ foreach ($riwayat as $row) {
         </div>
     <?php endif; ?>
 
-    <!-- Banner Peringatan jika Ada Log Pending -->
-    <?php if ($hasPending): ?>
-        <div class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800 shadow-sm" role="alert">
-            <svg class="h-5 w-5 shrink-0 text-amber-500 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-            </svg>
-            <div class="text-sm">
-                <p class="font-semibold">Log bimbingan sebelumnya masih menunggu persetujuan (Pending).</p>
-                <p class="mt-0.5 text-amber-700">Anda baru dapat menambahkan log bimbingan berikutnya setelah dosen pembimbing menyetujui (ACC) atau mereview log sebelumnya.</p>
+    <!-- Banner Peringatan jika Ada Log Belum Diterima -->
+    <?php if ($hasUnaccepted): ?>
+        <?php if ($unacceptedStatus === 'ditolak'): ?>
+            <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800 shadow-sm" role="alert">
+                <svg class="h-5 w-5 shrink-0 text-red-500 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                </svg>
+                <div class="text-sm">
+                    <p class="font-semibold">Log bimbingan tahap <?= htmlspecialchars((string) ($unacceptedBimbingan['tahapan'] ?? '')) ?> ditolak oleh dosen pembimbing.</p>
+                    <p class="mt-0.5 text-red-700">Anda belum dapat menambah bimbingan baru. Silakan periksa catatan dosen dan lakukan perbaikan (edit) pada bimbingan tersebut.</p>
+                </div>
             </div>
-        </div>
+        <?php else: ?>
+            <div class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800 shadow-sm" role="alert">
+                <svg class="h-5 w-5 shrink-0 text-amber-500 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+                <div class="text-sm">
+                    <p class="font-semibold">Log bimbingan sebelumnya masih menunggu persetujuan (Menunggu).</p>
+                    <p class="mt-0.5 text-amber-700">Anda baru dapat menambahkan log bimbingan berikutnya setelah dosen pembimbing menyetujui (ACC) log bimbingan sebelumnya.</p>
+                </div>
+            </div>
+        <?php endif; ?>
     <?php endif; ?>
 
     <!-- Full-Width Card: Riwayat Bimbingan (Table / List) -->
@@ -136,9 +150,9 @@ foreach ($riwayat as $row) {
 
             <!-- Tombol Tambah Log Bimbingan -->
             <div>
-                <?php if ($hasPending): ?>
+                <?php if ($hasUnaccepted): ?>
                     <button type="button" disabled
-                            title="Log bimbingan sebelumnya masih berstatus Menunggu (Pending)"
+                            title="<?= $unacceptedStatus === 'ditolak' ? 'Bimbingan sebelumnya ditolak, silakan edit bimbingan tersebut terlebih dahulu' : 'Bimbingan sebelumnya masih berstatus Menunggu' ?>"
                             class="inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-500 shadow-sm opacity-80">
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -261,18 +275,20 @@ foreach ($riwayat as $row) {
                                                 </svg>
                                                 <span>Edit</span>
                                             </a>
-                                            <form method="POST" action="<?= BASE_URL . $baseRoute . '/' . rawurlencode($itemId) . '/delete' ?>" onsubmit="return confirm('Apakah Anda yakin ingin menghapus log bimbingan ini?');" class="inline">
-                                                <?= Auth::csrfField() ?>
-                                                <button type="submit"
-                                                        title="Hapus Log"
-                                                        class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200">
-                                                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                        <polyline points="3 6 5 6 21 6"></polyline>
-                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                                    </svg>
-                                                    <span>Hapus</span>
-                                                </button>
-                                            </form>
+                                            <?php if ($status === 'pending'): ?>
+                                                <form method="POST" action="<?= BASE_URL . $baseRoute . '/' . rawurlencode($itemId) . '/delete' ?>" onsubmit="return confirm('Apakah Anda yakin ingin menghapus log bimbingan ini?');" class="inline">
+                                                    <?= Auth::csrfField() ?>
+                                                    <button type="submit"
+                                                            title="Hapus Log"
+                                                            class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200">
+                                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                            <polyline points="3 6 5 6 21 6"></polyline>
+                                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                        </svg>
+                                                        <span>Hapus</span>
+                                                    </button>
+                                                </form>
+                                            <?php endif; ?>
                                         <?php endif; ?>
                                     </div>
                                 </td>

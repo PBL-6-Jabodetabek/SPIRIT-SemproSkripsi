@@ -197,19 +197,21 @@ $dosenGelar = trim(($bimbingan['gelar_depan'] ? $bimbingan['gelar_depan'] . ' ' 
               <span>Edit Bimbingan</span>
             </a>
 
-            <form action="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan/<?= $bimbingan['id'] ?>/delete" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data bimbingan ini?');">
-              <?= Auth::csrfField() ?>
-              <button type="submit"
-                      class="w-full inline-flex items-center justify-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-300 text-sm font-semibold px-4 py-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300 transition-colors">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="3 6 5 6 21 6"></polyline>
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                  <line x1="10" y1="11" x2="10" y2="17"></line>
-                  <line x1="14" y1="11" x2="14" y2="17"></line>
-                </svg>
-                <span>Hapus Bimbingan</span>
-              </button>
-            </form>
+            <?php if (($bimbingan['status'] ?? '') === 'pending'): ?>
+              <form action="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan/<?= $bimbingan['id'] ?>/delete" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data bimbingan ini?');">
+                <?= Auth::csrfField() ?>
+                <button type="submit"
+                        class="w-full inline-flex items-center justify-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-300 text-sm font-semibold px-4 py-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-300 transition-colors">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                  <span>Hapus Bimbingan</span>
+                </button>
+              </form>
+            <?php endif; ?>
 
             <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan"
                class="w-full inline-flex items-center justify-center px-4 py-2.5 bg-white border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 transition">

@@ -95,6 +95,18 @@ class BimbinganSempro
             exit;
         }
 
+        // Cek apakah ada bimbingan sebelumnya yang belum diterima (pending atau ditolak)
+        $unaccepted = $this->model->getUnacceptedBimbingan((string) $tugasAkhir['id'], $this->tipe);
+        if ($unaccepted !== null) {
+            if ($unaccepted['status'] === 'ditolak') {
+                Auth::flash('error', 'Bimbingan tahap ' . $unaccepted['tahapan'] . ' ditolak oleh dosen pembimbing. Silakan edit bimbingan tersebut terlebih dahulu sebelum mengajukan bimbingan baru.');
+            } else {
+                Auth::flash('error', 'Bimbingan tahap ' . $unaccepted['tahapan'] . ' masih menunggu persetujuan dosen pembimbing. Anda baru dapat menambah bimbingan setelah bimbingan sebelumnya diterima.');
+            }
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
         $nextTahapan = $this->model->getNextTahapan((string) $tugasAkhir['id'], $this->tipe);
 
         $this->load->view('views/mahasiswa/bimbingan-sempro/form.php', [
@@ -131,6 +143,18 @@ class BimbinganSempro
         $pembimbingId = $this->model->getPembimbingId($mahasiswaId, $tugasAkhir['dosen_pembimbing_id'] ?? null);
         if ($pembimbingId === null) {
             Auth::flash('error', 'Dosen pembimbing belum ditetapkan.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        // Cek apakah ada bimbingan sebelumnya yang belum diterima (pending atau ditolak)
+        $unaccepted = $this->model->getUnacceptedBimbingan((string) $tugasAkhir['id'], $this->tipe);
+        if ($unaccepted !== null) {
+            if ($unaccepted['status'] === 'ditolak') {
+                Auth::flash('error', 'Bimbingan tahap ' . $unaccepted['tahapan'] . ' ditolak oleh dosen pembimbing. Silakan edit bimbingan tersebut terlebih dahulu sebelum mengajukan bimbingan baru.');
+            } else {
+                Auth::flash('error', 'Bimbingan tahap ' . $unaccepted['tahapan'] . ' masih menunggu persetujuan dosen pembimbing. Anda baru dapat menambah bimbingan setelah bimbingan sebelumnya diterima.');
+            }
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
@@ -347,8 +371,15 @@ class BimbinganSempro
         }
 
         // Aturan: Jika status sudah diterima, tidak bisa dihapus
-        if (!MahasiswaBimbinganSemproModel::canModify((string) $bimbingan['status'])) {
+        if ((string) $bimbingan['status'] === 'diterima') {
             Auth::flash('error', 'Bimbingan yang sudah diterima tidak dapat dihapus.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        // Aturan: Jika status ditolak, tidak bisa dihapus melainkan harus diedit
+        if ((string) $bimbingan['status'] === 'ditolak') {
+            Auth::flash('error', 'Bimbingan yang ditolak tidak dapat dihapus. Silakan lakukan perbaikan melalui fitur edit bimbingan.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
