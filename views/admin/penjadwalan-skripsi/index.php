@@ -457,6 +457,20 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
       return String(value || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('id');
     }
 
+    function updateUniqueExaminerChoices() {
+      if (!examinerSelects.length) return;
+      var selectedIds = examinerSelects.map(function (s) { return s.value; }).filter(Boolean);
+      examinerSelects.forEach(function (select) {
+        Array.from(select.options).forEach(function (option) {
+          if (!option.value) return;
+          var isAlreadySelectedInOther = selectedIds.includes(option.value) && option.value !== select.value;
+          if (isAlreadySelectedInOther) {
+            option.disabled = true;
+          }
+        });
+      });
+    }
+
     function excludeAdvisorFromExaminerOptions() {
       if (!studentSelect || !examinerSelects.length) return;
       var selectedStudent = studentSelect.options[studentSelect.selectedIndex];
@@ -474,6 +488,8 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
           if (isAdvisor && select.value === option.value) select.value = '';
         });
       });
+
+      updateUniqueExaminerChoices();
     }
 
     function syncStudentFields() {
@@ -639,6 +655,9 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
     }
 
     if (studentSelect) studentSelect.addEventListener('change', syncStudentFields);
+    examinerSelects.forEach(function (select) {
+      select.addEventListener('change', excludeAdvisorFromExaminerOptions);
+    });
     if (startInput) startInput.addEventListener('input', updateEndTime);
     if (dateInput) dateInput.addEventListener('change', updateCalendar);
     if (calendarPrev) calendarPrev.addEventListener('click', function () {
