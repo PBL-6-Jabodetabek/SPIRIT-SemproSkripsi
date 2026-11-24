@@ -176,7 +176,7 @@ class PendaftaranSempro
         }
 
         $ext  = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
-        $mime = (string) (mime_content_type((string) $file['tmp_name']) ?: '');
+        $mime = $this->detectMimeType((string) $file['tmp_name'], (string) $file['name']);
 
         if ($ext !== 'pdf' || $mime !== 'application/pdf') {
             Auth::flash('error', 'Format draft proposal tidak valid. Hanya file PDF yang diperbolehkan.');
@@ -432,5 +432,72 @@ class PendaftaranSempro
 
         header('Location: ' . BASE_URL . $this->baseRoute);
         exit;
+    }
+
+    /**
+     * Mendeteksi MIME type file secara aman dengan fallback jika ext-fileinfo tidak aktif.
+     *
+     * @param string $filePath Path file fisik (tmp_name)
+     * @param string $originalName Nama asli file untuk fallback ekstensi
+     * @return string
+     */
+    private function detectMimeType(string $filePath, string $originalName = ''): string
+    {
+        // 1. Coba mime_content_type jika fungsi tersedia (ext-fileinfo aktif)
+        if (function_exists('mime_content_type')) {
+            $mime = @mime_content_type($filePath);
+            if (!empty($mime)) {
+                return (string) $mime;
+            }
+        }
+
+        // 2. Coba finfo jika class tersedia
+        if (class_exists('finfo')) {
+            $finfo = @new finfo(FILEINFO_MIME_TYPE);
+            $mime = @$finfo->file($filePath);
+            if (!empty($mime)) {
+                return (string) $mime;
+            }
+        }
+
+        // 3. Coba getimagesize jika file adalah gambar
+        $imgInfo = @getimagesize($filePath);
+        if (!empty($imgInfo['mime'])) {
+            return (string) $imgInfo['mime'];
+        }
+
+        // 4. Inspeksi magic bytes header file
+        $handle = @fopen($filePath, 'rb');
+        if ($handle) {
+            $bytes = fread($handle, 16);
+            fclose($handle);
+
+            if ($bytes !== false) {
+                if (str_starts_with($bytes, '%PDF')) {
+                    return 'application/pdf';
+                }
+                if (str_starts_with($bytes, "\xFF\xD8\xFF")) {
+                    return 'image/jpeg';
+                }
+                if (str_starts_with($bytes, "\x89PNG\r\n\x1a\n")) {
+                    return 'image/png';
+                }
+                if (str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP') {
+                    return 'image/webp';
+                }
+            }
+        }
+
+        // 5. Fallback pemetaan ekstensi
+        $ext = strtolower(pathinfo($originalName !== '' ? $originalName : $filePath, PATHINFO_EXTENSION));
+        $extMap = [
+            'pdf'  => 'application/pdf',
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png'  => 'image/png',
+            'webp' => 'image/webp',
+        ];
+
+        return $extMap[$ext] ?? 'application/octet-stream';
     }
 }

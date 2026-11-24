@@ -329,7 +329,7 @@ class Profile
                     $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
 
                     $fotoExt = strtolower(pathinfo($fotoFile['name'], PATHINFO_EXTENSION));
-                    $fotoMime = mime_content_type($fotoFile['tmp_name']) ?: '';
+                    $fotoMime = $this->detectMimeType($fotoFile['tmp_name'], $fotoFile['name']);
 
                     if (!in_array($fotoExt, $allowedExts, true) || !in_array($fotoMime, $allowedMimes, true)) {
                         $errors[] = 'Format foto profil tidak valid. Hanya JPG, PNG, dan WEBP yang diperbolehkan.';
@@ -383,7 +383,7 @@ class Profile
                     }
 
                     $ext = strtolower(pathinfo($names[$i], PATHINFO_EXTENSION));
-                    $mime = mime_content_type($tmpNames[$i]) ?: '';
+                    $mime = $this->detectMimeType($tmpNames[$i], $names[$i]);
 
                     if (!in_array($ext, $allowedCertExts, true) || !in_array($mime, $allowedCertMimes, true)) {
                         $errors[] = 'Format file sertifikat "' . htmlspecialchars($names[$i]) . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';
@@ -494,5 +494,72 @@ class Profile
             header('Location: ' . $redirectBack);
             exit;
         }
+    }
+
+    /**
+     * Mendeteksi MIME type file secara aman dengan fallback jika ext-fileinfo tidak aktif.
+     *
+     * @param string $filePath Path file fisik (tmp_name)
+     * @param string $originalName Nama asli file untuk fallback ekstensi
+     * @return string
+     */
+    private function detectMimeType(string $filePath, string $originalName = ''): string
+    {
+        // 1. Coba mime_content_type jika fungsi tersedia (ext-fileinfo aktif)
+        if (function_exists('mime_content_type')) {
+            $mime = @mime_content_type($filePath);
+            if (!empty($mime)) {
+                return (string) $mime;
+            }
+        }
+
+        // 2. Coba finfo jika class tersedia
+        if (class_exists('finfo')) {
+            $finfo = @new finfo(FILEINFO_MIME_TYPE);
+            $mime = @$finfo->file($filePath);
+            if (!empty($mime)) {
+                return (string) $mime;
+            }
+        }
+
+        // 3. Coba getimagesize jika file adalah gambar
+        $imgInfo = @getimagesize($filePath);
+        if (!empty($imgInfo['mime'])) {
+            return (string) $imgInfo['mime'];
+        }
+
+        // 4. Inspeksi magic bytes header file
+        $handle = @fopen($filePath, 'rb');
+        if ($handle) {
+            $bytes = fread($handle, 16);
+            fclose($handle);
+
+            if ($bytes !== false) {
+                if (str_starts_with($bytes, '%PDF')) {
+                    return 'application/pdf';
+                }
+                if (str_starts_with($bytes, "\xFF\xD8\xFF")) {
+                    return 'image/jpeg';
+                }
+                if (str_starts_with($bytes, "\x89PNG\r\n\x1a\n")) {
+                    return 'image/png';
+                }
+                if (str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP') {
+                    return 'image/webp';
+                }
+            }
+        }
+
+        // 5. Fallback pemetaan ekstensi
+        $ext = strtolower(pathinfo($originalName !== '' ? $originalName : $filePath, PATHINFO_EXTENSION));
+        $extMap = [
+            'pdf'  => 'application/pdf',
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png'  => 'image/png',
+            'webp' => 'image/webp',
+        ];
+
+        return $extMap[$ext] ?? 'application/octet-stream';
     }
 }
