@@ -378,13 +378,13 @@ if ($sudahAdaJadwal) {
                             <p class="text-sm font-semibold text-slate-800">Persetujuan dosen pembimbing</p>
                             <p class="mt-1 text-xs <?= $statusPersetujuanDosen === 'disetujui' ? 'text-emerald-700' : ($statusPersetujuanDosen === 'menunggu' ? 'text-blue-700' : ($statusPersetujuanDosen === 'ditolak' ? 'text-red-700' : 'text-slate-500')) ?>">
                                 <?php if ($statusPersetujuanDosen === 'menunggu'): ?>
-                                    Menunggu keputusan dosen pembimbing. Notice "Pengajuan Mau Seminar Proposal" sudah dikirim.
+                                    Menunggu keputusan dosen pembimbing. Notice "Pengajuan Maju Seminar Proposal" sudah dikirim.
                                 <?php elseif ($statusPersetujuanDosen === 'disetujui'): ?>
                                     Pengajuan maju seminar telah disetujui pembimbing.
                                 <?php elseif ($statusPersetujuanDosen === 'ditolak'): ?>
                                     Pengajuan perlu perbaikan. Diskusikan tindak lanjut dengan pembimbing, perbarui syarat, lalu ajukan kembali.
                                 <?php else: ?>
-                                    Tekan tombol pengajuan di panel kanan untuk mengirim notice "Pengajuan Mau Seminar Proposal" ke pembimbing.
+                                    Tekan tombol pengajuan di panel kanan untuk mengirim notice "Pengajuan Maju Seminar Proposal" ke pembimbing.
                                 <?php endif; ?>
                             </p>
                         </div>
@@ -471,7 +471,7 @@ if ($sudahAdaJadwal) {
                         <?= Auth::csrfField() ?>
                         <?php if ($adaYangBisaDiajukan): ?>
                             <button type="submit" <?= $isWindowOpen ? '' : 'disabled' ?> class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">
-                                Kirim Notice "Pengajuan Mau Seminar Proposal"
+                                Kirim Notice "Pengajuan Maju Seminar Proposal"
                             </button>
                         <?php elseif ($adaYangMenungguDosen && !$adaYangDisetujui): ?>
                             <button type="button" disabled class="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-500">
@@ -479,7 +479,7 @@ if ($sudahAdaJadwal) {
                             </button>
                         <?php elseif (!$adaYangDisetujui): ?>
                             <button type="button" disabled class="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-500">
-                                Kirim Notice "Pengajuan Mau Seminar Proposal"
+                                Kirim Notice "Pengajuan Maju Seminar Proposal"
                             </button>
                             <p class="flex items-start gap-2 text-xs font-medium text-amber-800" role="status">
                                 <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.486 0l6.518 11.59C19.02 16.04 18.045 18 16.518 18H3.482c-1.527 0-2.502-1.96-1.743-3.311l6.518-11.59zM11 14a1 1 0 11-2 0 1 1 0 012 0zm-1-2a1 1 0 01-1-1V8a1 1 0 112 0v3a1 1 0 01-1 1z" clip-rule="evenodd"/></svg>
