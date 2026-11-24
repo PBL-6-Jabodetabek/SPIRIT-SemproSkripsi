@@ -4,39 +4,37 @@ if (!class_exists('Seeder')) {
     require_once dirname(__DIR__, 2) . '/tools/make-seeder.php';
 }
 
+require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
+
 use Ramsey\Uuid\Uuid;
 
 class DummyTahunAkademikSeeder extends Seeder
 {
     /**
      * Run the database seeds.
-     * Menambahkan 3 data tahun akademik (genap):
-     * 1. 2024/2025 (genap)
-     * 2. 2025/2026 (genap)
-     * 3. 2026/2027 (genap) - Aktif
+     * Menambahkan 2 data tahun akademik:
+     * 1. 2025 (genap) - Non-aktif
+     * 2. 2026 (genap) - Aktif
+     *
+     * @param PDO $pdo Active database connection
+     * @return void
      */
     public function run(PDO $pdo): void
     {
         $tahunAkademiks = [
             [
-                'tahun'     => 2024, // Merepresentasikan 2024/2025
+                'tahun'     => 2025,
                 'semester'  => 'genap',
                 'is_active' => false,
             ],
             [
-                'tahun'     => 2025, // Merepresentasikan 2025/2026
-                'semester'  => 'genap',
-                'is_active' => false,
-            ],
-            [
-                'tahun'     => 2026, // Merepresentasikan 2026/2027 (semester berjalan / aktif)
+                'tahun'     => 2026,
                 'semester'  => 'genap',
                 'is_active' => true,
             ],
         ];
 
         foreach ($tahunAkademiks as $ta) {
-            // Cek apakah tahun akademik sudah ada
             $checkStmt = $pdo->prepare('
                 SELECT id FROM tahun_akademik 
                 WHERE tahun = ? AND semester = ? AND deleted_at IS NULL 
@@ -46,7 +44,6 @@ class DummyTahunAkademikSeeder extends Seeder
             $existingId = $checkStmt->fetchColumn();
 
             if ($existingId) {
-                // Perbarui status aktif jika sudah ada
                 $updateStmt = $pdo->prepare('
                     UPDATE tahun_akademik 
                     SET is_active = ?, updated_at = CURRENT_TIMESTAMP 
@@ -69,4 +66,3 @@ class DummyTahunAkademikSeeder extends Seeder
         }
     }
 }
-

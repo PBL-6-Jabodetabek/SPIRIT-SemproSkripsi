@@ -4,12 +4,17 @@ if (!class_exists('Seeder')) {
     require_once dirname(__DIR__, 2) . '/tools/make-seeder.php';
 }
 
+require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
+
 use Ramsey\Uuid\Uuid;
 
-class ProdiSeeder extends Seeder
+class DummyProdiSeeder extends Seeder
 {
     /**
      * Run the database seeds.
+     *
+     * @param PDO $pdo Active database connection
+     * @return void
      */
     public function run(PDO $pdo): void
     {
@@ -46,17 +51,16 @@ class ProdiSeeder extends Seeder
             $check->execute([$p['kode_prodi']]);
             if (!$check->fetch()) {
                 $stmt = $pdo->prepare('
-                    INSERT INTO prodi (id, kode_prodi, nama_prodi, jenjang)
-                    VALUES (?, ?, ?, ?)
+                    INSERT INTO prodi (id, kode_prodi, nama_prodi, jenjang, created_at)
+                    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
                 ');
                 $stmt->execute([
                     Uuid::uuid4()->toString(),
                     $p['kode_prodi'],
                     $p['nama_prodi'],
-                    $p['jenjang']
+                    $p['jenjang'],
                 ]);
             }
         }
     }
 }
-
