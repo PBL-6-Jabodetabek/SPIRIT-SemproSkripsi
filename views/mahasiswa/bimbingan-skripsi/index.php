@@ -57,6 +57,17 @@ foreach ($riwayat as $row) {
 }
 $progress = $minimumBimbingan > 0 ? min(100, (int) round(($acceptedCount / $minimumBimbingan) * 100)) : 0;
 
+// Cek apakah ada log bimbingan yang belum diterima (pending atau ditolak)
+$unacceptedBimbingan = null;
+foreach ($riwayat as $row) {
+    if (strtolower((string) ($row['status'] ?? '')) !== 'diterima') {
+        $unacceptedBimbingan = $row;
+        break;
+    }
+}
+$hasUnaccepted = ($unacceptedBimbingan !== null);
+$unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['status'] ?? '')) : null;
+
 $oldTanggal = (string) ($old['tanggal_bimbingan'] ?? '');
 $tanggalValue = $oldTanggal !== '' ? date('Y-m-d\TH:i', strtotime($oldTanggal)) : date('Y-m-d\TH:i');
 $oldTopik = (string) ($old['topik_bimbingan'] ?? '');
@@ -99,6 +110,29 @@ $oldTopik = (string) ($old['topik_bimbingan'] ?? '');
             </div>
 
             <div class="space-y-3 border-b border-slate-100 px-6 py-4 empty:hidden">
+                <?php if ($hasUnaccepted): ?>
+                    <?php if ($unacceptedStatus === 'ditolak'): ?>
+                        <div class="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
+                            <svg class="h-5 w-5 shrink-0 text-red-500 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                            </svg>
+                            <div>
+                                <p class="font-semibold">Log bimbingan ke-<?= htmlspecialchars((string) ($unacceptedBimbingan['tahapan'] ?? '')) ?> ditolak oleh dosen pembimbing.</p>
+                                <p class="mt-0.5 text-xs text-red-700">Anda belum dapat menambah bimbingan baru. Silakan periksa catatan dosen dan lakukan perbaikan (edit) pada bimbingan tersebut di daftar riwayat.</p>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <div class="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+                            <svg class="h-5 w-5 shrink-0 text-amber-500 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                            </svg>
+                            <div>
+                                <p class="font-semibold">Log bimbingan sebelumnya masih menunggu persetujuan (Menunggu).</p>
+                                <p class="mt-0.5 text-xs text-amber-700">Anda baru dapat menambahkan log bimbingan berikutnya setelah dosen pembimbing menyetujui (ACC) log bimbingan sebelumnya.</p>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
                 <?php if (!empty($success)): ?>
                     <div class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800" role="status">
                         <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
@@ -126,29 +160,42 @@ $oldTopik = (string) ($old['topik_bimbingan'] ?? '');
 
                 <div>
                     <label for="tanggal_bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Tanggal &amp; Waktu Bimbingan <span class="text-red-500">*</span></label>
-                    <input id="tanggal_bimbingan" name="tanggal_bimbingan" type="datetime-local" required value="<?= htmlspecialchars($tanggalValue) ?>"
-                           class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <input id="tanggal_bimbingan" name="tanggal_bimbingan" type="datetime-local" required value="<?= htmlspecialchars($tanggalValue) ?>" <?= $hasUnaccepted ? 'disabled' : '' ?>
+                           class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-slate-100 disabled:cursor-not-allowed">
                     <p class="mt-1.5 text-xs text-slate-400">Waktu pelaksanaan pertemuan bimbingan dengan dosen pembimbing.</p>
                 </div>
 
                 <div>
                     <label for="topik_bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Topik Bimbingan <span class="text-red-500">*</span></label>
-                    <textarea id="topik_bimbingan" name="topik_bimbingan" rows="4" required maxlength="255"
+                    <textarea id="topik_bimbingan" name="topik_bimbingan" rows="4" required maxlength="255" <?= $hasUnaccepted ? 'disabled' : '' ?>
                               placeholder="Tuliskan pokok bahasan atau materi yang dibahas dalam bimbingan ini..."
-                              class="block w-full resize-y rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= htmlspecialchars($oldTopik) ?></textarea>
+                              class="block w-full resize-y rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:bg-slate-100 disabled:cursor-not-allowed"><?= htmlspecialchars($oldTopik) ?></textarea>
                     <p class="mt-1.5 text-xs text-slate-400">Ringkasan pokok bahasan bimbingan (maksimal 255 karakter).</p>
                 </div>
 
                 <div class="flex justify-end border-t border-slate-100 pt-5">
-                    <button id="submit-log" type="submit"
-                            class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                            <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                            <polyline points="7 3 7 8 15 8"></polyline>
-                        </svg>
-                        <span>Tambah Log</span>
-                    </button>
+                    <?php if ($hasUnaccepted): ?>
+                        <button id="submit-log" type="button" disabled
+                                title="<?= $unacceptedStatus === 'ditolak' ? 'Bimbingan sebelumnya ditolak, silakan edit bimbingan tersebut di daftar riwayat' : 'Bimbingan sebelumnya masih berstatus Menunggu' ?>"
+                                class="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-500 shadow-sm opacity-80">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            <span>Tambah Log (Bimbingan Sebelumnya Harus Diterima)</span>
+                        </button>
+                    <?php else: ?>
+                        <button id="submit-log" type="submit"
+                                class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            <span>Tambah Log</span>
+                        </button>
+                    <?php endif; ?>
                 </div>
             </form>
         </section>
@@ -203,12 +250,14 @@ $oldTopik = (string) ($old['topik_bimbingan'] ?? '');
                                            class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
                                             Edit
                                         </a>
-                                        <form method="POST" action="<?= BASE_URL . $baseRoute . '/' . rawurlencode($itemId) . '/delete' ?>" onsubmit="return confirm('Hapus log bimbingan ini?');" class="inline">
-                                            <?= Auth::csrfField() ?>
-                                            <button type="submit" class="inline-flex items-center rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus log bimbingan">
-                                                Hapus
-                                            </button>
-                                        </form>
+                                        <?php if ($status === 'pending'): ?>
+                                            <form method="POST" action="<?= BASE_URL . $baseRoute . '/' . rawurlencode($itemId) . '/delete' ?>" onsubmit="return confirm('Hapus log bimbingan ini?');" class="inline">
+                                                <?= Auth::csrfField() ?>
+                                                <button type="submit" class="inline-flex items-center rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus log bimbingan">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
                                     <?php endif; ?>
                                 </div>
                             </div>

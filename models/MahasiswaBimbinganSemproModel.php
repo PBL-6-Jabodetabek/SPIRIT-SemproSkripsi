@@ -254,11 +254,44 @@ class MahasiswaBimbinganSemproModel
     }
 
     /**
-     * Cek apakah status bimbingan dapat diubah / dihapus (hanya jika belum 'diterima')
+     * Cek apakah ada bimbingan yang belum diterima (status pending atau ditolak).
+     * Mahasiswa tidak dapat menambah bimbingan baru sampai seluruh bimbingan sebelumnya berstatus 'diterima'.
+     *
+     * @param string $tugasAkhirId
+     * @param string $tipe
+     * @return array|null Mengembalikan data bimbingan yang belum diterima jika ada, atau null jika tidak ada.
+     */
+    public function getUnacceptedBimbingan(string $tugasAkhirId, string $tipe): ?array
+    {
+        $stmt = $this->db->prepare("
+            SELECT id, tahapan, status, topik_bimbingan, tanggal_bimbingan, catatan
+            FROM bimbingan
+            WHERE tugas_akhir_id = ?
+              AND tipe = ?
+              AND deleted_at IS NULL
+              AND status != 'diterima'
+            ORDER BY tahapan DESC, created_at DESC
+            LIMIT 1
+        ");
+        $stmt->execute([$tugasAkhirId, $tipe]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    /**
+     * Cek apakah status bimbingan dapat diubah / diedit (hanya jika belum 'diterima')
      */
     public static function canModify(string $status): bool
     {
         return $status !== 'diterima';
+    }
+
+    /**
+     * Cek apakah bimbingan dapat dihapus (hanya jika masih 'pending', bimbingan 'ditolak' harus diedit)
+     */
+    public static function canDelete(string $status): bool
+    {
+        return $status === 'pending';
     }
 }
 
