@@ -175,7 +175,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       // Grup menu Mahasiswa
       $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'sempro/bimbingan', 'hasil-sempro', 'sempro/pendaftaran'];
       $skripsiGroup   = ['bimbingan-skripsi', 'skripsi/bimbingan', 'hasil-skripsi', 'skripsi/pendaftaran'];
-      $isProposalOpen = str_contains($requestPath, '/pengajuan-judul') || str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/hasil-sempro') || $isMahasiswaPendaftaranSemproPage || $isMahasiswaRevisiSemproPage;
+      $isProposalOpen = str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/hasil-sempro') || $isMahasiswaPendaftaranSemproPage || $isMahasiswaRevisiSemproPage;
       $isSkripsiOpen  = str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi') || $isMahasiswaPendaftaranSkripsiPage || $isMahasiswaHasilSkripsiPage || $isMahasiswaRevisiSkripsiPage;
 
       // Grup menu Dosen
@@ -457,6 +457,15 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       <!-- ─── SECTION LABEL ─── -->
       <p class="px-4 pt-3 pb-1 text-xs font-semibold text-white/30 uppercase tracking-widest">Akademik</p>
 
+      <!-- Pengajuan Judul -->
+      <a href="<?= BASE_URL ?>/mahasiswa/pengajuan-judul"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                <?= str_contains($requestPath, '/pengajuan-judul') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>"
+         <?= str_contains($requestPath, '/pengajuan-judul') ? 'aria-current="page"' : '' ?>>
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8"></path></svg>
+        <span>Pengajuan Judul</span>
+      </a>
+
       <!-- Proposal (Accordion) -->
       <div>
         <button type="button"
@@ -478,12 +487,6 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
         <!-- Sub-menu Proposal -->
         <div class="<?= $isProposalOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
-            <a href="<?= BASE_URL ?>/mahasiswa/pengajuan-judul"
-               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/pengajuan-judul') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h8"></path></svg>
-              Pengajuan Judul
-            </a>
             <a href="<?= BASE_URL ?>/mahasiswa/sempro/bimbingan"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
                       <?= (str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro')) ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
