@@ -50,6 +50,7 @@ class HasilSkripsi
             $data = [
                 'result' => [
                     'id'              => $mahasiswaId ?? '',
+                    'tugas_akhir_id'  => '',
                     'storage_index'   => '0',
                     'student'         => (string) ($user['nama_lengkap'] ?? 'Mahasiswa'),
                     'nim'             => '-',
@@ -109,7 +110,7 @@ class HasilSkripsi
         $studentData = $this->model->getStudentSkripsiResult($mahasiswaId);
         $taId = ($taIdInput !== '' && Uuid::isValid($taIdInput))
             ? $taIdInput
-            : (string) ($studentData['result']['id'] ?? ($studentData['result']['tugas_akhir_id'] ?? ''));
+            : (string) ($studentData['result']['tugas_akhir_id'] ?? '');
 
         if ($taId === '' || !Uuid::isValid($taId)) {
             Auth::flash('error', 'Data tugas akhir tidak valid atau tidak ditemukan.');

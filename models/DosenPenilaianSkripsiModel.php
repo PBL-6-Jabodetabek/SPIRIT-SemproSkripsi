@@ -820,20 +820,31 @@ class DosenPenilaianSkripsiModel
                 }
                 if (isset($snap['scores']) && is_array($snap['scores'])) {
                     $compParamMap = [];
+                    $compMaxMap = [];
+                    $compBobotMap = [];
                     foreach ($components as $comp) {
-                        $compParamMap[(string) $comp['id']] = $comp['parameter_uji'] ?? null;
+                        $cId = (string) $comp['id'];
+                        $compParamMap[$cId] = $comp['parameter_uji'] ?? null;
+                        $compMaxMap[$cId] = (float) ($comp['max_nilai'] ?? 100);
+                        $compBobotMap[$cId] = (float) ($comp['bobot'] ?? 0);
                     }
                     foreach ($snap['scores'] as $compId => $sInfo) {
+                        $cKey = (string) $compId;
                         $compName = is_array($sInfo) ? ($sInfo['nama'] ?? 'Komponen') : 'Komponen';
                         $paramUji = is_array($sInfo)
-                            ? ($sInfo['parameter_uji'] ?? ($compParamMap[(string) $compId] ?? null))
-                            : ($compParamMap[(string) $compId] ?? null);
+                            ? ($sInfo['parameter_uji'] ?? ($compParamMap[$cKey] ?? null))
+                            : ($compParamMap[$cKey] ?? null);
                         $skorVal = is_array($sInfo) ? ($sInfo['skor'] ?? 0) : (float) $sInfo;
+                        $maxVal = is_array($sInfo) && isset($sInfo['max_nilai'])
+                            ? (float) $sInfo['max_nilai']
+                            : ($compMaxMap[$cKey] ?? 100);
+                        $bobotVal = $compBobotMap[$cKey] ?? ((100 / max(1, count($snap['scores']))) . '%');
                         $scoresList[] = [
                             'name'          => $compName,
                             'parameter_uji' => $paramUji,
                             'score'         => $skorVal,
-                            'bobot'         => (100 / max(1, count($snap['scores']))) . '%',
+                            'max_score'     => $maxVal,
+                            'bobot'         => $bobotVal,
                         ];
                     }
                     usort($scoresList, static function (array $a, array $b): int {
@@ -849,6 +860,7 @@ class DosenPenilaianSkripsiModel
 
             $members[] = [
                 'id'              => $mId,
+                'tugas_akhir_id'  => $mTaId,
                 'storage_index'   => (string) $index,
                 'student'         => (string) $memberRow['nama_lengkap'],
                 'nim'             => (string) $memberRow['nim'],
