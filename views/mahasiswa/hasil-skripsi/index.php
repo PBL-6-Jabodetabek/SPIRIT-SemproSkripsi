@@ -14,11 +14,6 @@ $totalScore = (float) ($result['total'] ?? 0);
 $passed = ($result['status'] ?? '') === 'Diterima';
 $isWaiting = ($result['status'] ?? '') === 'Menunggu';
 
-$statusLabel = $isWaiting ? 'Menunggu Penilaian' : ($passed ? 'Lulus dengan Revisi' : 'Tidak Lulus');
-$statusClasses = $isWaiting
-    ? 'border-amber-200 bg-amber-50 text-amber-800'
-    : ($passed ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800');
-
 $studentName = (string) ($result['student'] ?? 'Bagas Wicaksono');
 $reviewer = (string) ($result['reviewer'] ?? '-');
 $reviewerRole = (string) ($result['reviewer_role'] ?? 'Ketua Penguji');
@@ -31,6 +26,14 @@ $revisionNotes = is_array($result['revisions'] ?? null) && !empty($result['revis
         'role' => $reviewerRole,
         'note' => $revisionNote,
     ]] : []);
+
+$hasRevisions = !empty($revisionNotes);
+$statusLabel = $isWaiting
+    ? 'Menunggu Penilaian'
+    : ($passed ? ($hasRevisions ? 'Lulus dengan Revisi' : 'Lulus') : 'Tidak Lulus');
+$statusClasses = $isWaiting
+    ? 'border-amber-200 bg-amber-50 text-amber-800'
+    : ($passed ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800');
 
 $initials = static function (string $name): string {
     $parts = preg_split('/\s+/', trim($name)) ?: [];
@@ -70,6 +73,76 @@ $initials = static function (string $name): string {
                 </a>
             <?php endforeach; ?>
         </nav>
+    <?php endif; ?>
+
+    <?php if (!$isWaiting): ?>
+        <?php if ($passed): ?>
+            <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm" role="status" aria-live="polite">
+                <div class="flex items-start gap-3">
+                    <svg class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                    <div class="space-y-1 text-sm">
+                        <p class="font-bold text-emerald-900">
+                            <?= $hasRevisions ? 'Selamat, Anda dinyatakan Lulus dengan Revisi.' : 'Selamat, Anda dinyatakan Lulus Tanpa Revisi.' ?>
+                        </p>
+                        <p class="leading-relaxed text-emerald-800">
+                            <?= $hasRevisions
+                                ? 'Total nilai Anda telah memenuhi syarat kelulusan. Silakan konfirmasi hasil sidang dan selesaikan perbaikan naskah sesuai catatan dewan penguji.'
+                                : 'Total nilai Anda telah memenuhi syarat kelulusan tanpa catatan revisi. Silakan konfirmasi hasil sidang untuk menyelesaikan tahap akhir.' ?>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-200/70 pt-4">
+                    <form id="formKonfirmasiHasil" method="POST" action="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/konfirmasi" class="flex flex-wrap items-center gap-2.5">
+                        <?= Auth::csrfField() ?>
+                        <input type="hidden" name="ta_id" value="<?= $escape($result['tugas_akhir_id'] ?? '') ?>">
+                        <input type="hidden" name="action_type" id="actionTypeInput" value="terima">
+
+                        <button type="submit" id="btnTerimaHasil"
+                                class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Terima Hasil Sidang</span>
+                        </button>
+
+                        <button type="button" id="btnTolakHasil"
+                                class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-not-allowed disabled:opacity-50">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                            <span>Tolak Hasil</span>
+                        </button>
+                    </form>
+
+                    <?php if ($hasRevisions): ?>
+                        <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <span>Lanjut ke Revisi Skripsi</span>
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </section>
+        <?php else: ?>
+            <section class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm" role="alert">
+                <div class="flex items-start gap-3">
+                    <svg class="mt-0.5 h-5 w-5 shrink-0 text-red-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                    </svg>
+                    <div class="space-y-1 text-sm">
+                        <p class="font-bold text-red-900">Hasil Sidang Skripsi: Tidak Lulus</p>
+                        <p class="leading-relaxed text-red-800">
+                            Total nilai yang diperoleh (<?= $totalScore ?>) belum mencapai ambang batas minimum kelulusan skripsi (<?= (float) ($result['minimum_score'] ?? 0) ?>). Sesuai ketentuan akademik, Anda diwajibkan mengulang sesi bimbingan tambahan (+1 kali) dengan dosen pembimbing sebelum dapat mendaftar sidang skripsi kembali.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-4 border-t border-red-200/70 pt-4">
+                    <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400">
+                        <span>Kembali ke Bimbingan Skripsi</span>
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                    </a>
+                </div>
+            </section>
+        <?php endif; ?>
     <?php endif; ?>
 
     <!-- Header Informasi Mahasiswa & Status Sidang -->
@@ -199,71 +272,6 @@ $initials = static function (string $name): string {
                 </ol>
             <?php endif; ?>
         </div>
-
-        <!-- Banner Tindak Lanjut & Surat Persetujuan -->
-        <?php if ($passed): ?>
-            <div class="border-t border-emerald-200 bg-emerald-50 px-5 py-5 text-sm text-emerald-900 sm:px-6 space-y-3">
-                <div class="flex items-start gap-3">
-                    <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    </div>
-                    <div>
-                        <p class="font-bold text-base text-emerald-950">Selamat! Anda dinyatakan Lulus Sidang Skripsi.</p>
-                        <p class="mt-1 text-emerald-800 leading-relaxed">
-                            Total nilai Anda telah memenuhi syarat kelulusan. Surat persetujuan / konfirmasi hasil sidang telah diterbitkan. Silakan konfirmasi persetujuan hasil sidang dan lanjutkan proses perbaikan naskah pada tahap revisi skripsi.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-                    <!-- Form POST Konfirmasi Hasil Sidang -->
-                    <form id="formKonfirmasiHasil" method="POST" action="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/konfirmasi" class="flex flex-wrap items-center gap-2.5">
-                        <?= Auth::csrfField() ?>
-                        <input type="hidden" name="ta_id" value="<?= $escape($result['tugas_akhir_id'] ?? '') ?>">
-                        <input type="hidden" name="action_type" id="actionTypeInput" value="terima">
-
-                        <button type="submit" id="btnTerimaHasil"
-                                class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>Terima Hasil Sidang</span>
-                        </button>
-
-                        <button type="button" id="btnTolakHasil"
-                                class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2.5 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-not-allowed disabled:opacity-50">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
-                            <span>Tolak Hasil</span>
-                        </button>
-                    </form>
-
-                    <!-- Tombol Lanjut ke Revisi Skripsi -->
-                    <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        <span>Lanjut ke Revisi Skripsi</span>
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-                    </a>
-                </div>
-            </div>
-        <?php elseif (!$isWaiting): ?>
-            <div class="border-t border-red-200 bg-red-50 px-5 py-5 text-sm text-red-900 sm:px-6 space-y-3">
-                <div class="flex items-start gap-3">
-                    <div class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"></path></svg>
-                    </div>
-                    <div>
-                        <p class="font-bold text-base text-red-950">Hasil Sidang Skripsi: Tidak Diterima</p>
-                        <p class="mt-1 text-red-800 leading-relaxed">
-                            Total nilai yang diperoleh (<?= $totalScore ?>) belum mencapai ambang batas minimum kelulusan skripsi (<?= (float) ($result['minimum_score'] ?? 0) ?>). Sesuai ketentuan akademik, Anda diwajibkan mengulang sesi bimbingan tambahan (+1 kali) dengan dosen pembimbing sebelum dapat mendaftar sidang skripsi kembali.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="pt-2">
-                    <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400">
-                        <span>Kembali ke Bimbingan Skripsi</span>
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-                    </a>
-                </div>
-            </div>
-        <?php endif; ?>
     </section>
 </main>
 
