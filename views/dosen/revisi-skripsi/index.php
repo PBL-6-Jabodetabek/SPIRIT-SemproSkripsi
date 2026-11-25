@@ -5,61 +5,28 @@ require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
 
-// Ambil data riil dari controller ($revisiList), jika kosong gunakan data dummy antrean
-$dummyStudents = [
-    [
-        'id'             => 'ta-skripsi-101',
-        'nama_mahasiswa' => 'Ahmad Fauzi',
-        'nim'            => '2101012345',
-        'prodi'          => 'Teknik Informatika',
-        'judul'          => 'Rancang Bangun Sistem Informasi Manajemen Tugas Akhir dan Skripsi Berbasis Web Menggunakan Arsitektur Clean Enterprise',
-        'tanggal_sidang' => '25 November 2026',
-        'status_revisi'  => 'Lulus dengan Revisi',
-        'status_detail'  => 'Proses Offline',
-        'deadline'       => '09 Des 2026',
-    ],
-    [
-        'id'             => 'ta-skripsi-102',
-        'nama_mahasiswa' => 'Siti Aisyah Rahma',
-        'nim'            => '2101012388',
-        'prodi'          => 'Teknik Informatika',
-        'judul'          => 'Analisis Sentimen Ulasan Pengguna Aplikasi Mobile Menggunakan Algoritma IndoBERT dan BiLSTM',
-        'tanggal_sidang' => '24 November 2026',
-        'status_revisi'  => 'Lulus dengan Revisi',
-        'status_detail'  => 'Proses Offline',
-        'deadline'       => '08 Des 2026',
-    ],
-    [
-        'id'             => 'ta-skripsi-103',
-        'nama_mahasiswa' => 'Rian Pratama',
-        'nim'            => '2101012401',
-        'prodi'          => 'Teknik Informatika',
-        'judul'          => 'Pengembangan Model Deteksi Anomali Jaringan Berbasis Deep Autoencoder pada Lalu Lintas Cloud Computing',
-        'tanggal_sidang' => '22 November 2026',
-        'status_revisi'  => 'Lulus dengan Revisi',
-        'status_detail'  => 'Proses Offline',
-        'deadline'       => '06 Des 2026',
-    ],
-];
-
-// Mapping data riil $revisiList jika tersedia dari database
+// Mapping data riil $revisiList dari database (tanpa dummy fallback)
 $students = [];
 if (!empty($revisiList) && is_array($revisiList)) {
     foreach ($revisiList as $item) {
+        $isAccepted = !empty($item['revisi_status']);
+        $deadlineText = !empty($item['deadline'])
+            ? date('d M Y', strtotime((string) $item['deadline']))
+            : '-';
+
         $students[] = [
-            'id'             => $item['revisi_id'] ?? ($item['id'] ?? ''),
-            'nama_mahasiswa' => $item['nama_mahasiswa'] ?? ($item['nama'] ?? '-'),
-            'nim'            => $item['nim'] ?? '-',
-            'prodi'          => $item['nama_prodi'] ?? ($item['prodi'] ?? 'Teknik Informatika'),
-            'judul'          => $item['judul_skripsi'] ?? ($item['judul'] ?? '-'),
-            'tanggal_sidang' => $item['tanggal_format'] ?? ($item['tanggal_pengajuan'] ?? date('d M Y')),
-            'status_revisi'  => $item['status_label'] ?? 'Lulus dengan Revisi',
-            'status_detail'  => 'Proses Offline',
-            'deadline'       => date('d M Y', strtotime('+14 days')),
+            'id'             => (string) ($item['revisi_id'] ?? ($item['id'] ?? '')),
+            'nama_mahasiswa' => (string) ($item['nama_mahasiswa'] ?? ($item['nama'] ?? '-')),
+            'nim'            => (string) ($item['nim'] ?? '-'),
+            'prodi'          => (string) ($item['nama_prodi'] ?? ($item['prodi'] ?? '-')),
+            'judul'          => (string) ($item['judul_skripsi'] ?? ($item['judul'] ?? '-')),
+            'tanggal_sidang' => (string) ($item['tanggal_format'] ?? ($item['tanggal_pengajuan'] ?? '-')),
+            'status_revisi'  => (string) ($item['status_label'] ?? ($isAccepted ? 'Diterima' : 'Menunggu Review')),
+            'status_badge'   => (string) ($item['status_badge'] ?? ($isAccepted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800')),
+            'is_accepted'    => $isAccepted,
+            'deadline'       => $deadlineText,
         ];
     }
-} else {
-    $students = $dummyStudents;
 }
 ?>
 
@@ -166,32 +133,36 @@ if (!empty($revisiList) && is_array($revisiList)) {
                                     </p>
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4">
-                                    <p class="font-bold text-neutral-dark"><?= $escape($row['tanggal_sidang']) ?></p>
-                                    <p class="text-neutral-muted mt-0.5">Batas: <span class="text-semantic-danger font-semibold"><?= $escape($row['deadline']) ?></span></p>
+                                    <p class="font-bold text-slate-800"><?= $escape($row['tanggal_sidang']) ?></p>
+                                    <p class="text-slate-500 mt-0.5">Batas: <span class="text-red-700 font-semibold"><?= $escape($row['deadline']) ?></span></p>
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4">
-                                    <div class="space-y-1">
-                                        <span class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">
-                                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-                                            <?= $escape($row['status_revisi']) ?>
-                                        </span>
-                                        <p class="text-neutral-muted text-xs pl-1">Revisi di Luar Sistem</p>
-                                    </div>
+                                    <span class="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $escape($row['status_badge']) ?>">
+                                        <?= $escape($row['status_revisi']) ?>
+                                    </span>
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4 text-right">
-                                    <button
-                                        type="button"
-                                        class="btn-konfirmasi-selesai inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                                        data-id="<?= $escape($row['id']) ?>"
-                                        data-nama="<?= $escape($row['nama_mahasiswa']) ?>"
-                                        data-nim="<?= $escape($row['nim']) ?>"
-                                        data-judul="<?= $escape($row['judul']) ?>"
-                                    >
-                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <polyline points="20 6 9 17 4 12"></polyline>
-                                        </svg>
-                                        <span>Konfirmasi Revisi Selesai</span>
-                                    </button>
+                                    <div class="inline-flex items-center gap-2">
+                                        <a href="<?= BASE_URL ?>/dosen/skripsi/revisi/<?= rawurlencode($row['id']) ?>"
+                                           class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                            Detail
+                                        </a>
+                                        <?php if (empty($row['is_accepted'])): ?>
+                                            <button
+                                                type="button"
+                                                class="btn-konfirmasi-selesai inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                                                data-id="<?= $escape($row['id']) ?>"
+                                                data-nama="<?= $escape($row['nama_mahasiswa']) ?>"
+                                                data-nim="<?= $escape($row['nim']) ?>"
+                                                data-judul="<?= $escape($row['judul']) ?>"
+                                            >
+                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                                </svg>
+                                                <span>Konfirmasi Selesai</span>
+                                            </button>
+                                        <?php endif; ?>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
