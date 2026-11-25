@@ -30,7 +30,7 @@ class DosenRevisiSkripsiModel
     }
 
     /**
-     * Ambil daftar pengajuan revisi skripsi mahasiswa bimbingan dosen ini.
+     * Ambil daftar pengajuan revisi skripsi mahasiswa di mana dosen ini adalah Ketua Penguji.
      */
     public function getDaftarRevisi(string $dosenId, array $filters = []): array
     {
@@ -57,7 +57,20 @@ class DosenRevisiSkripsiModel
             JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
-            WHERE r.dosen_id = ?
+            WHERE EXISTS (
+                SELECT 1
+                FROM penguji pg
+                JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
+                JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
+                WHERE pg.dosen_id = ?
+                  AND pg.kategori = 'skripsi'
+                  AND pg.deleted_at IS NULL
+                  AND LOWER(pg.peran) LIKE '%ketua%'
+                  AND (
+                      pg.tugas_akhir_id = ta.id
+                      OR (m.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m.kelompok_id)
+                  )
+            )
         ";
 
         $params = [$dosenId];
@@ -110,7 +123,7 @@ class DosenRevisiSkripsiModel
     }
 
     /**
-     * Ambil detail pengajuan revisi skripsi untuk review dosen.
+     * Ambil detail pengajuan revisi skripsi untuk review Dosen Ketua Penguji.
      */
     public function getDetail(string $revisiId, string $dosenId): ?array
     {
@@ -137,7 +150,21 @@ class DosenRevisiSkripsiModel
             JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
-            WHERE r.id = ? AND r.dosen_id = ?
+            WHERE r.id = ?
+              AND EXISTS (
+                  SELECT 1
+                  FROM penguji pg
+                  JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
+                  JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
+                  WHERE pg.dosen_id = ?
+                    AND pg.kategori = 'skripsi'
+                    AND pg.deleted_at IS NULL
+                    AND LOWER(pg.peran) LIKE '%ketua%'
+                    AND (
+                        pg.tugas_akhir_id = ta.id
+                        OR (m.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m.kelompok_id)
+                    )
+              )
             LIMIT 1
         ");
         $stmt->execute([$revisiId, $dosenId]);
@@ -190,7 +217,7 @@ class DosenRevisiSkripsiModel
     }
 
     /**
-     * Dosen pembimbing menerima hasil revisi skripsi mahasiswa (Mahasiswa resmi lulus).
+     * Dosen Ketua Penguji menerima hasil revisi skripsi mahasiswa (Mahasiswa resmi lulus).
      */
     public function terimaRevisi(string $revisiId, string $dosenId, string $userId): bool
     {
@@ -204,31 +231,47 @@ class DosenRevisiSkripsiModel
         }
 
         try {
-            $stmt = $this->db->prepare('
+            $stmt = $this->db->prepare("
                 SELECT r.id, r.tugas_akhir_id, r.status, ta.status AS status_ta
                 FROM revisi_skripsi r
                 JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id
-                WHERE r.id = ? AND r.dosen_id = ?
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                WHERE r.id = ?
+                  AND EXISTS (
+                      SELECT 1
+                      FROM penguji pg
+                      JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
+                      JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
+                      WHERE pg.dosen_id = ?
+                        AND pg.kategori = 'skripsi'
+                        AND pg.deleted_at IS NULL
+                        AND LOWER(pg.peran) LIKE '%ketua%'
+                        AND (
+                            pg.tugas_akhir_id = ta.id
+                            OR (m.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m.kelompok_id)
+                        )
+                  )
                 FOR UPDATE OF r, ta
-            ');
+            ");
             $stmt->execute([$revisiId, $dosenId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$row) {
-                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan dosen pembimbing tugas akhir ini.');
+                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan Dosen Ketua Penguji tugas akhir ini.');
             }
 
             $tugasAkhirId = (string) $row['tugas_akhir_id'];
             $oldTaStatus  = (string) $row['status_ta'];
-            $note         = 'Revisi skripsi disetujui oleh dosen pembimbing.';
+            $note         = 'Revisi skripsi disetujui oleh Dosen Ketua Penguji.';
 
-            // 1. Update status revisi_skripsi menjadi TRUE
+            // 1. Update status revisi_skripsi menjadi TRUE dan catat dosen Ketua Penguji
             $updRev = $this->db->prepare('
                 UPDATE revisi_skripsi
-                SET status = TRUE
+                SET status = TRUE,
+                    dosen_id = ?
                 WHERE id = ?
             ');
-            $updRev->execute([$revisiId]);
+            $updRev->execute([$dosenId, $revisiId]);
 
             // 2. Update status tugas_akhir menjadi lulus
             $newTaStatus = 'lulus';
@@ -279,7 +322,7 @@ class DosenRevisiSkripsiModel
     }
 
     /**
-     * Dosen pembimbing menolak hasil revisi skripsi mahasiswa.
+     * Dosen Ketua Penguji menolak hasil revisi skripsi mahasiswa.
      */
     public function tolakRevisi(string $revisiId, string $dosenId, string $userId): bool
     {
@@ -287,7 +330,7 @@ class DosenRevisiSkripsiModel
             throw new InvalidArgumentException('ID revisi atau dosen tidak valid.');
         }
 
-        $note = 'Revisi skripsi belum disetujui oleh dosen pembimbing.';
+        $note = 'Revisi skripsi belum disetujui oleh Dosen Ketua Penguji.';
 
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
@@ -295,30 +338,46 @@ class DosenRevisiSkripsiModel
         }
 
         try {
-            $stmt = $this->db->prepare('
+            $stmt = $this->db->prepare("
                 SELECT r.id, r.tugas_akhir_id, r.status, ta.status AS status_ta
                 FROM revisi_skripsi r
                 JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id
-                WHERE r.id = ? AND r.dosen_id = ?
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                WHERE r.id = ?
+                  AND EXISTS (
+                      SELECT 1
+                      FROM penguji pg
+                      JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
+                      JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
+                      WHERE pg.dosen_id = ?
+                        AND pg.kategori = 'skripsi'
+                        AND pg.deleted_at IS NULL
+                        AND LOWER(pg.peran) LIKE '%ketua%'
+                        AND (
+                            pg.tugas_akhir_id = ta.id
+                            OR (m.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m.kelompok_id)
+                        )
+                  )
                 FOR UPDATE OF r, ta
-            ');
+            ");
             $stmt->execute([$revisiId, $dosenId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$row) {
-                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan dosen pembimbing tugas akhir ini.');
+                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan Dosen Ketua Penguji tugas akhir ini.');
             }
 
             $tugasAkhirId = (string) $row['tugas_akhir_id'];
             $taStatus     = (string) $row['status_ta'];
 
-            // 1. Update revisi_skripsi: status = FALSE
+            // 1. Update revisi_skripsi: status = FALSE dan catat dosen Ketua Penguji
             $updRev = $this->db->prepare('
                 UPDATE revisi_skripsi
-                SET status = FALSE
+                SET status = FALSE,
+                    dosen_id = ?
                 WHERE id = ?
             ');
-            $updRev->execute([$revisiId]);
+            $updRev->execute([$dosenId, $revisiId]);
 
             // Status tugas akhir tetap revisi_skripsi
             $updTa = $this->db->prepare('UPDATE tugas_akhir SET updated_at = CURRENT_TIMESTAMP WHERE id = ?');

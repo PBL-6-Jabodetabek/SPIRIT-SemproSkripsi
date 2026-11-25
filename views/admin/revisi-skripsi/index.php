@@ -29,7 +29,7 @@ $statusVal = (string) ($filters['status'] ?? '');
         <div>
             <p class="text-xs font-semibold uppercase tracking-wider text-primary">Manajemen Skripsi</p>
             <h1 class="mt-1 text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Manajemen Revisi Sidang Skripsi</h1>
-            <p class="mt-1 text-sm text-slate-500">Kelola dan pantau seluruh data revisi skripsi mahasiswa dan verifikasi kelulusan oleh dosen pembimbing.</p>
+            <p class="mt-1 text-sm text-slate-500">Kelola dan pantau seluruh data revisi skripsi mahasiswa dan verifikasi kelulusan oleh Dosen Ketua Penguji.</p>
         </div>
         <div>
             <a href="<?= BASE_URL ?>/admin/skripsi/revisi/create" class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primaryhover">
@@ -73,7 +73,7 @@ $statusVal = (string) ($filters['status'] ?? '');
                         <th scope="col" class="w-14 px-4 py-3.5 text-center font-semibold">No</th>
                         <th scope="col" class="px-5 py-3.5 font-semibold">Mahasiswa</th>
                         <th scope="col" class="min-w-64 px-5 py-3.5 font-semibold">Judul Skripsi</th>
-                        <th scope="col" class="px-5 py-3.5 font-semibold">Dosen Pembimbing</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Ketua Penguji</th>
                         <th scope="col" class="whitespace-nowrap px-5 py-3.5 font-semibold">Tanggal Diajukan</th>
                         <th scope="col" class="whitespace-nowrap px-5 py-3.5 font-semibold">Status</th>
                         <th scope="col" class="px-5 py-3.5 text-right font-semibold">Aksi</th>

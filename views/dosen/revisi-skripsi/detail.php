@@ -68,10 +68,10 @@ $isAccepted = (bool) ($rev['revisi_status'] ?? false);
         </div>
     </section>
 
-    <!-- Keputusan Dosen Pembimbing -->
+    <!-- Keputusan Ketua Penguji -->
     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="keputusan-heading">
         <div class="border-b border-slate-100 pb-4">
-            <h2 id="keputusan-heading" class="text-base font-bold text-slate-800">Keputusan Dosen Pembimbing</h2>
+            <h2 id="keputusan-heading" class="text-base font-bold text-slate-800">Keputusan Ketua Penguji</h2>
             <p class="mt-0.5 text-xs text-slate-500">Persetujuan hasil revisi akan menyatakan mahasiswa resmi Lulus.</p>
         </div>
 

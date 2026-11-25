@@ -54,7 +54,7 @@ $isAccepted = !empty($rev['is_accepted']);
                 <dd class="mt-1 text-sm font-bold text-slate-800"><?= $escape($rev['judul_skripsi'] ?? '-') ?></dd>
             </div>
             <div class="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Pembimbing</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Ketua Penguji</dt>
                 <dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($rev['dosen_lengkap'] ?? '-') ?></dd>
             </div>
             <div class="rounded-xl border border-slate-100 bg-slate-50 p-4">

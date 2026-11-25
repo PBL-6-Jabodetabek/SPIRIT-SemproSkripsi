@@ -166,11 +166,27 @@ class AdminRevisiSkripsiModel
     {
         $taStmt = $this->db->prepare("
             SELECT ta.id, ta.judul, ta.status, ta.dosen_pembimbing_id,
+                   kp.dosen_id AS ketua_penguji_id,
                    m.nama_lengkap AS nama_mahasiswa, m.nim,
                    d.nama_lengkap AS nama_dosen, d.gelar_depan, d.gelar_belakang
             FROM tugas_akhir ta
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
-            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            LEFT JOIN LATERAL (
+                SELECT pg.dosen_id
+                FROM penguji pg
+                JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
+                JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
+                WHERE pg.kategori = 'skripsi'
+                  AND pg.deleted_at IS NULL
+                  AND LOWER(pg.peran) LIKE '%ketua%'
+                  AND (
+                      pg.tugas_akhir_id = ta.id
+                      OR (m.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m.kelompok_id)
+                  )
+                ORDER BY CASE WHEN pg.tugas_akhir_id = ta.id THEN 0 ELSE 1 END, pg.created_at ASC
+                LIMIT 1
+            ) kp ON TRUE
+            LEFT JOIN dosen d ON d.id = kp.dosen_id AND d.deleted_at IS NULL
             WHERE ta.deleted_at IS NULL
               AND ta.status IN ('revisi_skripsi', 'lulus')
             ORDER BY m.nama_lengkap ASC
@@ -205,7 +221,7 @@ class AdminRevisiSkripsiModel
         $deadlineRaw  = trim((string) ($data['deadline'] ?? ''));
 
         if (!Uuid::isValid($tugasAkhirId) || !Uuid::isValid($dosenId)) {
-            throw new InvalidArgumentException('Tugas akhir dan dosen pembimbing wajib dipilih.');
+            throw new InvalidArgumentException('Tugas akhir dan Dosen Ketua Penguji wajib dipilih.');
         }
 
         $deadline = !empty($deadlineRaw) ? date('Y-m-d H:i:s', strtotime($deadlineRaw)) : date('Y-m-d H:i:s', strtotime('+14 days'));
