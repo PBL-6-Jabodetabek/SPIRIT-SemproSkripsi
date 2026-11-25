@@ -154,11 +154,31 @@ $badgeClass = match ($assessmentKey) {
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
+                                        <?php
+                                        $hasParamGrouping = false;
+                                        foreach ($components as $c) {
+                                            if (trim((string) ($c['parameter_uji'] ?? '')) !== '') {
+                                                $hasParamGrouping = true;
+                                                break;
+                                            }
+                                        }
+                                        $lastParamGroup = null;
+                                        ?>
                                         <?php foreach ($components as $cIdx => $comp): ?>
                                             <?php
                                             $compId = (string) $comp['id'];
                                             $scoreVal = $memberScores[$compId] ?? '-';
+                                            $paramGroup = trim((string) ($comp['parameter_uji'] ?? ''));
+                                            $paramLabel = $paramGroup !== '' ? $paramGroup : 'Tanpa Parameter Uji';
+                                            if ($hasParamGrouping && $paramLabel !== $lastParamGroup):
+                                                $lastParamGroup = $paramLabel;
                                             ?>
+                                                <tr class="bg-slate-50/80">
+                                                    <td colspan="4" class="px-5 py-2 text-xs font-bold uppercase tracking-wider text-primary">
+                                                        <?= $escape($paramLabel) ?>
+                                                    </td>
+                                                </tr>
+                                            <?php endif; ?>
                                             <tr>
                                                 <td class="px-4 py-3 text-center text-slate-400"><?= $cIdx + 1 ?></td>
                                                 <td class="px-5 py-3 font-medium text-slate-700"><?= $escape($comp['nama'] ?? '-') ?></td>

@@ -208,7 +208,29 @@ $initials = static function (string $name): string {
                             </td>
                         </tr>
                     <?php else: ?>
+                        <?php
+                        $hasParamGrouping = false;
+                        foreach ($scores as $s) {
+                            if (trim((string) ($s['parameter_uji'] ?? '')) !== '') {
+                                $hasParamGrouping = true;
+                                break;
+                            }
+                        }
+                        $lastParamGroup = null;
+                        ?>
                         <?php foreach ($scores as $score): ?>
+                            <?php
+                            $paramGroup = trim((string) ($score['parameter_uji'] ?? ''));
+                            $paramLabel = $paramGroup !== '' ? $paramGroup : 'Tanpa Parameter Uji';
+                            if ($hasParamGrouping && $paramLabel !== $lastParamGroup):
+                                $lastParamGroup = $paramLabel;
+                            ?>
+                                <tr class="bg-slate-50/80">
+                                    <td colspan="3" class="px-5 py-2 text-xs font-bold uppercase tracking-wider text-primary sm:px-6">
+                                        <?= $escape($paramLabel) ?>
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
                             <?php
                             $weightValue = $score['bobot'] ?? $score['weight'] ?? 0;
                             $weightLabel = is_string($weightValue) && str_contains($weightValue, '%')

@@ -236,16 +236,36 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                 <!-- 4 Komponen Utama (Presentasi, Penguasaan, Metodologi, Sistem) -->
                 <div class="space-y-4">
                     <?php if (!empty($components)): ?>
+                        <?php
+                        $hasParamGrouping = false;
+                        foreach ($components as $c) {
+                            if (trim((string) ($c['parameter_uji'] ?? '')) !== '') {
+                                $hasParamGrouping = true;
+                                break;
+                            }
+                        }
+                        $lastParamGroup = null;
+                        ?>
                         <?php foreach ($components as $compIndex => $comp): ?>
                             <?php
                             $compId = (string) $comp['id'];
                             $compMax = (float) ($comp['max_nilai'] ?? 100);
                             $val = $memberScores[$compId] ?? '';
+                            $paramGroup = trim((string) ($comp['parameter_uji'] ?? ''));
+                            $paramLabel = $paramGroup !== '' ? $paramGroup : 'Tanpa Parameter Uji';
+                            if ($hasParamGrouping && $paramLabel !== $lastParamGroup):
+                                $lastParamGroup = $paramLabel;
                             ?>
+                                <div class="pt-2 first:pt-0">
+                                    <span class="inline-flex items-center rounded-md bg-primary/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-primary">
+                                        <?= $escape($paramLabel) ?>
+                                    </span>
+                                </div>
+                            <?php endif; ?>
                             <div class="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300">
                                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                     <div class="min-w-0 flex-1">
-                                        <div class="flex items-center gap-2">
+                                        <div class="flex flex-wrap items-center gap-2">
                                             <span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-neutral-dark">
                                                 <?= $compIndex + 1 ?>
                                             </span>

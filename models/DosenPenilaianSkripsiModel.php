@@ -579,9 +579,10 @@ class DosenPenilaianSkripsiModel
 
                     $scoreValue = $this->parseValidatedScore($raw, $maxNilai, $memberName, (string) $component['nama']);
                     $parsedScores[$compId] = [
-                        'nama'      => (string) $component['nama'],
-                        'skor'      => $scoreValue,
-                        'max_nilai' => (int) $component['max_nilai'],
+                        'nama'          => (string) $component['nama'],
+                        'parameter_uji' => $component['parameter_uji'] ?? null,
+                        'skor'          => $scoreValue,
+                        'max_nilai'     => (int) $component['max_nilai'],
                     ];
                     $totalScore += $scoreValue;
                 }
@@ -818,15 +819,31 @@ class DosenPenilaianSkripsiModel
                     $minBimbinganBaru = (int) $snap['min_bimbingan_baru'];
                 }
                 if (isset($snap['scores']) && is_array($snap['scores'])) {
+                    $compParamMap = [];
+                    foreach ($components as $comp) {
+                        $compParamMap[(string) $comp['id']] = $comp['parameter_uji'] ?? null;
+                    }
                     foreach ($snap['scores'] as $compId => $sInfo) {
                         $compName = is_array($sInfo) ? ($sInfo['nama'] ?? 'Komponen') : 'Komponen';
+                        $paramUji = is_array($sInfo)
+                            ? ($sInfo['parameter_uji'] ?? ($compParamMap[(string) $compId] ?? null))
+                            : ($compParamMap[(string) $compId] ?? null);
                         $skorVal = is_array($sInfo) ? ($sInfo['skor'] ?? 0) : (float) $sInfo;
                         $scoresList[] = [
-                            'name'  => $compName,
-                            'score' => $skorVal,
-                            'bobot' => (100 / max(1, count($snap['scores']))) . '%',
+                            'name'          => $compName,
+                            'parameter_uji' => $paramUji,
+                            'score'         => $skorVal,
+                            'bobot'         => (100 / max(1, count($snap['scores']))) . '%',
                         ];
                     }
+                    usort($scoresList, static function (array $a, array $b): int {
+                        $pa = trim((string) ($a['parameter_uji'] ?? ''));
+                        $pb = trim((string) ($b['parameter_uji'] ?? ''));
+                        if ($pa === '' && $pb !== '') return 1;
+                        if ($pa !== '' && $pb === '') return -1;
+                        $cmp = strcasecmp($pa, $pb);
+                        return $cmp !== 0 ? $cmp : strcasecmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
+                    });
                 }
             }
 
@@ -1240,10 +1257,10 @@ class DosenPenilaianSkripsiModel
         }
 
         $stmt = $this->db->prepare("
-            SELECT id, rubrik_id, nama, max_nilai, bobot
+            SELECT id, rubrik_id, nama, parameter_uji, max_nilai, bobot
             FROM komponen_penilaian
             WHERE rubrik_id = ? AND deleted_at IS NULL
-            ORDER BY created_at ASC
+            ORDER BY parameter_uji ASC NULLS LAST, created_at ASC, nama ASC
         ");
         $stmt->execute([$rubrikId]);
 
