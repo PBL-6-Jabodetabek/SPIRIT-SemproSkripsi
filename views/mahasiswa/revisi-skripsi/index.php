@@ -66,7 +66,7 @@ $initials = static function (string $name): string {
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-primary">Sidang Skripsi</p>
                 <h1 class="mt-1 text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Revisi Sidang Skripsi</h1>
-                <p class="mt-1 text-sm text-slate-500">Tinjau catatan dewan penguji, selesaikan perbaikan naskah secara luring, lalu ajukan ringkasan revisi ke dosen pembimbing.</p>
+                <p class="mt-1 text-sm text-slate-500">Tinjau catatan dewan penguji, selesaikan perbaikan naskah secara luring, lalu ajukan ringkasan revisi ke Ketua Penguji.</p>
             </div>
             <?php if ($isDone): ?>
                 <span class="inline-flex self-start rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 sm:self-center">
@@ -78,7 +78,7 @@ $initials = static function (string $name): string {
                 </span>
             <?php elseif ($isWaiting): ?>
                 <span class="inline-flex self-start rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 sm:self-center">
-                    Menunggu Review Pembimbing
+                    Menunggu Review Ketua Penguji
                 </span>
             <?php elseif ($eligible): ?>
                 <span class="inline-flex self-start rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 sm:self-center">
@@ -205,7 +205,7 @@ $initials = static function (string $name): string {
 
                     <?php if (!empty($revisi['catatan_dosen'])): ?>
                         <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-red-900">
-                            <p class="text-xs font-bold uppercase tracking-wider text-red-700">Catatan Penolakan Dosen Pembimbing</p>
+                            <p class="text-xs font-bold uppercase tracking-wider text-red-700">Catatan Penolakan Ketua Penguji</p>
                             <p class="mt-1.5 whitespace-pre-line text-sm font-medium leading-relaxed"><?= $escape($revisi['catatan_dosen']) ?></p>
                             <p class="mt-2 text-xs text-red-700">Silakan perbaiki kembali naskah Anda dan ajukan ulang ringkasan revisi melalui formulir di bawah ini.</p>
                         </div>
@@ -234,7 +234,7 @@ $initials = static function (string $name): string {
                         <?= $revisi !== null ? 'Perbarui Pengajuan Revisi Skripsi' : 'Formulir Pengajuan Revisi Skripsi' ?>
                     </h2>
                     <p class="mt-1 text-sm text-slate-500">
-                        Pemeriksaan dokumen fisik dilakukan secara luring bersama dewan penguji. Tuliskan ringkasan perubahan yang sudah Anda kerjakan untuk dikonfirmasi oleh dosen pembimbing.
+                        Pemeriksaan dokumen fisik dilakukan secara luring bersama dewan penguji. Tuliskan ringkasan perubahan yang sudah Anda kerjakan untuk dikonfirmasi oleh Ketua Penguji.
                     </p>
                 </div>
 
@@ -248,7 +248,7 @@ $initials = static function (string $name): string {
                         <textarea id="change-notes" name="catatan_perubahan" rows="5" required
                                   placeholder="Jelaskan bagian/bab yang telah diperbaiki sesuai arahan dewan penguji..."
                                   class="block w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $revisi !== null ? $escape($revisi['catatan'] ?? '') : '' ?></textarea>
-                        <p class="mt-1.5 text-xs text-slate-500">Ringkasan ini akan ditinjau oleh dosen pembimbing sebelum menyetujui penyelesaian revisi.</p>
+                        <p class="mt-1.5 text-xs text-slate-500">Ringkasan ini akan ditinjau oleh Ketua Penguji sebelum menyetujui penyelesaian revisi.</p>
                     </div>
 
                     <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">

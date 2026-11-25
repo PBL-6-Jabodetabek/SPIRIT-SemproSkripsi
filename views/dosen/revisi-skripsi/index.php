@@ -56,7 +56,7 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
         <div>
             <div class="flex items-center gap-2">
                 <span class="rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                    Dosen Pembimbing
+                    Ketua Penguji
                 </span>
                 <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
                     Sidang Skripsi
@@ -179,7 +179,7 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
     </section>
 </main>
 
-<!-- MODAL KONFIRMASI PENYELESAIAN REVISI (DOSEN PEMBIMBING) -->
+<!-- MODAL KONFIRMASI PENYELESAIAN REVISI (KETUA PENGUJI) -->
 <div id="modalKonfirmasiRevisi" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <!-- Backdrop Overlay -->
     <div id="modalBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"></div>
@@ -199,7 +199,7 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
                         Konfirmasi Persetujuan Revisi Skripsi
                     </h3>
                     <p class="text-xs text-slate-500 mt-1">
-                        Verifikasi penyelesaian revisi oleh Dosen Pembimbing.
+                        Verifikasi penyelesaian revisi oleh Ketua Penguji.
                     </p>
                 </div>
             </div>
