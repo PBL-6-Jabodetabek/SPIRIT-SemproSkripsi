@@ -5,6 +5,10 @@ require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
 $result = is_array($result ?? null) ? $result : [];
+$members = is_array($members ?? null) ? $members : [];
+$selectedMemberId = (string) ($selectedMemberId ?? ($result['id'] ?? ''));
+$success = $success ?? Auth::pullFlash('success');
+$error = $error ?? Auth::pullFlash('error');
 $scores = is_array($result['scores'] ?? null) && !empty($result['scores']) ? $result['scores'] : [];
 $totalScore = (float) ($result['total'] ?? 0);
 $passed = ($result['status'] ?? '') === 'Diterima';
@@ -36,6 +40,38 @@ $initials = static function (string $name): string {
 
 <!-- Struktur: Banner Hasil Sidang, Rincian Komponen Nilai, Catatan Dewan Penguji, dan Lembar Surat Persetujuan/Tindak Lanjut -->
 <main class="mx-auto max-w-5xl space-y-6 font-sans">
+    <?php if (!empty($success)): ?>
+        <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 shadow-sm" role="status">
+            <svg class="h-5 w-5 shrink-0 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            <span><?= $escape($success) ?></span>
+        </div>
+    <?php endif; ?>
+
+    <?php if (!empty($error)): ?>
+        <div class="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 shadow-sm" role="alert">
+            <svg class="h-5 w-5 shrink-0 text-red-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+            <span><?= $escape($error) ?></span>
+        </div>
+    <?php endif; ?>
+
+    <?php if (count($members) > 1): ?>
+        <nav class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Pilih anggota kelompok">
+            <span class="px-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Anggota Kelompok:</span>
+            <?php foreach ($members as $member): ?>
+                <?php
+                $memberId = (string) ($member['id'] ?? '');
+                $isActiveMember = $memberId !== '' && $memberId === $selectedMemberId;
+                ?>
+                <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil?mahasiswa=<?= rawurlencode($memberId) ?>"
+                   class="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-primary/40 <?= $isActiveMember ? 'bg-primary text-white shadow-sm' : 'bg-slate-100 text-slate-800 hover:bg-slate-200' ?>"
+                   <?= $isActiveMember ? 'aria-current="page"' : '' ?>>
+                    <span><?= $escape($member['student'] ?? '-') ?></span>
+                    <span class="opacity-75">(<?= $escape($member['nim'] ?? '-') ?>)</span>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+    <?php endif; ?>
+
     <!-- Header Informasi Mahasiswa & Status Sidang -->
     <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
@@ -44,17 +80,17 @@ $initials = static function (string $name): string {
                     <span class="rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                         Hasil Sidang Skripsi
                     </span>
-                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-neutral-dark">
+                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
                         TA <?= $escape($result['academic_year'] ?? '-') ?>
                     </span>
                 </div>
                 <div>
-                    <h1 class="text-2xl font-bold tracking-tight text-neutral-dark sm:text-3xl"><?= $escape($studentName) ?></h1>
-                    <p class="mt-1 text-sm font-semibold text-neutral-muted">NIM: <span class="text-neutral-dark"><?= $escape($result['nim'] ?? '-') ?></span> · Kelas <?= $escape($result['class'] ?? '-') ?></p>
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl"><?= $escape($studentName) ?></h1>
+                    <p class="mt-1 text-sm font-semibold text-slate-500">NIM: <span class="text-slate-800"><?= $escape($result['nim'] ?? '-') ?></span> · Kelas <?= $escape($result['class'] ?? '-') ?></p>
                 </div>
                 <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
-                    <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Judul Skripsi</p>
-                    <p class="mt-1 text-sm font-medium leading-relaxed text-neutral-dark"><?= $escape($result['topic'] ?? '-') ?></p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Judul Skripsi</p>
+                    <p class="mt-1 text-sm font-medium leading-relaxed text-slate-800"><?= $escape($result['topic'] ?? '-') ?></p>
                 </div>
             </div>
             <div class="flex shrink-0 flex-col gap-3 sm:items-end">
@@ -68,9 +104,9 @@ $initials = static function (string $name): string {
                     <?php endif; ?>
                     <?= $statusLabel ?>
                 </span>
-                <div class="text-xs text-neutral-muted sm:text-right space-y-0.5">
-                    <p><span class="font-bold text-neutral-dark">Jadwal:</span> <?= $escape($result['date'] ?? '-') ?> · <?= $escape($result['time'] ?? '-') ?></p>
-                    <p><span class="font-bold text-neutral-dark">Lokasi:</span> <?= $escape($result['location'] ?? '-') ?></p>
+                <div class="text-xs text-slate-500 sm:text-right space-y-0.5">
+                    <p><span class="font-bold text-slate-800">Jadwal:</span> <?= $escape($result['date'] ?? '-') ?> · <?= $escape($result['time'] ?? '-') ?></p>
+                    <p><span class="font-bold text-slate-800">Lokasi:</span> <?= $escape($result['location'] ?? '-') ?></p>
                 </div>
             </div>
         </div>
@@ -179,12 +215,26 @@ $initials = static function (string $name): string {
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-3 pt-2">
-                    <!-- Tombol Konfirmasi Surat Persetujuan Hasil Sidang -->
-                    <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/konfirmasi" class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                        <span>Surat Persetujuan &amp; Konfirmasi Sidang</span>
-                    </a>
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <!-- Form POST Konfirmasi Hasil Sidang -->
+                    <form id="formKonfirmasiHasil" method="POST" action="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/konfirmasi" class="flex flex-wrap items-center gap-2.5">
+                        <?= Auth::csrfField() ?>
+                        <input type="hidden" name="ta_id" value="<?= $escape($result['tugas_akhir_id'] ?? '') ?>">
+                        <input type="hidden" name="action_type" id="actionTypeInput" value="terima">
+
+                        <button type="submit" id="btnTerimaHasil"
+                                class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Terima Hasil Sidang</span>
+                        </button>
+
+                        <button type="button" id="btnTolakHasil"
+                                class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2.5 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-not-allowed disabled:opacity-50">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                            <span>Tolak Hasil</span>
+                        </button>
+                    </form>
+
                     <!-- Tombol Lanjut ke Revisi Skripsi -->
                     <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
                         <span>Lanjut ke Revisi Skripsi</span>
@@ -216,5 +266,33 @@ $initials = static function (string $name): string {
         <?php endif; ?>
     </section>
 </main>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const btnTolak = document.getElementById('btnTolakHasil');
+    const formKonfirmasi = document.getElementById('formKonfirmasiHasil');
+    const actionInput = document.getElementById('actionTypeInput');
+
+    if (btnTolak && formKonfirmasi) {
+        btnTolak.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (window.confirm('Jika Anda menolak, status Anda akan otomatis dikembalikan ke Bimbingan Skripsi. Apakah Anda yakin?')) {
+                if (actionInput) actionInput.value = 'tolak';
+                formKonfirmasi.submit();
+            }
+        });
+    }
+
+    if (formKonfirmasi) {
+        formKonfirmasi.addEventListener('submit', function (e) {
+            if (actionInput && actionInput.value === 'terima') {
+                if (!window.confirm('Apakah Anda yakin ingin menerima hasil sidang skripsi ini?')) {
+                    e.preventDefault();
+                }
+            }
+        });
+    }
+});
+</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
