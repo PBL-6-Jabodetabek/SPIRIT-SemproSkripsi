@@ -176,7 +176,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'sempro/bimbingan', 'hasil-sempro', 'sempro/pendaftaran'];
       $skripsiGroup   = ['bimbingan-skripsi', 'skripsi/bimbingan', 'hasil-skripsi', 'skripsi/pendaftaran'];
       $isProposalOpen = str_contains($requestPath, '/pengajuan-judul') || str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/hasil-sempro') || $isMahasiswaPendaftaranSemproPage || $isMahasiswaRevisiSemproPage;
-      $isSkripsiOpen  = str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi') || $isMahasiswaPendaftaranSkripsiPage || $isMahasiswaRevisiSkripsiPage;
+      $isSkripsiOpen  = str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi') || $isMahasiswaPendaftaranSkripsiPage || $isMahasiswaHasilSkripsiPage || $isMahasiswaRevisiSkripsiPage;
 
       // Grup menu Dosen
       $bimbinganGroup  = ['dosen/sempro/bimbingan', 'dosen/skripsi/bimbingan', 'dosen/skripsi/pengajuan'];
