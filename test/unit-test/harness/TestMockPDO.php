@@ -2107,6 +2107,41 @@ class TestMockPDO extends PDO
             return [['next_tahapan' => $max + 1]];
         }
 
+        if (stripos($norm, "FROM bimbingan WHERE tugas_akhir_id = ? AND tipe = ? AND deleted_at IS NULL AND status != 'diterima'") !== false) {
+            $taId = (string)($params[0] ?? '');
+            $tipe = (string)($params[1] ?? '');
+            $candidates = [];
+            foreach ($this->tables['bimbingan'] as $b) {
+                if (
+                    ($b['tugas_akhir_id'] ?? '') === $taId
+                    && ($b['tipe'] ?? '') === $tipe
+                    && ($b['deleted_at'] ?? null) === null
+                    && ($b['status'] ?? '') !== 'diterima'
+                ) {
+                    $candidates[] = $b;
+                }
+            }
+            usort($candidates, static function (array $a, array $b): int {
+                $cmp = ((int)($b['tahapan'] ?? 0)) <=> ((int)($a['tahapan'] ?? 0));
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+                return strcmp((string)($b['created_at'] ?? ''), (string)($a['created_at'] ?? ''));
+            });
+            if (empty($candidates)) {
+                return [];
+            }
+            $top = $candidates[0];
+            return [[
+                'id'                => $top['id'],
+                'tahapan'           => $top['tahapan'],
+                'status'            => $top['status'],
+                'topik_bimbingan'   => $top['topik_bimbingan'] ?? '',
+                'tanggal_bimbingan' => $top['tanggal_bimbingan'] ?? '',
+                'catatan'           => $top['catatan'] ?? null,
+            ]];
+        }
+
         if (stripos($norm, 'FROM bimbingan b JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id') !== false && stripos($norm, 'WHERE b.id = ? AND b.tipe = ? AND ta.mahasiswa_id = ?') !== false) {
             $id = (string)($params[0] ?? '');
             $tipe = (string)($params[1] ?? '');

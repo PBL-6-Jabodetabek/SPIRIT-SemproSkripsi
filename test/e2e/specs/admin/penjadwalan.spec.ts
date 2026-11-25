@@ -71,5 +71,42 @@ test.describe('E2E-ADM-JDW — Modul Penjadwalan Sempro & Skripsi Admin (sesi ad
       expect(response?.status(), 'UUID tidak valid harus menghasilkan HTTP 404').toBe(404);
       await expectNoServerLeak(page);
     });
+
+    test(`E2E-ADM-JDW-006 [${target.label}]: dropdown penguji unik menonaktifkan dosen yang sudah dipilih di dropdown penguji lain`, async ({
+      page,
+    }) => {
+      const jdwPage = new AdminPenjadwalanPage(page, target.basePath);
+      const response = await jdwPage.goto();
+      expect(response?.status()).toBe(200);
+
+      const examinerSelects = page.locator('select[data-examiner-select]');
+      expect(await examinerSelects.count()).toBeGreaterThanOrEqual(2);
+
+      const firstSelect = examinerSelects.nth(0);
+      const secondSelect = examinerSelects.nth(1);
+
+      const availableValues = await firstSelect.evaluate((el: HTMLSelectElement) =>
+        Array.from(el.options)
+          .filter((opt) => opt.value !== '' && !opt.disabled)
+          .map((opt) => opt.value)
+      );
+
+      if (availableValues.length >= 2) {
+        const [firstId, secondId] = availableValues;
+
+        await firstSelect.selectOption(firstId);
+        await expect(secondSelect.locator(`option[value="${firstId}"]`)).toBeDisabled();
+        await expect(secondSelect.locator(`option[value="${secondId}"]`)).toBeEnabled();
+
+        await firstSelect.selectOption(secondId);
+        await expect(secondSelect.locator(`option[value="${firstId}"]`)).toBeEnabled();
+        await expect(secondSelect.locator(`option[value="${secondId}"]`)).toBeDisabled();
+
+        await firstSelect.selectOption('');
+        await expect(secondSelect.locator(`option[value="${secondId}"]`)).toBeEnabled();
+      }
+
+      await expectNoServerLeak(page);
+    });
   }
 });
