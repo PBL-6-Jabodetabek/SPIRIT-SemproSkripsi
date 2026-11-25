@@ -125,7 +125,7 @@ class RevisiSempro
         }
 
         $ext  = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
-        $mime = $this->detectMimeType((string) $file['tmp_name'], (string) $file['name']);
+        $mime = $this->detectMimeType((string) $file['tmp_name']);
 
         if ($ext !== 'pdf' || $mime !== 'application/pdf') {
             Auth::flash('error', 'Format file dokumen tidak valid. Hanya file PDF yang diperbolehkan.');
@@ -185,14 +185,17 @@ class RevisiSempro
     }
 
     /**
-     * Mendeteksi MIME type file secara aman dengan fallback jika ext-fileinfo tidak aktif.
+     * Mendeteksi MIME type file berdasarkan isi file secara aman (fail-closed tanpa fallback ekstensi).
      *
      * @param string $filePath Path file fisik (tmp_name)
-     * @param string $originalName Nama asli file untuk fallback ekstensi
      * @return string
      */
-    private function detectMimeType(string $filePath, string $originalName = ''): string
+    private function detectMimeType(string $filePath): string
     {
+        if ($filePath === '' || !is_file($filePath) || !is_readable($filePath)) {
+            return 'application/octet-stream';
+        }
+
         // 1. Coba mime_content_type jika fungsi tersedia (ext-fileinfo aktif)
         if (function_exists('mime_content_type')) {
             $mime = @mime_content_type($filePath);
@@ -238,16 +241,7 @@ class RevisiSempro
             }
         }
 
-        // 5. Fallback pemetaan ekstensi
-        $ext = strtolower(pathinfo($originalName !== '' ? $originalName : $filePath, PATHINFO_EXTENSION));
-        $extMap = [
-            'pdf'  => 'application/pdf',
-            'jpg'  => 'image/jpeg',
-            'jpeg' => 'image/jpeg',
-            'png'  => 'image/png',
-            'webp' => 'image/webp',
-        ];
-
-        return $extMap[$ext] ?? 'application/octet-stream';
+        // 5. Fail-closed: jangan pernah fallback ke ekstensi nama file jika isi file tidak dikenali
+        return 'application/octet-stream';
     }
 }
