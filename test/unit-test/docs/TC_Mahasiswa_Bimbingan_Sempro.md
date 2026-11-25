@@ -10,7 +10,7 @@
 
 | Total Test Case | RBAC | Positif | Negatif | Boundary | Prioritas P0 | Prioritas P1 |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **9** | 2 | 5 | 1 | 1 | 6 | 3 |
+| **11** | 2 | 5 | 2 | 2 | 8 | 3 |
 
 ---
 
@@ -114,3 +114,26 @@
   1. Panggil `delete($pendingId)`.
   2. Verifikasi `deleted_at` terisi dan redirect ke `/mahasiswa/sempro/bimbingan`.
 - **Hasil yang Diharapkan (*Expected Result*):** Record bimbingan di-soft delete dan diarahkan ke `/mahasiswa/sempro/bimbingan`.
+
+### `TC-MHS-BIM-SMP-010` — `getUnacceptedBimbingan()`, `create()`, dan `store()` memblokir pengajuan bimbingan sempro baru saat ada bimbingan `pending` atau `ditolak`
+- **Kategori:** Negatif
+- **Prioritas:** P0 (Critical)
+- **Komponen Target:** `MahasiswaBimbinganSemproModel::getUnacceptedBimbingan()`, `BimbinganSempro::create()`, `BimbinganSempro::store()`
+- **Prasyarat (*Preconditions*):** Login sebagai `mahasiswa`; ada bimbingan sempro sebelumnya berstatus `'pending'` atau `'ditolak'`.
+- **Data Uji (*Test Data*):** Status `'pending'`, `'ditolak'`, dan `'diterima'`.
+- **Langkah Pengujian (*Test Steps*):**
+  1. Panggil `getUnacceptedBimbingan()`, `create()`, dan `store()` saat bimbingan sebelumnya berstatus `'pending'`.
+  2. Ubah status ke `'ditolak'` lalu ulangi pemanggilan `getUnacceptedBimbingan()`, `create()`, dan `store()`.
+  3. Ubah status ke `'diterima'` lalu panggil `getUnacceptedBimbingan()`.
+- **Hasil yang Diharapkan (*Expected Result*):** `create()` dan `store()` dialihkan ke `/mahasiswa/sempro/bimbingan` dengan pesan flash error spesifik saat masih ada bimbingan belum diterima; `getUnacceptedBimbingan()` mengembalikan `null` saat semua sudah `'diterima'`.
+
+### `TC-MHS-BIM-SMP-011` — `canDelete()` dan `delete()` menolak penghapusan bimbingan sempro berstatus `ditolak` atau `diterima`, namun mengizinkan `pending`
+- **Kategori:** Boundary
+- **Prioritas:** P0 (Critical)
+- **Komponen Target:** `MahasiswaBimbinganSemproModel::canDelete()`, `BimbinganSempro::delete()`
+- **Prasyarat (*Preconditions*):** Login sebagai `mahasiswa`; record bimbingan sempro tersedia.
+- **Data Uji (*Test Data*):** Status `'pending'`, `'ditolak'`, `'diterima'`.
+- **Langkah Pengujian (*Test Steps*):**
+  1. Verifikasi nilai balik `canDelete('pending')`, `canDelete('ditolak')`, dan `canDelete('diterima')`.
+  2. Panggil `delete($bimId)` untuk status `'ditolak'`, `'diterima'`, dan `'pending'`.
+- **Hasil yang Diharapkan (*Expected Result*):** Hanya `'pending'` yang mengembalikan `true` dan berhasil di-soft delete; `'ditolak'` dan `'diterima'` ditolak dengan flash error dan `deleted_at` tetap `null`.

@@ -10,7 +10,7 @@ test.describe('E2E-DSN-BIM — Modul Bimbingan Sempro & Skripsi Dosen (sesi dose
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/dosen\/sempro\/bimbingan\/?$/);
 
-    await expect(page.getByRole('heading', { level: 1, name: /bimbingan sempro/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /bimbingan proposal/i })).toBeVisible();
     await expect(dosenPage.filterNamaInput).toBeVisible();
     await expect(dosenPage.filterTanggalInput).toBeVisible();
 

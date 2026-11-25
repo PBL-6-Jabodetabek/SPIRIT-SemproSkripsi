@@ -1,6 +1,6 @@
 /**
  * Kredensial akun seed:
- * - admin: database/seeders/UserSeeder.php
+ * - admin: database/seeders/AdminSeeder.php
  * - dosen: database/seeders/DummyDosenSeeder.php (memiliki baris profil aktif di tabel `dosen`)
  * - mahasiswa: database/seeders/DummyMahasiswaSeeder.php (memiliki baris profil aktif di tabel `mahasiswa`)
  * Dapat di-override via environment variable untuk lingkungan staging.
