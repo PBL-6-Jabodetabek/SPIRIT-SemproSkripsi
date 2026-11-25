@@ -50,9 +50,9 @@ class AdminRubrikModel
     public function getComponents(string $rubrikId): array
     {
         if (!Uuid::isValid($rubrikId)) return [];
-        $stmt = $this->db->prepare('SELECT id, nama, bobot, max_nilai, created_at, updated_at
+        $stmt = $this->db->prepare('SELECT id, nama, parameter_uji, bobot, max_nilai, created_at, updated_at
                                     FROM komponen_penilaian
-                                    WHERE rubrik_id = ? AND deleted_at IS NULL ORDER BY nama');
+                                    WHERE rubrik_id = ? AND deleted_at IS NULL ORDER BY parameter_uji ASC NULLS LAST, nama ASC');
         $stmt->execute([$rubrikId]);
         $components = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -66,6 +66,32 @@ class AdminRubrikModel
         }
 
         return $components;
+    }
+
+    /**
+     * Mengelompokkan daftar komponen penilaian berdasarkan parameter_uji.
+     */
+    public function groupComponentsByParameterUji(array $components): array
+    {
+        $groups = [];
+        foreach ($components as $component) {
+            $rawParam = trim((string) ($component['parameter_uji'] ?? ''));
+            $key = $rawParam !== '' ? mb_strtolower($rawParam) : '__tanpa_kategori__';
+
+            if (!isset($groups[$key])) {
+                $groups[$key] = [
+                    'parameter_uji' => $rawParam !== '' ? $rawParam : null,
+                    'label'         => $rawParam !== '' ? $rawParam : 'Tanpa Parameter Uji',
+                    'total_bobot'   => 0.0,
+                    'components'    => [],
+                ];
+            }
+
+            $groups[$key]['total_bobot'] += (float) ($component['bobot'] ?? 0) * 100;
+            $groups[$key]['components'][] = $component;
+        }
+
+        return array_values($groups);
     }
 
     public function getAcademicYears(): array
@@ -183,7 +209,7 @@ class AdminRubrikModel
     public function getComponent(string $id, string $rubrikId): ?array
     {
         if (!Uuid::isValid($id) || !Uuid::isValid($rubrikId)) return null;
-        $stmt = $this->db->prepare('SELECT id, rubrik_id, nama, bobot, max_nilai FROM komponen_penilaian WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL LIMIT 1');
+        $stmt = $this->db->prepare('SELECT id, rubrik_id, nama, parameter_uji, bobot, max_nilai FROM komponen_penilaian WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL LIMIT 1');
         $stmt->execute([$id, $rubrikId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($row !== false && (float) $row['bobot'] > 1.000001) {
@@ -195,9 +221,12 @@ class AdminRubrikModel
     public function createComponent(string $rubrikId, array $data): string
     {
         $id = Uuid::uuid4()->toString();
-        $stmt = $this->db->prepare('INSERT INTO komponen_penilaian (id, rubrik_id, nama, bobot, max_nilai, created_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)');
-        $stmt->execute([$id, $rubrikId, trim($data['nama']), $data['bobot'], $data['max_nilai']]);
-        AuditTrailModel::log('INSERT', 'komponen_penilaian', ['id' => $id, 'rubrik_id' => $rubrikId] + $data, [], null, $this->db);
+        $parameterUji = isset($data['parameter_uji']) && trim((string) $data['parameter_uji']) !== ''
+            ? trim((string) $data['parameter_uji'])
+            : null;
+        $stmt = $this->db->prepare('INSERT INTO komponen_penilaian (id, rubrik_id, nama, parameter_uji, bobot, max_nilai, created_at) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)');
+        $stmt->execute([$id, $rubrikId, trim($data['nama']), $parameterUji, $data['bobot'], $data['max_nilai']]);
+        AuditTrailModel::log('INSERT', 'komponen_penilaian', ['id' => $id, 'rubrik_id' => $rubrikId] + $data + ['parameter_uji' => $parameterUji], [], null, $this->db);
         return $id;
     }
 
@@ -205,9 +234,12 @@ class AdminRubrikModel
     {
         $old = $this->getComponent($id, $rubrikId);
         if ($old === null) return false;
-        $stmt = $this->db->prepare('UPDATE komponen_penilaian SET nama = ?, bobot = ?, max_nilai = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL');
-        $ok = $stmt->execute([trim($data['nama']), $data['bobot'], $data['max_nilai'], $id, $rubrikId]);
-        if ($ok) AuditTrailModel::log('UPDATE', 'komponen_penilaian', ['id' => $id, 'rubrik_id' => $rubrikId] + $data, $old, null, $this->db);
+        $parameterUji = isset($data['parameter_uji']) && trim((string) $data['parameter_uji']) !== ''
+            ? trim((string) $data['parameter_uji'])
+            : null;
+        $stmt = $this->db->prepare('UPDATE komponen_penilaian SET nama = ?, parameter_uji = ?, bobot = ?, max_nilai = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL');
+        $ok = $stmt->execute([trim($data['nama']), $parameterUji, $data['bobot'], $data['max_nilai'], $id, $rubrikId]);
+        if ($ok) AuditTrailModel::log('UPDATE', 'komponen_penilaian', ['id' => $id, 'rubrik_id' => $rubrikId] + $data + ['parameter_uji' => $parameterUji], $old, null, $this->db);
         return $ok;
     }
 
@@ -219,6 +251,67 @@ class AdminRubrikModel
         $ok = $stmt->execute([$id, $rubrikId]);
         if ($ok) AuditTrailModel::log('DELETE', 'komponen_penilaian', ['deleted_at' => date('Y-m-d H:i:s')], $old, null, $this->db);
         return $ok;
+    }
+
+    /**
+     * Sinkronisasi seluruh komponen penilaian milik satu rubrik saat simpan/perbarui form rubrik.
+     */
+    public function syncComponents(string $rubrikId, array $components, string $tipe): void
+    {
+        if (!Uuid::isValid($rubrikId)) {
+            return;
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+        try {
+            $stmt = $this->db->prepare('SELECT id FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL');
+            $stmt->execute([$rubrikId]);
+            $existingIds = $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [];
+
+            $retainedIds = [];
+            foreach ($components as $comp) {
+                $compId = trim((string) ($comp['id'] ?? ''));
+                $parameterUji = ($tipe === 'skripsi' && trim((string) ($comp['parameter_uji'] ?? '')) !== '')
+                    ? trim((string) $comp['parameter_uji'])
+                    : null;
+                $bobot = $tipe === 'sempro' ? 1.0 : ((float) $comp['bobot'] / 100);
+                $compData = [
+                    'nama'          => trim((string) $comp['nama']),
+                    'parameter_uji' => $parameterUji,
+                    'bobot'         => $bobot,
+                    'max_nilai'     => 100,
+                ];
+
+                if ($compId !== '' && Uuid::isValid($compId) && in_array($compId, $existingIds, true)) {
+                    $this->updateComponent($compId, $rubrikId, $compData);
+                    $retainedIds[] = $compId;
+                } else {
+                    $retainedIds[] = $this->createComponent($rubrikId, $compData);
+                }
+            }
+
+            foreach ($existingIds as $existingId) {
+                if (!in_array((string) $existingId, $retainedIds, true)) {
+                    $this->deleteComponent((string) $existingId, $rubrikId);
+                }
+            }
+
+            if ($tipe === 'sempro') {
+                $this->rebalanceSemproComponents($rubrikId);
+            }
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function rebalanceSemproComponents(string $rubrikId): void

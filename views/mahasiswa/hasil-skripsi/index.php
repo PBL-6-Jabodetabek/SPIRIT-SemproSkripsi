@@ -82,7 +82,29 @@ $studentName = (string) ($result['student'] ?? 'Mahasiswa');
                             </td>
                         </tr>
                     <?php else: ?>
+                        <?php
+                        $hasParamGrouping = false;
+                        foreach ($scores as $s) {
+                            if (trim((string) ($s['parameter_uji'] ?? '')) !== '') {
+                                $hasParamGrouping = true;
+                                break;
+                            }
+                        }
+                        $lastParamGroup = null;
+                        ?>
                         <?php foreach ($scores as $score): ?>
+                            <?php
+                            $paramGroup = trim((string) ($score['parameter_uji'] ?? ''));
+                            $paramLabel = $paramGroup !== '' ? $paramGroup : 'Tanpa Parameter Uji';
+                            if ($hasParamGrouping && $paramLabel !== $lastParamGroup):
+                                $lastParamGroup = $paramLabel;
+                            ?>
+                                <tr class="bg-slate-50/80">
+                                    <td colspan="3" class="px-5 py-2 text-xs font-bold uppercase tracking-wider text-primary sm:px-6">
+                                        <?= $escape($paramLabel) ?>
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
                             <tr>
                                 <td class="px-5 py-4 font-medium text-slate-700 sm:px-6"><?= $escape($score['name'] ?? '-') ?></td>
                                 <td class="px-5 py-4 text-center text-slate-600"><?= $escape($score['bobot'] ?? '-') ?></td>

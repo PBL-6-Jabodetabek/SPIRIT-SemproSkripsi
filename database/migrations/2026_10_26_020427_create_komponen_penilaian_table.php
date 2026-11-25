@@ -11,6 +11,8 @@ return new class {
                 bobot DOUBLE PRECISION NOT NULL,
                 max_nilai INTEGER NOT NULL,
                 
+                parameter_uji VARCHAR(150) DEFAULT NULL,
+
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,

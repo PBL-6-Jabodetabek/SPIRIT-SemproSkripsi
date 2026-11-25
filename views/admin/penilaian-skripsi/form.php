@@ -133,12 +133,32 @@ $formAction = $isEdit
                         </header>
 
                         <div class="divide-y divide-slate-100 p-6 space-y-4">
+                            <?php
+                            $hasParamGrouping = false;
+                            foreach ($components as $c) {
+                                if (trim((string) ($c['parameter_uji'] ?? '')) !== '') {
+                                    $hasParamGrouping = true;
+                                    break;
+                                }
+                            }
+                            $lastParamGroup = null;
+                            ?>
                             <?php foreach ($components as $compIndex => $comp): ?>
                                 <?php
                                 $compId = (string) $comp['id'];
                                 $compMax = (float) $comp['max_nilai'];
                                 $val = $memberScores[$compId] ?? '';
+                                $paramGroup = trim((string) ($comp['parameter_uji'] ?? ''));
+                                $paramLabel = $paramGroup !== '' ? $paramGroup : 'Tanpa Parameter Uji';
+                                if ($hasParamGrouping && $paramLabel !== $lastParamGroup):
+                                    $lastParamGroup = $paramLabel;
                                 ?>
+                                    <div class="pt-4 first:pt-0">
+                                        <span class="inline-flex items-center rounded-md bg-blue-50 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-blue-700">
+                                            <?= $escape($paramLabel) ?>
+                                        </span>
+                                    </div>
+                                <?php endif; ?>
                                 <div class="flex flex-col gap-3 pt-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between">
                                     <div class="min-w-0 flex-1">
                                         <p class="text-sm font-semibold text-slate-800"><?= $compIndex + 1 ?>. <?= $escape($comp['nama'] ?? '-') ?></p>
