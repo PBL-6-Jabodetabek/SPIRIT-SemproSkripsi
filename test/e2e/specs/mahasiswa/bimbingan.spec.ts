@@ -14,7 +14,7 @@ test.describe('E2E-MHS-BIM — Modul Bimbingan & Topik Mahasiswa (sesi mahasiswa
     await expectNoServerLeak(page);
   });
 
-  test('E2E-MHS-BIM-002: halaman bimbingan sempro /mahasiswa/sempro/bimbingan memuat form tambah log dan riwayat', async ({
+  test('E2E-MHS-BIM-002: halaman bimbingan proposal /mahasiswa/sempro/bimbingan memuat daftar riwayat dan tombol/guard tambah log', async ({
     page,
   }) => {
     const response = await page.goto('/mahasiswa/sempro/bimbingan');
@@ -22,10 +22,20 @@ test.describe('E2E-MHS-BIM — Modul Bimbingan & Topik Mahasiswa (sesi mahasiswa
     await expect(page).toHaveURL(/\/mahasiswa\/sempro\/bimbingan\/?$/);
 
     await expect(page.getByRole('heading', { level: 1, name: /log bimbingan proposal/i })).toBeVisible();
-    await expect(page.locator('#bimbingan-form')).toBeVisible();
-    await expect(page.locator('#tanggal_bimbingan')).toBeVisible();
-    await expect(page.locator('#topik_bimbingan')).toBeVisible();
-    await expect(page.locator('#submit-log')).toBeVisible();
+    await expect(page.locator('#history-title')).toBeVisible();
+    await expect(page.locator('#history-count')).toBeVisible();
+
+    const addLogLink = page.locator('#btn-tambah-log');
+    const disabledAddButton = page.getByRole('button', { name: /tambah log bimbingan/i });
+
+    if ((await addLogLink.count()) > 0) {
+      await expect(addLogLink).toBeVisible();
+      await expect(addLogLink).toHaveAttribute('href', /\/mahasiswa\/sempro\/bimbingan\/create$/);
+    } else {
+      await expect(disabledAddButton).toBeVisible();
+      await expect(disabledAddButton).toBeDisabled();
+      await expect(page.locator('main [role="alert"]').first()).toBeVisible();
+    }
 
     await expectNoServerLeak(page);
   });
