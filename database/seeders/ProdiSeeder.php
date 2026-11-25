@@ -8,7 +8,7 @@ require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
-class DummyProdiSeeder extends Seeder
+class ProdiSeeder extends Seeder
 {
     /**
      * Run the database seeds.

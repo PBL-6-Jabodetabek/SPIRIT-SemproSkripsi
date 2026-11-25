@@ -4,8 +4,11 @@ if (!class_exists('Seeder')) {
     require_once dirname(__DIR__, 2) . '/tools/make-seeder.php';
 }
 
+require_once dirname(__DIR__, 2) . '/core/Env.php';
+
 require_once __DIR__ . '/AdminSeeder.php';
-require_once __DIR__ . '/DummyProdiSeeder.php';
+require_once __DIR__ . '/ProdiSeeder.php';
+
 require_once __DIR__ . '/DummyTahunAkademikSeeder.php';
 require_once __DIR__ . '/DummyLokasiSeeder.php';
 require_once __DIR__ . '/DummyRubrikPenilaianSeeder.php';
@@ -26,7 +29,15 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             AdminSeeder::class,
-            DummyProdiSeeder::class,
+            ProdiSeeder::class,
+        ]);
+        
+        if (strtolower((string) env('APP_ENV', 'local')) === 'production') {
+            echo "\tINFO | APP_ENV=production terdeteksi: UserSeeder dan Dummy*Seeder dilewati.\n";
+            return;
+        }
+
+        $this->call([
             DummyTahunAkademikSeeder::class,
             DummyLokasiSeeder::class,
             DummyRubrikPenilaianSeeder::class,
