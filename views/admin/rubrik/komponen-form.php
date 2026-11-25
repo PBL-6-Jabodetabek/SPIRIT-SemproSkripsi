@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../layout/header.php';
 $old = $old ?? [];
 $rubrik = $rubrik ?? [];
 $component = $component ?? [];
+$parameterUjiOptions = is_array($parameterUjiOptions ?? null) ? $parameterUjiOptions : [];
 $val = static fn(string $key, $default = ''): string => (string) ($old[$key] ?? $default);
 $isSempro = ($rubrik['tipe'] ?? '') === 'sempro';
 $componentWeight = (float) ($component['bobot'] ?? 0) * 100;
@@ -46,6 +47,19 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
             </div>
 
             <?php if (!$isSempro): ?>
+                <div class="flex flex-col gap-1.5">
+                    <label for="parameter_uji" class="<?= $labelClass ?>">Parameter Uji</label>
+                    <input id="parameter_uji" name="parameter_uji" type="text" maxlength="150" list="parameter-uji-list" value="<?= htmlspecialchars($val('parameter_uji', $component['parameter_uji'] ?? '')) ?>" placeholder="Contoh: Presentasi, Produk / Sistem, Laporan" class="<?= $inputClass ?>">
+                    <?php if (!empty($parameterUjiOptions)): ?>
+                        <datalist id="parameter-uji-list">
+                            <?php foreach ($parameterUjiOptions as $paramOption): ?>
+                                <option value="<?= htmlspecialchars((string) $paramOption) ?>"></option>
+                            <?php endforeach; ?>
+                        </datalist>
+                    <?php endif; ?>
+                    <p class="text-xs text-slate-400">Opsional. Digunakan sebagai kategori komponen pada rubrik skripsi.</p>
+                </div>
+
                 <div class="flex flex-col gap-1.5">
                     <label for="bobot" class="<?= $labelClass ?>">Bobot <span class="text-red-500">*</span></label>
                     <div class="relative">

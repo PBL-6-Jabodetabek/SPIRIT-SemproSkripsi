@@ -10,10 +10,21 @@ $components = $components ?? [];
 $val = static fn(string $key, $default = ''): string => (string) ($old[$key] ?? $default);
 $action = $isEdit ? BASE_URL . '/admin/rubrik/' . rawurlencode((string) $rubrik['id']) . '/update' : BASE_URL . '/admin/rubrik/store';
 $selectedAcademicYearId = $val('tahun_akademik_id', $rubrik['tahun_akademik_id'] ?? '');
+$componentIds = $old['komponen_id'] ?? array_column($components, 'id');
 $componentNames = $old['komponen_nama'] ?? array_column($components, 'nama');
+$componentParams = $old['komponen_parameter_uji'] ?? array_column($components, 'parameter_uji');
 $componentWeights = $old['komponen_bobot'] ?? array_map(static fn($item) => (string) ((float) ($item['bobot'] ?? 0) * 100), $components);
 if (!$componentNames) $componentNames = [''];
+if (!$componentIds) $componentIds = array_fill(0, count($componentNames), '');
+if (!$componentParams) $componentParams = array_fill(0, count($componentNames), '');
 if (!$componentWeights) $componentWeights = array_fill(0, count($componentNames), '');
+$parameterUjiOptions = [];
+foreach ($components as $item) {
+  $param = trim((string) ($item['parameter_uji'] ?? ''));
+  if ($param !== '' && !in_array($param, $parameterUjiOptions, true)) {
+    $parameterUjiOptions[] = $param;
+  }
+}
 $selectedType = $val('tipe', $rubrik['tipe'] ?? 'sempro');
 $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition';
 ?>
@@ -65,9 +76,13 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
       </div>
       <div id="component-list" class="space-y-3">
         <?php foreach ($componentNames as $i => $name): ?>
-          <div class="component-row grid grid-cols-1 md:grid-cols-[2.5rem_minmax(0,1fr)_9rem_9rem_2.5rem] gap-3 items-center rounded-xl border border-slate-200 bg-white p-3">
+          <div class="component-row grid grid-cols-1 md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_9rem_9rem_2.5rem] gap-3 items-center rounded-xl border border-slate-200 bg-white p-3">
+            <input type="hidden" name="komponen_id[]" value="<?= htmlspecialchars((string) ($componentIds[$i] ?? '')) ?>">
             <span class="component-number flex items-center justify-center w-10 h-10 rounded-lg bg-slate-100 text-sm font-bold text-slate-600"><?= $i + 1 ?></span>
             <input name="komponen_nama[]" type="text" maxlength="150" required value="<?= htmlspecialchars((string) $name) ?>" placeholder="Nama komponen" aria-label="Nama komponen <?= $i + 1 ?>" class="component-name <?= $inputClass ?>">
+            <div class="weight-field">
+              <input name="komponen_parameter_uji[]" type="text" maxlength="150" list="parameter-uji-list" value="<?= htmlspecialchars((string) ($componentParams[$i] ?? '')) ?>" placeholder="Parameter uji (opsional)" aria-label="Parameter uji komponen <?= $i + 1 ?>" class="<?= $inputClass ?>">
+            </div>
             <div class="weight-field relative">
               <input name="komponen_bobot[]" type="number" min="0" max="100" step="any" value="<?= htmlspecialchars((string) ($componentWeights[$i] ?? '')) ?>" placeholder="Bobot" aria-label="Bobot komponen <?= $i + 1 ?>" class="component-weight <?= $inputClass ?> appearance-none pr-20">
               <div class="absolute inset-y-0 right-2 flex items-center gap-1"><span class="text-sm text-slate-400 mr-1">%</span><div class="flex flex-col"><button type="button" data-weight-step="1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Naikkan bobot 1"><svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button><button type="button" data-weight-step="-1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Turunkan bobot 1"><svg class="h-3 w-3 rotate-180" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button></div></div>
@@ -79,10 +94,19 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
           </div>
         <?php endforeach; ?>
       </div>
+      <?php if (!empty($parameterUjiOptions)): ?>
+        <datalist id="parameter-uji-list">
+          <?php foreach ($parameterUjiOptions as $paramOption): ?>
+            <option value="<?= htmlspecialchars($paramOption) ?>"></option>
+          <?php endforeach; ?>
+        </datalist>
+      <?php endif; ?>
       <template id="component-template">
-        <div class="component-row grid grid-cols-1 md:grid-cols-[2.5rem_minmax(0,1fr)_9rem_9rem_2.5rem] gap-3 items-center rounded-xl border border-slate-200 bg-white p-3">
+        <div class="component-row grid grid-cols-1 md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_9rem_9rem_2.5rem] gap-3 items-center rounded-xl border border-slate-200 bg-white p-3">
+          <input type="hidden" name="komponen_id[]" value="">
           <span class="component-number flex items-center justify-center w-10 h-10 rounded-lg bg-slate-100 text-sm font-bold text-slate-600"></span>
           <input name="komponen_nama[]" type="text" maxlength="150" required placeholder="Nama komponen" class="component-name <?= $inputClass ?>">
+          <div class="weight-field"><input name="komponen_parameter_uji[]" type="text" maxlength="150" list="parameter-uji-list" placeholder="Parameter uji (opsional)" class="<?= $inputClass ?>"></div>
           <div class="weight-field relative"><input name="komponen_bobot[]" type="number" min="0" max="100" step="any" placeholder="Bobot" class="component-weight <?= $inputClass ?> appearance-none pr-20"><div class="absolute inset-y-0 right-2 flex items-center gap-1"><span class="text-sm text-slate-400 mr-1">%</span><div class="flex flex-col"><button type="button" data-weight-step="1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Naikkan bobot 1"><svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button><button type="button" data-weight-step="-1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Turunkan bobot 1"><svg class="h-3 w-3 rotate-180" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button></div></div></div>
           <input name="komponen_max_nilai[]" type="number" value="100" readonly class="<?= $inputClass ?> bg-slate-50 text-slate-500 cursor-not-allowed">
           <button type="button" class="remove-component inline-flex items-center justify-center w-10 h-10 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus komponen"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>

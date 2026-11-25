@@ -571,9 +571,10 @@ class AdminPenilaianSkripsiModel
 
                 $scoreVal = $this->parseScore($raw, $maxNilai, $memberName, (string) $component['nama']);
                 $parsedScores[$compId] = [
-                    'nama'      => (string) $component['nama'],
-                    'skor'      => $scoreVal,
-                    'max_nilai' => (int) $component['max_nilai'],
+                    'nama'          => (string) $component['nama'],
+                    'parameter_uji' => $component['parameter_uji'] ?? null,
+                    'skor'          => $scoreVal,
+                    'max_nilai'     => (int) $component['max_nilai'],
                 ];
                 $totalScore += $scoreVal;
             }
@@ -818,10 +819,10 @@ class AdminPenilaianSkripsiModel
         }
 
         $stmt = $this->db->prepare("
-            SELECT id, rubrik_id, nama, max_nilai, bobot
+            SELECT id, rubrik_id, nama, parameter_uji, max_nilai, bobot
             FROM komponen_penilaian
             WHERE rubrik_id = ? AND deleted_at IS NULL
-            ORDER BY created_at ASC
+            ORDER BY parameter_uji ASC NULLS LAST, created_at ASC, nama ASC
         ");
         $stmt->execute([$rubrikId]);
 

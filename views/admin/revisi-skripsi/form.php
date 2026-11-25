@@ -63,10 +63,10 @@ if (!empty($rev['deadline'])) {
 
                 <div>
                     <label for="dosen_id" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Dosen Pembimbing <span class="text-red-500">*</span>
+                        Ketua Penguji <span class="text-red-500">*</span>
                     </label>
                     <select id="dosen_id" name="dosen_id" required class="block w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        <option value="">-- Pilih Dosen Pembimbing --</option>
+                        <option value="">-- Pilih Ketua Penguji --</option>
                         <?php foreach ($dosenList as $d): ?>
                             <?php
                             $dName = trim((!empty($d['gelar_depan']) ? $d['gelar_depan'] . ' ' : '') . $d['nama_lengkap'] . (!empty($d['gelar_belakang']) ? ', ' . $d['gelar_belakang'] : ''));
@@ -81,7 +81,7 @@ if (!empty($rev['deadline'])) {
                     <p class="mt-0.5 text-sm font-bold text-slate-800"><?= $escape($rev['nama_mahasiswa'] ?? '-') ?> (<?= $escape($rev['nim'] ?? '-') ?>)</p>
                     <p class="mt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Judul Skripsi:</p>
                     <p class="mt-0.5 text-sm text-slate-700"><?= $escape($rev['judul_skripsi'] ?? '-') ?></p>
-                    <p class="mt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Pembimbing:</p>
+                    <p class="mt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Ketua Penguji:</p>
                     <p class="mt-0.5 text-sm text-slate-700"><?= $escape($rev['dosen_lengkap'] ?? '-') ?></p>
                 </div>
             <?php endif; ?>

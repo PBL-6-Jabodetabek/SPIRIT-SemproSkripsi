@@ -22,6 +22,7 @@ $studentNim = trim((string) ($ta['nim'] ?? ($currentUser['nim'] ?? '-')));
 $studentProdi = trim((string) ($ta['nama_prodi'] ?? '-'));
 $thesisTitle = trim((string) ($ta['judul'] ?? '-'));
 $advisorName = trim((string) ($ta['pembimbing_lengkap'] ?? '-'));
+$chairExaminerName = trim((string) ($ta['ketua_penguji_lengkap'] ?? '-'));
 $academicYear = trim(
     (string) ($ta['tahun_akademik_tahun'] ?? '')
     . (!empty($ta['tahun_akademik_semester']) ? ' / ' . ucfirst((string) $ta['tahun_akademik_semester']) : '')
@@ -119,8 +120,9 @@ $initials = static function (string $name): string {
                     </p>
                 </div>
                 <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
-                    <p class="font-semibold uppercase tracking-wider text-slate-500">Dosen Pembimbing</p>
-                    <p class="mt-0.5 text-sm font-bold text-slate-800"><?= $escape($advisorName !== '' ? $advisorName : '-') ?></p>
+                    <p class="font-semibold uppercase tracking-wider text-slate-500">Ketua Penguji (Konfirmasi Revisi)</p>
+                    <p class="mt-0.5 text-sm font-bold text-slate-800"><?= $escape($chairExaminerName !== '' ? $chairExaminerName : '-') ?></p>
+                    <p class="mt-1 text-xs text-slate-500">Pembimbing: <?= $escape($advisorName !== '' ? $advisorName : '-') ?></p>
                 </div>
             </div>
 

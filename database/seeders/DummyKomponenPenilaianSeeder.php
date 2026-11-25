@@ -70,24 +70,28 @@ class DummyKomponenPenilaianSeeder extends Seeder
         // 4. Komponen Penilaian Skripsi (4 komponen, bobot proporsional: 0.35 + 0.25 + 0.20 + 0.20 = total 1.00)
         $komponenSkripsi = [
             [
-                'nama'      => 'Kualitas Produk / Sistem / Hasil Karya',
-                'bobot'     => 0.35,
-                'max_nilai' => 100,
+                'nama'          => 'Kualitas Produk / Sistem / Hasil Karya',
+                'parameter_uji' => 'Produk / Sistem',
+                'bobot'         => 0.35,
+                'max_nilai'     => 100,
             ],
             [
-                'nama'      => 'Metodologi dan Analisis Pembahasan',
-                'bobot'     => 0.25,
-                'max_nilai' => 100,
+                'nama'          => 'Metodologi dan Analisis Pembahasan',
+                'parameter_uji' => 'Laporan & Metodologi',
+                'bobot'         => 0.25,
+                'max_nilai'     => 100,
             ],
             [
-                'nama'      => 'Tata Tulis Laporan Skripsi dan Publikasi Ilmiah',
-                'bobot'     => 0.20,
-                'max_nilai' => 100,
+                'nama'          => 'Tata Tulis Laporan Skripsi dan Publikasi Ilmiah',
+                'parameter_uji' => 'Laporan & Metodologi',
+                'bobot'         => 0.20,
+                'max_nilai'     => 100,
             ],
             [
-                'nama'      => 'Presentasi, Demonstrasi, dan Tanya Jawab',
-                'bobot'     => 0.20,
-                'max_nilai' => 100,
+                'nama'          => 'Presentasi, Demonstrasi, dan Tanya Jawab',
+                'parameter_uji' => 'Presentasi & Tanya Jawab',
+                'bobot'         => 0.20,
+                'max_nilai'     => 100,
             ],
         ];
 
@@ -98,6 +102,10 @@ class DummyKomponenPenilaianSeeder extends Seeder
 
         foreach ($daftarKomponen as $rubrikId => $komponens) {
             foreach ($komponens as $k) {
+                $parameterUji = isset($k['parameter_uji']) && trim((string) $k['parameter_uji']) !== ''
+                    ? trim((string) $k['parameter_uji'])
+                    : null;
+
                 $checkStmt = $pdo->prepare('
                     SELECT id FROM komponen_penilaian 
                     WHERE rubrik_id = ? AND LOWER(nama) = LOWER(?) AND deleted_at IS NULL 
@@ -109,23 +117,25 @@ class DummyKomponenPenilaianSeeder extends Seeder
                 if ($existingId) {
                     $updateStmt = $pdo->prepare('
                         UPDATE komponen_penilaian 
-                        SET bobot = ?, max_nilai = ?, updated_at = CURRENT_TIMESTAMP 
+                        SET parameter_uji = ?, bobot = ?, max_nilai = ?, updated_at = CURRENT_TIMESTAMP 
                         WHERE id = ?
                     ');
                     $updateStmt->execute([
+                        $parameterUji,
                         $k['bobot'],
                         $k['max_nilai'],
                         $existingId,
                     ]);
                 } else {
                     $insertStmt = $pdo->prepare('
-                        INSERT INTO komponen_penilaian (id, rubrik_id, nama, bobot, max_nilai, created_at)
-                        VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                        INSERT INTO komponen_penilaian (id, rubrik_id, nama, parameter_uji, bobot, max_nilai, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                     ');
                     $insertStmt->execute([
                         Uuid::uuid4()->toString(),
                         $rubrikId,
                         $k['nama'],
+                        $parameterUji,
                         $k['bobot'],
                         $k['max_nilai'],
                     ]);

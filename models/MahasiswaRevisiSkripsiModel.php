@@ -79,7 +79,62 @@ class MahasiswaRevisiSkripsiModel
             . (!empty($row['pembimbing_gelar_belakang']) ? ', ' . $row['pembimbing_gelar_belakang'] : '')
         );
 
+        $ketuaPenguji = $this->getKetuaPenguji((string) $row['tugas_akhir_id']);
+        $row['ketua_penguji_id'] = $ketuaPenguji['dosen_id'] ?? null;
+        $row['ketua_penguji_lengkap'] = $ketuaPenguji['nama_lengkap'] ?? '-';
+
         return $row;
+    }
+
+    /**
+     * Ambil informasi Dosen Ketua Penguji untuk sidang skripsi tugas akhir ini.
+     */
+    public function getKetuaPenguji(string $tugasAkhirId): ?array
+    {
+        if (!Uuid::isValid($tugasAkhirId)) {
+            return null;
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT pg.dosen_id,
+                   pg.peran,
+                   d.nama_lengkap,
+                   d.gelar_depan,
+                   d.gelar_belakang
+            FROM penguji pg
+            JOIN dosen d ON d.id = pg.dosen_id AND d.deleted_at IS NULL
+            JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
+            JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
+            JOIN tugas_akhir ta_cur ON ta_cur.id = ? AND ta_cur.deleted_at IS NULL
+            JOIN mahasiswa m_cur ON m_cur.id = ta_cur.mahasiswa_id AND m_cur.deleted_at IS NULL
+            WHERE pg.kategori = 'skripsi'
+              AND pg.deleted_at IS NULL
+              AND LOWER(pg.peran) LIKE '%ketua%'
+              AND (
+                  pg.tugas_akhir_id = ta_cur.id
+                  OR (m_cur.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m_cur.kelompok_id)
+              )
+            ORDER BY CASE WHEN pg.tugas_akhir_id = ta_cur.id THEN 0 ELSE 1 END, pg.created_at ASC
+            LIMIT 1
+        ");
+        $stmt->execute([$tugasAkhirId]);
+        $chair = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$chair) {
+            return null;
+        }
+
+        $chairName = trim(
+            (!empty($chair['gelar_depan']) ? $chair['gelar_depan'] . ' ' : '')
+            . (string) $chair['nama_lengkap']
+            . (!empty($chair['gelar_belakang']) ? ', ' . $chair['gelar_belakang'] : '')
+        );
+
+        return [
+            'dosen_id'     => (string) $chair['dosen_id'],
+            'peran'        => (string) ($chair['peran'] ?? 'Ketua Penguji'),
+            'nama_lengkap' => $chairName !== '' ? $chairName : 'Ketua Penguji',
+        ];
     }
 
     /**
@@ -228,12 +283,13 @@ class MahasiswaRevisiSkripsiModel
 
                 $updStmt = $this->db->prepare('
                     UPDATE revisi_skripsi
-                    SET catatan = ?,
+                    SET dosen_id = ?,
+                        catatan = ?,
                         status = FALSE,
                         created_at = CURRENT_TIMESTAMP
                     WHERE id = ?
                 ');
-                $updStmt->execute([$catatan, $revisiId]);
+                $updStmt->execute([$dosenId, $catatan, $revisiId]);
             } else {
                 $revisiId = Uuid::uuid4()->toString();
                 $insStmt = $this->db->prepare("

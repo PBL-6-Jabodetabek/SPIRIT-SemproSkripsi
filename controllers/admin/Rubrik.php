@@ -54,15 +54,30 @@ class Rubrik
     public function store(): void
     {
         $data = $this->rubrikInput();
+        $hasComponentPayload = array_key_exists('komponen_nama', $_POST);
+        $components = $hasComponentPayload ? $this->rubrikComponentsInput() : [];
         $errors = $this->validateRubrik($data);
+        if ($hasComponentPayload) {
+            $errors = array_merge($errors, $this->validateRubrikComponents($components, $data['tipe']));
+        }
         if ($errors) {
             $this->backWithErrors($errors, $_POST, '/admin/rubrik/create');
         }
+        $startedTx = $this->model->beginTransaction();
         try {
             $id = $this->model->create($data);
+            if ($hasComponentPayload) {
+                $this->model->syncComponents($id, $components, $data['tipe']);
+            }
+            if ($startedTx) {
+                $this->model->commit();
+            }
             Auth::flash('success', 'Rubrik berhasil ditambahkan.');
             header('Location: ' . BASE_URL . '/admin/rubrik/' . $id);
         } catch (Throwable $e) {
+            if ($startedTx) {
+                $this->model->rollBack();
+            }
             error_log('admin/Rubrik::store error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menyimpan rubrik.');
             header('Location: ' . BASE_URL . '/admin/rubrik/create');
@@ -78,9 +93,13 @@ class Rubrik
             require __DIR__ . '/../../views/errors/404.php';
             return;
         }
+        $components = $this->model->getComponents($id);
         $this->load->view('views/admin/rubrik/detail.php', [
             'rubrik' => $rubrik,
-            'components' => $this->model->getComponents($id),
+            'components' => $components,
+            'groupedComponents' => ($rubrik['tipe'] ?? '') === 'skripsi'
+                ? $this->model->groupComponentsByParameterUji($components)
+                : [],
             'success' => Auth::pullFlash('success'),
             'error' => Auth::pullFlash('error'),
             'currentUser' => Auth::user(),
@@ -115,12 +134,19 @@ class Rubrik
             return;
         }
         $data = $this->rubrikInput();
+        $hasComponentPayload = array_key_exists('komponen_nama', $_POST);
+        $components = $hasComponentPayload ? $this->rubrikComponentsInput() : [];
         $errors = $this->validateRubrik($data);
+        if ($hasComponentPayload) {
+            $errors = array_merge($errors, $this->validateRubrikComponents($components, $data['tipe']));
+        }
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $id . '/edit');
         $startedTx = $this->model->beginTransaction();
         try {
             $this->model->update($id, $data);
-            if ($data['tipe'] === 'sempro') {
+            if ($hasComponentPayload) {
+                $this->model->syncComponents($id, $components, $data['tipe']);
+            } elseif ($data['tipe'] === 'sempro') {
                 $this->model->rebalanceSemproComponents($id);
             }
             if ($startedTx) {
@@ -178,7 +204,12 @@ class Rubrik
             exit;
         }
         $data = $this->componentInput();
-        if ($rubrik['tipe'] === 'sempro') $data['bobot'] = 1.0;
+        if ($rubrik['tipe'] === 'sempro') {
+            $data['bobot'] = 1.0;
+            $data['parameter_uji'] = null;
+        } else {
+            $data['parameter_uji'] = $data['parameter_uji'] === '' ? null : $data['parameter_uji'];
+        }
         $data['max_nilai'] = '100';
         $errors = $this->validateComponent($data, $rubrik, $rubrikId);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $rubrikId . '/komponen/create');
@@ -225,7 +256,12 @@ class Rubrik
             return;
         }
         $data = $this->componentInput();
-        if ($rubrik['tipe'] === 'sempro') $data['bobot'] = 1.0;
+        if ($rubrik['tipe'] === 'sempro') {
+            $data['bobot'] = 1.0;
+            $data['parameter_uji'] = null;
+        } else {
+            $data['parameter_uji'] = $data['parameter_uji'] === '' ? null : $data['parameter_uji'];
+        }
         $data['max_nilai'] = '100';
         $errors = $this->validateComponent($data, $rubrik, $rubrikId, $id);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $rubrikId . '/komponen/' . $id . '/edit');
@@ -292,9 +328,23 @@ class Rubrik
 
     private function componentForm(array $rubrik, bool $isEdit, ?array $component = null): void
     {
+        $components = $this->model->getComponents($rubrik['id']);
+        $parameterUjiOptions = [];
+        if (($rubrik['tipe'] ?? '') === 'skripsi') {
+            $seen = [];
+            foreach ($components as $item) {
+                $param = trim((string) ($item['parameter_uji'] ?? ''));
+                if ($param !== '' && !isset($seen[mb_strtolower($param)])) {
+                    $seen[mb_strtolower($param)] = true;
+                    $parameterUjiOptions[] = $param;
+                }
+            }
+        }
+
         $this->load->view('views/admin/rubrik/komponen-form.php', [
             'rubrik' => $rubrik, 'component' => $component, 'isEdit' => $isEdit,
-            'bobotTotal' => array_sum(array_map(static fn($item) => (float) $item['bobot'] * 100, $this->model->getComponents($rubrik['id']))),
+            'bobotTotal' => array_sum(array_map(static fn($item) => (float) $item['bobot'] * 100, $components)),
+            'parameterUjiOptions' => $parameterUjiOptions,
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'old' => json_decode((string) Auth::pullFlash('old'), true) ?: [],
             'currentUser' => Auth::user(),
@@ -310,10 +360,68 @@ class Rubrik
         ];
     }
 
+    private function rubrikComponentsInput(): array
+    {
+        $ids = is_array($_POST['komponen_id'] ?? null) ? $_POST['komponen_id'] : [];
+        $names = is_array($_POST['komponen_nama'] ?? null) ? $_POST['komponen_nama'] : [];
+        $params = is_array($_POST['komponen_parameter_uji'] ?? null) ? $_POST['komponen_parameter_uji'] : [];
+        $weights = is_array($_POST['komponen_bobot'] ?? null) ? $_POST['komponen_bobot'] : [];
+
+        $count = max(count($names), count($weights), count($params), count($ids));
+        $items = [];
+        for ($i = 0; $i < $count; $i++) {
+            $items[] = [
+                'id'            => trim((string) ($ids[$i] ?? '')),
+                'nama'          => trim((string) ($names[$i] ?? '')),
+                'parameter_uji' => trim((string) ($params[$i] ?? '')),
+                'bobot'         => trim((string) ($weights[$i] ?? '')),
+            ];
+        }
+        return $items;
+    }
+
+    private function validateRubrikComponents(array $components, string $tipe): array
+    {
+        $errors = [];
+        if (empty($components)) {
+            $errors[] = 'Minimal harus ada satu komponen penilaian.';
+            return $errors;
+        }
+
+        $totalWeight = 0.0;
+        foreach ($components as $index => $component) {
+            $rowNum = $index + 1;
+            if ($component['nama'] === '') {
+                $errors[] = "Nama komponen ke-{$rowNum} wajib diisi.";
+            } elseif (mb_strlen($component['nama']) > 150) {
+                $errors[] = "Nama komponen ke-{$rowNum} maksimal 150 karakter.";
+            }
+
+            if ($tipe === 'skripsi') {
+                if ($component['parameter_uji'] !== '' && mb_strlen($component['parameter_uji']) > 150) {
+                    $errors[] = "Parameter uji komponen ke-{$rowNum} maksimal 150 karakter.";
+                }
+                $weightRaw = $component['bobot'];
+                if ($weightRaw === '' || !is_numeric($weightRaw) || (float) $weightRaw <= 0 || !is_finite((float) $weightRaw)) {
+                    $errors[] = "Bobot komponen ke-{$rowNum} harus berupa angka lebih dari nol.";
+                } else {
+                    $totalWeight += (float) $weightRaw;
+                }
+            }
+        }
+
+        if ($tipe === 'skripsi' && empty($errors) && abs($totalWeight - 100.0) > 0.000001) {
+            $errors[] = 'Total bobot komponen rubrik skripsi harus tepat 100%.';
+        }
+
+        return $errors;
+    }
+
     private function componentInput(): array
     {
         return [
             'nama' => trim((string) ($_POST['nama'] ?? '')),
+            'parameter_uji' => trim((string) ($_POST['parameter_uji'] ?? '')),
             'bobot' => trim((string) ($_POST['bobot'] ?? '')),
             'max_nilai' => trim((string) ($_POST['max_nilai'] ?? '')),
         ];
@@ -335,6 +443,10 @@ class Rubrik
         if ($data['nama'] === '') $errors[] = 'Nama komponen wajib diisi.';
         elseif (mb_strlen($data['nama']) > 150) $errors[] = 'Nama komponen maksimal 150 karakter.';
         if ($rubrik['tipe'] === 'skripsi') {
+            $parameterUji = trim((string) ($data['parameter_uji'] ?? ''));
+            if ($parameterUji !== '' && mb_strlen($parameterUji) > 150) {
+                $errors[] = 'Parameter uji maksimal 150 karakter.';
+            }
             if ($data['bobot'] === '' || !is_numeric($data['bobot']) || (float) $data['bobot'] <= 0 || !is_finite((float) $data['bobot'])) {
                 $errors[] = 'Bobot harus berupa angka lebih dari nol.';
             } else {

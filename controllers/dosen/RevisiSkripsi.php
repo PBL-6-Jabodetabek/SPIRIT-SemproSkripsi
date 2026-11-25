@@ -30,7 +30,7 @@ class RevisiSkripsi
     }
 
     /**
-     * Daftar pengajuan revisi skripsi mahasiswa bimbingan.
+     * Daftar pengajuan revisi skripsi mahasiswa untuk Dosen Ketua Penguji.
      */
     public function index(): void
     {
@@ -60,7 +60,7 @@ class RevisiSkripsi
     }
 
     /**
-     * Detail pengajuan revisi skripsi untuk review mendalam oleh dosen pembimbing.
+     * Detail pengajuan revisi skripsi untuk review mendalam oleh Dosen Ketua Penguji.
      */
     public function detail(string $id): void
     {
@@ -89,7 +89,7 @@ class RevisiSkripsi
     }
 
     /**
-     * Dosen pembimbing menerima hasil revisi skripsi mahasiswa (Mahasiswa resmi lulus).
+     * Dosen Ketua Penguji menerima hasil revisi skripsi mahasiswa (Mahasiswa resmi lulus).
      */
     public function terima(string $id): void
     {
@@ -116,7 +116,7 @@ class RevisiSkripsi
     }
 
     /**
-     * Dosen pembimbing menolak hasil revisi skripsi mahasiswa.
+     * Dosen Ketua Penguji menolak hasil revisi skripsi mahasiswa.
      */
     public function tolak(string $id): void
     {
