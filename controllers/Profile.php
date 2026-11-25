@@ -329,7 +329,7 @@ class Profile
                     $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
 
                     $fotoExt = strtolower(pathinfo($fotoFile['name'], PATHINFO_EXTENSION));
-                    $fotoMime = $this->detectMimeType($fotoFile['tmp_name'], $fotoFile['name']);
+                    $fotoMime = $this->detectMimeType($fotoFile['tmp_name']);
 
                     if (!in_array($fotoExt, $allowedExts, true) || !in_array($fotoMime, $allowedMimes, true)) {
                         $errors[] = 'Format foto profil tidak valid. Hanya JPG, PNG, dan WEBP yang diperbolehkan.';
@@ -383,7 +383,7 @@ class Profile
                     }
 
                     $ext = strtolower(pathinfo($names[$i], PATHINFO_EXTENSION));
-                    $mime = $this->detectMimeType($tmpNames[$i], $names[$i]);
+                    $mime = $this->detectMimeType($tmpNames[$i]);
 
                     if (!in_array($ext, $allowedCertExts, true) || !in_array($mime, $allowedCertMimes, true)) {
                         $errors[] = 'Format file sertifikat "' . htmlspecialchars($names[$i]) . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';
@@ -497,14 +497,17 @@ class Profile
     }
 
     /**
-     * Mendeteksi MIME type file secara aman dengan fallback jika ext-fileinfo tidak aktif.
+     * Mendeteksi MIME type file berdasarkan isi file secara aman (fail-closed tanpa fallback ekstensi).
      *
      * @param string $filePath Path file fisik (tmp_name)
-     * @param string $originalName Nama asli file untuk fallback ekstensi
      * @return string
      */
-    private function detectMimeType(string $filePath, string $originalName = ''): string
+    private function detectMimeType(string $filePath): string
     {
+        if ($filePath === '' || !is_file($filePath) || !is_readable($filePath)) {
+            return 'application/octet-stream';
+        }
+
         // 1. Coba mime_content_type jika fungsi tersedia (ext-fileinfo aktif)
         if (function_exists('mime_content_type')) {
             $mime = @mime_content_type($filePath);
@@ -550,16 +553,7 @@ class Profile
             }
         }
 
-        // 5. Fallback pemetaan ekstensi
-        $ext = strtolower(pathinfo($originalName !== '' ? $originalName : $filePath, PATHINFO_EXTENSION));
-        $extMap = [
-            'pdf'  => 'application/pdf',
-            'jpg'  => 'image/jpeg',
-            'jpeg' => 'image/jpeg',
-            'png'  => 'image/png',
-            'webp' => 'image/webp',
-        ];
-
-        return $extMap[$ext] ?? 'application/octet-stream';
+        // 5. Fail-closed: jangan pernah fallback ke ekstensi nama file jika isi file tidak dikenali
+        return 'application/octet-stream';
     }
 }
