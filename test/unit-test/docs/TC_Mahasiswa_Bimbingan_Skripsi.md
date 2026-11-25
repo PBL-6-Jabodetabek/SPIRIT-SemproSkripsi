@@ -10,7 +10,7 @@
 
 | Total Test Case | RBAC | Positif | Negatif | Boundary | Prioritas P0 | Prioritas P1 |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **9** | 2 | 5 | 1 | 1 | 6 | 3 |
+| **12** | 2 | 6 | 2 | 2 | 8 | 4 |
 
 ---
 
@@ -112,3 +112,37 @@
   1. Panggil `delete($pendingId)`.
   2. Cek `deleted_at` dan URL redirect.
 - **Hasil yang Diharapkan (*Expected Result*):** Record di-soft delete dan dialihkan ke `/mahasiswa/skripsi/bimbingan`.
+
+### `TC-MHS-BIM-SKR-010` — `BimbinganSkripsi::index()` merender halaman dengan ambang minimum bimbingan skripsi 10 kali
+- **Kategori:** Positif
+- **Prioritas:** P1 (High)
+- **Komponen Target:** `BimbinganSkripsi::index()` (`controllers/mahasiswa/BimbinganSkripsi.php`)
+- **Prasyarat (*Preconditions*):** Login sebagai `mahasiswa` dengan tugas akhir aktif.
+- **Data Uji (*Test Data*):** Request `GET /mahasiswa/skripsi/bimbingan`.
+- **Langkah Pengujian (*Test Steps*):**
+  1. Panggil `(new BimbinganSkripsi())->index()`.
+  2. Periksa status HTTP 200 dan kemunculan indikator minimum `10` pada body HTML.
+- **Hasil yang Diharapkan (*Expected Result*):** Halaman ter-render dengan HTTP 200 dan menampilkan target minimum bimbingan 10 sesi.
+
+### `TC-MHS-BIM-SKR-011` — `getUnacceptedBimbingan()`, `create()`, dan `store()` memblokir pengajuan bimbingan skripsi baru saat ada bimbingan `pending` atau `ditolak`
+- **Kategori:** Negatif
+- **Prioritas:** P0 (Critical)
+- **Komponen Target:** `MahasiswaBimbinganSkripsiModel::getUnacceptedBimbingan()`, `BimbinganSkripsi::create()`, `BimbinganSkripsi::store()`
+- **Prasyarat (*Preconditions*):** Login sebagai `mahasiswa`; ada bimbingan skripsi sebelumnya berstatus `'pending'` atau `'ditolak'`.
+- **Data Uji (*Test Data*):** Status `'pending'`, `'ditolak'`, dan `'diterima'`.
+- **Langkah Pengujian (*Test Steps*):**
+  1. Panggil `getUnacceptedBimbingan()`, `create()`, dan `store()` saat bimbingan sebelumnya `'pending'`.
+  2. Ubah status ke `'ditolak'` dan ulangi pengecekan.
+  3. Ubah status ke `'diterima'` dan verifikasi `getUnacceptedBimbingan()` mengembalikan `null`.
+- **Hasil yang Diharapkan (*Expected Result*):** Pengajuan baru diblokir dan diarahkan ke `/mahasiswa/skripsi/bimbingan` dengan pesan flash error sesuai status sampai seluruh bimbingan sebelumnya berstatus `'diterima'`.
+
+### `TC-MHS-BIM-SKR-012` — `canDelete()` dan `delete()` menolak penghapusan bimbingan skripsi berstatus `ditolak` atau `diterima`, namun mengizinkan `pending`
+- **Kategori:** Boundary
+- **Prioritas:** P0 (Critical)
+- **Komponen Target:** `MahasiswaBimbinganSkripsiModel::canDelete()`, `BimbinganSkripsi::delete()`
+- **Prasyarat (*Preconditions*):** Login sebagai `mahasiswa`; record bimbingan skripsi tersedia.
+- **Data Uji (*Test Data*):** Status `'pending'`, `'ditolak'`, `'diterima'`.
+- **Langkah Pengujian (*Test Steps*):**
+  1. Verifikasi `canDelete('pending') === true`, `canDelete('ditolak') === false`, `canDelete('diterima') === false`.
+  2. Panggil `delete($bimId)` untuk ketiga status tersebut.
+- **Hasil yang Diharapkan (*Expected Result*):** Status `'ditolak'` dan `'diterima'` ditolak dengan flash error; hanya status `'pending'` yang di-soft delete.

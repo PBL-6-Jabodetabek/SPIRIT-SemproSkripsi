@@ -176,6 +176,7 @@ function getMahasiswaBimbinganSemproTestCases(): array
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 seedSemproBimbinganState();
+                $GLOBALS['conn']->tables['bimbingan']['33333333-3333-4333-8333-333333333301']['status'] = 'diterima';
                 BackendTestCase::loginAs('mahasiswa');
 
                 $_POST = [
@@ -251,6 +252,96 @@ function getMahasiswaBimbinganSemproTestCases(): array
                 $mhs1Id = '55555555-5555-4555-8555-555555555501';
                 $detail = $model->getBimbinganById($bimId, 'sempro', $mhs1Id);
                 BackendTestCase::assertEquals(null, $detail);
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-BIM-SMP-010',
+            'group'    => 'mahasiswa-bimbingan-sempro',
+            'category' => 'Negatif',
+            'priority' => 'P0',
+            'title'    => 'getUnacceptedBimbingan(), create(), dan store() memblokir pengajuan bimbingan sempro baru saat ada bimbingan pending atau ditolak',
+            'target'   => 'MahasiswaBimbinganSemproModel::getUnacceptedBimbingan(), BimbinganSempro::create(), BimbinganSempro::store()',
+            'run'      => function (): void {
+                global $conn;
+                BackendTestCase::resetState();
+                seedSemproBimbinganState();
+                BackendTestCase::loginAs('mahasiswa');
+
+                $taId  = '77777777-7777-4777-8777-777777777701';
+                $bimId = '33333333-3333-4333-8333-333333333301';
+                $model = new MahasiswaBimbinganSemproModel();
+
+                // 1) Status pending -> getUnacceptedBimbingan() mengembalikan baris & create/store diblokir
+                $unaccPending = $model->getUnacceptedBimbingan($taId, 'sempro');
+                BackendTestCase::assertNotNull($unaccPending);
+                BackendTestCase::assertEquals('pending', $unaccPending['status']);
+
+                $resCreatePending = TestRuntime::run(fn () => (new BimbinganSempro())->create());
+                BackendTestCase::assertEquals('/mahasiswa/sempro/bimbingan', $resCreatePending->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'masih menunggu persetujuan'));
+
+                $_POST = ['tanggal_bimbingan' => '2026-11-15T10:00', 'topik_bimbingan' => 'Bimbingan Baru'];
+                $resStorePending = TestRuntime::run(fn () => (new BimbinganSempro())->store());
+                BackendTestCase::assertEquals('/mahasiswa/sempro/bimbingan', $resStorePending->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'masih menunggu persetujuan'));
+
+                // 2) Status ditolak -> create/store diblokir dengan arahan edit bimbingan
+                $conn->tables['bimbingan'][$bimId]['status'] = 'ditolak';
+                $unaccRejected = $model->getUnacceptedBimbingan($taId, 'sempro');
+                BackendTestCase::assertNotNull($unaccRejected);
+                BackendTestCase::assertEquals('ditolak', $unaccRejected['status']);
+
+                $resCreateRej = TestRuntime::run(fn () => (new BimbinganSempro())->create());
+                BackendTestCase::assertEquals('/mahasiswa/sempro/bimbingan', $resCreateRej->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'ditolak oleh dosen pembimbing'));
+
+                $resStoreRej = TestRuntime::run(fn () => (new BimbinganSempro())->store());
+                BackendTestCase::assertEquals('/mahasiswa/sempro/bimbingan', $resStoreRej->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'ditolak oleh dosen pembimbing'));
+
+                // 3) Status diterima -> getUnacceptedBimbingan() mengembalikan null
+                $conn->tables['bimbingan'][$bimId]['status'] = 'diterima';
+                BackendTestCase::assertNull($model->getUnacceptedBimbingan($taId, 'sempro'));
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-BIM-SMP-011',
+            'group'    => 'mahasiswa-bimbingan-sempro',
+            'category' => 'Boundary',
+            'priority' => 'P0',
+            'title'    => 'canDelete() dan delete() menolak penghapusan bimbingan sempro berstatus ditolak atau diterima, namun mengizinkan pending',
+            'target'   => 'MahasiswaBimbinganSemproModel::canDelete(), BimbinganSempro::delete()',
+            'run'      => function (): void {
+                global $conn;
+                BackendTestCase::resetState();
+                seedSemproBimbinganState();
+                BackendTestCase::loginAs('mahasiswa');
+
+                $bimId = '33333333-3333-4333-8333-333333333301';
+                BackendTestCase::assertTrue(MahasiswaBimbinganSemproModel::canDelete('pending'));
+                BackendTestCase::assertFalse(MahasiswaBimbinganSemproModel::canDelete('ditolak'));
+                BackendTestCase::assertFalse(MahasiswaBimbinganSemproModel::canDelete('diterima'));
+
+                // 1) Status ditolak -> dilarang dihapus (wajib edit)
+                $conn->tables['bimbingan'][$bimId]['status'] = 'ditolak';
+                $resDelRej = TestRuntime::run(fn () => (new BimbinganSempro())->delete($bimId));
+                BackendTestCase::assertEquals('/mahasiswa/sempro/bimbingan', $resDelRej->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'tidak dapat dihapus'));
+                BackendTestCase::assertNull($conn->tables['bimbingan'][$bimId]['deleted_at']);
+
+                // 2) Status diterima -> dilarang dihapus
+                $conn->tables['bimbingan'][$bimId]['status'] = 'diterima';
+                $resDelAcc = TestRuntime::run(fn () => (new BimbinganSempro())->delete($bimId));
+                BackendTestCase::assertEquals('/mahasiswa/sempro/bimbingan', $resDelAcc->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'sudah diterima tidak dapat dihapus'));
+                BackendTestCase::assertNull($conn->tables['bimbingan'][$bimId]['deleted_at']);
+
+                // 3) Status pending -> berhasil dihapus
+                $conn->tables['bimbingan'][$bimId]['status'] = 'pending';
+                $resDelOk = TestRuntime::run(fn () => (new BimbinganSempro())->delete($bimId));
+                BackendTestCase::assertEquals('/mahasiswa/sempro/bimbingan', $resDelOk->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('success'), 'berhasil dihapus'));
+                BackendTestCase::assertNotNull($conn->tables['bimbingan'][$bimId]['deleted_at']);
             },
         ],
     ];
