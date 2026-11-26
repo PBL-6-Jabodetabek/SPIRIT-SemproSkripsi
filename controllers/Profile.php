@@ -58,14 +58,6 @@ class Profile
         $userId = $currentUser['id'] ?? '';
         $profile = $this->model->getProfile($userId);
 
-        if ($profile === null && !empty($currentUser['email'])) {
-            $userByEmail = $this->model->findUserByEmail($currentUser['email']);
-            if ($userByEmail) {
-                $_SESSION['auth']['id'] = $userByEmail['id'];
-                $profile = $this->model->getProfile($userByEmail['id']);
-            }
-        }
-
         if ($profile === null) {
             Auth::logout();
             Auth::flash('login_error', 'Sesi akun tidak ditemukan. Silakan login kembali.');
@@ -98,14 +90,6 @@ class Profile
         $currentUser = Auth::user();
         $userId = $currentUser['id'] ?? '';
         $profile = $this->model->getProfile($userId);
-
-        if ($profile === null && !empty($currentUser['email'])) {
-            $userByEmail = $this->model->findUserByEmail($currentUser['email']);
-            if ($userByEmail) {
-                $_SESSION['auth']['id'] = $userByEmail['id'];
-                $profile = $this->model->getProfile($userByEmail['id']);
-            }
-        }
 
         if ($profile === null) {
             Auth::logout();
@@ -216,29 +200,15 @@ class Profile
             'nama_lengkap'     => $namaLengkap,
         ];
 
-        // Validasi khusus Role Dosen
+        // Validasi khusus Role Dosen (NIP dan NIDN bersifat read-only dan tidak boleh diubah pengguna)
         if ($role === 'dosen') {
-            $nip           = trim((string)($_POST['nip'] ?? ''));
-            $nidn          = trim((string)($_POST['nidn'] ?? ''));
+            if (empty($profile['dosen_id'])) {
+                $errors[] = 'Profil dosen tidak ditemukan atau telah dinonaktifkan.';
+            }
+
             $gelarDepan    = trim((string)($_POST['gelar_depan'] ?? ''));
             $gelarBelakang = trim((string)($_POST['gelar_belakang'] ?? ''));
             $peminatan     = trim((string)($_POST['peminatan'] ?? ''));
-
-            if ($nip === '') {
-                $errors[] = 'NIP wajib diisi.';
-            } elseif (strlen($nip) > 20) {
-                $errors[] = 'NIP maksimal 20 karakter.';
-            } elseif ($this->model->isNipExists($nip, $profile['dosen_id'] ?? null)) {
-                $errors[] = 'NIP sudah digunakan oleh dosen lain.';
-            }
-
-            if ($nidn === '') {
-                $errors[] = 'NIDN wajib diisi.';
-            } elseif (strlen($nidn) > 20) {
-                $errors[] = 'NIDN maksimal 20 karakter.';
-            } elseif ($this->model->isNidnExists($nidn, $profile['dosen_id'] ?? null)) {
-                $errors[] = 'NIDN sudah digunakan oleh dosen lain.';
-            }
 
             if (strlen($gelarDepan) > 50) {
                 $errors[] = 'Gelar depan maksimal 50 karakter.';
@@ -252,8 +222,6 @@ class Profile
                 $errors[] = 'Peminatan maksimal 100 karakter.';
             }
 
-            $updateData['nip']            = $nip;
-            $updateData['nidn']           = $nidn;
             $updateData['gelar_depan']    = $gelarDepan;
             $updateData['gelar_belakang'] = $gelarBelakang;
             $updateData['peminatan']      = $peminatan;
@@ -263,35 +231,16 @@ class Profile
         $newCertObjects = [];
         $deletedCertKeys = [];
 
-        // Validasi khusus Role Mahasiswa
+        // Validasi khusus Role Mahasiswa (NIM, kelas, dan angkatan bersifat read-only dan tidak boleh diubah pengguna)
         if ($role === 'mahasiswa') {
-            $nim        = trim((string)($_POST['nim'] ?? ''));
-            $kelas      = trim((string)($_POST['kelas'] ?? ''));
-            $angkatan   = trim((string)($_POST['angkatan'] ?? ''));
+            if (empty($profile['mahasiswa_id'])) {
+                $errors[] = 'Profil mahasiswa tidak ditemukan atau telah dinonaktifkan.';
+            }
+
             $alamat     = trim((string)($_POST['alamat'] ?? ''));
             $noTelp     = trim((string)($_POST['no_telp'] ?? ''));
             $namaOrtu   = trim((string)($_POST['nama_ortu'] ?? ''));
             $noTelpOrtu = trim((string)($_POST['no_telp_ortu'] ?? ''));
-
-            if ($nim === '') {
-                $errors[] = 'NIM wajib diisi.';
-            } elseif (strlen($nim) > 20) {
-                $errors[] = 'NIM maksimal 20 karakter.';
-            } elseif ($this->model->isNimExists($nim, $profile['mahasiswa_id'] ?? null)) {
-                $errors[] = 'NIM sudah digunakan oleh mahasiswa lain.';
-            }
-
-            if ($kelas === '') {
-                $errors[] = 'Kelas wajib diisi.';
-            } elseif (strlen($kelas) > 20) {
-                $errors[] = 'Kelas maksimal 20 karakter.';
-            }
-
-            if ($angkatan === '') {
-                $errors[] = 'Angkatan wajib diisi.';
-            } elseif (strlen($angkatan) > 20) {
-                $errors[] = 'Angkatan maksimal 20 karakter.';
-            }
 
             if ($noTelp !== '' && strlen($noTelp) > 20) {
                 $errors[] = 'Nomor telepon mahasiswa maksimal 20 karakter.';
@@ -309,15 +258,12 @@ class Profile
                 $errors[] = 'Nomor telepon orang tua maksimal 20 karakter.';
             }
 
-            $updateData['nim']          = $nim;
-            $updateData['kelas']        = $kelas;
-            $updateData['angkatan']     = $angkatan;
             $updateData['alamat']       = $alamat;
             $updateData['no_telp']      = $noTelp;
             $updateData['nama_ortu']    = $namaOrtu;
             $updateData['no_telp_ortu'] = $noTelpOrtu;
 
-            $mahasiswaId = $profile['mahasiswa_id'] ?: $userId;
+            $mahasiswaId = (string) ($profile['mahasiswa_id'] ?? '');
 
             // 1. Upload Foto Profile ke S3
             if (isset($_FILES['foto_profile']) && $_FILES['foto_profile']['error'] !== UPLOAD_ERR_NO_FILE) {
@@ -433,14 +379,19 @@ class Profile
                 }
             }
 
+            $oldSafe = $_POST;
+            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn'], $oldSafe['kelas'], $oldSafe['angkatan']);
             Auth::flash('errors', json_encode($errors));
-            Auth::flash('old', json_encode($_POST));
+            Auth::flash('old', json_encode($oldSafe));
             header('Location: ' . $redirectBack);
             exit;
         }
 
         try {
-            $this->model->updateProfile($userId, $updateData);
+            $updated = $this->model->updateProfile($userId, $updateData);
+            if (!$updated) {
+                throw new RuntimeException('Profil akun tidak aktif atau telah dihapus.');
+            }
 
             // Perbarui email pada session agar tetap sinkron
             $_SESSION['auth']['email'] = $email;
@@ -488,9 +439,11 @@ class Profile
                 }
             }
 
+            $oldSafe = $_POST;
+            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn'], $oldSafe['kelas'], $oldSafe['angkatan']);
             error_log('Profile::update database error: ' . $e->getMessage());
             Auth::flash('errors', json_encode(['Gagal memperbarui profil. Silakan coba kembali.']));
-            Auth::flash('old', json_encode($_POST));
+            Auth::flash('old', json_encode($oldSafe));
             header('Location: ' . $redirectBack);
             exit;
         }
