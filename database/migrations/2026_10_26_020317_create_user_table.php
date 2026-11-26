@@ -8,17 +8,25 @@ return new class {
 
             CREATE TABLE users (
                 id UUID NOT NULL,
-                email VARCHAR(255) NOT NULL UNIQUE,
+                email VARCHAR(255) NOT NULL,
                 password_hash VARCHAR(255) NOT NULL,
                 role enum_role DEFAULT 'mahasiswa' NOT NULL,
                 is_active BOOLEAN NOT NULL DEFAULT TRUE,
-                
+
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,
-                
+
                 PRIMARY KEY (id)
             );
+
+            CREATE UNIQUE INDEX uq_users_email_active
+                ON users (LOWER(email))
+                WHERE deleted_at IS NULL;
+
+            CREATE INDEX idx_users_role_active
+                ON users (role, is_active)
+                WHERE deleted_at IS NULL;
         ");
     }
 

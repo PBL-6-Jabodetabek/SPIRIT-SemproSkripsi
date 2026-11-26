@@ -40,13 +40,37 @@ return new class {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,
-                
+
                 PRIMARY KEY (id),
-                FOREIGN KEY (mahasiswa_id) REFERENCES mahasiswa (id),
-                FOREIGN KEY (topik_dosen_id) REFERENCES topik_dosen (id),
-                FOREIGN KEY (dosen_pembimbing_id) REFERENCES dosen (id),
-                FOREIGN KEY (tahun_akademik_id) REFERENCES tahun_akademik (id)
+                CONSTRAINT fk_tugas_akhir_mahasiswa FOREIGN KEY (mahasiswa_id) REFERENCES mahasiswa (id)
+                    ON UPDATE CASCADE ON DELETE CASCADE,
+                CONSTRAINT fk_tugas_akhir_topik_dosen FOREIGN KEY (topik_dosen_id) REFERENCES topik_dosen (id)
+                    ON UPDATE CASCADE ON DELETE SET NULL,
+                CONSTRAINT fk_tugas_akhir_dosen_pembimbing FOREIGN KEY (dosen_pembimbing_id) REFERENCES dosen (id)
+                    ON UPDATE CASCADE ON DELETE SET NULL,
+                CONSTRAINT fk_tugas_akhir_tahun_akademik FOREIGN KEY (tahun_akademik_id) REFERENCES tahun_akademik (id)
+                    ON UPDATE CASCADE ON DELETE RESTRICT
             );
+
+            CREATE INDEX idx_tugas_akhir_mahasiswa
+                ON tugas_akhir (mahasiswa_id, created_at DESC)
+                WHERE deleted_at IS NULL;
+
+            CREATE INDEX idx_tugas_akhir_dosen_status
+                ON tugas_akhir (dosen_pembimbing_id, status)
+                WHERE deleted_at IS NULL;
+
+            CREATE INDEX idx_tugas_akhir_status_tahun
+                ON tugas_akhir (status, tahun_akademik_id)
+                WHERE deleted_at IS NULL;
+
+            CREATE INDEX idx_tugas_akhir_topik
+                ON tugas_akhir (topik_dosen_id)
+                WHERE topik_dosen_id IS NOT NULL AND deleted_at IS NULL;
+
+            CREATE INDEX idx_tugas_akhir_created_judul
+                ON tugas_akhir (created_at DESC, judul ASC)
+                WHERE deleted_at IS NULL;
         ");
     }
 

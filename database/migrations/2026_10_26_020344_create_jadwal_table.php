@@ -16,16 +16,35 @@ return new class {
                 type enum_type_jadwal NOT NULL DEFAULT 'sempro',
                 tahun_akademik_id UUID NOT NULL,
                 tanggal DATE NOT NULL,
-                
+
                 waktu_mulai VARCHAR(5) NOT NULL,
                 waktu_selesai VARCHAR(5) NOT NULL,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,
-                
-                PRIMARY KEY (id)
+
+                PRIMARY KEY (id),
+                CONSTRAINT chk_jadwal_waktu CHECK (waktu_selesai > waktu_mulai),
+                CONSTRAINT fk_jadwal_tahun_akademik FOREIGN KEY (tahun_akademik_id) REFERENCES tahun_akademik (id)
+                    ON UPDATE CASCADE ON DELETE RESTRICT
             );
+
+            CREATE UNIQUE INDEX uq_jadwal_ta_type_active
+                ON jadwal (tugas_akhir_id, type)
+                WHERE status = TRUE AND deleted_at IS NULL AND tugas_akhir_id IS NOT NULL;
+
+            CREATE INDEX idx_jadwal_ta_type_active
+                ON jadwal (tugas_akhir_id, type, status)
+                WHERE deleted_at IS NULL;
+
+            CREATE INDEX idx_jadwal_lokasi_tanggal
+                ON jadwal (lokasi_id, tanggal, waktu_mulai, waktu_selesai)
+                WHERE status = TRUE AND deleted_at IS NULL;
+
+            CREATE INDEX idx_jadwal_tahun_type
+                ON jadwal (tahun_akademik_id, type, tanggal DESC)
+                WHERE deleted_at IS NULL;
         ");
     }
 

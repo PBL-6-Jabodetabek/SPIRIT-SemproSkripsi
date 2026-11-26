@@ -21,9 +21,20 @@ return new class {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 
                 PRIMARY KEY (id),
-                FOREIGN KEY (tugas_akhir_id) REFERENCES tugas_akhir (id),
-                FOREIGN KEY (user_id) REFERENCES users (id)
+                CONSTRAINT fk_log_tugas_akhir_ta FOREIGN KEY (tugas_akhir_id) REFERENCES tugas_akhir (id)
+                    ON UPDATE CASCADE ON DELETE CASCADE,
+                CONSTRAINT fk_log_tugas_akhir_user FOREIGN KEY (user_id) REFERENCES users (id)
+                    ON UPDATE CASCADE ON DELETE CASCADE
             );
+
+            CREATE INDEX idx_log_tugas_akhir_ta_tipe_created
+                ON log_tugas_akhir (tugas_akhir_id, tipe, created_at DESC);
+
+            CREATE INDEX idx_log_tugas_akhir_aktivitas
+                ON log_tugas_akhir (tugas_akhir_id, aktivitas, status_baru);
+
+            CREATE INDEX idx_log_tugas_akhir_user_created
+                ON log_tugas_akhir (user_id, created_at DESC);
         ");
     }
 

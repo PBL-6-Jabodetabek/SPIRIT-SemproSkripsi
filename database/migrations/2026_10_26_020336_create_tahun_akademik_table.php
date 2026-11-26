@@ -16,16 +16,24 @@ return new class {
                 close_sempro TIMESTAMP DEFAULT NULL,
                 open_skripsi TIMESTAMP DEFAULT NULL,
                 close_skripsi TIMESTAMP DEFAULT NULL,
-                
-                min_sempro INTEGER DEFAULT NULL,
-                min_skripsi FLOAT DEFAULT NULL,
-                
+
+                min_sempro INTEGER DEFAULT NULL CHECK (min_sempro IS NULL OR min_sempro >= 0),
+                min_skripsi FLOAT DEFAULT NULL CHECK (min_skripsi IS NULL OR min_skripsi >= 0),
+
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,
-                
+
                 PRIMARY KEY (id)
             );
+
+            CREATE UNIQUE INDEX uq_tahun_akademik_periode_active
+                ON tahun_akademik (tahun, semester)
+                WHERE deleted_at IS NULL;
+
+            CREATE INDEX idx_tahun_akademik_active
+                ON tahun_akademik (is_active, tahun DESC)
+                WHERE deleted_at IS NULL;
         ");
     }
 

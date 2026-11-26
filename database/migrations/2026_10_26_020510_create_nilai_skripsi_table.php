@@ -10,16 +10,26 @@ return new class {
                 komponen_penilaian_id UUID NOT NULL,
 
                 catatan TEXT DEFAULT NULL,
-                skor NUMERIC(5,2) NOT NULL,
-                
+                skor NUMERIC(5,2) NOT NULL CHECK (skor >= 0),
+
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,
-                
+
                 PRIMARY KEY (id),
-                FOREIGN KEY (penguji_id) REFERENCES penguji (id),
-                FOREIGN KEY (komponen_penilaian_id) REFERENCES komponen_penilaian (id)
+                CONSTRAINT fk_nilai_skripsi_penguji FOREIGN KEY (penguji_id) REFERENCES penguji (id)
+                    ON UPDATE CASCADE ON DELETE CASCADE,
+                CONSTRAINT fk_nilai_skripsi_komponen FOREIGN KEY (komponen_penilaian_id) REFERENCES komponen_penilaian (id)
+                    ON UPDATE CASCADE ON DELETE RESTRICT
             );
+
+            CREATE UNIQUE INDEX uq_nilai_skripsi_penguji_komponen_active
+                ON nilai_skripsi (penguji_id, komponen_penilaian_id)
+                WHERE deleted_at IS NULL;
+
+            CREATE INDEX idx_nilai_skripsi_komponen
+                ON nilai_skripsi (komponen_penilaian_id)
+                WHERE deleted_at IS NULL;
         ");
     }
 
