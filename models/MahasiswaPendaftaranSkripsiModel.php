@@ -313,13 +313,24 @@ class MahasiswaPendaftaranSkripsiModel
             $hasActiveJadwal = true;
         }
 
-        if ($currentStatus === 'sidang_skripsi' || $hasActiveJadwal) {
+        if (in_array($currentStatus, ['sidang_skripsi', 'revisi_skripsi', 'lulus'], true) || $hasActiveJadwal) {
             return ['disetujui', true];
+        }
+
+        if ($currentStatus !== 'bimbingan_skripsi') {
+            return ['belum_diajukan', false];
         }
 
         $latestDecision = null;
         foreach ($logs as $log) {
             $aktivitas = strtolower((string) ($log['aktivitas'] ?? ''));
+
+            if ((string) ($log['status_lama'] ?? '') === 'sidang_skripsi' && in_array((string) ($log['status_baru'] ?? ''), ['bimbingan_skripsi', 'tidak_lulus'], true)) {
+                break;
+            }
+            if (str_contains($aktivitas, 'tidak diterima') || str_contains($aktivitas, 'sidang ditolak penguji')) {
+                break;
+            }
 
             if (str_contains($aktivitas, 'pendaftaran sidang skripsi') || str_contains($aktivitas, 'pendaftaran sidang')) {
                 $hasRegisterLog = true;
@@ -488,6 +499,8 @@ class MahasiswaPendaftaranSkripsiModel
 
             if ($sudahDaftar) {
                 $alasanBelumSiap = 'Sudah terdaftar sidang skripsi';
+            } elseif ($taStatus !== 'bimbingan_skripsi') {
+                $alasanBelumSiap = 'Tugas akhir belum berada pada tahap bimbingan skripsi';
             } elseif (!$bimbinganCukup) {
                 $alasanBelumSiap = "Bimbingan skripsi belum memenuhi syarat minimum ({$jumlahBimbingan}/{$minBimbingan})";
             } elseif (!$certSummary['has_minimum']) {
@@ -646,37 +659,68 @@ class MahasiswaPendaftaranSkripsiModel
         }
 
         try {
+            $stmt = $this->db->prepare("
+                SELECT ta.id, ta.status, ta.tahun_akademik_id, ta.dosen_pembimbing_id, m.sertifikat AS mahasiswa_sertifikat_raw
+                FROM tugas_akhir ta
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                WHERE ta.id = ?
+                  AND ta.deleted_at IS NULL
+                  AND ta.status = 'bimbingan_skripsi'
+                FOR UPDATE OF ta
+            ");
+            $bimStmt = $this->db->prepare("
+                SELECT COUNT(*)
+                FROM bimbingan
+                WHERE tugas_akhir_id = ?
+                  AND tahun_akademik_id = ?
+                  AND tipe = 'skripsi'
+                  AND status = 'diterima'
+                  AND deleted_at IS NULL
+            ");
+            $logStmt = $this->db->prepare("
+                INSERT INTO log_tugas_akhir (
+                    id, tugas_akhir_id, user_id, tipe, aktivitas,
+                    status_lama, status_baru, keterangan, created_at
+                ) VALUES (?, ?, ?, 'skripsi', 'Pengajuan Mau Sidang Skripsi', ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+
+            $sentCount = 0;
             foreach ($taIds as $taId) {
                 if (!Uuid::isValid($taId)) {
                     continue;
                 }
 
-                $stmt = $this->db->prepare("
-                    SELECT id, status, dosen_pembimbing_id
-                    FROM tugas_akhir
-                    WHERE id = ? AND deleted_at IS NULL
-                    FOR UPDATE
-                ");
                 $stmt->execute([$taId]);
                 $ta = $stmt->fetch(PDO::FETCH_ASSOC);
 
-                if (!$ta) {
+                if (!$ta || empty($ta['dosen_pembimbing_id'])) {
+                    continue;
+                }
+
+                $currentStatus = (string) $ta['status'];
+                $taTahunId = (string) $ta['tahun_akademik_id'];
+                [$statusPersetujuanDosen, $sudahDaftar] = $this->resolveApprovalStatus($taId, $currentStatus);
+                if ($sudahDaftar || in_array($statusPersetujuanDosen, ['menunggu', 'disetujui'], true)) {
+                    continue;
+                }
+
+                $bimStmt->execute([$taId, $taTahunId]);
+                $jumlahBimbingan = (int) $bimStmt->fetchColumn();
+                $rejectionInfo = $this->getRejectionHistory($taId, $taTahunId, $currentStatus);
+                $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (8 + $rejectionInfo['count']));
+                $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null);
+                $certSummary = $this->getSertifikatSummary($certs);
+                if ($jumlahBimbingan < $minBimbingan || !$certSummary['has_minimum'] || ($certSummary['rejected_count'] > 0 && $certSummary['valid_count'] === 0)) {
                     continue;
                 }
 
                 // Catat log pengajuan sidang skripsi
-                $logStmt = $this->db->prepare("
-                    INSERT INTO log_tugas_akhir (
-                        id, tugas_akhir_id, user_id, tipe, aktivitas,
-                        status_lama, status_baru, keterangan, created_at
-                    ) VALUES (?, ?, ?, 'skripsi', 'Pengajuan Mau Sidang Skripsi', ?, ?, ?, CURRENT_TIMESTAMP)
-                ");
                 $logStmt->execute([
                     Uuid::uuid4()->toString(),
                     $taId,
                     $userId,
-                    (string) $ta['status'],
-                    (string) $ta['status'],
+                    $currentStatus,
+                    $currentStatus,
                     'Mahasiswa mengajukan persetujuan maju sidang skripsi ke dosen pembimbing.',
                 ]);
 
@@ -685,8 +729,17 @@ class MahasiswaPendaftaranSkripsiModel
                     'pengajuan_sidang' => 'dikirim',
                 ], [
                     'id'     => $taId,
-                    'status' => (string) $ta['status'],
+                    'status' => $currentStatus,
                 ], $userId, $this->db);
+
+                $sentCount++;
+            }
+
+            if ($sentCount === 0) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return false;
             }
 
             if (!$hasOuterTx) {
@@ -719,41 +772,69 @@ class MahasiswaPendaftaranSkripsiModel
         }
 
         try {
+            $stmt = $this->db->prepare("
+                SELECT ta.id, ta.status, ta.tahun_akademik_id, m.sertifikat AS mahasiswa_sertifikat_raw
+                FROM tugas_akhir ta
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                WHERE ta.id = ?
+                  AND ta.deleted_at IS NULL
+                  AND ta.status = 'bimbingan_skripsi'
+                FOR UPDATE OF ta
+            ");
+            $bimStmt = $this->db->prepare("
+                SELECT COUNT(*)
+                FROM bimbingan
+                WHERE tugas_akhir_id = ?
+                  AND tahun_akademik_id = ?
+                  AND tipe = 'skripsi'
+                  AND status = 'diterima'
+                  AND deleted_at IS NULL
+            ");
+            $updateStmt = $this->db->prepare("
+                UPDATE tugas_akhir
+                SET status = ?,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ");
+            $logStmt = $this->db->prepare("
+                INSERT INTO log_tugas_akhir (
+                    id, tugas_akhir_id, user_id, tipe, aktivitas,
+                    status_lama, status_baru, keterangan, created_at
+                ) VALUES (?, ?, ?, 'skripsi', 'Pendaftaran Sidang Skripsi terkirim', ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+
+            $registeredCount = 0;
             foreach ($taIds as $taId) {
                 if (!Uuid::isValid($taId)) {
                     continue;
                 }
 
-                $stmt = $this->db->prepare("
-                    SELECT id, status
-                    FROM tugas_akhir
-                    WHERE id = ? AND deleted_at IS NULL
-                    FOR UPDATE
-                ");
                 $stmt->execute([$taId]);
                 $ta = $stmt->fetch(PDO::FETCH_ASSOC);
 
                 if (!$ta) {
-                    continue;
+                    throw new RuntimeException('Data tugas akhir tidak ditemukan atau belum berada pada tahap bimbingan skripsi.');
                 }
 
                 $currentStatus = (string) $ta['status'];
+                $taTahunId = (string) $ta['tahun_akademik_id'];
+                [$statusPersetujuanDosen, $sudahDaftar] = $this->resolveApprovalStatus($taId, $currentStatus);
+
+                $bimStmt->execute([$taId, $taTahunId]);
+                $jumlahBimbingan = (int) $bimStmt->fetchColumn();
+                $rejectionInfo = $this->getRejectionHistory($taId, $taTahunId, $currentStatus);
+                $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (8 + $rejectionInfo['count']));
+                $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null);
+                $certSummary = $this->getSertifikatSummary($certs);
+
+                if ($sudahDaftar || $statusPersetujuanDosen !== 'disetujui' || $jumlahBimbingan < $minBimbingan || !$certSummary['has_minimum'] || ($certSummary['rejected_count'] > 0 && $certSummary['valid_count'] === 0)) {
+                    throw new RuntimeException('Pendaftaran sidang tidak dapat diproses karena syarat bimbingan, sertifikat, atau persetujuan pembimbing belum terpenuhi.');
+                }
+
                 $newStatus = 'sidang_skripsi';
 
-                $updateStmt = $this->db->prepare("
-                    UPDATE tugas_akhir
-                    SET status = ?,
-                        updated_at = CURRENT_TIMESTAMP
-                    WHERE id = ?
-                ");
                 $updateStmt->execute([$newStatus, $taId]);
 
-                $logStmt = $this->db->prepare("
-                    INSERT INTO log_tugas_akhir (
-                        id, tugas_akhir_id, user_id, tipe, aktivitas,
-                        status_lama, status_baru, keterangan, created_at
-                    ) VALUES (?, ?, ?, 'skripsi', 'Pendaftaran Sidang Skripsi terkirim', ?, ?, ?, CURRENT_TIMESTAMP)
-                ");
                 $logStmt->execute([
                     Uuid::uuid4()->toString(),
                     $taId,
@@ -770,6 +851,15 @@ class MahasiswaPendaftaranSkripsiModel
                     'id'     => $taId,
                     'status' => $currentStatus,
                 ], $userId, $this->db);
+
+                $registeredCount++;
+            }
+
+            if ($registeredCount === 0) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return false;
             }
 
             if (!$hasOuterTx) {

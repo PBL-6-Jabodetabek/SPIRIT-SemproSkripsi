@@ -297,8 +297,8 @@ class DosenPengajuanSkripsiModel
         $row['status_persetujuan']       = $decisionInfo['status_key'];
         $row['status_label']             = $decisionInfo['label'];
         $row['status_badge_class']       = $decisionInfo['badge_class'];
-        $row['can_approve']              = ($decisionInfo['status_key'] === 'menunggu' && $diterimaCount >= $minBimbingan && $certSummary['has_minimum']);
-        $row['can_reject']               = ($decisionInfo['status_key'] === 'menunggu');
+        $row['can_approve']              = ($row['status'] === 'bimbingan_skripsi' && $decisionInfo['status_key'] === 'menunggu' && $diterimaCount >= $minBimbingan && $certSummary['has_minimum']);
+        $row['can_reject']               = ($row['status'] === 'bimbingan_skripsi' && $decisionInfo['status_key'] === 'menunggu');
         $row['logs']                     = $logs;
 
         return $row;
@@ -342,6 +342,15 @@ class DosenPengajuanSkripsiModel
 
             if (!$ta) {
                 throw new RuntimeException('Pengajuan mahasiswa bimbingan tidak ditemukan.');
+            }
+
+            if ((string) $ta['status'] !== 'bimbingan_skripsi') {
+                throw new RuntimeException('Pengajuan sidang skripsi hanya dapat disetujui pada tahap bimbingan skripsi.');
+            }
+
+            $decisionInfo = $this->resolveDecisionInfo($tugasAkhirId, (string) $ta['status']);
+            if ($decisionInfo['status_key'] !== 'menunggu') {
+                throw new RuntimeException('Pengajuan sidang skripsi ini belum diajukan atau sudah ditinjau.');
             }
 
             // Validasi bimbingan
@@ -463,6 +472,15 @@ class DosenPengajuanSkripsiModel
             }
 
             $currentStatus = (string) $ta['status'];
+            if ($currentStatus !== 'bimbingan_skripsi') {
+                throw new RuntimeException('Pengajuan sidang skripsi hanya dapat ditolak pada tahap bimbingan skripsi.');
+            }
+
+            $decisionInfo = $this->resolveDecisionInfo($tugasAkhirId, $currentStatus);
+            if ($decisionInfo['status_key'] !== 'menunggu') {
+                throw new RuntimeException('Pengajuan sidang skripsi ini belum diajukan atau sudah ditinjau.');
+            }
+
             $newStatus = 'bimbingan_skripsi';
 
             $updateTa = $this->db->prepare("
@@ -661,7 +679,7 @@ class DosenPengajuanSkripsiModel
         $stmt->execute([$tugasAkhirId]);
         $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-        if ($statusTa === 'sidang_skripsi') {
+        if (in_array($statusTa, ['sidang_skripsi', 'revisi_skripsi', 'lulus'], true)) {
             return [
                 'status_key'  => 'disetujui',
                 'label'       => 'Disetujui Pembimbing',
@@ -669,8 +687,23 @@ class DosenPengajuanSkripsiModel
             ];
         }
 
+        if ($statusTa !== 'bimbingan_skripsi') {
+            return [
+                'status_key'  => 'belum_diajukan',
+                'label'       => 'Belum Mengajukan',
+                'badge_class' => 'border-slate-200 bg-slate-50 text-slate-700',
+            ];
+        }
+
         foreach ($logs as $log) {
             $aktivitas = strtolower((string) ($log['aktivitas'] ?? ''));
+
+            if ((string) ($log['status_lama'] ?? '') === 'sidang_skripsi' && in_array((string) ($log['status_baru'] ?? ''), ['bimbingan_skripsi', 'tidak_lulus'], true)) {
+                break;
+            }
+            if (str_contains($aktivitas, 'tidak diterima') || str_contains($aktivitas, 'ditolak penguji')) {
+                break;
+            }
 
             if (str_contains($aktivitas, 'disetujui pembimbing')) {
                 return [
