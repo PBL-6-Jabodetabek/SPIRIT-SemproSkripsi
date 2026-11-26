@@ -82,12 +82,15 @@ class DosenPengajuanSkripsiModel
             WHERE ta.deleted_at IS NULL
               AND (
                   ta.dosen_pembimbing_id = ?
-                  OR EXISTS (
-                      SELECT 1
-                      FROM pembimbing pb
-                      WHERE pb.mahasiswa_id = ta.mahasiswa_id
-                        AND pb.dosen_id = ?
-                        AND pb.deleted_at IS NULL
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND EXISTS (
+                          SELECT 1
+                          FROM pembimbing pb
+                          WHERE pb.mahasiswa_id = ta.mahasiswa_id
+                            AND pb.dosen_id = ?
+                            AND pb.deleted_at IS NULL
+                      )
                   )
               )
               AND (
@@ -160,8 +163,8 @@ class DosenPengajuanSkripsiModel
                 'status_persetujuan'    => $decisionInfo['status_key'],
                 'status_label'          => $decisionInfo['label'],
                 'status_badge_class'    => $decisionInfo['badge_class'],
-                'can_approve'           => ($decisionInfo['status_key'] === 'menunggu' && $bimbinganCount >= $minBimbingan && $certSummary['has_minimum']),
-                'can_reject'            => ($decisionInfo['status_key'] === 'menunggu'),
+                'can_approve'           => ($row['status_ta'] === 'bimbingan_skripsi' && $decisionInfo['status_key'] === 'menunggu' && $bimbinganCount >= $minBimbingan && $certSummary['has_minimum'] && $certSummary['is_valid']),
+                'can_reject'            => ($row['status_ta'] === 'bimbingan_skripsi' && $decisionInfo['status_key'] === 'menunggu'),
             ]);
 
             if ($statusFilter !== '' && $decisionInfo['status_key'] !== $statusFilter) {
@@ -212,12 +215,15 @@ class DosenPengajuanSkripsiModel
               AND ta.deleted_at IS NULL
               AND (
                   ta.dosen_pembimbing_id = ?
-                  OR EXISTS (
-                      SELECT 1
-                      FROM pembimbing pb
-                      WHERE pb.mahasiswa_id = ta.mahasiswa_id
-                        AND pb.dosen_id = ?
-                        AND pb.deleted_at IS NULL
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND EXISTS (
+                          SELECT 1
+                          FROM pembimbing pb
+                          WHERE pb.mahasiswa_id = ta.mahasiswa_id
+                            AND pb.dosen_id = ?
+                            AND pb.deleted_at IS NULL
+                      )
                   )
               )
             LIMIT 1
@@ -327,12 +333,15 @@ class DosenPengajuanSkripsiModel
                   AND ta.deleted_at IS NULL
                   AND (
                       ta.dosen_pembimbing_id = ?
-                      OR EXISTS (
-                          SELECT 1
-                          FROM pembimbing pb
-                          WHERE pb.mahasiswa_id = ta.mahasiswa_id
-                            AND pb.dosen_id = ?
-                            AND pb.deleted_at IS NULL
+                      OR (
+                          ta.dosen_pembimbing_id IS NULL
+                          AND EXISTS (
+                              SELECT 1
+                              FROM pembimbing pb
+                              WHERE pb.mahasiswa_id = ta.mahasiswa_id
+                                AND pb.dosen_id = ?
+                                AND pb.deleted_at IS NULL
+                          )
                       )
                   )
                 FOR UPDATE OF ta
@@ -460,12 +469,15 @@ class DosenPengajuanSkripsiModel
                   AND ta.deleted_at IS NULL
                   AND (
                       ta.dosen_pembimbing_id = ?
-                      OR EXISTS (
-                          SELECT 1
-                          FROM pembimbing pb
-                          WHERE pb.mahasiswa_id = ta.mahasiswa_id
-                            AND pb.dosen_id = ?
-                            AND pb.deleted_at IS NULL
+                      OR (
+                          ta.dosen_pembimbing_id IS NULL
+                          AND EXISTS (
+                              SELECT 1
+                              FROM pembimbing pb
+                              WHERE pb.mahasiswa_id = ta.mahasiswa_id
+                                AND pb.dosen_id = ?
+                                AND pb.deleted_at IS NULL
+                          )
                       )
                   )
                 FOR UPDATE OF ta

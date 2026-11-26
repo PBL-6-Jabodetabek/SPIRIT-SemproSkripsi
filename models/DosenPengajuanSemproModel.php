@@ -76,12 +76,15 @@ class DosenPengajuanSemproModel
             WHERE ta.deleted_at IS NULL
               AND (
                   ta.dosen_pembimbing_id = ?
-                  OR EXISTS (
-                      SELECT 1
-                      FROM pembimbing p
-                      WHERE p.mahasiswa_id = ta.mahasiswa_id
-                        AND p.dosen_id = ?
-                        AND p.deleted_at IS NULL
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND EXISTS (
+                          SELECT 1
+                          FROM pembimbing p
+                          WHERE p.mahasiswa_id = ta.mahasiswa_id
+                            AND p.dosen_id = ?
+                            AND p.deleted_at IS NULL
+                      )
                   )
               )
               AND (
@@ -191,12 +194,15 @@ class DosenPengajuanSemproModel
               AND ta.deleted_at IS NULL
               AND (
                   ta.dosen_pembimbing_id = ?
-                  OR EXISTS (
-                      SELECT 1
-                      FROM pembimbing p
-                      WHERE p.mahasiswa_id = ta.mahasiswa_id
-                        AND p.dosen_id = ?
-                        AND p.deleted_at IS NULL
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND EXISTS (
+                          SELECT 1
+                          FROM pembimbing p
+                          WHERE p.mahasiswa_id = ta.mahasiswa_id
+                            AND p.dosen_id = ?
+                            AND p.deleted_at IS NULL
+                      )
                   )
               )
             LIMIT 1
@@ -419,12 +425,15 @@ class DosenPengajuanSemproModel
               AND ta.deleted_at IS NULL
               AND (
                   ta.dosen_pembimbing_id = ?
-                  OR EXISTS (
-                      SELECT 1
-                      FROM pembimbing p
-                      WHERE p.mahasiswa_id = ta.mahasiswa_id
-                        AND p.dosen_id = ?
-                        AND p.deleted_at IS NULL
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND EXISTS (
+                          SELECT 1
+                          FROM pembimbing p
+                          WHERE p.mahasiswa_id = ta.mahasiswa_id
+                            AND p.dosen_id = ?
+                            AND p.deleted_at IS NULL
+                      )
                   )
               )
             FOR UPDATE OF ta
