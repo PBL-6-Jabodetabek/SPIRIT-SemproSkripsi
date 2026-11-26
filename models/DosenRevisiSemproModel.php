@@ -61,9 +61,10 @@ class DosenRevisiSemproModel
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
             WHERE r.dosen_id = ?
+              AND ta.dosen_pembimbing_id = ?
         ";
 
-        $params = [$dosenId];
+        $params = [$dosenId, $dosenId];
 
         $search = trim((string) ($filters['search'] ?? ''));
         if ($search !== '') {
@@ -150,10 +151,10 @@ class DosenRevisiSemproModel
             JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
-            WHERE r.id = ? AND r.dosen_id = ?
+            WHERE r.id = ? AND r.dosen_id = ? AND ta.dosen_pembimbing_id = ?
             LIMIT 1
         ");
-        $stmt->execute([$revisiId, $dosenId]);
+        $stmt->execute([$revisiId, $dosenId, $dosenId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$row) {
@@ -219,43 +220,63 @@ class DosenRevisiSemproModel
         }
 
         try {
-            // Lock record revisi & tugas akhir
+            // Lock record revisi & tugas akhir dengan guard soft-delete dan pembimbing aktif
             $stmt = $this->db->prepare('
                 SELECT r.id, r.tugas_akhir_id, r.status, ta.status AS status_ta
                 FROM revisi_sempro r
-                JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id
-                WHERE r.id = ? AND r.dosen_id = ?
+                JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                WHERE r.id = ?
+                  AND r.dosen_id = ?
+                  AND ta.dosen_pembimbing_id = ?
                 FOR UPDATE OF r, ta
             ');
-            $stmt->execute([$revisiId, $dosenId]);
+            $stmt->execute([$revisiId, $dosenId, $dosenId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$row) {
                 throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan dosen pembimbing tugas akhir ini.');
             }
 
+            if ($this->toBool($row['status'])) {
+                throw new RuntimeException('Pengajuan revisi proposal ini sudah disetujui sebelumnya dan tidak dapat diproses ulang.');
+            }
+
             $tugasAkhirId = (string) $row['tugas_akhir_id'];
             $oldTaStatus  = (string) $row['status_ta'];
+            if ($oldTaStatus !== 'revisi_proposal') {
+                throw new RuntimeException("Status tugas akhir tidak valid untuk aksi ini ({$oldTaStatus}). Persetujuan hanya dapat dilakukan pada tahap revisi_proposal.");
+            }
+
             $note         = trim((string) ($catatanDosen ?? 'Revisi proposal disetujui oleh dosen pembimbing.'));
 
-            // 1. Update status revisi_sempro menjadi TRUE
+            // 1. Update status revisi_sempro menjadi TRUE (hanya jika masih pending)
             $updRev = $this->db->prepare('
                 UPDATE revisi_sempro
                 SET status = TRUE,
                     catatan_dosen = ?
                 WHERE id = ?
+                  AND status = FALSE
             ');
             $updRev->execute([$note, $revisiId]);
+            if ($updRev->rowCount() !== 1) {
+                throw new RuntimeException('Pengajuan revisi proposal tidak berada pada status menunggu review.');
+            }
 
             // 2. Update status tugas_akhir menjadi bimbingan_skripsi
             $newTaStatus = 'bimbingan_skripsi';
-            $updTa = $this->db->prepare('
+            $updTa = $this->db->prepare("
                 UPDATE tugas_akhir
                 SET status = ?,
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
-            ');
+                  AND deleted_at IS NULL
+                  AND status = 'revisi_proposal'
+            ");
             $updTa->execute([$newTaStatus, $tugasAkhirId]);
+            if ($updTa->rowCount() !== 1) {
+                throw new RuntimeException('Status tugas akhir berubah sebelum revisi dapat disetujui.');
+            }
 
             // 3. Log ke log_tugas_akhir
             $logStmt = $this->db->prepare("
@@ -319,19 +340,29 @@ class DosenRevisiSemproModel
             $stmt = $this->db->prepare('
                 SELECT r.id, r.tugas_akhir_id, r.status, ta.status AS status_ta
                 FROM revisi_sempro r
-                JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id
-                WHERE r.id = ? AND r.dosen_id = ?
+                JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                WHERE r.id = ?
+                  AND r.dosen_id = ?
+                  AND ta.dosen_pembimbing_id = ?
                 FOR UPDATE OF r, ta
             ');
-            $stmt->execute([$revisiId, $dosenId]);
+            $stmt->execute([$revisiId, $dosenId, $dosenId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$row) {
                 throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan dosen pembimbing tugas akhir ini.');
             }
 
+            if ($this->toBool($row['status'])) {
+                throw new RuntimeException('Pengajuan revisi proposal yang sudah disetujui tidak dapat ditolak kembali.');
+            }
+
             $tugasAkhirId = (string) $row['tugas_akhir_id'];
             $taStatus     = (string) $row['status_ta'];
+            if ($taStatus !== 'revisi_proposal') {
+                throw new RuntimeException("Status tugas akhir tidak valid untuk aksi ini ({$taStatus}). Penolakan hanya dapat dilakukan pada tahap revisi_proposal.");
+            }
 
             // 1. Update revisi_sempro: status = FALSE, catatan_dosen = $note
             $updRev = $this->db->prepare('
@@ -339,11 +370,15 @@ class DosenRevisiSemproModel
                 SET status = FALSE,
                     catatan_dosen = ?
                 WHERE id = ?
+                  AND status = FALSE
             ');
             $updRev->execute([$note, $revisiId]);
+            if ($updRev->rowCount() !== 1) {
+                throw new RuntimeException('Pengajuan revisi proposal tidak berada pada status menunggu review.');
+            }
 
             // Status tugas akhir tetap revisi_proposal
-            $updTa = $this->db->prepare('UPDATE tugas_akhir SET updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $updTa = $this->db->prepare("UPDATE tugas_akhir SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL AND status = 'revisi_proposal'");
             $updTa->execute([$tugasAkhirId]);
 
             // 2. Log ke log_tugas_akhir
@@ -380,6 +415,16 @@ class DosenRevisiSemproModel
             }
             throw $e;
         }
+    }
+
+    private function toBool(mixed $val): bool
+    {
+        if (is_bool($val)) {
+            return $val;
+        }
+        $str = strtolower(trim((string) $val));
+
+        return in_array($str, ['1', 'true', 't', 'yes'], true);
     }
 
     private function buildFileUrl(?string $key): ?string

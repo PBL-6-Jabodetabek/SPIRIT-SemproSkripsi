@@ -234,7 +234,7 @@ class DosenRevisiSkripsiModel
             $stmt = $this->db->prepare("
                 SELECT r.id, r.tugas_akhir_id, r.status, ta.status AS status_ta
                 FROM revisi_skripsi r
-                JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id
+                JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
                 JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
                 WHERE r.id = ?
                   AND EXISTS (
@@ -260,8 +260,16 @@ class DosenRevisiSkripsiModel
                 throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan Dosen Ketua Penguji tugas akhir ini.');
             }
 
+            if ($this->toBool($row['status'])) {
+                throw new RuntimeException('Pengajuan revisi skripsi ini sudah disetujui sebelumnya dan tidak dapat diproses ulang.');
+            }
+
             $tugasAkhirId = (string) $row['tugas_akhir_id'];
             $oldTaStatus  = (string) $row['status_ta'];
+            if ($oldTaStatus !== 'revisi_skripsi') {
+                throw new RuntimeException("Status tugas akhir tidak valid untuk aksi ini ({$oldTaStatus}). Persetujuan hanya dapat dilakukan pada tahap revisi_skripsi.");
+            }
+
             $note         = 'Revisi skripsi disetujui oleh Dosen Ketua Penguji.';
 
             // 1. Update status revisi_skripsi menjadi TRUE dan catat dosen Ketua Penguji
@@ -270,18 +278,27 @@ class DosenRevisiSkripsiModel
                 SET status = TRUE,
                     dosen_id = ?
                 WHERE id = ?
+                  AND status = FALSE
             ');
             $updRev->execute([$dosenId, $revisiId]);
+            if ($updRev->rowCount() !== 1) {
+                throw new RuntimeException('Pengajuan revisi skripsi tidak berada pada status menunggu review.');
+            }
 
             // 2. Update status tugas_akhir menjadi lulus
             $newTaStatus = 'lulus';
-            $updTa = $this->db->prepare('
+            $updTa = $this->db->prepare("
                 UPDATE tugas_akhir
                 SET status = ?,
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
-            ');
+                  AND deleted_at IS NULL
+                  AND status = 'revisi_skripsi'
+            ");
             $updTa->execute([$newTaStatus, $tugasAkhirId]);
+            if ($updTa->rowCount() !== 1) {
+                throw new RuntimeException('Status tugas akhir berubah sebelum revisi dapat disetujui.');
+            }
 
             // 3. Log ke log_tugas_akhir
             $logStmt = $this->db->prepare("
@@ -341,7 +358,7 @@ class DosenRevisiSkripsiModel
             $stmt = $this->db->prepare("
                 SELECT r.id, r.tugas_akhir_id, r.status, ta.status AS status_ta
                 FROM revisi_skripsi r
-                JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id
+                JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
                 JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
                 WHERE r.id = ?
                   AND EXISTS (
@@ -367,8 +384,15 @@ class DosenRevisiSkripsiModel
                 throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan Dosen Ketua Penguji tugas akhir ini.');
             }
 
+            if ($this->toBool($row['status'])) {
+                throw new RuntimeException('Pengajuan revisi skripsi yang sudah disetujui tidak dapat ditolak kembali.');
+            }
+
             $tugasAkhirId = (string) $row['tugas_akhir_id'];
             $taStatus     = (string) $row['status_ta'];
+            if ($taStatus !== 'revisi_skripsi') {
+                throw new RuntimeException("Status tugas akhir tidak valid untuk aksi ini ({$taStatus}). Penolakan hanya dapat dilakukan pada tahap revisi_skripsi.");
+            }
 
             // 1. Update revisi_skripsi: status = FALSE dan catat dosen Ketua Penguji
             $updRev = $this->db->prepare('
@@ -376,11 +400,15 @@ class DosenRevisiSkripsiModel
                 SET status = FALSE,
                     dosen_id = ?
                 WHERE id = ?
+                  AND status = FALSE
             ');
             $updRev->execute([$dosenId, $revisiId]);
+            if ($updRev->rowCount() !== 1) {
+                throw new RuntimeException('Pengajuan revisi skripsi tidak berada pada status menunggu review.');
+            }
 
             // Status tugas akhir tetap revisi_skripsi
-            $updTa = $this->db->prepare('UPDATE tugas_akhir SET updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $updTa = $this->db->prepare("UPDATE tugas_akhir SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL AND status = 'revisi_skripsi'");
             $updTa->execute([$tugasAkhirId]);
 
             // 2. Log ke log_tugas_akhir
@@ -416,5 +444,15 @@ class DosenRevisiSkripsiModel
             }
             throw $e;
         }
+    }
+
+    private function toBool(mixed $val): bool
+    {
+        if (is_bool($val)) {
+            return $val;
+        }
+        $str = strtolower(trim((string) $val));
+
+        return in_array($str, ['1', 'true', 't', 'yes'], true);
     }
 }
