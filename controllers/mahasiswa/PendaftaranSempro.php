@@ -190,39 +190,28 @@ class PendaftaranSempro
             exit;
         }
 
-        $kelompokId = !empty($tugasAkhir['kelompok_id']) ? (string) $tugasAkhir['kelompok_id'] : null;
-        $members    = $this->model->getGroupMembersWithVerification(
+        $members = $this->model->getGroupMembersWithVerification(
             $mahasiswaId,
-            $kelompokId,
+            null,
             (string) $tugasAkhir['tahun_akademik_id']
         );
+        $currentMember = $members[0] ?? null;
 
-        $hasEligibleTarget = false;
-        $hasLockedTarget   = false;
-        foreach ($members as $member) {
-            if (!empty($member['sudah_daftar'])) {
-                continue;
-            }
-
-            $approvalStatus = (string) ($member['status_persetujuan_dosen'] ?? 'belum_diajukan');
-            if (in_array($approvalStatus, ['menunggu', 'disetujui'], true)) {
-                $hasLockedTarget = true;
-                if ((string) $member['mahasiswa_id'] === $mahasiswaId) {
-                    Auth::flash('error', 'Draft proposal tidak dapat diganti karena pengajuan Anda sedang menunggu persetujuan atau telah disetujui dosen pembimbing.');
-                    header('Location: ' . BASE_URL . $this->baseRoute);
-                    exit;
-                }
-                continue;
-            }
-
-            $hasEligibleTarget = true;
+        if ($currentMember === null || empty($currentMember['tugas_akhir_id'])) {
+            Auth::flash('error', 'Data tugas akhir Anda tidak ditemukan.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
         }
 
-        if (!$hasEligibleTarget) {
-            $message = $hasLockedTarget
-                ? 'Draft proposal tidak dapat diganti karena pengajuan sedang menunggu persetujuan atau telah disetujui dosen pembimbing.'
-                : 'Tidak ada mahasiswa dalam tahap persiapan seminar yang perlu diperbarui draft proposalnya.';
-            Auth::flash('error', $message);
+        if (!empty($currentMember['sudah_daftar'])) {
+            Auth::flash('error', 'Draft proposal tidak dapat diperbarui karena Anda sudah terdaftar seminar proposal.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $approvalStatus = (string) ($currentMember['status_persetujuan_dosen'] ?? 'belum_diajukan');
+        if (in_array($approvalStatus, ['menunggu', 'disetujui'], true)) {
+            Auth::flash('error', 'Draft proposal tidak dapat diganti karena pengajuan Anda sedang menunggu persetujuan atau telah disetujui dosen pembimbing.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
@@ -239,7 +228,7 @@ class PendaftaranSempro
         }
 
         try {
-            $oldKeys = $this->model->uploadDraftProposal($mahasiswaId, $kelompokId, $userId, $s3Key);
+            $oldKeys = $this->model->uploadDraftProposal($mahasiswaId, $userId, $s3Key);
         } catch (DomainException $e) {
             try {
                 S3::delete($s3Key);
@@ -306,52 +295,54 @@ class PendaftaranSempro
             exit;
         }
 
-        $kelompokId = !empty($tugasAkhir['kelompok_id']) ? (string) $tugasAkhir['kelompok_id'] : null;
-        $members    = $this->model->getGroupMembersWithVerification(
+        $members = $this->model->getGroupMembersWithVerification(
             $mahasiswaId,
-            $kelompokId,
+            null,
             (string) $tugasAkhir['tahun_akademik_id']
         );
+        $currentMember = $members[0] ?? null;
 
-        $eligibleTaIds   = [];
-        $blockedMessages = [];
-
-        foreach ($members as $member) {
-            if (!empty($member['sudah_daftar'])) {
-                continue;
-            }
-
-            $approvalStatus = (string) ($member['status_persetujuan_dosen'] ?? 'belum_diajukan');
-            if (in_array($approvalStatus, ['menunggu', 'disetujui'], true)) {
-                continue;
-            }
-
-            if (empty($member['bimbingan_cukup'])) {
-                $blockedMessages[] = $member['nama'] . ' (bimbingan ' . $member['jumlah_bimbingan'] . '/' . $member['min_bimbingan'] . ')';
-                continue;
-            }
-
-            if (empty($member['draft_tersedia'])) {
-                $blockedMessages[] = $member['nama'] . ' (draft proposal belum diunggah)';
-                continue;
-            }
-
-            if (empty($member['draft_terbaru'])) {
-                $blockedMessages[] = $member['nama'] . ' (belum unggah draft proposal terbaru setelah perbaikan)';
-                continue;
-            }
-
-            $eligibleTaIds[] = (string) $member['tugas_akhir_id'];
-        }
-
-        if (empty($eligibleTaIds)) {
-            $detail = !empty($blockedMessages)
-                ? ' Syarat belum terpenuhi untuk: ' . implode(', ', $blockedMessages) . '.'
-                : ' Semua anggota yang memenuhi syarat sudah mengajukan atau telah terdaftar.';
-            Auth::flash('error', 'Pengajuan ke dosen pembimbing belum dapat dikirim.' . $detail);
+        if ($currentMember === null || empty($currentMember['tugas_akhir_id'])) {
+            Auth::flash('error', 'Data tugas akhir Anda tidak ditemukan.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
+
+        if (!empty($currentMember['sudah_daftar'])) {
+            Auth::flash('error', 'Anda sudah terdaftar untuk seminar proposal.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $approvalStatus = (string) ($currentMember['status_persetujuan_dosen'] ?? 'belum_diajukan');
+        if ($approvalStatus === 'menunggu') {
+            Auth::flash('error', 'Pengajuan Anda sedang menunggu persetujuan dosen pembimbing.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+        if ($approvalStatus === 'disetujui') {
+            Auth::flash('error', 'Pengajuan Anda sudah disetujui oleh dosen pembimbing.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $blockedReasons = [];
+        if (empty($currentMember['bimbingan_cukup'])) {
+            $blockedReasons[] = 'bimbingan ' . $currentMember['jumlah_bimbingan'] . '/' . $currentMember['min_bimbingan'];
+        }
+        if (empty($currentMember['draft_tersedia'])) {
+            $blockedReasons[] = 'draft proposal belum diunggah';
+        } elseif (empty($currentMember['draft_terbaru'])) {
+            $blockedReasons[] = 'belum unggah draft proposal terbaru setelah perbaikan';
+        }
+
+        if (!empty($blockedReasons)) {
+            Auth::flash('error', 'Pengajuan ke dosen pembimbing belum dapat dikirim. Syarat belum terpenuhi: ' . implode(', ', $blockedReasons) . '.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $eligibleTaIds = [(string) $currentMember['tugas_akhir_id']];
 
         try {
             if (!$this->model->ajukanSeminar($eligibleTaIds, $userId)) {

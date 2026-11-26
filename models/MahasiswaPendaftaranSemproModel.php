@@ -701,10 +701,10 @@ class MahasiswaPendaftaranSemproModel
     }
 
     /**
-     * Memperbarui draft_proposal pada tugas_akhir mahasiswa (atau anggota kelompok pada tahap persiapan).
+     * Memperbarui draft_proposal pada tugas_akhir mahasiswa yang sedang login.
      * Mengembalikan daftar key draft lama yang tidak lagi direferensikan agar dapat dibersihkan dari S3.
      */
-    public function uploadDraftProposal(string $mahasiswaId, ?string $kelompokId, string $userId, string $s3Key): array
+    public function uploadDraftProposal(string $mahasiswaId, string $userId, string $s3Key): array
     {
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
@@ -712,77 +712,49 @@ class MahasiswaPendaftaranSemproModel
         }
 
         try {
-            if ($kelompokId !== null && Uuid::isValid($kelompokId)) {
-                $stmt = $this->db->prepare("
-                    SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status, ta.draft_proposal
-                    FROM tugas_akhir ta
-                    JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
-                    WHERE m.kelompok_id = ?
-                      AND ta.deleted_at IS NULL
-                      AND ta.status IN ('bimbingan_proposal', 'pengajuan_seminar')
-                    FOR UPDATE OF ta
-                ");
-                $stmt->execute([$kelompokId]);
-            } else {
-                $stmt = $this->db->prepare("
-                    SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status, ta.draft_proposal
-                    FROM tugas_akhir ta
-                    WHERE ta.mahasiswa_id = ?
-                      AND ta.deleted_at IS NULL
-                      AND ta.status IN ('bimbingan_proposal', 'pengajuan_seminar')
-                    FOR UPDATE OF ta
-                ");
-                $stmt->execute([$mahasiswaId]);
-            }
+            $stmt = $this->db->prepare("
+                SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status, ta.draft_proposal
+                FROM tugas_akhir ta
+                WHERE ta.mahasiswa_id = ?
+                  AND ta.deleted_at IS NULL
+                  AND ta.status IN ('bimbingan_proposal', 'pengajuan_seminar')
+                ORDER BY ta.created_at DESC
+                LIMIT 1
+                FOR UPDATE OF ta
+            ");
+            $stmt->execute([$mahasiswaId]);
 
-            $targets = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-            if (empty($targets)) {
+            $target = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$target) {
                 if (!$hasOuterTx && $this->db->inTransaction()) {
                     $this->db->rollBack();
                 }
                 throw new RuntimeException('Data tugas akhir tidak ditemukan atau sudah melewati tahap pengajuan sempro.');
             }
 
-            $eligibleTargets = [];
-            $hasLockedApproval = false;
-            foreach ($targets as $target) {
-                $taId      = (string) $target['id'];
-                $taStatus  = (string) $target['status'];
-                $taTahunId = (string) $target['tahun_akademik_id'];
-                $rejection = $this->getRejectionHistory($taId, $taTahunId, $taStatus);
-                [$statusPersetujuan, $sudahDaftar] = $this->resolveApprovalAndRegistrationStatus(
-                    $taId,
-                    $taTahunId,
-                    $taStatus,
-                    $rejection['last_at'],
-                    $rejection['examiner_last_at']
-                );
+            $taId      = (string) $target['id'];
+            $taStatus  = (string) $target['status'];
+            $taTahunId = (string) $target['tahun_akademik_id'];
+            $rejection = $this->getRejectionHistory($taId, $taTahunId, $taStatus);
+            [$statusPersetujuan, $sudahDaftar] = $this->resolveApprovalAndRegistrationStatus(
+                $taId,
+                $taTahunId,
+                $taStatus,
+                $rejection['last_at'],
+                $rejection['examiner_last_at']
+            );
 
-                if ($sudahDaftar) {
-                    continue;
-                }
-                if (in_array($statusPersetujuan, ['menunggu', 'disetujui'], true)) {
-                    $hasLockedApproval = true;
-                    if ((string) $target['mahasiswa_id'] === $mahasiswaId) {
-                        if (!$hasOuterTx && $this->db->inTransaction()) {
-                            $this->db->rollBack();
-                        }
-                        throw new DomainException('Draft proposal tidak dapat diganti karena pengajuan Anda sedang menunggu persetujuan atau telah disetujui dosen pembimbing.');
-                    }
-                    continue;
-                }
-
-                $eligibleTargets[] = $target;
-            }
-
-            if (empty($eligibleTargets)) {
+            if ($sudahDaftar) {
                 if (!$hasOuterTx && $this->db->inTransaction()) {
                     $this->db->rollBack();
                 }
-                if ($hasLockedApproval) {
-                    throw new DomainException('Draft proposal tidak dapat diganti karena pengajuan sedang menunggu persetujuan atau telah disetujui dosen pembimbing.');
+                throw new DomainException('Draft proposal tidak dapat diperbarui karena Anda sudah terdaftar seminar proposal.');
+            }
+            if (in_array($statusPersetujuan, ['menunggu', 'disetujui'], true)) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
                 }
-                throw new RuntimeException('Tidak ada anggota dalam tahap persiapan seminar yang perlu diperbarui draft proposalnya.');
+                throw new DomainException('Draft proposal tidak dapat diganti karena pengajuan Anda sedang menunggu persetujuan atau telah disetujui dosen pembimbing.');
             }
 
             $updateStmt = $this->db->prepare("
@@ -801,34 +773,30 @@ class MahasiswaPendaftaranSemproModel
             ");
 
             $oldKeysCandidate = [];
-            foreach ($eligibleTargets as $target) {
-                $taId      = (string) $target['id'];
-                $taStatus  = (string) $target['status'];
-                $oldKey    = !empty($target['draft_proposal']) ? (string) $target['draft_proposal'] : null;
+            $oldKey = !empty($target['draft_proposal']) ? (string) $target['draft_proposal'] : null;
 
-                if ($oldKey !== null && $oldKey !== $s3Key) {
-                    $oldKeysCandidate[] = $oldKey;
-                }
-
-                $updateStmt->execute([$s3Key, $taId]);
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
-                    $taId,
-                    $userId,
-                    $taStatus,
-                    'Mahasiswa mengunggah draft proposal seminar terbaru ke penyimpanan S3.',
-                ]);
-
-                AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                    'id'             => $taId,
-                    'draft_proposal' => $s3Key,
-                    'status'         => 'bimbingan_proposal',
-                ], [
-                    'id'             => $taId,
-                    'draft_proposal' => $oldKey,
-                    'status'         => $taStatus,
-                ], $userId, $this->db);
+            if ($oldKey !== null && $oldKey !== $s3Key) {
+                $oldKeysCandidate[] = $oldKey;
             }
+
+            $updateStmt->execute([$s3Key, $taId]);
+            $logStmt->execute([
+                Uuid::uuid4()->toString(),
+                $taId,
+                $userId,
+                $taStatus,
+                'Mahasiswa mengunggah draft proposal seminar terbaru ke penyimpanan S3.',
+            ]);
+
+            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
+                'id'             => $taId,
+                'draft_proposal' => $s3Key,
+                'status'         => 'bimbingan_proposal',
+            ], [
+                'id'             => $taId,
+                'draft_proposal' => $oldKey,
+                'status'         => $taStatus,
+            ], $userId, $this->db);
 
             // Pastikan old key hanya dihapus jika tidak lagi direferensikan baris tugas_akhir lain
             $keysToDelete = [];
