@@ -297,7 +297,7 @@ class DosenPengajuanSkripsiModel
         $row['status_persetujuan']       = $decisionInfo['status_key'];
         $row['status_label']             = $decisionInfo['label'];
         $row['status_badge_class']       = $decisionInfo['badge_class'];
-        $row['can_approve']              = ($row['status'] === 'bimbingan_skripsi' && $decisionInfo['status_key'] === 'menunggu' && $diterimaCount >= $minBimbingan && $certSummary['has_minimum']);
+        $row['can_approve']              = ($row['status'] === 'bimbingan_skripsi' && $decisionInfo['status_key'] === 'menunggu' && $diterimaCount >= $minBimbingan && $certSummary['has_minimum'] && $certSummary['is_valid']);
         $row['can_reject']               = ($row['status'] === 'bimbingan_skripsi' && $decisionInfo['status_key'] === 'menunggu');
         $row['logs']                     = $logs;
 
@@ -372,11 +372,17 @@ class DosenPengajuanSkripsiModel
                 throw new RuntimeException("Jumlah bimbingan skripsi mahasiswa belum memenuhi syarat minimum ({$jumlahBimbingan}/{$minBimbingan} kali).");
             }
 
-            // Validasi sertifikat minimum 1
+            // Validasi sertifikat minimum 1 dan sudah diverifikasi valid oleh Admin
             $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null);
             $certSummary = $this->getSertifikatSummary($certs);
             if (!$certSummary['has_minimum']) {
                 throw new RuntimeException('Mahasiswa belum mengunggah sertifikat minimal 1.');
+            }
+            if (!$certSummary['is_valid']) {
+                $certMsg = $certSummary['pending_count'] > 0
+                    ? 'Sertifikat mahasiswa masih menunggu verifikasi Admin.'
+                    : 'Belum ada sertifikat mahasiswa yang diverifikasi valid oleh Admin.';
+                throw new RuntimeException($certMsg);
             }
 
             $updateTa = $this->db->prepare("

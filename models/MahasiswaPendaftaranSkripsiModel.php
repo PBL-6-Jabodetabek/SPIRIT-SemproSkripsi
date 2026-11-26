@@ -505,8 +505,10 @@ class MahasiswaPendaftaranSkripsiModel
                 $alasanBelumSiap = "Bimbingan skripsi belum memenuhi syarat minimum ({$jumlahBimbingan}/{$minBimbingan})";
             } elseif (!$certSummary['has_minimum']) {
                 $alasanBelumSiap = 'Belum mengunggah sertifikat (minimum 1 sertifikat)';
-            } elseif ($certSummary['rejected_count'] > 0 && $certSummary['valid_count'] === 0) {
-                $alasanBelumSiap = 'Sertifikat tidak valid / ditolak oleh admin. Silakan perbarui sertifikat di profil.';
+            } elseif (!$certSummary['is_valid']) {
+                $alasanBelumSiap = $certSummary['pending_count'] > 0
+                    ? 'Menunggu verifikasi sertifikat oleh Admin'
+                    : 'Sertifikat tidak valid / ditolak oleh admin. Silakan perbarui sertifikat di profil.';
             } elseif ($statusPersetujuanDosen !== 'disetujui') {
                 if ($statusPersetujuanDosen === 'menunggu') {
                     $alasanBelumSiap = 'Menunggu persetujuan dosen pembimbing';
@@ -827,8 +829,8 @@ class MahasiswaPendaftaranSkripsiModel
                 $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null);
                 $certSummary = $this->getSertifikatSummary($certs);
 
-                if ($sudahDaftar || $statusPersetujuanDosen !== 'disetujui' || $jumlahBimbingan < $minBimbingan || !$certSummary['has_minimum'] || ($certSummary['rejected_count'] > 0 && $certSummary['valid_count'] === 0)) {
-                    throw new RuntimeException('Pendaftaran sidang tidak dapat diproses karena syarat bimbingan, sertifikat, atau persetujuan pembimbing belum terpenuhi.');
+                if ($sudahDaftar || $statusPersetujuanDosen !== 'disetujui' || $jumlahBimbingan < $minBimbingan || !$certSummary['has_minimum'] || !$certSummary['is_valid']) {
+                    throw new RuntimeException('Pendaftaran sidang tidak dapat diproses karena syarat bimbingan, verifikasi sertifikat Admin, atau persetujuan pembimbing belum terpenuhi.');
                 }
 
                 $newStatus = 'sidang_skripsi';
