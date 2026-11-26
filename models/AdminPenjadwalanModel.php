@@ -200,11 +200,11 @@ class AdminPenjadwalanModel
     public function getStudentOptionsByType(string $type): array
     {
         if ($type === 'sempro') {
-            $statuses = "('pengajuan_seminar', 'seminar_proposal')";
-            $orderCase = "WHEN ta.status = 'seminar_proposal' THEN 0 WHEN ta.status = 'pengajuan_seminar' THEN 1 ELSE 2";
+            $statuses = "('seminar_proposal')";
+            $orderCase = "WHEN ta.status = 'seminar_proposal' THEN 0 ELSE 1";
         } else {
-            $statuses = "('bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi')";
-            $orderCase = "WHEN ta.status = 'sidang_skripsi' THEN 0 WHEN ta.status = 'bimbingan_skripsi' THEN 1 ELSE 2";
+            $statuses = "('sidang_skripsi')";
+            $orderCase = "WHEN ta.status = 'sidang_skripsi' THEN 0 ELSE 1";
         }
 
         $stmt = $this->db->query("
@@ -510,7 +510,7 @@ class AdminPenjadwalanModel
                 $waktuSelesai,
             ]);
 
-            $this->saveExaminers($taId, $type, (array) ($data['penguji_ids'] ?? []));
+            $this->saveExaminers($taId, $type, (array) ($data['penguji_ids'] ?? []), false);
 
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
@@ -625,7 +625,7 @@ class AdminPenjadwalanModel
                 $id,
             ]);
 
-            $this->saveExaminers($taId, $type, (array) ($data['penguji_ids'] ?? []));
+            $this->saveExaminers($taId, $type, (array) ($data['penguji_ids'] ?? []), true);
 
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
@@ -835,7 +835,16 @@ class AdminPenjadwalanModel
         $stmt = $this->db->prepare("
             SELECT DISTINCT ON (pg.dosen_id) pg.dosen_id, pg.peran, pg.created_at
             FROM penguji pg
+            JOIN tugas_akhir ta ON ta.id = pg.tugas_akhir_id AND ta.deleted_at IS NULL
             WHERE pg.tugas_akhir_id = ? AND pg.deleted_at IS NULL
+              AND (ta.dosen_pembimbing_id IS NULL OR pg.dosen_id <> ta.dosen_pembimbing_id)
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM pembimbing pb
+                  WHERE pb.mahasiswa_id = ta.mahasiswa_id
+                    AND pb.dosen_id = pg.dosen_id
+                    AND pb.deleted_at IS NULL
+              )
             ORDER BY pg.dosen_id, CASE WHEN LOWER(pg.peran) = 'ketua' THEN 0 ELSE 1 END, pg.created_at ASC
         ");
         $stmt->execute([$taId]);
@@ -850,20 +859,81 @@ class AdminPenjadwalanModel
         return array_slice(array_map(static fn (array $row): string => (string) $row['dosen_id'], $rows), 0, 3);
     }
 
-    private function saveExaminers(string $taId, string $type, array $submittedIds): void
+    /** @return array<int, string> */
+    private function getAdvisorIdsForTugasAkhir(string $taId): array
     {
-        $historicalIds = $this->getHistoricalExaminerIds($taId);
-        $selectedIds = $historicalIds;
-        foreach ($submittedIds as $submittedId) {
-            $submittedId = trim((string) $submittedId);
-            if ($submittedId !== '' && !in_array($submittedId, $selectedIds, true)) {
-                $selectedIds[] = $submittedId;
+        $taStmt = $this->db->prepare('
+            SELECT mahasiswa_id, dosen_pembimbing_id
+            FROM tugas_akhir
+            WHERE id = ? AND deleted_at IS NULL
+            LIMIT 1
+        ');
+        $taStmt->execute([$taId]);
+        $ta = $taStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$ta) {
+            return [];
+        }
+
+        $advisorIds = [];
+        if (!empty($ta['dosen_pembimbing_id'])) {
+            $advisorIds[] = (string) $ta['dosen_pembimbing_id'];
+        }
+
+        $pbStmt = $this->db->prepare('
+            SELECT dosen_id
+            FROM pembimbing
+            WHERE mahasiswa_id = ? AND deleted_at IS NULL
+        ');
+        $pbStmt->execute([(string) $ta['mahasiswa_id']]);
+        foreach ($pbStmt->fetchAll(PDO::FETCH_COLUMN) as $pbDosenId) {
+            $pbDosenId = trim((string) $pbDosenId);
+            if ($pbDosenId !== '') {
+                $advisorIds[] = $pbDosenId;
             }
         }
-        $selectedIds = array_slice($selectedIds, 0, 3);
+
+        return array_values(array_unique($advisorIds));
+    }
+
+    private function saveExaminers(string $taId, string $type, array $submittedIds, bool $isUpdate = false): void
+    {
+        $advisorIds = $this->getAdvisorIdsForTugasAkhir($taId);
+        $cleanSubmittedIds = [];
+        foreach ($submittedIds as $submittedId) {
+            $submittedId = trim((string) $submittedId);
+            if ($submittedId === '') {
+                continue;
+            }
+            if (!Uuid::isValid($submittedId)) {
+                throw new RuntimeException('Salah satu dosen penguji yang dipilih tidak valid.');
+            }
+            if (in_array($submittedId, $advisorIds, true)) {
+                throw new RuntimeException('Dosen pembimbing mahasiswa tidak dapat ditetapkan sebagai dosen penguji.');
+            }
+            if (!in_array($submittedId, $cleanSubmittedIds, true)) {
+                $cleanSubmittedIds[] = $submittedId;
+            }
+        }
+
+        if ($isUpdate) {
+            $selectedIds = array_slice($cleanSubmittedIds, 0, 3);
+        } else {
+            $historicalIds = $this->getHistoricalExaminerIds($taId);
+            $selectedIds = $historicalIds;
+            foreach ($cleanSubmittedIds as $submittedId) {
+                if (!in_array($submittedId, $selectedIds, true)) {
+                    $selectedIds[] = $submittedId;
+                }
+            }
+            $selectedIds = array_slice($selectedIds, 0, 3);
+        }
 
         if (count($selectedIds) !== 3 || count(array_unique($selectedIds)) !== 3) {
             throw new RuntimeException('Pilih tiga dosen penguji yang berbeda.');
+        }
+
+        if (array_intersect($selectedIds, $advisorIds) !== []) {
+            throw new RuntimeException('Dosen pembimbing mahasiswa tidak dapat ditetapkan sebagai dosen penguji.');
         }
 
         $placeholders = implode(', ', array_fill(0, count($selectedIds), '?'));
@@ -922,13 +992,22 @@ class AdminPenjadwalanModel
             SELECT id, tahun_akademik_id, status
             FROM tugas_akhir
             WHERE id = ? AND deleted_at IS NULL
-            LIMIT 1
+            FOR UPDATE
         ');
         $taStmt->execute([$taId]);
         $ta = $taStmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$ta) {
             throw new RuntimeException('Data tugas akhir mahasiswa tidak ditemukan.');
+        }
+
+        $expectedStatus = $type === 'sempro' ? 'seminar_proposal' : 'sidang_skripsi';
+        if ((string) $ta['status'] !== $expectedStatus) {
+            throw new RuntimeException(
+                $type === 'sempro'
+                    ? 'Mahasiswa belum berada pada tahap seminar proposal yang siap dijadwalkan.'
+                    : 'Mahasiswa belum berada pada tahap sidang skripsi yang siap dijadwalkan.'
+            );
         }
 
         if (empty($ta['tahun_akademik_id'])) {

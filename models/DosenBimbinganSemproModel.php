@@ -28,7 +28,8 @@ class DosenBimbinganSemproModel
                 JOIN pembimbing p ON p.id = b.pembimbing_id AND p.deleted_at IS NULL
                 JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id AND ta.deleted_at IS NULL
                 JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
-                WHERE p.dosen_id = ? AND b.tipe = 'sempro' AND b.deleted_at IS NULL";
+                WHERE p.dosen_id = ? AND b.tipe = 'sempro' AND b.deleted_at IS NULL
+                  AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)";
         $params = [$dosenId];
         if (($filters['nama'] ?? '') !== '') {
             $sql .= ' AND (m.nama_lengkap LIKE ? OR m.nim LIKE ?)';
@@ -56,7 +57,8 @@ class DosenBimbinganSemproModel
             FROM bimbingan b JOIN pembimbing p ON p.id = b.pembimbing_id AND p.deleted_at IS NULL
             JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id AND ta.deleted_at IS NULL
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
-            WHERE b.id = ? AND p.dosen_id = ? AND b.tipe = 'sempro' AND b.deleted_at IS NULL LIMIT 1");
+            WHERE b.id = ? AND p.dosen_id = ? AND b.tipe = 'sempro' AND b.deleted_at IS NULL
+              AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id) LIMIT 1");
         $stmt->execute([$id, $dosenId]);
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
@@ -65,7 +67,12 @@ class DosenBimbinganSemproModel
     {
         $stmt = $this->db->prepare("UPDATE bimbingan SET status = ?, catatan = ?, updated_at = CURRENT_TIMESTAMP
             WHERE id = ? AND tipe = 'sempro' AND deleted_at IS NULL AND status = 'pending'
-              AND EXISTS (SELECT 1 FROM pembimbing p WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL)");
+              AND EXISTS (
+                  SELECT 1 FROM pembimbing p
+                  JOIN tugas_akhir ta ON ta.id = bimbingan.tugas_akhir_id AND ta.deleted_at IS NULL
+                  WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                    AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)
+              )");
         $stmt->execute([$status, $catatan, $id, $dosenId]);
         return $stmt->rowCount() > 0;
     }

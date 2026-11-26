@@ -81,6 +81,7 @@ class HasilSkripsi
             'result'           => $data['result'],
             'members'          => $data['members'],
             'selectedMemberId' => $data['selectedMemberId'],
+            'ownMahasiswaId'   => $mahasiswaId ?? '',
             'sessionId'        => $data['sessionId'],
             'sessionClosed'    => $data['sessionClosed'],
             'currentUser'      => $user,
@@ -106,11 +107,23 @@ class HasilSkripsi
         $actionType = strtolower(trim((string) ($_POST['action_type'] ?? '')));
         $taIdInput = trim((string) ($_POST['ta_id'] ?? ''));
 
-        // Jika ta_id tidak dikirim dari form, cari tugas akhir aktif milik mahasiswa
+        // Ambil tugas akhir milik mahasiswa login sendiri (abaikan / tolak ta_id milik mahasiswa lain)
         $studentData = $this->model->getStudentSkripsiResult($mahasiswaId);
-        $taId = ($taIdInput !== '' && Uuid::isValid($taIdInput))
-            ? $taIdInput
-            : (string) ($studentData['result']['tugas_akhir_id'] ?? '');
+        $ownResult = is_array($studentData['result'] ?? null) ? $studentData['result'] : [];
+        $ownTaId = (($ownResult['id'] ?? '') === $mahasiswaId)
+            ? (string) ($ownResult['tugas_akhir_id'] ?? '')
+            : '';
+
+        if ($taIdInput !== '') {
+            if (!Uuid::isValid($taIdInput) || $taIdInput !== $ownTaId) {
+                Auth::flash('error', 'Data tugas akhir tidak valid atau Anda tidak memiliki akses ke tugas akhir ini.');
+                header('Location: ' . BASE_URL . '/mahasiswa/skripsi/hasil');
+                exit;
+            }
+            $taId = $taIdInput;
+        } else {
+            $taId = $ownTaId;
+        }
 
         if ($taId === '' || !Uuid::isValid($taId)) {
             Auth::flash('error', 'Data tugas akhir tidak valid atau tidak ditemukan.');

@@ -66,12 +66,19 @@ if ($sudahAdaJadwal) {
 }
 
 $anggotaSiap = 0;
-$adaYangBisaDiupload = false;
-$adaYangBisaDiajukan = false;
-$adaYangMenungguDosen = false;
-$adaYangDisetujui = false;
 $adaYangSiapDaftar = false;
 $semuaSudahDaftar = count($memberList) > 0;
+
+$bisaUploadDiriSendiri = ($me !== null
+    && empty($me['sudah_daftar'])
+    && !in_array($statusPersetujuanDosen, ['menunggu', 'disetujui'], true)
+    && !$sudahAdaJadwal);
+$bisaAjukanSendiri = ($me !== null
+    && empty($me['sudah_daftar'])
+    && in_array($statusPersetujuanDosen, ['belum_diajukan', 'ditolak'], true)
+    && $statusBimbinganCukup
+    && $draftTersedia
+    && $draftTerbaru);
 
 foreach ($memberList as $anggota) {
     if (!empty($anggota['siap_daftar'])) {
@@ -80,24 +87,6 @@ foreach ($memberList as $anggota) {
     }
     if (empty($anggota['sudah_daftar'])) {
         $semuaSudahDaftar = false;
-        $adaYangBisaDiupload = true;
-
-        $appr = (string) ($anggota['status_persetujuan_dosen'] ?? 'belum_diajukan');
-        if ($appr === 'menunggu') {
-            $adaYangMenungguDosen = true;
-        }
-        if ($appr === 'disetujui') {
-            $adaYangDisetujui = true;
-        }
-
-        $bisaAjukanAnggota = in_array($appr, ['belum_diajukan', 'ditolak'], true)
-            && !empty($anggota['bimbingan_cukup'])
-            && !empty($anggota['draft_tersedia'])
-            && !empty($anggota['draft_terbaru'])
-            && (empty($anggota['pernah_ditolak']) || !empty($anggota['draft_terbaru']));
-        if ($bisaAjukanAnggota) {
-            $adaYangBisaDiajukan = true;
-        }
     }
 }
 
@@ -410,19 +399,21 @@ if ($sudahAdaJadwal) {
                     </li>
                 </ol>
 
-                <?php if (!in_array($statusPersetujuanDosen, ['menunggu', 'disetujui'], true) && !$sudahDaftar && !$sudahAdaJadwal): ?>
+                <?php if ($bisaUploadDiriSendiri): ?>
                 <!-- Form Upload Draft Proposal ke S3 -->
                 <form action="<?= BASE_URL . $baseRoute ?>/upload-draft" method="POST" enctype="multipart/form-data" class="space-y-3 border-t border-slate-100 pt-5">
                     <?= Auth::csrfField() ?>
-                    <label for="draft-proposal" class="block text-sm font-semibold text-slate-800">Unggah Draft Proposal (PDF)</label>
+                    <label for="draft-proposal" class="block text-sm font-semibold text-slate-800">Unggah Draft Proposal Anda (PDF)</label>
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <input id="draft-proposal" name="draft_proposal" type="file" accept=".pdf,application/pdf" <?= ($isWindowOpen && $adaYangBisaDiupload) ? '' : 'disabled' ?> class="hidden">
-                        <button id="upload-draft-button" type="button" <?= ($isWindowOpen && $adaYangBisaDiupload) ? '' : 'disabled' ?> class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">
+                        <input id="draft-proposal" name="draft_proposal" type="file" accept=".pdf,application/pdf" <?= $isWindowOpen ? '' : 'disabled' ?> class="hidden">
+                        <button id="upload-draft-button" type="button" <?= $isWindowOpen ? '' : 'disabled' ?> class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                             Upload Draft Proposal
                         </button>
                     </div>
-                    <p class="text-xs text-slate-500">Gunakan draft proposal terbaru dalam format PDF (maksimal 10 MB).</p>
+                    <p class="text-xs text-slate-500">
+                        <?= $isKelompok ? 'Setiap anggota tim mengunggah draft proposal masing-masing dalam format PDF (maksimal 10 MB).' : 'Gunakan draft proposal terbaru dalam format PDF (maksimal 10 MB).' ?>
+                    </p>
                 </form>
                 <script>
                     (() => {
@@ -450,7 +441,7 @@ if ($sudahAdaJadwal) {
                 <div class="border-b border-slate-100 pb-4">
                     <h2 id="aksi-title" class="text-base font-bold text-slate-800">Pengajuan & Peserta</h2>
                     <p class="mt-1 text-sm text-slate-500">
-                        <?= $isKelompok ? 'Satu anggota kelompok dapat mengajukan dan mendaftar untuk sesi bersama.' : 'Kirim notice pengajuan dan daftarkan seminar setelah terverifikasi.' ?>
+                        <?= $isKelompok ? 'Unggah draft proposal dan ajukan persetujuan pembimbing dilakukan masing-masing. Saat mendaftar seminar, anggota yang telah disetujui dapat didaftarkan pada sesi bersama.' : 'Kirim notice pengajuan dan daftarkan seminar setelah terverifikasi.' ?>
                     </p>
                 </div>
 
@@ -466,24 +457,24 @@ if ($sudahAdaJadwal) {
                     </div>
                 </div>
 
-                <?php if (!$semuaSudahDaftar && !$sudahAdaJadwal): ?>
+                <?php if (!$sudahDaftar && !$sudahAdaJadwal): ?>
                     <form action="<?= BASE_URL . $baseRoute ?>/ajukan" method="POST" class="space-y-2">
                         <?= Auth::csrfField() ?>
-                        <?php if ($adaYangBisaDiajukan): ?>
+                        <?php if ($bisaAjukanSendiri): ?>
                             <button type="submit" <?= $isWindowOpen ? '' : 'disabled' ?> class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">
                                 Kirim Notice "Pengajuan Maju Seminar Proposal"
                             </button>
-                        <?php elseif ($adaYangMenungguDosen && !$adaYangDisetujui): ?>
+                        <?php elseif ($statusPersetujuanDosen === 'menunggu'): ?>
                             <button type="button" disabled class="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-500">
                                 Menunggu Persetujuan Pembimbing
                             </button>
-                        <?php elseif (!$adaYangDisetujui): ?>
+                        <?php elseif ($statusPersetujuanDosen !== 'disetujui'): ?>
                             <button type="button" disabled class="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-500">
                                 Kirim Notice "Pengajuan Maju Seminar Proposal"
                             </button>
                             <p class="flex items-start gap-2 text-xs font-medium text-amber-800" role="status">
                                 <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.486 0l6.518 11.59C19.02 16.04 18.045 18 16.518 18H3.482c-1.527 0-2.502-1.96-1.743-3.311l6.518-11.59zM11 14a1 1 0 11-2 0 1 1 0 012 0zm-1-2a1 1 0 01-1-1V8a1 1 0 112 0v3a1 1 0 01-1 1z" clip-rule="evenodd"/></svg>
-                                <span>Pastikan bimbingan minimum (<?= $minBimbingan ?>x) terpenuhi dan draft proposal terbaru sudah diunggah sebelum mengirim pengajuan ke pembimbing.</span>
+                                <span>Pastikan bimbingan minimum Anda (<?= $minBimbingan ?>x) terpenuhi dan draft proposal terbaru Anda sudah diunggah sebelum mengirim pengajuan ke pembimbing.</span>
                             </p>
                         <?php endif; ?>
                     </form>

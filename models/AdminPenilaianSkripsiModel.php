@@ -421,109 +421,118 @@ class AdminPenilaianSkripsiModel
             throw new RuntimeException('Data penilaian tidak valid.');
         }
 
-        $detail = $this->getDetailByJadwalId($jadwalId);
-        if ($detail === null) {
-            throw new RuntimeException('Jadwal sidang skripsi tidak ditemukan.', 404);
-        }
-
-        $components = $detail['components'];
-        if (empty($components)) {
-            throw new RuntimeException('Rubrik penilaian sidang skripsi belum memiliki komponen penilaian.');
-        }
-
-        $memberRows = $detail['members'];
-        if (empty($memberRows)) {
-            throw new RuntimeException('Tidak ada mahasiswa terdaftar pada jadwal ini.');
-        }
-
-        $examiners = $this->fetchExaminers($detail['tugas_akhir_id']);
-        $chairDosenId = null;
-        foreach ($examiners as $ex) {
-            if ($this->dosenModel->isChairRole((string) ($ex['peran'] ?? ''))) {
-                $chairDosenId = (string) $ex['dosen_id'];
-                break;
-            }
-        }
-
-        if ($chairDosenId === null && !empty($examiners)) {
-            $chairDosenId = (string) $examiners[0]['dosen_id'];
-        }
-
-        if ($chairDosenId === null) {
-            $firstDosenStmt = $this->db->query('SELECT id FROM dosen WHERE deleted_at IS NULL ORDER BY created_at ASC LIMIT 1');
-            $chairDosenId = $firstDosenStmt ? (string) $firstDosenStmt->fetchColumn() : null;
-        }
-
-        if ($chairDosenId === null) {
-            throw new RuntimeException('Belum ada dosen yang terdaftar untuk ditugaskan sebagai penguji.');
-        }
-
-        $isFinal = ($mode === 'final');
-
-        if ($isFinal) {
-            $this->saveFinalAssessmentByAdmin($detail, $adminUserId, $chairDosenId, $examiners, $scoresInput, $revisionsInput);
-        } else {
-            $this->saveDraftAssessmentByAdmin($detail, $adminUserId, $chairDosenId, $examiners, $scoresInput, $revisionsInput);
-        }
-    }
-
-    private function saveDraftAssessmentByAdmin(
-        array $detail,
-        string $adminUserId,
-        string $chairDosenId,
-        array $examiners,
-        array $scoresInput,
-        array $revisionsInput
-    ): void {
-        $jadwalId = (string) $detail['id'];
-        $components = $detail['components'];
-        $memberRows = $detail['members'];
+        $mode = strtolower(trim($mode)) === 'draft' ? 'draft' : 'final';
 
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
             $this->db->beginTransaction();
         }
+
         try {
-            $savedSummary = [];
-            foreach ($memberRows as $member) {
-                $memberTaId = (string) $member['tugas_akhir_id'];
-                $memberName = (string) $member['name'];
-                $chairPengujiId = $this->syncExaminersForMember($memberTaId, $examiners, $chairDosenId);
-
-                $memberScores = is_array($scoresInput[$memberTaId] ?? null) ? $scoresInput[$memberTaId] : [];
-                $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
-
-                $filledCount = 0;
-                foreach ($components as $component) {
-                    $compId = (string) $component['id'];
-                    $maxNilai = (float) $component['max_nilai'];
-                    $raw = isset($memberScores[$compId]) ? trim((string) $memberScores[$compId]) : '';
-
-                    if ($raw === '') {
-                        $this->softDeleteScoreRow($chairPengujiId, $compId);
-                        continue;
-                    }
-
-                    $scoreVal = $this->parseScore($raw, $maxNilai, $memberName, (string) $component['nama']);
-                    $this->upsertScoreRow($chairPengujiId, $compId, $scoreVal, $revisionNote);
-                    $filledCount++;
-                }
-
-                if ($filledCount === 0 && $revisionNote !== '') {
-                    $this->insertDraftNoteLog($memberTaId, $adminUserId, (string) $member['status_ta'], $jadwalId, $revisionNote);
-                }
-
-                $savedSummary[$memberTaId] = [
-                    'filled_components' => $filledCount,
-                    'has_revision'      => $revisionNote !== '',
-                ];
+            $schedule = $this->lockSchedule($jadwalId);
+            if ($schedule === null) {
+                throw new RuntimeException('Jadwal sidang skripsi tidak ditemukan.', 404);
             }
 
-            AuditTrailModel::log('UPDATE', 'nilai_skripsi', [
-                'jadwal_id' => $jadwalId,
-                'mode'      => 'admin_draft',
-                'members'   => $savedSummary,
-            ], [], $adminUserId, $this->db);
+            $examiners = $this->fetchExaminers((string) $schedule['tugas_akhir_id']);
+            $chairDosenId = null;
+            foreach ($examiners as $ex) {
+                if ($this->dosenModel->isChairRole((string) ($ex['peran'] ?? ''))) {
+                    $chairDosenId = (string) $ex['dosen_id'];
+                    break;
+                }
+            }
+
+            if ($chairDosenId === null) {
+                throw new RuntimeException('Ketua Penguji belum ditetapkan pada jadwal ini. Tetapkan penguji melalui menu Penjadwalan Skripsi terlebih dahulu.');
+            }
+
+            $logs = $this->getSessionLogs($jadwalId);
+            $wasClosed = $logs['closed_at'] !== null;
+            $wasStarted = $logs['started_at'] !== null || $wasClosed;
+
+            if ($isCreate && $wasClosed) {
+                throw new RuntimeException('Jadwal ini sudah memiliki penilaian final. Gunakan menu Edit Penilaian untuk memperbarui nilai.');
+            }
+
+            if ($wasClosed && $mode === 'draft') {
+                throw new RuntimeException('Penilaian yang sudah final tidak dapat dikembalikan menjadi draft. Simpan sebagai final atau hapus penilaian terlebih dahulu.');
+            }
+
+            $rubrik = $this->fetchSkripsiRubrik((string) $schedule['tahun_akademik_id']);
+            $components = $rubrik !== null ? $this->fetchRubrikComponents((string) $rubrik['id']) : [];
+            if (empty($components)) {
+                throw new RuntimeException('Rubrik penilaian sidang skripsi belum memiliki komponen penilaian.');
+            }
+
+            $maxScore = 0.0;
+            foreach ($components as $component) {
+                $maxScore += (float) $component['max_nilai'];
+            }
+
+            $minSkripsiRaw = $schedule['min_skripsi'] ?? null;
+            $minimumScore = ($minSkripsiRaw !== null && $minSkripsiRaw !== '')
+                ? (float) $minSkripsiRaw
+                : ($maxScore > 0 ? round($maxScore * 0.8, 2) : 0.0);
+
+            $memberRows = $this->dosenModel->fetchSessionMembers($schedule, $jadwalId, $wasClosed);
+            if (empty($memberRows)) {
+                throw new RuntimeException('Tidak ada mahasiswa terdaftar pada jadwal ini.');
+            }
+
+            if ($wasClosed && !$this->canDeleteAssessment($memberRows)) {
+                throw new RuntimeException('Penilaian tidak dapat diubah karena salah satu mahasiswa sudah berstatus lulus atau tidak lulus.');
+            }
+
+            $timezone = new DateTimeZone(self::TIMEZONE);
+            $nowIso = (new DateTimeImmutable('now', $timezone))->format('Y-m-d H:i:sP');
+
+            if (!$wasStarted) {
+                $startLogStmt = $this->db->prepare("
+                    INSERT INTO log_tugas_akhir (
+                        id, tugas_akhir_id, user_id, tipe, aktivitas,
+                        status_lama, status_baru, keterangan, created_at
+                    ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ");
+
+                foreach ($memberRows as $memberRow) {
+                    $mTaId = (string) $memberRow['tugas_akhir_id'];
+                    $chairPengujiId = $this->syncExaminersForMember($mTaId, $examiners, $chairDosenId);
+                    $this->softDeleteStaleScores($chairPengujiId);
+
+                    $startLogStmt->execute([
+                        Uuid::uuid4()->toString(),
+                        $mTaId,
+                        $adminUserId,
+                        self::EVENT_SESSION_STARTED,
+                        (string) $memberRow['status_ta'],
+                        (string) $memberRow['status_ta'],
+                        json_encode([
+                            'event'               => 'session_started',
+                            'jadwal_id'           => $jadwalId,
+                            'started_by_dosen_id' => $chairDosenId,
+                            'started_by_admin_id' => $adminUserId,
+                            'started_at'          => $nowIso,
+                        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    ]);
+                }
+            }
+
+            $context = [
+                'schedule'      => $schedule,
+                'components'    => $components,
+                'members'       => $memberRows,
+                'max_score'     => $maxScore,
+                'minimum_score' => $minimumScore,
+                'was_closed'    => $wasClosed,
+                'now_iso'       => $nowIso,
+            ];
+
+            if ($mode === 'final') {
+                $this->saveFinalAssessmentByAdmin($context, $adminUserId, $chairDosenId, $examiners, $scoresInput, $revisionsInput);
+            } else {
+                $this->saveDraftAssessmentByAdmin($context, $adminUserId, $chairDosenId, $examiners, $scoresInput, $revisionsInput);
+            }
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -536,24 +545,86 @@ class AdminPenilaianSkripsiModel
         }
     }
 
-    private function saveFinalAssessmentByAdmin(
-        array $detail,
+    private function saveDraftAssessmentByAdmin(
+        array $context,
         string $adminUserId,
         string $chairDosenId,
         array $examiners,
         array $scoresInput,
         array $revisionsInput
     ): void {
-        $jadwalId = (string) $detail['id'];
-        $components = $detail['components'];
-        $memberRows = $detail['members'];
-        $minimumScore = (float) $detail['minimum_score'];
-        $maxScore = (float) $detail['max_score'];
+        $schedule = $context['schedule'];
+        $jadwalId = (string) $schedule['jadwal_id'];
+        $components = $context['components'];
+        $memberRows = $context['members'];
+
+        $savedSummary = [];
+        foreach ($memberRows as $member) {
+            $memberTaId = (string) $member['tugas_akhir_id'];
+            $memberName = (string) $member['nama_lengkap'];
+            $chairPengujiId = $this->syncExaminersForMember($memberTaId, $examiners, $chairDosenId);
+
+            $memberScores = is_array($scoresInput[$memberTaId] ?? null) ? $scoresInput[$memberTaId] : [];
+            $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
+
+            $filledCount = 0;
+            foreach ($components as $component) {
+                $compId = (string) $component['id'];
+                $maxNilai = (float) $component['max_nilai'];
+                $raw = isset($memberScores[$compId]) ? trim((string) $memberScores[$compId]) : '';
+
+                if ($raw === '') {
+                    $this->softDeleteScoreRow($chairPengujiId, $compId);
+                    continue;
+                }
+
+                $scoreVal = $this->parseScore($raw, $maxNilai, $memberName, (string) $component['nama']);
+                $this->upsertScoreRow($chairPengujiId, $compId, $scoreVal, $revisionNote);
+                $filledCount++;
+            }
+
+            if ($filledCount === 0 && $revisionNote !== '') {
+                $this->insertDraftNoteLog($memberTaId, $adminUserId, (string) $member['status_ta'], $jadwalId, $revisionNote);
+            }
+
+            $savedSummary[$memberTaId] = [
+                'filled_components' => $filledCount,
+                'has_revision'      => $revisionNote !== '',
+            ];
+        }
+
+        AuditTrailModel::log('UPDATE', 'nilai_skripsi', [
+            'jadwal_id' => $jadwalId,
+            'mode'      => 'admin_draft',
+            'members'   => $savedSummary,
+        ], [], $adminUserId, $this->db);
+    }
+
+    private function saveFinalAssessmentByAdmin(
+        array $context,
+        string $adminUserId,
+        string $chairDosenId,
+        array $examiners,
+        array $scoresInput,
+        array $revisionsInput
+    ): void {
+        $schedule = $context['schedule'];
+        $jadwalId = (string) $schedule['jadwal_id'];
+        $components = $context['components'];
+        $memberRows = $context['members'];
+        $minimumScore = (float) $context['minimum_score'];
+        $maxScore = (float) $context['max_score'];
+        $wasClosed = (bool) $context['was_closed'];
+        $nowIso = (string) $context['now_iso'];
+
+        $existingSnapshots = $wasClosed
+            ? $this->getClosedSnapshotsByTask($jadwalId, array_column($memberRows, 'tugas_akhir_id'))
+            : [];
 
         $validated = [];
         foreach ($memberRows as $member) {
             $memberTaId = (string) $member['tugas_akhir_id'];
-            $memberName = (string) $member['name'];
+            $memberName = (string) $member['nama_lengkap'];
             $memberScores = is_array($scoresInput[$memberTaId] ?? null) ? $scoresInput[$memberTaId] : [];
             $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
 
@@ -587,88 +658,106 @@ class AdminPenilaianSkripsiModel
             ];
         }
 
-        $timezone = new DateTimeZone(self::TIMEZONE);
-        $closedAtIso = (new DateTimeImmutable('now', $timezone))->format('Y-m-d H:i:sP');
+        $lockTaStmt = $this->db->prepare('SELECT id, status, tahun_akademik_id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
+        $updateTaStmt = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+        $insertLogStmt = $this->db->prepare("
+            INSERT INTO log_tugas_akhir (
+                id, tugas_akhir_id, user_id, tipe, aktivitas,
+                status_lama, status_baru, keterangan, created_at
+            ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        ");
 
-        $hasOuterTx = $this->db->inTransaction();
-        if (!$hasOuterTx) {
-            $this->db->beginTransaction();
-        }
-        try {
-            $updateTaStmt = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-            $insertLogStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
+        $allowedStatuses = $wasClosed
+            ? ['sidang_skripsi', 'revisi_skripsi', 'bimbingan_skripsi']
+            : ['sidang_skripsi'];
 
-            foreach ($validated as $memberTaId => $item) {
-                $member = $item['member'];
-                $oldStatus = (string) $member['status_ta'];
-                $chairPengujiId = $this->syncExaminersForMember($memberTaId, $examiners, $chairDosenId);
+        foreach ($validated as $memberTaId => $item) {
+            $lockTaStmt->execute([$memberTaId]);
+            $lockedTa = $lockTaStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$lockedTa) {
+                continue;
+            }
 
-                foreach ($item['scores'] as $compId => $compScore) {
-                    $this->upsertScoreRow($chairPengujiId, $compId, (float) $compScore['skor'], $item['revision_note']);
-                }
+            $oldStatus = (string) $lockedTa['status'];
+            if (in_array($oldStatus, self::LOCKED_POST_SKRIPSI_STATUSES, true)) {
+                throw new RuntimeException('Penilaian tidak dapat difinalisasi karena salah satu mahasiswa sudah berstatus lulus atau tidak lulus.');
+            }
+            if (!in_array($oldStatus, $allowedStatuses, true)) {
+                throw new RuntimeException("Status tugas akhir mahasiswa ({$oldStatus}) tidak valid untuk penilaian sidang skripsi.");
+            }
 
-                $total = (float) $item['total_score'];
-                $accepted = $total >= $minimumScore;
-                $statusLabel = $accepted ? 'Diterima' : 'Tidak Diterima';
-                // Lulus -> revisi_skripsi. Tidak Lulus -> bimbingan_skripsi
-                $newStatus = $accepted ? 'revisi_skripsi' : 'bimbingan_skripsi';
+            $chairPengujiId = $this->syncExaminersForMember($memberTaId, $examiners, $chairDosenId);
 
-                $bimbinganSebelum = $this->countBimbinganSkripsi($memberTaId);
-                $minBimbinganBaru = $accepted ? null : ($bimbinganSebelum + 1);
+            foreach ($item['scores'] as $compId => $compScore) {
+                $this->upsertScoreRow($chairPengujiId, $compId, (float) $compScore['skor'], $item['revision_note']);
+            }
 
-                $updateTaStmt->execute([$newStatus, $memberTaId]);
+            $total = (float) $item['total_score'];
+            $accepted = $total >= $minimumScore;
+            $statusLabel = $accepted ? 'Diterima' : 'Tidak Diterima';
+            // Lulus -> revisi_skripsi. Tidak Lulus -> bimbingan_skripsi
+            $newStatus = $accepted ? 'revisi_skripsi' : 'bimbingan_skripsi';
 
-                $snapshot = json_encode([
-                    'event'              => 'session_closed',
-                    'jadwal_id'          => $jadwalId,
-                    'status'             => $statusLabel,
-                    'total_score'        => $total,
-                    'minimum_score'      => $minimumScore,
-                    'max_score'          => $maxScore,
-                    'bimbingan_sebelum'  => $bimbinganSebelum,
-                    'min_bimbingan_baru' => $minBimbinganBaru,
-                    'catatan_revisi'     => $item['revision_note'],
-                    'scores'             => $item['scores'],
-                    'closed_by_user_id'  => $adminUserId,
-                    'closed_at'          => $closedAtIso,
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $prevSnap = $existingSnapshots[$memberTaId] ?? null;
+            $bimbinganSebelum = ($prevSnap !== null && isset($prevSnap['bimbingan_sebelum']))
+                ? (int) $prevSnap['bimbingan_sebelum']
+                : $this->countBimbinganSkripsi($memberTaId);
+            $minBimbinganBaru = $accepted ? null : ($bimbinganSebelum + 1);
 
+            $updateTaStmt->execute([$newStatus, $memberTaId]);
+
+            $snapshot = json_encode([
+                'event'               => 'session_closed',
+                'jadwal_id'           => $jadwalId,
+                'status'              => $statusLabel,
+                'total_score'         => $total,
+                'minimum_score'       => $minimumScore,
+                'max_score'           => $maxScore,
+                'bimbingan_sebelum'   => $bimbinganSebelum,
+                'min_bimbingan_baru'  => $minBimbinganBaru,
+                'catatan_revisi'      => $item['revision_note'],
+                'scores'              => $item['scores'],
+                'closed_by_dosen_id'  => $chairDosenId,
+                'closed_by_user_id'   => $adminUserId,
+                'closed_at'           => $prevSnap['closed_at'] ?? $nowIso,
+                'updated_at'          => $nowIso,
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            $aktivitas = $accepted ? self::EVENT_RESULT_ACCEPTED : self::EVENT_RESULT_REJECTED;
+            $existingLogId = $wasClosed ? $this->findClosedResultLogId($memberTaId, $jadwalId) : null;
+
+            if ($existingLogId !== null) {
+                $updLog = $this->db->prepare('
+                    UPDATE log_tugas_akhir
+                    SET aktivitas = ?,
+                        status_baru = ?,
+                        keterangan = ?
+                    WHERE id = ?
+                ');
+                $updLog->execute([$aktivitas, $newStatus, $snapshot, $existingLogId]);
+            } else {
                 $insertLogStmt->execute([
                     Uuid::uuid4()->toString(),
                     $memberTaId,
                     $adminUserId,
-                    $accepted ? self::EVENT_RESULT_ACCEPTED : self::EVENT_RESULT_REJECTED,
+                    $aktivitas,
                     $oldStatus,
                     $newStatus,
                     $snapshot,
                 ]);
-
-                AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                    'id'            => $memberTaId,
-                    'status'        => $newStatus,
-                    'hasil_skripsi' => $statusLabel,
-                    'total_nilai'   => $total,
-                ], ['id' => $memberTaId, 'status' => $oldStatus], $adminUserId, $this->db);
             }
 
-            // Kunci jadwal agar berstatus selesai
-            $updateJadwal = $this->db->prepare('UPDATE jadwal SET status = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-            $updateJadwal->execute([$jadwalId]);
-
-            if (!$hasOuterTx) {
-                $this->db->commit();
-            }
-        } catch (Throwable $e) {
-            if (!$hasOuterTx && $this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
+            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
+                'id'            => $memberTaId,
+                'status'        => $newStatus,
+                'hasil_skripsi' => $statusLabel,
+                'total_nilai'   => $total,
+            ], ['id' => $memberTaId, 'status' => $oldStatus], $adminUserId, $this->db);
         }
+
+        // Kunci jadwal agar berstatus selesai
+        $updateJadwal = $this->db->prepare('UPDATE jadwal SET status = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+        $updateJadwal->execute([$jadwalId]);
     }
 
     /**
@@ -680,54 +769,74 @@ class AdminPenilaianSkripsiModel
             throw new RuntimeException('Jadwal tidak valid.');
         }
 
-        $detail = $this->getDetailByJadwalId($jadwalId);
-        if ($detail === null) {
-            throw new RuntimeException('Jadwal sidang skripsi tidak ditemukan.', 404);
-        }
-
-        if (!$detail['can_delete']) {
-            throw new RuntimeException('Penilaian ini tidak dapat dihapus karena mahasiswa telah melanjutkan ke tahapan berikutnya.');
-        }
-
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
             $this->db->beginTransaction();
         }
         try {
-            foreach ($detail['members'] as $member) {
+            $schedule = $this->lockSchedule($jadwalId);
+            if ($schedule === null) {
+                throw new RuntimeException('Jadwal sidang skripsi tidak ditemukan.', 404);
+            }
+
+            $logs = $this->getSessionLogs($jadwalId);
+            $isClosed = $logs['closed_at'] !== null;
+            $hasAny = $isClosed || $logs['started_at'] !== null || $this->hasAnyScoresForSchedule($schedule, $logs['started_at']);
+
+            if (!$hasAny) {
+                throw new RuntimeException('Jadwal ini belum memiliki data penilaian untuk dihapus.');
+            }
+
+            $memberRows = $this->dosenModel->fetchSessionMembers($schedule, $jadwalId, $isClosed);
+            if (!$this->canDeleteAssessment($memberRows)) {
+                throw new RuntimeException('Penilaian ini tidak dapat dihapus karena mahasiswa telah melanjutkan ke tahapan berikutnya.');
+            }
+
+            $lockTaStmt = $this->db->prepare('SELECT id, status FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
+            $delScores = $this->db->prepare("
+                UPDATE nilai_skripsi
+                SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                WHERE penguji_id IN (
+                    SELECT id FROM penguji WHERE tugas_akhir_id = ? AND kategori = 'skripsi' AND deleted_at IS NULL
+                ) AND deleted_at IS NULL
+            ");
+            $resetTa = $this->db->prepare("
+                UPDATE tugas_akhir
+                SET status = 'sidang_skripsi', updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                  AND deleted_at IS NULL
+                  AND status IN ('revisi_skripsi', 'bimbingan_skripsi', 'sidang_skripsi')
+            ");
+
+            foreach ($memberRows as $member) {
                 $memberTaId = (string) $member['tugas_akhir_id'];
 
-                $delScores = $this->db->prepare("
-                    UPDATE nilai_skripsi
-                    SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-                    WHERE penguji_id IN (
-                        SELECT id FROM penguji WHERE tugas_akhir_id = ? AND kategori = 'skripsi'
-                    ) AND deleted_at IS NULL
-                ");
+                $lockTaStmt->execute([$memberTaId]);
+                $lockedTa = $lockTaStmt->fetch(PDO::FETCH_ASSOC);
+                if ($lockedTa && in_array((string) $lockedTa['status'], self::LOCKED_POST_SKRIPSI_STATUSES, true)) {
+                    throw new RuntimeException('Penilaian ini tidak dapat dihapus karena mahasiswa telah berstatus lulus atau tidak lulus.');
+                }
+
                 $delScores->execute([$memberTaId]);
 
-                $delLogs = $this->db->prepare("
-                    DELETE FROM log_tugas_akhir
-                    WHERE tugas_akhir_id = ?
-                      AND tipe = 'skripsi'
-                      AND aktivitas IN (?, ?, ?, ?)
-                ");
-                $delLogs->execute([
-                    $memberTaId,
-                    self::EVENT_SESSION_STARTED,
-                    self::EVENT_RESULT_ACCEPTED,
-                    self::EVENT_RESULT_REJECTED,
-                    self::EVENT_DRAFT_NOTE,
-                ]);
-
-                // Kembalikan status tugas akhir ke sidang_skripsi
-                $resetTa = $this->db->prepare("
-                    UPDATE tugas_akhir
-                    SET status = 'sidang_skripsi', updated_at = CURRENT_TIMESTAMP
-                    WHERE id = ?
-                ");
-                $resetTa->execute([$memberTaId]);
+                if ($isClosed) {
+                    $resetTa->execute([$memberTaId]);
+                }
             }
+
+            $delLogs = $this->db->prepare("
+                DELETE FROM log_tugas_akhir
+                WHERE tipe = 'skripsi'
+                  AND aktivitas IN (?, ?, ?, ?)
+                  AND keterangan LIKE ?
+            ");
+            $delLogs->execute([
+                self::EVENT_SESSION_STARTED,
+                self::EVENT_RESULT_ACCEPTED,
+                self::EVENT_RESULT_REJECTED,
+                self::EVENT_DRAFT_NOTE,
+                '%' . $jadwalId . '%',
+            ]);
 
             // Aktifkan kembali status jadwal
             $reopenJadwal = $this->db->prepare('UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
@@ -778,6 +887,74 @@ class AdminPenilaianSkripsiModel
     private function fetchExaminers(string $tugasAkhirId): array
     {
         return $this->dosenModel->fetchExaminers($tugasAkhirId);
+    }
+
+    private function lockSchedule(string $jadwalId): ?array
+    {
+        $stmt = $this->db->prepare("
+            SELECT j.id AS jadwal_id,
+                   j.tugas_akhir_id,
+                   j.status AS jadwal_aktif,
+                   j.tahun_akademik_id,
+                   j.tanggal,
+                   j.waktu_mulai,
+                   j.waktu_selesai,
+                   ta.judul,
+                   ta.status AS status_ta,
+                   ta.dosen_pembimbing_id,
+                   ta.mahasiswa_id,
+                   m.kelompok_id,
+                   tak.tahun AS tahun_akademik_tahun,
+                   tak.semester AS tahun_akademik_semester,
+                   tak.min_skripsi
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN tahun_akademik tak ON tak.id = j.tahun_akademik_id AND tak.deleted_at IS NULL
+            WHERE j.id = ? AND j.deleted_at IS NULL AND j.type = 'skripsi'
+            FOR UPDATE OF j
+        ");
+        $stmt->execute([$jadwalId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+
+    private function findClosedResultLogId(string $tugasAkhirId, string $jadwalId): ?string
+    {
+        $stmt = $this->db->prepare("
+            SELECT id, keterangan
+            FROM log_tugas_akhir
+            WHERE tugas_akhir_id = ?
+              AND tipe = 'skripsi'
+              AND aktivitas IN (?, ?)
+            ORDER BY created_at DESC
+        ");
+        $stmt->execute([
+            $tugasAkhirId,
+            self::EVENT_RESULT_ACCEPTED,
+            self::EVENT_RESULT_REJECTED,
+        ]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        foreach ($rows as $row) {
+            $payload = json_decode((string) ($row['keterangan'] ?? ''), true);
+            if (is_array($payload) && ($payload['jadwal_id'] ?? null) === $jadwalId) {
+                return (string) $row['id'];
+            }
+        }
+
+        return null;
+    }
+
+    private function softDeleteStaleScores(string $pengujiId): void
+    {
+        $stmt = $this->db->prepare("
+            UPDATE nilai_skripsi
+            SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+            WHERE penguji_id = ? AND deleted_at IS NULL
+        ");
+        $stmt->execute([$pengujiId]);
     }
 
     private function fetchSkripsiRubrik(string $tahunAkademikId): ?array

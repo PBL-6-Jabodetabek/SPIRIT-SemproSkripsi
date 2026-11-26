@@ -57,6 +57,9 @@ class PengajuanJudul
     public function store(): void
     {
         $data = $this->input();
+        if (($data['status'] ?? '') === 'pengajuan_judul') {
+            $data['dosen_pembimbing_id'] = '';
+        }
         $errors = $this->validate($data);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/pengajuan-judul/create');
 
@@ -107,11 +110,15 @@ class PengajuanJudul
             return;
         }
         $data = $this->input();
+        if (($data['status'] ?? '') === 'pengajuan_judul') {
+            $data['dosen_pembimbing_id'] = '';
+        }
         $errors = $this->validate($data, $current);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/pengajuan-judul/' . $id . '/edit');
 
         try {
-            $this->model->update($id, $data);
+            $adminUserId = (string) (Auth::user()['id'] ?? '');
+            $this->model->update($id, $data, $adminUserId !== '' ? $adminUserId : null);
             Auth::flash('success', 'Pengajuan judul berhasil diperbarui.');
         } catch (Throwable $e) {
             Auth::flash('error', 'Gagal memperbarui pengajuan judul.');

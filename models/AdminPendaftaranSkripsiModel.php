@@ -776,54 +776,75 @@ class AdminPendaftaranSkripsiModel
             : null;
         $catatan = trim((string) ($data['catatan'] ?? ''));
 
-        $stmt = $this->db->prepare("
-            SELECT id, status, dosen_pembimbing_id
-            FROM tugas_akhir
-            WHERE id = ? AND deleted_at IS NULL
-        ");
-        $stmt->execute([$taId]);
-        $ta = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$ta) {
-            throw new RuntimeException('Tugas akhir tidak ditemukan.');
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
         }
 
-        $currentStatus = (string) $ta['status'];
-        $newStatus = 'sidang_skripsi';
+        try {
+            $stmt = $this->db->prepare("
+                SELECT id, mahasiswa_id, status, dosen_pembimbing_id
+                FROM tugas_akhir
+                WHERE id = ? AND deleted_at IS NULL
+                FOR UPDATE
+            ");
+            $stmt->execute([$taId]);
+            $ta = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        $upd = $this->db->prepare("
-            UPDATE tugas_akhir
-            SET status = ?,
-                dosen_pembimbing_id = COALESCE(?, dosen_pembimbing_id),
-                updated_at = CURRENT_TIMESTAMP
-            WHERE id = ?
-        ");
-        $upd->execute([$newStatus, $dosenId, $taId]);
+            if (!$ta) {
+                throw new RuntimeException('Tugas akhir tidak ditemukan.');
+            }
 
-        $logStmt = $this->db->prepare("
-            INSERT INTO log_tugas_akhir (
-                id, tugas_akhir_id, user_id, tipe, aktivitas,
-                status_lama, status_baru, keterangan, created_at
-            ) VALUES (?, ?, ?, 'skripsi', 'Pendaftaran Sidang Skripsi dicatat admin', ?, ?, ?, CURRENT_TIMESTAMP)
-        ");
-        $logStmt->execute([
-            Uuid::uuid4()->toString(),
-            $taId,
-            $adminUserId,
-            $currentStatus,
-            $newStatus,
-            $catatan !== '' ? $catatan : 'Admin mencatatkan pendaftaran sidang skripsi mahasiswa.',
-        ]);
+            $currentStatus = (string) $ta['status'];
+            $newStatus = 'sidang_skripsi';
 
-        AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-            'id'     => $taId,
-            'status' => $newStatus,
-        ], [
-            'id'     => $taId,
-            'status' => $currentStatus,
-        ], $adminUserId, $this->db);
+            $upd = $this->db->prepare("
+                UPDATE tugas_akhir
+                SET status = ?,
+                    dosen_pembimbing_id = COALESCE(?, dosen_pembimbing_id),
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ");
+            $upd->execute([$newStatus, $dosenId, $taId]);
 
-        return $taId;
+            if ($dosenId !== null) {
+                $this->syncActivePembimbing((string) $ta['mahasiswa_id'], $dosenId);
+            }
+
+            $logStmt = $this->db->prepare("
+                INSERT INTO log_tugas_akhir (
+                    id, tugas_akhir_id, user_id, tipe, aktivitas,
+                    status_lama, status_baru, keterangan, created_at
+                ) VALUES (?, ?, ?, 'skripsi', 'Pendaftaran Sidang Skripsi dicatat admin', ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+            $logStmt->execute([
+                Uuid::uuid4()->toString(),
+                $taId,
+                $adminUserId,
+                $currentStatus,
+                $newStatus,
+                $catatan !== '' ? $catatan : 'Admin mencatatkan pendaftaran sidang skripsi mahasiswa.',
+            ]);
+
+            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
+                'id'     => $taId,
+                'status' => $newStatus,
+            ], [
+                'id'     => $taId,
+                'status' => $currentStatus,
+            ], $adminUserId, $this->db);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return $taId;
+        } catch (\Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**
@@ -840,52 +861,92 @@ class AdminPendaftaranSkripsiModel
             : null;
         $catatan = trim((string) ($data['catatan'] ?? ''));
 
-        $stmt = $this->db->prepare("
-            SELECT id, status, dosen_pembimbing_id
-            FROM tugas_akhir
-            WHERE id = ? AND deleted_at IS NULL
-        ");
-        $stmt->execute([$tugasAkhirId]);
-        $ta = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$ta) {
-            throw new RuntimeException('Tugas akhir tidak ditemukan.');
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
         }
 
-        $upd = $this->db->prepare("
-            UPDATE tugas_akhir
-            SET dosen_pembimbing_id = COALESCE(?, dosen_pembimbing_id),
-                updated_at = CURRENT_TIMESTAMP
-            WHERE id = ?
-        ");
-        $upd->execute([$dosenId, $tugasAkhirId]);
-
-        if ($catatan !== '') {
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', 'Pembaruan pendaftaran sidang skripsi oleh admin', ?, ?, ?, CURRENT_TIMESTAMP)
+        try {
+            $stmt = $this->db->prepare("
+                SELECT id, mahasiswa_id, status, dosen_pembimbing_id
+                FROM tugas_akhir
+                WHERE id = ? AND deleted_at IS NULL
+                FOR UPDATE
             ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
-                $tugasAkhirId,
-                $adminUserId,
-                (string) $ta['status'],
-                (string) $ta['status'],
-                $catatan,
-            ]);
+            $stmt->execute([$tugasAkhirId]);
+            $ta = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$ta) {
+                throw new RuntimeException('Tugas akhir tidak ditemukan.');
+            }
+
+            $upd = $this->db->prepare("
+                UPDATE tugas_akhir
+                SET dosen_pembimbing_id = COALESCE(?, dosen_pembimbing_id),
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ");
+            $upd->execute([$dosenId, $tugasAkhirId]);
+
+            if ($dosenId !== null) {
+                $this->syncActivePembimbing((string) $ta['mahasiswa_id'], $dosenId);
+            }
+
+            if ($catatan !== '') {
+                $logStmt = $this->db->prepare("
+                    INSERT INTO log_tugas_akhir (
+                        id, tugas_akhir_id, user_id, tipe, aktivitas,
+                        status_lama, status_baru, keterangan, created_at
+                    ) VALUES (?, ?, ?, 'skripsi', 'Pembaruan pendaftaran sidang skripsi oleh admin', ?, ?, ?, CURRENT_TIMESTAMP)
+                ");
+                $logStmt->execute([
+                    Uuid::uuid4()->toString(),
+                    $tugasAkhirId,
+                    $adminUserId,
+                    (string) $ta['status'],
+                    (string) $ta['status'],
+                    $catatan,
+                ]);
+            }
+
+            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
+                'id'                  => $tugasAkhirId,
+                'dosen_pembimbing_id' => $dosenId,
+            ], [
+                'id'                  => $tugasAkhirId,
+                'dosen_pembimbing_id' => $ta['dosen_pembimbing_id'],
+            ], $adminUserId, $this->db);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
         }
+    }
 
-        AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-            'id'                  => $tugasAkhirId,
-            'dosen_pembimbing_id' => $dosenId,
-        ], [
-            'id'                  => $tugasAkhirId,
-            'dosen_pembimbing_id' => $ta['dosen_pembimbing_id'],
-        ], $adminUserId, $this->db);
+    private function syncActivePembimbing(string $mahasiswaId, string $dosenId): void
+    {
+        $softDelDiff = $this->db->prepare('
+            UPDATE pembimbing
+            SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+            WHERE mahasiswa_id = ? AND dosen_id != ? AND deleted_at IS NULL
+        ');
+        $softDelDiff->execute([$mahasiswaId, $dosenId]);
 
-        return true;
+        $insPembimbing = $this->db->prepare('
+            INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at)
+            SELECT ?, ?, ?, CURRENT_TIMESTAMP
+            WHERE NOT EXISTS (
+                SELECT 1 FROM pembimbing WHERE dosen_id = ? AND mahasiswa_id = ? AND deleted_at IS NULL
+            )
+        ');
+        $insPembimbing->execute([Uuid::uuid4()->toString(), $dosenId, $mahasiswaId, $dosenId, $mahasiswaId]);
     }
 
     /**

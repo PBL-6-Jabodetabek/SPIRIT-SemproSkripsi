@@ -189,6 +189,11 @@ class PendaftaranSkripsi
                 continue;
             }
 
+            if (($member['status_ta'] ?? '') !== 'bimbingan_skripsi') {
+                $blockedMessages[] = $member['nama'] . ' (belum pada tahap bimbingan skripsi)';
+                continue;
+            }
+
             $approvalStatus = (string) ($member['status_persetujuan_dosen'] ?? 'belum_diajukan');
             if (in_array($approvalStatus, ['menunggu', 'disetujui'], true)) {
                 continue;
@@ -223,8 +228,11 @@ class PendaftaranSkripsi
         }
 
         try {
-            $this->model->ajukanSidang($eligibleTaIds, $userId);
-            Auth::flash('success', 'Notice "Pengajuan Mau Sidang Skripsi" berhasil dikirim ke dosen pembimbing.');
+            if (!$this->model->ajukanSidang($eligibleTaIds, $userId)) {
+                Auth::flash('error', 'Pengajuan ke dosen pembimbing belum dapat diproses karena tahap atau syarat belum terpenuhi.');
+            } else {
+                Auth::flash('success', 'Notice "Pengajuan Mau Sidang Skripsi" berhasil dikirim ke dosen pembimbing.');
+            }
         } catch (\Throwable $e) {
             error_log('PendaftaranSkripsi::ajukan error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal mengirim pengajuan ke dosen pembimbing. Silakan coba kembali.');
@@ -316,11 +324,16 @@ class PendaftaranSkripsi
         }
 
         try {
-            $this->model->daftarSidang($taIdsToRegister, $userId);
-            Auth::flash(
-                'success',
-                'Pendaftaran sidang skripsi berhasil dikirim untuk: ' . implode(', ', $registeredNames) . '. Menunggu penetapan jadwal dari admin.'
-            );
+            if (!$this->model->daftarSidang($taIdsToRegister, $userId)) {
+                Auth::flash('error', 'Pendaftaran sidang skripsi gagal diproses.');
+            } else {
+                Auth::flash(
+                    'success',
+                    'Pendaftaran sidang skripsi berhasil dikirim untuk: ' . implode(', ', $registeredNames) . '. Menunggu penetapan jadwal dari admin.'
+                );
+            }
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (\Throwable $e) {
             error_log('PendaftaranSkripsi::daftar error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal memproses pendaftaran sidang skripsi. Silakan coba kembali.');

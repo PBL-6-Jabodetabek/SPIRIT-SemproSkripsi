@@ -76,12 +76,15 @@ class DosenPengajuanSemproModel
             WHERE ta.deleted_at IS NULL
               AND (
                   ta.dosen_pembimbing_id = ?
-                  OR EXISTS (
-                      SELECT 1
-                      FROM pembimbing p
-                      WHERE p.mahasiswa_id = ta.mahasiswa_id
-                        AND p.dosen_id = ?
-                        AND p.deleted_at IS NULL
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND EXISTS (
+                          SELECT 1
+                          FROM pembimbing p
+                          WHERE p.mahasiswa_id = ta.mahasiswa_id
+                            AND p.dosen_id = ?
+                            AND p.deleted_at IS NULL
+                      )
                   )
               )
               AND (
@@ -191,12 +194,15 @@ class DosenPengajuanSemproModel
               AND ta.deleted_at IS NULL
               AND (
                   ta.dosen_pembimbing_id = ?
-                  OR EXISTS (
-                      SELECT 1
-                      FROM pembimbing p
-                      WHERE p.mahasiswa_id = ta.mahasiswa_id
-                        AND p.dosen_id = ?
-                        AND p.deleted_at IS NULL
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND EXISTS (
+                          SELECT 1
+                          FROM pembimbing p
+                          WHERE p.mahasiswa_id = ta.mahasiswa_id
+                            AND p.dosen_id = ?
+                            AND p.deleted_at IS NULL
+                      )
                   )
               )
             LIMIT 1
@@ -419,12 +425,15 @@ class DosenPengajuanSemproModel
               AND ta.deleted_at IS NULL
               AND (
                   ta.dosen_pembimbing_id = ?
-                  OR EXISTS (
-                      SELECT 1
-                      FROM pembimbing p
-                      WHERE p.mahasiswa_id = ta.mahasiswa_id
-                        AND p.dosen_id = ?
-                        AND p.deleted_at IS NULL
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND EXISTS (
+                          SELECT 1
+                          FROM pembimbing p
+                          WHERE p.mahasiswa_id = ta.mahasiswa_id
+                            AND p.dosen_id = ?
+                            AND p.deleted_at IS NULL
+                      )
                   )
               )
             FOR UPDATE OF ta
@@ -738,10 +747,15 @@ class DosenPengajuanSemproModel
         $latestDecision = null;
         $catatan = null;
         $decidedAt = null;
+        $sawDraftUpload = false;
 
         foreach ($logs as $log) {
             $aktivitas = strtolower((string) $log['aktivitas']);
             if ($aktivitas === 'pengajuan mau seminar proposal') {
+                break;
+            }
+            if ($aktivitas === 'unggah draft proposal') {
+                $sawDraftUpload = true;
                 break;
             }
             if ((string) $log['status_lama'] === 'seminar_proposal' && in_array((string) $log['status_baru'], ['bimbingan_proposal', 'tidak_lulus'], true)) {
@@ -785,6 +799,14 @@ class DosenPengajuanSemproModel
                     'status_label' => 'Ditolak Pembimbing',
                     'catatan'      => $catatan,
                     'decided_at'   => $decidedAt,
+                ];
+            }
+            if ($sawDraftUpload) {
+                return [
+                    'status_key'   => 'belum',
+                    'status_label' => 'Belum Diajukan',
+                    'catatan'      => null,
+                    'decided_at'   => null,
                 ];
             }
             return [

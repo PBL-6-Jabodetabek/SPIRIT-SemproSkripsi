@@ -573,6 +573,26 @@ class AdminPendaftaranSemproModel
                 WHERE id = ?
             ');
 
+            $softDelAllPembimbing = $this->db->prepare('
+                UPDATE pembimbing
+                SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                WHERE mahasiswa_id = ? AND deleted_at IS NULL
+            ');
+
+            $softDelDiffPembimbing = $this->db->prepare('
+                UPDATE pembimbing
+                SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                WHERE mahasiswa_id = ? AND dosen_id != ? AND deleted_at IS NULL
+            ');
+
+            $insPembimbing = $this->db->prepare('
+                INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at)
+                SELECT ?, ?, ?, CURRENT_TIMESTAMP
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM pembimbing WHERE dosen_id = ? AND mahasiswa_id = ? AND deleted_at IS NULL
+                )
+            ');
+
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
                     id, tugas_akhir_id, user_id, tipe, aktivitas,
@@ -617,6 +637,14 @@ class AdminPendaftaranSemproModel
                 }
 
                 $updStmt->execute([$targetStatus, $finalDosen, $finalDraft, $curTaId]);
+
+                $curMahasiswaId = (string) $target['mahasiswa_id'];
+                if ($finalDosen === null) {
+                    $softDelAllPembimbing->execute([$curMahasiswaId]);
+                } else {
+                    $softDelDiffPembimbing->execute([$curMahasiswaId, $finalDosen]);
+                    $insPembimbing->execute([Uuid::uuid4()->toString(), $finalDosen, $curMahasiswaId, $finalDosen, $curMahasiswaId]);
+                }
 
                 if ($newS3Key !== null) {
                     $logStmt->execute([
