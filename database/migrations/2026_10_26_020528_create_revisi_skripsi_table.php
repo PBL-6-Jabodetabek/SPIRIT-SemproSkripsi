@@ -9,16 +9,24 @@ return new class {
                 tugas_akhir_id UUID NOT NULL,
                 dosen_id UUID NOT NULL,
 
-                status BOOLEAN NOT NULL,
+                status BOOLEAN NOT NULL DEFAULT FALSE,
                 catatan TEXT NOT NULL,
                 deadline TIMESTAMP NOT NULL,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-                
+
                 PRIMARY KEY (id),
-                FOREIGN KEY (tugas_akhir_id) REFERENCES tugas_akhir (id),
-                FOREIGN KEY (dosen_id) REFERENCES dosen (id)
+                CONSTRAINT fk_revisi_skripsi_tugas_akhir FOREIGN KEY (tugas_akhir_id) REFERENCES tugas_akhir (id)
+                    ON UPDATE CASCADE ON DELETE CASCADE,
+                CONSTRAINT fk_revisi_skripsi_dosen FOREIGN KEY (dosen_id) REFERENCES dosen (id)
+                    ON UPDATE CASCADE ON DELETE CASCADE
             );
+
+            CREATE INDEX idx_revisi_skripsi_ta_created
+                ON revisi_skripsi (tugas_akhir_id, created_at DESC);
+
+            CREATE INDEX idx_revisi_skripsi_dosen_status
+                ON revisi_skripsi (dosen_id, status, created_at DESC);
         ");
     }
 

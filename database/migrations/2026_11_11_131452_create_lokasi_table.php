@@ -17,7 +17,11 @@ return new class {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL
-            )
+            );
+
+            CREATE INDEX idx_lokasi_jenis_gedung_ruangan
+                ON lokasi (jenis_pelaksanaan, gedung, ruangan)
+                WHERE deleted_at IS NULL;
         ");
     }
 

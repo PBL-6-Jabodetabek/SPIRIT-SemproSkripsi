@@ -8,18 +8,23 @@ return new class {
                 id UUID NOT NULL,
                 rubrik_id UUID NOT NULL,
                 nama VARCHAR(150) NOT NULL,
-                bobot DOUBLE PRECISION NOT NULL,
-                max_nilai INTEGER NOT NULL,
-                
+                bobot DOUBLE PRECISION NOT NULL CHECK (bobot >= 0),
+                max_nilai INTEGER NOT NULL CHECK (max_nilai > 0),
+
                 parameter_uji VARCHAR(150) DEFAULT NULL,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,
-                
+
                 PRIMARY KEY (id),
-                FOREIGN KEY (rubrik_id) REFERENCES rubrik (id)
+                CONSTRAINT fk_komponen_penilaian_rubrik FOREIGN KEY (rubrik_id) REFERENCES rubrik (id)
+                    ON UPDATE CASCADE ON DELETE CASCADE
             );
+
+            CREATE INDEX idx_komponen_penilaian_rubrik
+                ON komponen_penilaian (rubrik_id)
+                WHERE deleted_at IS NULL;
         ");
     }
 

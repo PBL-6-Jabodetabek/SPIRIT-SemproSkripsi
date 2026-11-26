@@ -13,10 +13,17 @@ return new class {
                 old_data TEXT NOT NULL,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-                
+
                 PRIMARY KEY (id),
-                FOREIGN KEY (user_id) REFERENCES users (id)
+                CONSTRAINT fk_audit_trail_user FOREIGN KEY (user_id) REFERENCES users (id)
+                    ON UPDATE CASCADE ON DELETE CASCADE
             );
+
+            CREATE INDEX idx_audit_trail_table_created
+                ON audit_trail (table_name, created_at DESC);
+
+            CREATE INDEX idx_audit_trail_user_created
+                ON audit_trail (user_id, created_at DESC);
         ');
     }
 

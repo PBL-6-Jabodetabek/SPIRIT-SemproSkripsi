@@ -6,7 +6,8 @@ return new class {
         $pdo->exec("
             ALTER TABLE mahasiswa
                 ADD CONSTRAINT fk_mahasiswa_kelompok
-                FOREIGN KEY (kelompok_id) REFERENCES kelompok (id);
+                FOREIGN KEY (kelompok_id) REFERENCES kelompok (id)
+                ON UPDATE CASCADE ON DELETE SET NULL;
         ");
     }
 
@@ -14,7 +15,7 @@ return new class {
     {
         $pdo->exec("
             ALTER TABLE mahasiswa
-                DROP CONSTRAINT fk_mahasiswa_kelompok;
+                DROP CONSTRAINT IF EXISTS fk_mahasiswa_kelompok;
         ");
     }
 };

@@ -6,7 +6,8 @@ return new class {
         $pdo->exec("
             ALTER TABLE jadwal
                 ADD CONSTRAINT fk_jadwal_tugas_akhir
-                FOREIGN KEY (tugas_akhir_id) REFERENCES tugas_akhir (id);
+                FOREIGN KEY (tugas_akhir_id) REFERENCES tugas_akhir (id)
+                ON UPDATE CASCADE ON DELETE CASCADE;
         ");
     }
 
@@ -14,7 +15,7 @@ return new class {
     {
         $pdo->exec("
             ALTER TABLE jadwal
-                DROP CONSTRAINT fk_jadwal_tugas_akhir;
+                DROP CONSTRAINT IF EXISTS fk_jadwal_tugas_akhir;
         ");
     }
 };

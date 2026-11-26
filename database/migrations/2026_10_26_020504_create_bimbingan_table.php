@@ -14,7 +14,7 @@ return new class {
                 tugas_akhir_id UUID NOT NULL,
                 tahun_akademik_id UUID NOT NULL,
 
-                tahapan INTEGER NOT NULL,
+                tahapan INTEGER NOT NULL CHECK (tahapan >= 1),
                 status status_bimbingan NOT NULL DEFAULT 'pending',
                 tipe enum_type_bimbingan NOT NULL DEFAULT 'sempro',
                 tanggal_bimbingan TIMESTAMP NOT NULL,
@@ -24,12 +24,31 @@ return new class {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,
-                
+
                 PRIMARY KEY (id),
-                FOREIGN KEY (pembimbing_id) REFERENCES pembimbing (id),
-                FOREIGN KEY (tugas_akhir_id) REFERENCES tugas_akhir (id),
-                FOREIGN KEY (tahun_akademik_id) REFERENCES tahun_akademik (id)
+                CONSTRAINT fk_bimbingan_pembimbing FOREIGN KEY (pembimbing_id) REFERENCES pembimbing (id)
+                    ON UPDATE CASCADE ON DELETE CASCADE,
+                CONSTRAINT fk_bimbingan_tugas_akhir FOREIGN KEY (tugas_akhir_id) REFERENCES tugas_akhir (id)
+                    ON UPDATE CASCADE ON DELETE CASCADE,
+                CONSTRAINT fk_bimbingan_tahun_akademik FOREIGN KEY (tahun_akademik_id) REFERENCES tahun_akademik (id)
+                    ON UPDATE CASCADE ON DELETE RESTRICT
             );
+
+            CREATE INDEX idx_bimbingan_ta_tipe_status
+                ON bimbingan (tugas_akhir_id, tipe, status)
+                WHERE deleted_at IS NULL;
+
+            CREATE INDEX idx_bimbingan_pembimbing_tipe
+                ON bimbingan (pembimbing_id, tipe, status)
+                WHERE deleted_at IS NULL;
+
+            CREATE INDEX idx_bimbingan_tahun_akademik
+                ON bimbingan (tahun_akademik_id)
+                WHERE deleted_at IS NULL;
+
+            CREATE INDEX idx_bimbingan_ta_tahapan
+                ON bimbingan (tugas_akhir_id, tipe, tahapan, tanggal_bimbingan)
+                WHERE deleted_at IS NULL;
         ");
     }
 
