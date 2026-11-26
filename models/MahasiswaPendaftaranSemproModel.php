@@ -649,9 +649,14 @@ class MahasiswaPendaftaranSemproModel
         $logs = $logStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         $latestDecision = null;
+        $sawDraftUpload = false;
         foreach ($logs as $log) {
             $aktivitas = strtolower((string) $log['aktivitas']);
             if ($aktivitas === 'pengajuan mau seminar proposal') {
+                break;
+            }
+            if ($aktivitas === 'unggah draft proposal') {
+                $sawDraftUpload = true;
                 break;
             }
             if ((string) $log['status_lama'] === 'seminar_proposal' && in_array((string) $log['status_baru'], ['bimbingan_proposal', 'tidak_lulus'], true)) {
@@ -681,6 +686,9 @@ class MahasiswaPendaftaranSemproModel
             if ($latestDecision === 'ditolak') {
                 return ['ditolak', false];
             }
+            if ($sawDraftUpload) {
+                return ['belum_diajukan', false];
+            }
             return ['menunggu', false];
         }
 
@@ -706,7 +714,7 @@ class MahasiswaPendaftaranSemproModel
         try {
             if ($kelompokId !== null && Uuid::isValid($kelompokId)) {
                 $stmt = $this->db->prepare("
-                    SELECT ta.id, ta.status, ta.draft_proposal
+                    SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status, ta.draft_proposal
                     FROM tugas_akhir ta
                     JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
                     WHERE m.kelompok_id = ?
@@ -717,7 +725,7 @@ class MahasiswaPendaftaranSemproModel
                 $stmt->execute([$kelompokId]);
             } else {
                 $stmt = $this->db->prepare("
-                    SELECT ta.id, ta.status, ta.draft_proposal
+                    SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status, ta.draft_proposal
                     FROM tugas_akhir ta
                     WHERE ta.mahasiswa_id = ?
                       AND ta.deleted_at IS NULL
@@ -735,21 +743,65 @@ class MahasiswaPendaftaranSemproModel
                 throw new RuntimeException('Data tugas akhir tidak ditemukan atau sudah melewati tahap pengajuan sempro.');
             }
 
-            $updateStmt = $this->db->prepare('
+            $eligibleTargets = [];
+            $hasLockedApproval = false;
+            foreach ($targets as $target) {
+                $taId      = (string) $target['id'];
+                $taStatus  = (string) $target['status'];
+                $taTahunId = (string) $target['tahun_akademik_id'];
+                $rejection = $this->getRejectionHistory($taId, $taTahunId, $taStatus);
+                [$statusPersetujuan, $sudahDaftar] = $this->resolveApprovalAndRegistrationStatus(
+                    $taId,
+                    $taTahunId,
+                    $taStatus,
+                    $rejection['last_at'],
+                    $rejection['examiner_last_at']
+                );
+
+                if ($sudahDaftar) {
+                    continue;
+                }
+                if (in_array($statusPersetujuan, ['menunggu', 'disetujui'], true)) {
+                    $hasLockedApproval = true;
+                    if ((string) $target['mahasiswa_id'] === $mahasiswaId) {
+                        if (!$hasOuterTx && $this->db->inTransaction()) {
+                            $this->db->rollBack();
+                        }
+                        throw new DomainException('Draft proposal tidak dapat diganti karena pengajuan Anda sedang menunggu persetujuan atau telah disetujui dosen pembimbing.');
+                    }
+                    continue;
+                }
+
+                $eligibleTargets[] = $target;
+            }
+
+            if (empty($eligibleTargets)) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                if ($hasLockedApproval) {
+                    throw new DomainException('Draft proposal tidak dapat diganti karena pengajuan sedang menunggu persetujuan atau telah disetujui dosen pembimbing.');
+                }
+                throw new RuntimeException('Tidak ada anggota dalam tahap persiapan seminar yang perlu diperbarui draft proposalnya.');
+            }
+
+            $updateStmt = $this->db->prepare("
                 UPDATE tugas_akhir
-                SET draft_proposal = ?, updated_at = CURRENT_TIMESTAMP
+                SET draft_proposal = ?,
+                    status = 'bimbingan_proposal',
+                    updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
-            ');
+            ");
 
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
                     id, tugas_akhir_id, user_id, tipe, aktivitas,
                     status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', 'Unggah draft proposal', ?, ?, ?, CURRENT_TIMESTAMP)
+                ) VALUES (?, ?, ?, 'sempro', 'Unggah draft proposal', ?, 'bimbingan_proposal', ?, CURRENT_TIMESTAMP)
             ");
 
             $oldKeysCandidate = [];
-            foreach ($targets as $target) {
+            foreach ($eligibleTargets as $target) {
                 $taId      = (string) $target['id'];
                 $taStatus  = (string) $target['status'];
                 $oldKey    = !empty($target['draft_proposal']) ? (string) $target['draft_proposal'] : null;
@@ -764,16 +816,17 @@ class MahasiswaPendaftaranSemproModel
                     $taId,
                     $userId,
                     $taStatus,
-                    $taStatus,
                     'Mahasiswa mengunggah draft proposal seminar terbaru ke penyimpanan S3.',
                 ]);
 
                 AuditTrailModel::log('UPDATE', 'tugas_akhir', [
                     'id'             => $taId,
                     'draft_proposal' => $s3Key,
+                    'status'         => 'bimbingan_proposal',
                 ], [
                     'id'             => $taId,
                     'draft_proposal' => $oldKey,
+                    'status'         => $taStatus,
                 ], $userId, $this->db);
             }
 
@@ -818,12 +871,22 @@ class MahasiswaPendaftaranSemproModel
 
         try {
             $lockStmt = $this->db->prepare("
-                SELECT id, status
+                SELECT id, tahun_akademik_id, status, draft_proposal, updated_at, dosen_pembimbing_id
                 FROM tugas_akhir
                 WHERE id = ?
                   AND deleted_at IS NULL
                   AND status IN ('bimbingan_proposal', 'pengajuan_seminar')
                 FOR UPDATE
+            ");
+
+            $bimStmt = $this->db->prepare("
+                SELECT COUNT(*)
+                FROM bimbingan
+                WHERE tugas_akhir_id = ?
+                  AND tahun_akademik_id = ?
+                  AND tipe = 'sempro'
+                  AND status = 'diterima'
+                  AND deleted_at IS NULL
             ");
 
             $updateStmt = $this->db->prepare("
@@ -847,11 +910,36 @@ class MahasiswaPendaftaranSemproModel
 
                 $lockStmt->execute([$taId]);
                 $row = $lockStmt->fetch(PDO::FETCH_ASSOC);
-                if (!$row) {
+                if (!$row || empty($row['dosen_pembimbing_id'])) {
                     continue;
                 }
 
-                $oldStatus = (string) $row['status'];
+                $oldStatus  = (string) $row['status'];
+                $taTahunId  = (string) $row['tahun_akademik_id'];
+                $draftKey   = !empty($row['draft_proposal']) ? (string) $row['draft_proposal'] : null;
+                $rejection  = $this->getRejectionHistory((string) $taId, $taTahunId, $oldStatus);
+                [$statusPersetujuan, $sudahDaftar] = $this->resolveApprovalAndRegistrationStatus(
+                    (string) $taId,
+                    $taTahunId,
+                    $oldStatus,
+                    $rejection['last_at'],
+                    $rejection['examiner_last_at']
+                );
+
+                if ($sudahDaftar || in_array($statusPersetujuan, ['menunggu', 'disetujui'], true)) {
+                    continue;
+                }
+
+                $bimStmt->execute([$taId, $taTahunId]);
+                $jumlahBimbingan = (int) $bimStmt->fetchColumn();
+                $minBimbingan    = (int) ($rejection['min_bimbingan'] ?? (3 + $rejection['count']));
+                if ($jumlahBimbingan < $minBimbingan || $draftKey === null) {
+                    continue;
+                }
+                if (!$this->isDraftLatest((string) $taId, $draftKey, $rejection['last_at'], $row['updated_at'] ?? null)) {
+                    continue;
+                }
+
                 $updateStmt->execute([$taId]);
 
                 $logStmt->execute([
@@ -909,12 +997,22 @@ class MahasiswaPendaftaranSemproModel
 
         try {
             $lockStmt = $this->db->prepare("
-                SELECT id, status
+                SELECT id, tahun_akademik_id, status, draft_proposal, updated_at
                 FROM tugas_akhir
                 WHERE id = ?
                   AND deleted_at IS NULL
                   AND status IN ('bimbingan_proposal', 'pengajuan_seminar', 'seminar_proposal')
                 FOR UPDATE
+            ");
+
+            $bimStmt = $this->db->prepare("
+                SELECT COUNT(*)
+                FROM bimbingan
+                WHERE tugas_akhir_id = ?
+                  AND tahun_akademik_id = ?
+                  AND tipe = 'sempro'
+                  AND status = 'diterima'
+                  AND deleted_at IS NULL
             ");
 
             $updateStmt = $this->db->prepare("
@@ -943,6 +1041,29 @@ class MahasiswaPendaftaranSemproModel
                 }
 
                 $oldStatus = (string) $row['status'];
+                $taTahunId = (string) $row['tahun_akademik_id'];
+                $draftKey  = !empty($row['draft_proposal']) ? (string) $row['draft_proposal'] : null;
+                $rejection = $this->getRejectionHistory((string) $taId, $taTahunId, $oldStatus);
+                [$statusPersetujuan, $sudahDaftar] = $this->resolveApprovalAndRegistrationStatus(
+                    (string) $taId,
+                    $taTahunId,
+                    $oldStatus,
+                    $rejection['last_at'],
+                    $rejection['examiner_last_at']
+                );
+
+                $bimStmt->execute([$taId, $taTahunId]);
+                $jumlahBimbingan = (int) $bimStmt->fetchColumn();
+                $minBimbingan    = (int) ($rejection['min_bimbingan'] ?? (3 + $rejection['count']));
+                $draftTerbaru    = $this->isDraftLatest((string) $taId, $draftKey, $rejection['last_at'], $row['updated_at'] ?? null);
+
+                if ($sudahDaftar || $statusPersetujuan !== 'disetujui' || $jumlahBimbingan < $minBimbingan || $draftKey === null || !$draftTerbaru) {
+                    if (!$hasOuterTx && $this->db->inTransaction()) {
+                        $this->db->rollBack();
+                    }
+                    throw new DomainException('Pendaftaran tidak dapat diproses karena verifikasi atau persetujuan pembimbing belum terpenuhi.');
+                }
+
                 $updateStmt->execute([$taId]);
 
                 $logStmt->execute([

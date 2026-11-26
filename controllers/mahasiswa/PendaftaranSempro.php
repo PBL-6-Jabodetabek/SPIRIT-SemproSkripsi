@@ -198,15 +198,31 @@ class PendaftaranSempro
         );
 
         $hasEligibleTarget = false;
+        $hasLockedTarget   = false;
         foreach ($members as $member) {
-            if (empty($member['sudah_daftar'])) {
-                $hasEligibleTarget = true;
-                break;
+            if (!empty($member['sudah_daftar'])) {
+                continue;
             }
+
+            $approvalStatus = (string) ($member['status_persetujuan_dosen'] ?? 'belum_diajukan');
+            if (in_array($approvalStatus, ['menunggu', 'disetujui'], true)) {
+                $hasLockedTarget = true;
+                if ((string) $member['mahasiswa_id'] === $mahasiswaId) {
+                    Auth::flash('error', 'Draft proposal tidak dapat diganti karena pengajuan Anda sedang menunggu persetujuan atau telah disetujui dosen pembimbing.');
+                    header('Location: ' . BASE_URL . $this->baseRoute);
+                    exit;
+                }
+                continue;
+            }
+
+            $hasEligibleTarget = true;
         }
 
         if (!$hasEligibleTarget) {
-            Auth::flash('error', 'Tidak ada mahasiswa dalam tahap persiapan seminar yang perlu diperbarui draft proposalnya.');
+            $message = $hasLockedTarget
+                ? 'Draft proposal tidak dapat diganti karena pengajuan sedang menunggu persetujuan atau telah disetujui dosen pembimbing.'
+                : 'Tidak ada mahasiswa dalam tahap persiapan seminar yang perlu diperbarui draft proposalnya.';
+            Auth::flash('error', $message);
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
@@ -224,6 +240,16 @@ class PendaftaranSempro
 
         try {
             $oldKeys = $this->model->uploadDraftProposal($mahasiswaId, $kelompokId, $userId, $s3Key);
+        } catch (DomainException $e) {
+            try {
+                S3::delete($s3Key);
+            } catch (Throwable $cleanupErr) {
+                error_log('PendaftaranSempro::uploadDraft rollback S3 error: ' . $cleanupErr->getMessage());
+            }
+
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
         } catch (Throwable $e) {
             error_log('PendaftaranSempro::uploadDraft DB error: ' . $e->getMessage());
             try {
@@ -328,8 +354,13 @@ class PendaftaranSempro
         }
 
         try {
-            $this->model->ajukanSeminar($eligibleTaIds, $userId);
-            Auth::flash('success', 'Notice "Pengajuan Mau Seminar Proposal" berhasil dikirim ke dosen pembimbing.');
+            if (!$this->model->ajukanSeminar($eligibleTaIds, $userId)) {
+                Auth::flash('error', 'Pengajuan ke dosen pembimbing belum dapat diproses karena status pengajuan berubah atau syarat belum terpenuhi.');
+            } else {
+                Auth::flash('success', 'Notice "Pengajuan Mau Seminar Proposal" berhasil dikirim ke dosen pembimbing.');
+            }
+        } catch (DomainException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (Throwable $e) {
             error_log('PendaftaranSempro::ajukan error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal mengirim pengajuan ke dosen pembimbing. Silakan coba kembali.');
@@ -425,6 +456,8 @@ class PendaftaranSempro
                 'success',
                 'Pendaftaran seminar proposal berhasil dikirim untuk: ' . implode(', ', $registeredNames) . '.'
             );
+        } catch (DomainException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (Throwable $e) {
             error_log('PendaftaranSempro::daftar error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal memproses pendaftaran seminar proposal. Silakan coba kembali.');
