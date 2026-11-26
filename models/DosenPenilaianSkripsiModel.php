@@ -1709,8 +1709,8 @@ class DosenPenilaianSkripsiModel
         }
 
         try {
-            // 1. Ambil data kelompok mahasiswa login (jika tugas akhir kelompok)
-            $mhsStmt = $this->db->prepare('SELECT id, kelompok_id FROM mahasiswa WHERE id = ? AND deleted_at IS NULL');
+            // 1. Validasi mahasiswa login aktif
+            $mhsStmt = $this->db->prepare('SELECT id FROM mahasiswa WHERE id = ? AND deleted_at IS NULL');
             $mhsStmt->execute([$mahasiswaId]);
             $student = $mhsStmt->fetch(PDO::FETCH_ASSOC);
 
@@ -1721,23 +1721,17 @@ class DosenPenilaianSkripsiModel
                 return ['success' => false, 'message' => 'Data mahasiswa tidak ditemukan.'];
             }
 
-            $kelompokId = !empty($student['kelompok_id']) ? (string) $student['kelompok_id'] : null;
-
-            // 2. Lock & validasi kepemilikan tugas_akhir (mencegah IDOR antar mahasiswa)
+            // 2. Lock & validasi kepemilikan tugas_akhir secara ketat (mencegah horizontal IDOR antar rekan sekelompok)
             $lockSql = '
                 SELECT ta.id, ta.status, ta.judul, ta.mahasiswa_id, ta.tahun_akademik_id
                 FROM tugas_akhir ta
-                LEFT JOIN mahasiswa m_owner ON m_owner.id = ta.mahasiswa_id AND m_owner.deleted_at IS NULL
                 WHERE ta.id = ?
+                  AND ta.mahasiswa_id = ?
                   AND ta.deleted_at IS NULL
-                  AND (
-                      ta.mahasiswa_id = ?
-                      OR (?::uuid IS NOT NULL AND m_owner.kelompok_id = ?::uuid)
-                  )
                 FOR UPDATE
             ';
             $stmt = $this->db->prepare($lockSql);
-            $stmt->execute([$tugasAkhirId, $mahasiswaId, $kelompokId, $kelompokId]);
+            $stmt->execute([$tugasAkhirId, $mahasiswaId]);
             $tugasAkhir = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$tugasAkhir) {

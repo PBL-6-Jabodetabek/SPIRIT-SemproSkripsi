@@ -7,6 +7,8 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'
 $result = is_array($result ?? null) ? $result : [];
 $members = is_array($members ?? null) ? $members : [];
 $selectedMemberId = (string) ($selectedMemberId ?? ($result['id'] ?? ''));
+$ownMahasiswaId = (string) ($ownMahasiswaId ?? ($result['id'] ?? ''));
+$isOwnResult = $ownMahasiswaId !== '' && (string) ($result['id'] ?? '') === $ownMahasiswaId;
 $success = $success ?? Auth::pullFlash('success');
 $error = $error ?? Auth::pullFlash('error');
 $scores = is_array($result['scores'] ?? null) && !empty($result['scores']) ? $result['scores'] : [];
@@ -94,32 +96,34 @@ $initials = static function (string $name): string {
                     </div>
                 </div>
 
-                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-200/70 pt-4">
-                    <form id="formKonfirmasiHasil" method="POST" action="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/konfirmasi" class="flex flex-wrap items-center gap-2.5">
-                        <?= Auth::csrfField() ?>
-                        <input type="hidden" name="ta_id" value="<?= $escape($result['tugas_akhir_id'] ?? '') ?>">
-                        <input type="hidden" name="action_type" id="actionTypeInput" value="terima">
+                <?php if ($isOwnResult): ?>
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-200/70 pt-4">
+                        <form id="formKonfirmasiHasil" method="POST" action="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/konfirmasi" class="flex flex-wrap items-center gap-2.5">
+                            <?= Auth::csrfField() ?>
+                            <input type="hidden" name="ta_id" value="<?= $escape($result['tugas_akhir_id'] ?? '') ?>">
+                            <input type="hidden" name="action_type" id="actionTypeInput" value="terima">
 
-                        <button type="submit" id="btnTerimaHasil"
-                                class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span>Terima Hasil Sidang</span>
-                        </button>
+                            <button type="submit" id="btnTerimaHasil"
+                                    class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span>Terima Hasil Sidang</span>
+                            </button>
 
-                        <button type="button" id="btnTolakHasil"
-                                class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-not-allowed disabled:opacity-50">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
-                            <span>Tolak Hasil</span>
-                        </button>
-                    </form>
+                            <button type="button" id="btnTolakHasil"
+                                    class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-not-allowed disabled:opacity-50">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                                <span>Tolak Hasil</span>
+                            </button>
+                        </form>
 
-                    <?php if ($hasRevisions): ?>
-                        <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
-                            <span>Lanjut ke Revisi Skripsi</span>
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-                        </a>
-                    <?php endif; ?>
-                </div>
+                        <?php if ($hasRevisions): ?>
+                            <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
+                                <span>Lanjut ke Revisi Skripsi</span>
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
             </section>
         <?php else: ?>
             <section class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm" role="alert">
