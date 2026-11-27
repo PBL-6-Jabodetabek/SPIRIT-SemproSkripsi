@@ -656,41 +656,6 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
         </svg>
         <span>Jadwal Menguji Skripsi</span>
       </a>
-
-      <!-- Penilaian (Accordion) -->
-      <div>
-        <button type="button"
-                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                       <?= $isPenilaianOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
-          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-            <path d="m9 14 2 2 4-4"></path>
-          </svg>
-          <span>Penilaian</span>
-          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isPenilaianOpen ? 'rotate-180' : '' ?>"
-               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
-        <!-- Sub-menu Penilaian -->
-        <div class="<?= $isPenilaianOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
-          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
-            <a href="<?= BASE_URL ?>/penilaian-sempro"
-               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/penilaian-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>
-              Penilaian Sempro
-            </a>
-            <a href="<?= BASE_URL ?>/penilaian-skripsi"
-               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/penilaian-skripsi') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>
-              Penilaian Skripsi
-            </a>
-          </div>
-        </div>
-      </div>
       <?php endif; ?>
 
       <!-- Profil Saya -->
