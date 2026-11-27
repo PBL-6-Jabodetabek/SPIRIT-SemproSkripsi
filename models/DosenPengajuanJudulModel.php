@@ -27,11 +27,55 @@ class DosenPengajuanJudulModel
 
     public function getAvailableForDosen(string $dosenId): array
     {
-        $sql = $this->availableBaseSql() . '
-            ORDER BY CASE WHEN ta.type = \'topik_dosen\' AND td.dosen_id = ? THEN 0 ELSE 1 END,
+        $sql = '
+            SELECT ta.id, ta.judul, ta.sub_judul, ta.abstrak, ta.sumber_referensi::TEXT AS sumber_referensi_json,
+                   ta.type,
+                   CASE WHEN ta.dosen_pembimbing_id = ? THEN \'diterima\' ELSE \'pending\' END AS status,
+                   ta.created_at,
+                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, m.kelompok_id,
+                   u.email, p.nama_prodi,
+                   td.judul AS topik_dosen_judul, td.dosen_id AS topik_owner_id
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id
+            JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id
+            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
+            LEFT JOIN pembimbing_diajukan current_pd ON current_pd.tugas_akhir_id = ta.id
+                AND current_pd.dosen_id = ? AND current_pd.status = \'pending\' AND current_pd.deleted_at IS NULL
+            WHERE ta.deleted_at IS NULL
+              AND (
+                  ta.dosen_pembimbing_id = ?
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND current_pd.id IS NOT NULL
+                      AND (
+                          m.kelompok_id IS NULL
+                          OR NOT EXISTS (
+                              SELECT 1
+                              FROM mahasiswa member_m
+                              WHERE member_m.kelompok_id = m.kelompok_id
+                                AND member_m.deleted_at IS NULL
+                                AND NOT EXISTS (
+                                    SELECT 1
+                                    FROM tugas_akhir member_ta
+                                    WHERE member_ta.mahasiswa_id = member_m.id
+                                      AND member_ta.deleted_at IS NULL
+                                )
+                          )
+                      )
+                      AND current_pd.urutan = (
+                            SELECT MIN(candidate.urutan)
+                            FROM pembimbing_diajukan candidate
+                            WHERE candidate.tugas_akhir_id = ta.id AND candidate.status = \'pending\'
+                              AND candidate.deleted_at IS NULL
+                      )
+                  )
+              )
+            ORDER BY CASE WHEN ta.dosen_pembimbing_id IS NULL THEN 0 ELSE 1 END,
+                     CASE WHEN ta.type = \'topik_dosen\' AND td.dosen_id = ? THEN 0 ELSE 1 END,
                      ta.created_at DESC, ta.judul ASC';
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([$dosenId, $dosenId]);
+        $stmt->execute([$dosenId, $dosenId, $dosenId, $dosenId]);
         $requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $shownGroups = [];
         $members = $this->db->prepare('SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, p.nama_prodi FROM mahasiswa m LEFT JOIN prodi p ON p.id = m.prodi_id WHERE m.kelompok_id = ? AND m.deleted_at IS NULL ORDER BY m.nama_lengkap');
@@ -56,12 +100,45 @@ class DosenPengajuanJudulModel
         return $uniqueRequests;
     }
 
-    public function getDetailForDosen(string $taskId, string $dosenId): ?array
+    public function getDetailForDosen(string $taskId, string $dosenId, bool $onlyPending = true): ?array
     {
         if (!Uuid::isValid($taskId)) return null;
-        $sql = $this->availableBaseSql() . ' AND ta.id = ? LIMIT 1';
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([$dosenId, $taskId]);
+        if ($onlyPending) {
+            $sql = $this->availableBaseSql() . ' AND ta.id = ? LIMIT 1';
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([$dosenId, $taskId]);
+        } else {
+            $sql = '
+                SELECT ta.id, ta.judul, ta.sub_judul, ta.abstrak, ta.sumber_referensi::TEXT AS sumber_referensi_json,
+                       ta.type, ta.status, ta.dosen_pembimbing_id, ta.created_at,
+                       m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, m.kelompok_id,
+                       u.email, p.nama_prodi,
+                       td.judul AS topik_dosen_judul, td.dosen_id AS topik_owner_id
+                FROM tugas_akhir ta
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id
+                JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+                LEFT JOIN prodi p ON p.id = m.prodi_id
+                LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
+                LEFT JOIN pembimbing_diajukan current_pd ON current_pd.tugas_akhir_id = ta.id
+                    AND current_pd.dosen_id = ? AND current_pd.status = \'pending\' AND current_pd.deleted_at IS NULL
+                WHERE ta.id = ? AND ta.deleted_at IS NULL
+                  AND (
+                      ta.dosen_pembimbing_id = ?
+                      OR (
+                          ta.dosen_pembimbing_id IS NULL
+                          AND current_pd.id IS NOT NULL
+                          AND current_pd.urutan = (
+                                SELECT MIN(candidate.urutan)
+                                FROM pembimbing_diajukan candidate
+                                WHERE candidate.tugas_akhir_id = ta.id AND candidate.status = \'pending\'
+                                  AND candidate.deleted_at IS NULL
+                          )
+                      )
+                  )
+                LIMIT 1';
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([$dosenId, $taskId, $dosenId]);
+        }
         $task = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($task === false) return null;
 

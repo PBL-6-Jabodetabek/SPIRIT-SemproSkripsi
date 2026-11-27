@@ -181,16 +181,18 @@ $decodeReferences = static function ($json): array {
         </ol>
     </section>
 
-    <div class="flex flex-col-reverse justify-end gap-3 border-t border-slate-200 pt-5 sm:flex-row">
-        <form action="<?= BASE_URL ?>/dosen/pengajuan-judul/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/tolak" method="post" onsubmit="return confirm('Tolak pengajuan ini<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>? Pengajuan akan diteruskan ke dosen prioritas berikutnya.')">
-            <?= Auth::csrfField() ?>
-            <button type="submit" class="w-full rounded-lg border border-red-200 bg-red-50 px-6 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100 sm:w-auto">Tolak Pengajuan</button>
-        </form>
-        <form action="<?= BASE_URL ?>/dosen/pengajuan-judul/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/terima" method="post" onsubmit="return confirm('Terima pengajuan ini sebagai dosen pembimbing<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>?')">
-            <?= Auth::csrfField() ?>
-            <button type="submit" class="w-full rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 sm:w-auto">Terima Pembimbing</button>
-        </form>
-    </div>
+    <?php if (empty($request['dosen_pembimbing_id']) && strtolower($taskStatus) === 'pengajuan_judul'): ?>
+        <div class="flex flex-col-reverse justify-end gap-3 border-t border-slate-200 pt-5 sm:flex-row">
+            <form action="<?= BASE_URL ?>/dosen/pengajuan-judul/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/tolak" method="post" onsubmit="return confirm('Tolak pengajuan ini<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>? Pengajuan akan diteruskan ke dosen prioritas berikutnya.')">
+                <?= Auth::csrfField() ?>
+                <button type="submit" class="w-full rounded-lg border border-red-200 bg-red-50 px-6 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100 sm:w-auto">Tolak Pengajuan</button>
+            </form>
+            <form action="<?= BASE_URL ?>/dosen/pengajuan-judul/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/terima" method="post" onsubmit="return confirm('Terima pengajuan ini sebagai dosen pembimbing<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>?')">
+                <?= Auth::csrfField() ?>
+                <button type="submit" class="w-full rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 sm:w-auto">Terima Pembimbing</button>
+            </form>
+        </div>
+    <?php endif; ?>
 </main>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
 
