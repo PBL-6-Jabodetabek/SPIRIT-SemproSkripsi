@@ -140,13 +140,28 @@ $decodeReferences = static function ($json): array {
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <h2 class="text-base font-bold text-slate-800">Data Anggota (Mahasiswa)</h2>
                 <p class="mt-1 text-sm text-slate-500"><?= $isGroup ? 'Informasi mahasiswa dalam pengajuan kelompok.' : 'Informasi mahasiswa yang mengajukan judul.' ?></p>
             </div>
-            <?php if ($isGroup): ?><span class="self-start rounded-md bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700"><?= count($members) ?> anggota</span><?php endif; ?>
+            <div class="flex flex-wrap items-center gap-2">
+                <?php if ($isGroup): ?><span class="rounded-md bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700"><?= count($members) ?> anggota</span><?php endif; ?>
+            </div>
         </div>
+
+        <form action="<?= $detailUrl ?>/anggota/add" method="POST" class="mt-4 flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:flex-row sm:items-center">
+            <?= Auth::csrfField() ?>
+            <select name="mahasiswa_id" required class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <option value="">-- Pilih mahasiswa untuk ditambahkan ke tim --</option>
+                <?php foreach (($availableMemberOptions ?? []) as $option): ?>
+                    <option value="<?= $escape($option['id'] ?? '') ?>"><?= $escape(($option['nama_lengkap'] ?? '-') . ' (' . ($option['nim'] ?? '-') . ')') ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" <?= empty($availableMemberOptions) ? 'disabled' : '' ?> class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-primaryhover disabled:cursor-not-allowed disabled:bg-slate-300">
+                <span>+</span> <?= $isGroup ? 'Tambah Anggota' : 'Jadikan Berkelompok' ?>
+            </button>
+        </form>
 
         <div class="mt-5 space-y-4">
             <?php foreach ($members as $index => $member): ?>
@@ -154,8 +169,8 @@ $decodeReferences = static function ($json): array {
                 <article class="rounded-xl border border-slate-200 bg-white p-4<?= $index > 0 ? ' border-t' : '' ?>">
                     <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <h3 class="font-semibold text-slate-800"><?= $isGroup ? 'Anggota ' . ($index + 1) . ' · ' : '' ?><?= $escape($member['mahasiswa_nama'] ?? '-') ?></h3>
-                        <?php if ($isGroup && !empty($member['pengajuan_id'])): ?>
-                            <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <?php if ($isGroup && !empty($member['pengajuan_id'])): ?>
                                 <a href="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $memberSubmissionId ?>/edit" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-primary hover:text-primary">
                                     <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                                     Edit
@@ -167,8 +182,17 @@ $decodeReferences = static function ($json): array {
                                         Hapus
                                     </button>
                                 </form>
-                            </div>
-                        <?php endif; ?>
+                            <?php endif; ?>
+                            <?php if ($isGroup && !empty($member['mahasiswa_id'])): ?>
+                                <form action="<?= $detailUrl ?>/anggota/remove" method="POST" data-confirm="Keluarkan <?= $escape($member['mahasiswa_nama'] ?? 'mahasiswa ini') ?> dari tim kelompok?">
+                                    <?= Auth::csrfField() ?>
+                                    <input type="hidden" name="mahasiswa_id" value="<?= $escape($member['mahasiswa_id']) ?>">
+                                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-100">
+                                        Keluarkan dari Tim
+                                    </button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
                     </div>
                     <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                         <div><dt class="text-xs font-medium text-slate-400">Nama</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($member['mahasiswa_nama'] ?? '-') ?></dd></div>

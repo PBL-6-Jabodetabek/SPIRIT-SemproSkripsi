@@ -84,6 +84,7 @@ class PengajuanJudul
         }
         $this->load->view('views/admin/pengajuan-judul/detail.php', [
             'pengajuan' => $pengajuan,
+            'availableMemberOptions' => $this->model->getAvailableGroupMemberOptions(),
             'success' => Auth::pullFlash('success'),
             'error' => Auth::pullFlash('error'),
             'currentUser' => Auth::user(),
@@ -141,6 +142,62 @@ class PengajuanJudul
             Auth::flash('error', 'Gagal menghapus pengajuan judul.');
         }
         header('Location: ' . BASE_URL . '/admin/pengajuan-judul');
+        exit;
+    }
+
+    public function addMember(string $id): void
+    {
+        if ($this->model->getById($id) === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+        $mahasiswaId = trim((string) ($_POST['mahasiswa_id'] ?? ''));
+        if ($mahasiswaId === '') {
+            Auth::flash('error', 'Pilih mahasiswa yang akan ditambahkan ke tim.');
+            header('Location: ' . BASE_URL . '/admin/pengajuan-judul/' . rawurlencode($id));
+            exit;
+        }
+        try {
+            $adminUserId = (string) (Auth::user()['id'] ?? '');
+            $ok = $this->model->addGroupMember($id, $mahasiswaId, $adminUserId !== '' ? $adminUserId : null);
+            Auth::flash($ok ? 'success' : 'error', $ok
+                ? 'Anggota berhasil ditambahkan ke tim pengajuan.'
+                : 'Gagal menambahkan anggota ke tim.');
+        } catch (DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+        } catch (Throwable $e) {
+            Auth::flash('error', 'Gagal menambahkan anggota ke tim.');
+        }
+        header('Location: ' . BASE_URL . '/admin/pengajuan-judul/' . rawurlencode($id));
+        exit;
+    }
+
+    public function removeMember(string $id): void
+    {
+        if ($this->model->getById($id) === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+        $mahasiswaId = trim((string) ($_POST['mahasiswa_id'] ?? ''));
+        if ($mahasiswaId === '') {
+            Auth::flash('error', 'Anggota yang akan dihapus tidak valid.');
+            header('Location: ' . BASE_URL . '/admin/pengajuan-judul/' . rawurlencode($id));
+            exit;
+        }
+        try {
+            $adminUserId = (string) (Auth::user()['id'] ?? '');
+            $ok = $this->model->removeGroupMember($id, $mahasiswaId, $adminUserId !== '' ? $adminUserId : null);
+            Auth::flash($ok ? 'success' : 'error', $ok
+                ? 'Anggota berhasil dikeluarkan dari tim.'
+                : 'Gagal mengeluarkan anggota dari tim.');
+        } catch (DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+        } catch (Throwable $e) {
+            Auth::flash('error', 'Gagal mengeluarkan anggota dari tim.');
+        }
+        header('Location: ' . BASE_URL . '/admin/pengajuan-judul/' . rawurlencode($id));
         exit;
     }
 
