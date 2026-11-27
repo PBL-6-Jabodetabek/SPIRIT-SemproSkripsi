@@ -206,18 +206,20 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPageValue): string {
                       </svg>
                     </a>
 
-                    <!-- Tombol Hapus: Icon Tempat Sampah -->
-                    <form action="<?= BASE_URL ?>/admin/dosen/<?= $d['id'] ?>/delete" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data dosen <?= htmlspecialchars(addslashes($d['nama_lengkap'])) ?>?');">
-                      <?= Auth::csrfField() ?>
-                      <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Akun Dosen">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <polyline points="3 6 5 6 21 6"></polyline>
-                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                          <line x1="10" y1="11" x2="10" y2="17"></line>
-                          <line x1="14" y1="11" x2="14" y2="17"></line>
-                        </svg>
-                      </button>
-                    </form>
+                    <!-- Tombol Hapus: Buka Modal Konfirmasi -->
+                    <button type="button"
+                            class="btn-delete-dosen p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-300"
+                            title="Hapus Akun Dosen"
+                            aria-label="Hapus Akun Dosen <?= htmlspecialchars($namaLengkap, ENT_QUOTES, 'UTF-8') ?>"
+                            data-action="<?= BASE_URL ?>/admin/dosen/<?= htmlspecialchars((string) $d['id'], ENT_QUOTES, 'UTF-8') ?>/delete"
+                            data-nama="<?= htmlspecialchars($namaLengkap, ENT_QUOTES, 'UTF-8') ?>">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        <line x1="10" y1="11" x2="10" y2="17"></line>
+                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                      </svg>
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -298,5 +300,85 @@ $buildPageUrl = function(int $targetPage) use ($search, $perPageValue): string {
   </div>
 
 </div>
+
+<!-- Modal Konfirmasi Hapus Dosen -->
+<div id="modalDeleteDosen" class="fixed inset-0 z-50 hidden overflow-y-auto font-sans" role="dialog" aria-modal="true" aria-labelledby="modal-delete-dosen-title">
+  <div id="modalDeleteDosenBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"></div>
+
+  <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+    <div class="relative w-full max-w-md transform overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-xl transition-all space-y-5">
+      <div class="flex items-start gap-4">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 id="modal-delete-dosen-title" class="text-base font-bold text-slate-800">
+            Hapus Akun Dosen
+          </h3>
+          <p class="mt-1 text-sm leading-relaxed text-slate-600">
+            Apakah Anda yakin ingin menghapus data dosen <strong id="modalDeleteDosenName" class="text-slate-800">-</strong>? Akun akan dinonaktifkan dari sistem.
+          </p>
+        </div>
+      </div>
+
+      <form id="formDeleteDosen" method="POST" action="" class="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+        <?= Auth::csrfField() ?>
+        <button type="button" id="btnCancelDeleteDosen"
+                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50">
+          Batal
+        </button>
+        <button type="submit" id="btnConfirmDeleteDosen"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400 disabled:cursor-not-allowed disabled:opacity-50">
+          <span>Ya, Hapus</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const modal = document.getElementById('modalDeleteDosen');
+  const backdrop = document.getElementById('modalDeleteDosenBackdrop');
+  const btnCancel = document.getElementById('btnCancelDeleteDosen');
+  const form = document.getElementById('formDeleteDosen');
+  const nameLabel = document.getElementById('modalDeleteDosenName');
+  const deleteButtons = document.querySelectorAll('.btn-delete-dosen');
+
+  function openModal(actionUrl, dosenName) {
+    if (!modal || !form) return;
+    form.action = actionUrl || '';
+    if (nameLabel) nameLabel.textContent = dosenName || '-';
+    modal.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+    if (btnCancel) btnCancel.focus();
+  }
+
+  function closeModal() {
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+  }
+
+  deleteButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      openModal(this.dataset.action, this.dataset.nama);
+    });
+  });
+
+  if (btnCancel) btnCancel.addEventListener('click', closeModal);
+  if (backdrop) backdrop.addEventListener('click', closeModal);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+      closeModal();
+    }
+  });
+});
+</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
