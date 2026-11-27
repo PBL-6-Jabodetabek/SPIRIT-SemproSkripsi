@@ -115,6 +115,21 @@ class DosenPengajuanJudulModel
             JOIN pembimbing_diajukan current_pd ON current_pd.tugas_akhir_id = ta.id
                 AND current_pd.dosen_id = ? AND current_pd.status = \'pending\' AND current_pd.deleted_at IS NULL
             WHERE ta.deleted_at IS NULL AND ta.dosen_pembimbing_id IS NULL
+              AND (
+                  m.kelompok_id IS NULL
+                  OR NOT EXISTS (
+                      SELECT 1
+                      FROM mahasiswa member_m
+                      WHERE member_m.kelompok_id = m.kelompok_id
+                        AND member_m.deleted_at IS NULL
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM tugas_akhir member_ta
+                            WHERE member_ta.mahasiswa_id = member_m.id
+                              AND member_ta.deleted_at IS NULL
+                        )
+                  )
+              )
               AND current_pd.urutan = (
                     SELECT MIN(candidate.urutan)
                     FROM pembimbing_diajukan candidate
