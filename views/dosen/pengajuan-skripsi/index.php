@@ -102,7 +102,7 @@ $formatDate = static function (?string $date): string {
                             <?php
                             $taId = (string) $item['id'];
                             $bimbinganCount = (int) ($item['bimbingan_count'] ?? 0);
-                            $minBimbingan = (int) ($item['min_bimbingan'] ?? 8);
+                            $minBimbingan = (int) ($item['min_bimbingan'] ?? 10);
                             $bimbinganCukup = !empty($item['bimbingan_cukup']);
                             $sertifikatCount = (int) ($item['sertifikat_count'] ?? 0);
                             $badgeClass = (string) ($item['status_badge_class'] ?? 'border-slate-200 bg-slate-50 text-slate-700');
