@@ -170,7 +170,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
 
       // Grup menu Admin
       $isAdminMahasiswaOpen = $isMahasiswaPage || str_contains($requestPath, '/admin/sempro/bimbingan') || $isAdminPendaftaranSemproPage || $isAdminHasilSeminarPage || $isAdminPenilaianSemproPage;
-      $isAdminDosenOpen     = $isDosenPage || $isTopikPage || str_contains($requestPath, '/admin/skripsi/bimbingan') || $isAdminPendaftaranSkripsiPage || $isAdminPenjadwalanSkripsiPage || $isAdminPenilaianSkripsiPage || $isAdminHasilSkripsiPage || $isAdminRevisiSkripsiPage;
+      $isAdminDosenOpen     = $isDosenPage || $isTopikPage || str_contains($requestPath, '/admin/skripsi/bimbingan') || $isAdminPendaftaranSkripsiPage || $isAdminPenilaianSkripsiPage || $isAdminHasilSkripsiPage || $isAdminRevisiSkripsiPage;
 
       // Grup menu Mahasiswa
       $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'sempro/bimbingan', 'hasil-sempro', 'sempro/pendaftaran'];
@@ -306,12 +306,6 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                       <?= $isAdminPendaftaranSkripsiPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h7"></path></svg>
               Pendaftaran Sidang Skripsi
-            </a>
-            <a href="<?= BASE_URL ?>/admin/skripsi/penjadwalan"
-               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= $isAdminPenjadwalanSkripsiPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-              Penjadwalan Skripsi
             </a>
             <a href="<?= BASE_URL ?>/admin/skripsi/penilaian"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
