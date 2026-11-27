@@ -77,9 +77,29 @@ class MahasiswaPengajuanJudulModel
 
     public function getGroupMembers(string $mahasiswaId): array
     {
-        $stmt = $this->db->prepare('SELECT m.nama_lengkap, m.nim FROM mahasiswa m WHERE m.kelompok_id = (SELECT kelompok_id FROM mahasiswa WHERE id = ?) AND m.kelompok_id IS NOT NULL AND m.deleted_at IS NULL ORDER BY m.nama_lengkap');
+        $stmt = $this->db->prepare('
+            SELECT m.id,
+                   m.nama_lengkap,
+                   m.nim,
+                   CASE WHEN EXISTS (
+                       SELECT 1
+                       FROM tugas_akhir ta
+                       WHERE ta.mahasiswa_id = m.id
+                         AND ta.deleted_at IS NULL
+                   ) THEN 1 ELSE 0 END AS sudah_mengisi
+            FROM mahasiswa m
+            WHERE m.kelompok_id = (SELECT kelompok_id FROM mahasiswa WHERE id = ?)
+              AND m.kelompok_id IS NOT NULL
+              AND m.deleted_at IS NULL
+            ORDER BY m.nama_lengkap
+        ');
         $stmt->execute([$mahasiswaId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+            $row['sudah_mengisi'] = (int) ($row['sudah_mengisi'] ?? 0) === 1;
+        }
+        unset($row);
+        return $rows;
     }
 
     public function getGroupContext(string $mahasiswaId): ?array

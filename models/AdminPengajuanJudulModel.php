@@ -33,7 +33,7 @@ class AdminPengajuanJudulModel
     {
         [$where, $params] = $this->buildWhere($search);
         $stmt = $this->db->prepare('
-            SELECT COUNT(*)
+            SELECT COUNT(DISTINCT COALESCE(m.kelompok_id::TEXT, ta.id::TEXT))
             FROM tugas_akhir ta
             LEFT JOIN mahasiswa m ON m.id = ta.mahasiswa_id
             LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
@@ -51,20 +51,45 @@ class AdminPengajuanJudulModel
         [$where, $params] = $this->buildWhere($search);
 
         $stmt = $this->db->prepare('
-            SELECT ta.id, ta.judul, ta.type, ta.status, ta.created_at,
-                   m.nama_lengkap AS mahasiswa_nama, m.nim,
-                   td.judul AS topik_dosen_judul,
-                   th.tahun, th.semester
-            FROM tugas_akhir ta
-            LEFT JOIN mahasiswa m ON m.id = ta.mahasiswa_id
-            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
-            LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id
-            WHERE ta.deleted_at IS NULL ' . $where . '
-            ORDER BY ta.created_at DESC, ta.judul ASC
+            SELECT * FROM (
+                SELECT DISTINCT ON (COALESCE(m.kelompok_id::TEXT, ta.id::TEXT))
+                       ta.id, ta.judul, ta.type, ta.status, ta.created_at,
+                       m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelompok_id,
+                       td.judul AS topik_dosen_judul,
+                       th.tahun, th.semester
+                FROM tugas_akhir ta
+                LEFT JOIN mahasiswa m ON m.id = ta.mahasiswa_id
+                LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
+                LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id
+                WHERE ta.deleted_at IS NULL ' . $where . '
+                ORDER BY COALESCE(m.kelompok_id::TEXT, ta.id::TEXT), ta.created_at ASC, ta.id ASC
+            ) grouped
+            ORDER BY grouped.created_at DESC, grouped.judul ASC
             LIMIT ' . $perPage . ' OFFSET ' . $offset
         );
         $stmt->execute($params);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $memberStmt = $this->db->prepare('
+            SELECT m.nama_lengkap AS mahasiswa_nama, m.nim
+            FROM mahasiswa m
+            WHERE m.kelompok_id = ? AND m.deleted_at IS NULL
+            ORDER BY m.nama_lengkap ASC
+        ');
+        foreach ($rows as &$row) {
+            if (!empty($row['kelompok_id'])) {
+                $memberStmt->execute([$row['kelompok_id']]);
+                $row['anggota_kelompok'] = $memberStmt->fetchAll(PDO::FETCH_ASSOC);
+            } else {
+                $row['anggota_kelompok'] = [[
+                    'mahasiswa_nama' => $row['mahasiswa_nama'] ?? 'Mahasiswa tidak tersedia',
+                    'nim' => $row['nim'] ?? '-',
+                ]];
+            }
+        }
+        unset($row);
+
+        return $rows;
     }
 
     private function buildWhere(?string $search): array
@@ -88,12 +113,15 @@ class AdminPengajuanJudulModel
                    ta.sub_judul, ta.abstrak,
                    ta.sumber_referensi::TEXT AS sumber_referensi_json,
                    ta.created_at, ta.updated_at,
-                   m.nama_lengkap AS mahasiswa_nama, m.nim,
+                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, m.kelompok_id,
+                   u.email, p.nama_prodi,
                    td.judul AS topik_dosen_judul,
                    d.nama_lengkap AS pembimbing_nama,
                    th.tahun, th.semester
             FROM tugas_akhir ta
             LEFT JOIN mahasiswa m ON m.id = ta.mahasiswa_id
+            LEFT JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id
             LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
             LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id
             LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id
@@ -122,7 +150,228 @@ class AdminPengajuanJudulModel
         ');
         $members->execute([$row['mahasiswa_id']]);
         $row['anggota_kelompok'] = $members->fetchAll(PDO::FETCH_ASSOC);
+        if (!empty($row['kelompok_id'])) {
+            $memberSubmissions = $this->db->prepare('
+                SELECT m.id AS mahasiswa_id, m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, p.nama_prodi, u.email,
+                       ta.id AS pengajuan_id, ta.sub_judul, ta.abstrak,
+                       ta.sumber_referensi::TEXT AS sumber_referensi_json, ta.created_at,
+                       ta.status AS status_tugas_akhir
+                FROM mahasiswa m
+                LEFT JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+                LEFT JOIN prodi p ON p.id = m.prodi_id
+                LEFT JOIN tugas_akhir ta ON ta.mahasiswa_id = m.id AND ta.deleted_at IS NULL
+                WHERE m.kelompok_id = ? AND m.deleted_at IS NULL
+                ORDER BY m.nama_lengkap ASC
+            ');
+            $memberSubmissions->execute([$row['kelompok_id']]);
+            $row['anggota_pengajuan'] = $memberSubmissions->fetchAll(PDO::FETCH_ASSOC);
+        } else {
+            $row['anggota_pengajuan'] = [[
+                'mahasiswa_id' => $row['mahasiswa_id'],
+                'mahasiswa_nama' => $row['mahasiswa_nama'],
+                'nim' => $row['nim'],
+                'kelas' => $row['kelas'],
+                'nama_prodi' => $row['nama_prodi'],
+                'email' => $row['email'],
+                'pengajuan_id' => $row['id'],
+                'sub_judul' => $row['sub_judul'],
+                'abstrak' => $row['abstrak'],
+                'sumber_referensi_json' => $row['sumber_referensi_json'],
+                'created_at' => $row['created_at'],
+                'status_tugas_akhir' => $row['status'],
+            ]];
+        }
         return $row;
+    }
+
+    public function getAvailableGroupMemberOptions(): array
+    {
+        return $this->db->query('
+            SELECT m.id, m.nim, m.nama_lengkap
+            FROM mahasiswa m
+            JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+            WHERE m.deleted_at IS NULL
+              AND m.kelompok_id IS NULL
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM tugas_akhir ta
+                  WHERE ta.mahasiswa_id = m.id
+                    AND ta.deleted_at IS NULL
+              )
+            ORDER BY m.nama_lengkap ASC
+        ')->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function addGroupMember(string $taId, string $newMahasiswaId, ?string $adminUserId = null): bool
+    {
+        if (!Uuid::isValid($taId) || !Uuid::isValid($newMahasiswaId)) return false;
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) $this->db->beginTransaction();
+        try {
+            $taStmt = $this->db->prepare('
+                SELECT ta.id, ta.mahasiswa_id, ta.topik_dosen_id, m.kelompok_id
+                FROM tugas_akhir ta
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                WHERE ta.id = ? AND ta.deleted_at IS NULL
+                FOR UPDATE OF ta, m
+            ');
+            $taStmt->execute([$taId]);
+            $ta = $taStmt->fetch(PDO::FETCH_ASSOC);
+            if ($ta === false) {
+                if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
+                return false;
+            }
+
+            $candStmt = $this->db->prepare('
+                SELECT m.id, m.kelompok_id
+                FROM mahasiswa m
+                JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+                WHERE m.id = ? AND m.deleted_at IS NULL
+                FOR UPDATE OF m
+            ');
+            $candStmt->execute([$newMahasiswaId]);
+            $candidate = $candStmt->fetch(PDO::FETCH_ASSOC);
+            if ($candidate === false) {
+                throw new DomainException('Mahasiswa tidak ditemukan.');
+            }
+            if ($candidate['kelompok_id'] !== null) {
+                throw new DomainException('Mahasiswa tersebut sudah tergabung dalam kelompok lain.');
+            }
+            $hasTaStmt = $this->db->prepare('SELECT 1 FROM tugas_akhir WHERE mahasiswa_id = ? AND deleted_at IS NULL LIMIT 1');
+            $hasTaStmt->execute([$newMahasiswaId]);
+            if ($hasTaStmt->fetchColumn()) {
+                throw new DomainException('Mahasiswa tersebut sudah memiliki pengajuan tugas akhir.');
+            }
+
+            if (!empty($ta['topik_dosen_id'])) {
+                $topicStmt = $this->db->prepare('SELECT kuota_max FROM topik_dosen WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
+                $topicStmt->execute([$ta['topik_dosen_id']]);
+                $kuotaMax = $topicStmt->fetchColumn();
+                if ($kuotaMax !== false) {
+                    $existingQuota = $this->db->prepare('SELECT topik_dosen_id FROM kuota_topik WHERE mahasiswa_id = ? LIMIT 1');
+                    $existingQuota->execute([$newMahasiswaId]);
+                    $candTopicId = $existingQuota->fetchColumn();
+                    if ($candTopicId !== false && (string) $candTopicId !== (string) $ta['topik_dosen_id']) {
+                        throw new DomainException('Mahasiswa tersebut sudah tercatat pada kuota topik lain.');
+                    }
+                    if ($candTopicId === false) {
+                        $usedStmt = $this->db->prepare('SELECT COUNT(DISTINCT mahasiswa_id) FROM kuota_topik WHERE topik_dosen_id = ?');
+                        $usedStmt->execute([$ta['topik_dosen_id']]);
+                        $used = (int) $usedStmt->fetchColumn();
+                        if ($used + 1 > (int) $kuotaMax) {
+                            throw new DomainException('Kuota topik dosen sudah penuh.');
+                        }
+                        $insQuota = $this->db->prepare('INSERT INTO kuota_topik (id, mahasiswa_id, topik_dosen_id, created_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)');
+                        $insQuota->execute([Uuid::uuid4()->toString(), $newMahasiswaId, $ta['topik_dosen_id']]);
+                    }
+                }
+            }
+
+            $groupId = !empty($ta['kelompok_id']) ? (string) $ta['kelompok_id'] : null;
+            if ($groupId === null) {
+                $groupId = Uuid::uuid4()->toString();
+                $insGroup = $this->db->prepare('INSERT INTO kelompok (id, tugas_akhir_id, created_at) VALUES (?, ?, CURRENT_TIMESTAMP)');
+                $insGroup->execute([$groupId, $ta['id']]);
+
+                $updOwner = $this->db->prepare('UPDATE mahasiswa SET kelompok_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+                $updOwner->execute([$groupId, $ta['mahasiswa_id']]);
+            }
+
+            $updCand = $this->db->prepare('UPDATE mahasiswa SET kelompok_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $updCand->execute([$groupId, $newMahasiswaId]);
+
+            AuditTrailModel::log('UPDATE', 'kelompok', ['id' => $groupId, 'added_mahasiswa_id' => $newMahasiswaId], [], $adminUserId, $this->db);
+
+            if (!$hasOuterTx) $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function removeGroupMember(string $taId, string $targetMahasiswaId, ?string $adminUserId = null): bool
+    {
+        if (!Uuid::isValid($taId) || !Uuid::isValid($targetMahasiswaId)) return false;
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) $this->db->beginTransaction();
+        try {
+            $taStmt = $this->db->prepare('
+                SELECT ta.id, m.kelompok_id
+                FROM tugas_akhir ta
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                WHERE ta.id = ? AND ta.deleted_at IS NULL
+                FOR UPDATE OF ta, m
+            ');
+            $taStmt->execute([$taId]);
+            $ta = $taStmt->fetch(PDO::FETCH_ASSOC);
+            if ($ta === false || empty($ta['kelompok_id'])) {
+                if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
+                return false;
+            }
+            $groupId = (string) $ta['kelompok_id'];
+
+            $membersStmt = $this->db->prepare('
+                SELECT m.id AS mahasiswa_id, ta.id AS tugas_akhir_id
+                FROM mahasiswa m
+                LEFT JOIN tugas_akhir ta ON ta.mahasiswa_id = m.id AND ta.deleted_at IS NULL
+                WHERE m.kelompok_id = ? AND m.deleted_at IS NULL
+                ORDER BY ta.created_at ASC NULLS LAST, m.nama_lengkap ASC
+                FOR UPDATE OF m
+            ');
+            $membersStmt->execute([$groupId]);
+            $members = $membersStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $targetMember = null;
+            $remaining = [];
+            foreach ($members as $member) {
+                if ((string) $member['mahasiswa_id'] === $targetMahasiswaId) {
+                    $targetMember = $member;
+                } else {
+                    $remaining[] = $member;
+                }
+            }
+            if ($targetMember === null) {
+                throw new DomainException('Mahasiswa tidak terdaftar dalam kelompok ini.');
+            }
+
+            $updTarget = $this->db->prepare('UPDATE mahasiswa SET kelompok_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $updTarget->execute([$targetMahasiswaId]);
+
+            if (empty($targetMember['tugas_akhir_id'])) {
+                $delQuota = $this->db->prepare('DELETE FROM kuota_topik WHERE mahasiswa_id = ?');
+                $delQuota->execute([$targetMahasiswaId]);
+            }
+
+            $remainingTasks = array_values(array_filter($remaining, static fn(array $r): bool => !empty($r['tugas_akhir_id'])));
+            if (count($remaining) < 2 || empty($remainingTasks)) {
+                $resetRemaining = $this->db->prepare('UPDATE mahasiswa SET kelompok_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE kelompok_id = ?');
+                $resetRemaining->execute([$groupId]);
+
+                foreach ($remaining as $rem) {
+                    if (empty($rem['tugas_akhir_id'])) {
+                        $delQuota = $this->db->prepare('DELETE FROM kuota_topik WHERE mahasiswa_id = ?');
+                        $delQuota->execute([$rem['mahasiswa_id']]);
+                    }
+                }
+
+                $delGroup = $this->db->prepare('UPDATE kelompok SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
+                $delGroup->execute([$groupId]);
+            } else {
+                $updAnchor = $this->db->prepare('UPDATE kelompok SET tugas_akhir_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
+                $updAnchor->execute([$remainingTasks[0]['tugas_akhir_id'], $groupId]);
+            }
+
+            AuditTrailModel::log('UPDATE', 'kelompok', ['id' => $groupId, 'removed_mahasiswa_id' => $targetMahasiswaId], [], $adminUserId, $this->db);
+
+            if (!$hasOuterTx) $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
     }
 
     public function getMahasiswaOptions(): array
@@ -793,58 +1042,46 @@ class AdminPengajuanJudulModel
                 return false;
             }
 
-            $mahasiswaIds = !empty($old['mahasiswa_id']) ? [(string) $old['mahasiswa_id']] : [];
+            $mahasiswaId = !empty($old['mahasiswa_id']) ? (string) $old['mahasiswa_id'] : null;
+            $groupId = !empty($old['kelompok_id']) ? (string) $old['kelompok_id'] : null;
 
-            // Cari kelompok yang terhubung dengan tugas_akhir ini
-            $groupStmt = $this->db->prepare('SELECT id FROM kelompok WHERE tugas_akhir_id = ?');
-            $groupStmt->execute([$id]);
-            $groupIds = $groupStmt->fetchAll(PDO::FETCH_COLUMN);
-
-            // Periksa juga apakah pemilik memiliki kelompok_id di tabel mahasiswa
-            if (!empty($old['mahasiswa_id'])) {
-                $mhsGroupStmt = $this->db->prepare('SELECT kelompok_id FROM mahasiswa WHERE id = ? AND kelompok_id IS NOT NULL');
-                $mhsGroupStmt->execute([$old['mahasiswa_id']]);
-                $mhsGroupId = $mhsGroupStmt->fetchColumn();
-                if ($mhsGroupId && !in_array($mhsGroupId, $groupIds, true)) {
-                    $groupIds[] = $mhsGroupId;
-                }
-            }
-
-            if (!empty($groupIds)) {
-                $gPlaceholders = implode(',', array_fill(0, count($groupIds), '?'));
-
-                // Ambil semua mahasiswa anggota kelompok
-                $memberStmt = $this->db->prepare("SELECT id FROM mahasiswa WHERE kelompok_id IN ($gPlaceholders)");
-                $memberStmt->execute($groupIds);
-                $memberIds = $memberStmt->fetchAll(PDO::FETCH_COLUMN);
-                $mahasiswaIds = array_values(array_unique(array_merge($mahasiswaIds, $memberIds)));
-
-                // Reset mahasiswa.kelompok_id = NULL
-                $resetMhs = $this->db->prepare("UPDATE mahasiswa SET kelompok_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE kelompok_id IN ($gPlaceholders)");
-                $resetMhs->execute($groupIds);
-
-                // Soft-delete kelompok
-                $delGroup = $this->db->prepare("UPDATE kelompok SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id IN ($gPlaceholders) AND deleted_at IS NULL");
-                $delGroup->execute($groupIds);
-            } elseif (!empty($old['mahasiswa_id'])) {
-                // Pastikan mahasiswa pemilik direset kelompok_id-nya
+            if ($mahasiswaId !== null) {
                 $resetSingle = $this->db->prepare('UPDATE mahasiswa SET kelompok_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-                $resetSingle->execute([$old['mahasiswa_id']]);
-            }
+                $resetSingle->execute([$mahasiswaId]);
 
-            // Bersihkan reservasi kuota_topik
-            if (!empty($mahasiswaIds)) {
-                $mPlaceholders = implode(',', array_fill(0, count($mahasiswaIds), '?'));
-                $delQuota = $this->db->prepare("DELETE FROM kuota_topik WHERE mahasiswa_id IN ($mPlaceholders)");
-                $delQuota->execute($mahasiswaIds);
+                $delQuota = $this->db->prepare('DELETE FROM kuota_topik WHERE mahasiswa_id = ?');
+                $delQuota->execute([$mahasiswaId]);
 
-                // Soft-delete baris pembimbing aktif untuk mahasiswa terkait
-                $delPembimbing = $this->db->prepare("
+                $delPembimbing = $this->db->prepare('
                     UPDATE pembimbing
                     SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-                    WHERE mahasiswa_id IN ($mPlaceholders) AND deleted_at IS NULL
-                ");
-                $delPembimbing->execute($mahasiswaIds);
+                    WHERE mahasiswa_id = ? AND deleted_at IS NULL
+                ');
+                $delPembimbing->execute([$mahasiswaId]);
+            }
+
+            if ($groupId !== null) {
+                $remainingStmt = $this->db->prepare('
+                    SELECT m.id AS mahasiswa_id, ta.id AS tugas_akhir_id
+                    FROM mahasiswa m
+                    LEFT JOIN tugas_akhir ta ON ta.mahasiswa_id = m.id AND ta.deleted_at IS NULL
+                    WHERE m.kelompok_id = ? AND m.deleted_at IS NULL
+                    ORDER BY ta.created_at ASC NULLS LAST, m.nama_lengkap ASC
+                ');
+                $remainingStmt->execute([$groupId]);
+                $remaining = $remainingStmt->fetchAll(PDO::FETCH_ASSOC);
+
+                $remainingTasks = array_values(array_filter($remaining, static fn(array $r): bool => !empty($r['tugas_akhir_id'])));
+                if (count($remaining) < 2 || empty($remainingTasks)) {
+                    $resetRemaining = $this->db->prepare('UPDATE mahasiswa SET kelompok_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE kelompok_id = ?');
+                    $resetRemaining->execute([$groupId]);
+
+                    $delGroup = $this->db->prepare('UPDATE kelompok SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
+                    $delGroup->execute([$groupId]);
+                } else {
+                    $updAnchor = $this->db->prepare('UPDATE kelompok SET tugas_akhir_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tugas_akhir_id = ? AND deleted_at IS NULL');
+                    $updAnchor->execute([$remainingTasks[0]['tugas_akhir_id'], $groupId, $id]);
+                }
             }
 
             // Soft-delete pembimbing_diajukan

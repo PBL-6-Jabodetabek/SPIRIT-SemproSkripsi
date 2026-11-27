@@ -55,6 +55,57 @@ $submittedAt = !empty($submission['created_at']) && strtotime((string) $submissi
 $typeLabel = in_array(($submission['type'] ?? ''), ['topik_dosen', 'judul_dosen'], true) ? 'Topik Dosen' : 'Judul Sendiri';
 $inputClass = 'block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
 $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700';
+$currentMahasiswaId = (string) ($mahasiswaId ?? '');
+$renderGroupMemberStatus = static function (array $members) use ($currentMahasiswaId): void {
+    $filled = array_values(array_filter($members, static fn(array $member): bool => !empty($member['sudah_mengisi'])));
+    $unfilled = array_values(array_filter($members, static fn(array $member): bool => empty($member['sudah_mengisi'])));
+    $groups = [
+        [
+            'title' => 'Sudah Mengisi',
+            'items' => $filled,
+            'empty' => 'Belum ada anggota yang mengisi.',
+            'boxClass' => 'border-emerald-200 bg-emerald-50/60',
+            'badgeClass' => 'bg-emerald-100 text-emerald-800',
+            'dotClass' => 'bg-emerald-500',
+        ],
+        [
+            'title' => 'Belum Mengisi',
+            'items' => $unfilled,
+            'empty' => 'Semua anggota sudah mengisi.',
+            'boxClass' => 'border-amber-200 bg-amber-50/60',
+            'badgeClass' => 'bg-amber-100 text-amber-800',
+            'dotClass' => 'bg-amber-500',
+        ],
+    ];
+    ?>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <?php foreach ($groups as $group): ?>
+        <div class="rounded-xl border p-3.5 <?= $group['boxClass'] ?>">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-700"><?= htmlspecialchars($group['title']) ?></span>
+          </div>
+          <?php if ($group['items']): ?>
+            <ul class="mt-2.5 space-y-1.5">
+              <?php foreach ($group['items'] as $member): ?>
+                <?php $isSelf = $currentMahasiswaId !== '' && ($member['id'] ?? '') === $currentMahasiswaId; ?>
+                <li class="flex items-start gap-2 text-sm text-slate-700">
+                  <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full <?= $group['dotClass'] ?>"></span>
+                  <span>
+                    <span class="font-medium text-slate-800"><?= htmlspecialchars((string) ($member['nama_lengkap'] ?? '-')) ?></span>
+                    <span class="text-xs text-slate-500">(<?= htmlspecialchars((string) ($member['nim'] ?? '-')) ?>)</span>
+                    <?php if ($isSelf): ?><span class="ml-1 rounded bg-white/80 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">Anda</span><?php endif; ?>
+                  </span>
+                </li>
+              <?php endforeach; ?>
+            </ul>
+          <?php else: ?>
+            <p class="mt-2.5 text-xs text-slate-500"><?= htmlspecialchars($group['empty']) ?></p>
+          <?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+    </div>
+    <?php
+};
 ?>
 
 <main class="font-sans mx-auto max-w-6xl space-y-6">
@@ -99,7 +150,7 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
             <?php if (!empty($groupMembers)): ?>
               <div>
                 <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Anggota Kelompok</h3>
-                <p class="text-sm font-medium text-slate-700"><?= htmlspecialchars(implode(', ', array_map(static fn($member) => $member['nama_lengkap'] . ' (' . $member['nim'] . ')', $groupMembers))) ?></p>
+                <?php $renderGroupMemberStatus($groupMembers); ?>
               </div>
             <?php endif; ?>
           </div>
@@ -138,23 +189,23 @@ $labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider text-
             <p class="mt-1 text-xs text-slate-600">Anda tergabung dalam pengajuan kelompok yang telah diinisiasi oleh rekan Anda. Judul utama dan dosen pembimbing telah ditentukan.</p>
           </div>
           <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Anggota Kelompok</dt>
-              <dd class="mt-1 text-sm font-medium text-slate-800"><?= htmlspecialchars(implode(', ', array_map(static fn($member) => $member['nama_lengkap'] . ' (' . $member['nim'] . ')', $groupContext['members']))) ?></dd>
-            </div>
-            <div>
-              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tahun Akademik</dt>
-              <dd class="mt-1 text-sm font-medium text-slate-800"><?= htmlspecialchars($groupContext['tahun'] . ' / ' . ucfirst((string) $groupContext['semester'])) ?></dd>
+            <div class="sm:col-span-2">
+              <dt class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Anggota Kelompok</dt>
+              <dd><?php $renderGroupMemberStatus($groupContext['members']); ?></dd>
             </div>
             <div class="sm:col-span-2">
               <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Judul Utama</dt>
               <dd class="mt-1 text-sm font-bold text-slate-800"><?= htmlspecialchars($groupContext['judul']) ?></dd>
             </div>
             <div>
+              <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tahun Akademik</dt>
+              <dd class="mt-1 text-sm font-medium text-slate-800"><?= htmlspecialchars($groupContext['tahun'] . ' / ' . ucfirst((string) $groupContext['semester'])) ?></dd>
+            </div>
+            <div>
               <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Topik Dosen</dt>
               <dd class="mt-1 text-sm font-medium text-slate-800"><?= htmlspecialchars($groupContext['topik_dosen_judul'] ?? 'Judul sendiri') ?></dd>
             </div>
-            <div>
+            <div class="sm:col-span-2">
               <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Pembimbing (Pilihan Inisiator)</dt>
               <dd class="mt-1 text-sm font-medium text-slate-800"><?= htmlspecialchars(implode(', ', array_column($groupContext['advisors'], 'nama_lengkap'))) ?></dd>
             </div>

@@ -270,6 +270,8 @@ Route::group('/admin/pengajuan-judul', function () {
     Route::get('/{id}/edit', 'admin/PengajuanJudul@edit');
     Route::post('/{id}/update', 'admin/PengajuanJudul@update');
     Route::post('/{id}/delete', 'admin/PengajuanJudul@delete');
+    Route::post('/{id}/anggota/add', 'admin/PengajuanJudul@addMember');
+    Route::post('/{id}/anggota/remove', 'admin/PengajuanJudul@removeMember');
 });
 
 // ----------------------------------------------------------------------------

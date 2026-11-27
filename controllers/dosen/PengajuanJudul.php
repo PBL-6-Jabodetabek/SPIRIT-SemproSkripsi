@@ -47,7 +47,7 @@ class PengajuanJudul
 
     public function detail(string $id): void
     {
-        $request = $this->model->getDetailForDosen($id, $this->dosenId);
+        $request = $this->model->getDetailForDosen($id, $this->dosenId, false);
         if ($request === null) {
             http_response_code(404);
             require __DIR__ . '/../../views/errors/404.php';
