@@ -151,5 +151,98 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
+<!-- Client-Side Table Pagination Enhancer (for tables without server-side pagination) -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var perPage = 10;
+  var tables = Array.from(document.querySelectorAll('table'));
+
+  tables.forEach(function (table) {
+    if (table.dataset.paginate === 'false') return;
+    var tbody = table.querySelector('tbody');
+    if (!tbody) return;
+
+    // Skip tables that already have server-side pagination in the same card/container
+    var container = table.closest('section, div.rounded-2xl, div.bg-white') || table.parentNode;
+    if (container && container.querySelector('nav[aria-label*="Pagination"], nav[aria-label*="pagination"]')) return;
+
+    var rows = Array.from(tbody.querySelectorAll('tr')).filter(function (tr) {
+      return !tr.querySelector('td[colspan]');
+    });
+
+    if (rows.length <= perPage) return;
+
+    var currentPage = 1;
+    var totalPages = Math.ceil(rows.length / perPage);
+
+    var footer = document.createElement('div');
+    footer.className = 'flex flex-col gap-3 border-t border-slate-100 bg-slate-50/50 px-5 py-3.5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 font-sans';
+
+    var info = document.createElement('span');
+    var nav = document.createElement('nav');
+    nav.setAttribute('aria-label', 'Pagination');
+    nav.className = 'flex flex-wrap items-center gap-1.5';
+
+    footer.appendChild(info);
+    footer.appendChild(nav);
+
+    var scrollWrap = table.closest('.overflow-x-auto') || table;
+    scrollWrap.parentNode.insertBefore(footer, scrollWrap.nextSibling);
+
+    function renderPage(page) {
+      currentPage = Math.min(Math.max(1, page), totalPages);
+      var start = (currentPage - 1) * perPage;
+      var end = Math.min(start + perPage, rows.length);
+
+      rows.forEach(function (row, idx) {
+        row.classList.toggle('hidden', idx < start || idx >= end);
+      });
+
+      info.innerHTML = 'Menampilkan <strong class="text-slate-700">' + (start + 1) + '–' + end + '</strong> dari <strong class="text-slate-700">' + rows.length + '</strong> data';
+      nav.innerHTML = '';
+
+      var prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.textContent = 'Sebelumnya';
+      prevBtn.disabled = currentPage <= 1;
+      prevBtn.className = 'rounded-lg border px-3 py-1.5 text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-primary/30 '
+        + (currentPage <= 1
+          ? 'border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed'
+          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50');
+      prevBtn.addEventListener('click', function () { renderPage(currentPage - 1); });
+      nav.appendChild(prevBtn);
+
+      for (var p = 1; p <= totalPages; p++) {
+        (function (pageNum) {
+          var pageBtn = document.createElement('button');
+          pageBtn.type = 'button';
+          pageBtn.textContent = String(pageNum);
+          var isActive = pageNum === currentPage;
+          pageBtn.className = 'flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-primary/30 '
+            + (isActive
+              ? 'border-primary bg-primary text-white shadow-sm'
+              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50');
+          pageBtn.addEventListener('click', function () { renderPage(pageNum); });
+          nav.appendChild(pageBtn);
+        })(p);
+      }
+
+      var nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.textContent = 'Selanjutnya';
+      nextBtn.disabled = currentPage >= totalPages;
+      nextBtn.className = 'rounded-lg border px-3 py-1.5 text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-primary/30 '
+        + (currentPage >= totalPages
+          ? 'border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed'
+          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50');
+      nextBtn.addEventListener('click', function () { renderPage(currentPage + 1); });
+      nav.appendChild(nextBtn);
+    }
+
+    renderPage(1);
+  });
+});
+</script>
+
 </body>
 </html>
