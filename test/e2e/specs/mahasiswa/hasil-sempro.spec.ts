@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss } from '../../fixtures/test';
 
 test.describe('E2E-MHS-HSL — Modul Hasil Seminar Proposal Mahasiswa (sesi mahasiswa)', () => {
   test('E2E-MHS-HSL-001: halaman /hasil-sempro dan /mahasiswa/sempro/hasil dimuat dengan HTTP 200 dan struktur nilai lengkap', async ({
@@ -16,13 +16,7 @@ test.describe('E2E-MHS-HSL — Modul Hasil Seminar Proposal Mahasiswa (sesi maha
   });
 
   test('E2E-MHS-HSL-002: parameter query ?mahasiswa= aman dari Reflected XSS', async ({ page }) => {
-    const xssPayload = '<script>window.__xssExecuted = true;</script>';
-    const response = await page.goto(`/mahasiswa/sempro/hasil?mahasiswa=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered).toBeUndefined();
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/mahasiswa/sempro/hasil', 'mahasiswa');
   });
 
   test('E2E-MHS-HSL-003: mahasiswa ditolak (403) mengakses rekap hasil seminar dosen & admin', async ({ page }) => {

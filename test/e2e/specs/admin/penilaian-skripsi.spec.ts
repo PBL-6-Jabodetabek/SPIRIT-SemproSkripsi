@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectGetRejected } from '../../fixtures/test';
 import { AdminCrudListPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-PNSK — Modul Penilaian & Hasil Sidang Skripsi Admin (sesi admin)', () => {
@@ -32,8 +32,9 @@ test.describe('E2E-ADM-PNSK — Modul Penilaian & Hasil Sidang Skripsi Admin (se
   test('E2E-ADM-PNSK-003: GET /store ditolak 404/405 dan detail UUID tidak terdaftar menghasilkan HTTP 404', async ({
     page,
   }) => {
+    await expectGetRejected(page, '/admin/skripsi/penilaian/store');
+
     const penilaianPage = new AdminCrudListPage(page, '/admin/skripsi/penilaian', /penilaian sidang skripsi/i, '#q');
-    expect([404, 405]).toContain((await penilaianPage.gotoStoreDirectly())?.status());
     expect((await penilaianPage.gotoDetail('00000000-0000-0000-0000-000000000000'))?.status()).toBe(404);
     await expectNoServerLeak(page);
   });

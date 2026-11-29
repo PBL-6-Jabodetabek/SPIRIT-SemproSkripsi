@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 import { DosenSemproBimbinganPage } from '../../fixtures/pages';
 
 test.describe('E2E-DSN-SEM — Modul Pengajuan Maju Sempro Dosen (sesi dosen)', () => {
@@ -19,20 +19,18 @@ test.describe('E2E-DSN-SEM — Modul Pengajuan Maju Sempro Dosen (sesi dosen)', 
   });
 
   test('E2E-DSN-SEM-002: filter ?nama= aman dari Reflected XSS', async ({ page }) => {
-    const xssPayload = '<script>window.__xssExecuted = true;</script>';
-    const response = await page.goto(`/dosen/sempro/pengajuan?nama=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered).toBeUndefined();
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/dosen/sempro/pengajuan', 'nama');
   });
 
-  test('E2E-DSN-SEM-003: detail pengajuan sempro dengan UUID tidak terdaftar menghasilkan HTTP 404', async ({
+  test('E2E-DSN-SEM-003: detail pengajuan sempro UUID tidak terdaftar 404 dan GET mutasi (/setujui, /tolak) ditolak 404/405', async ({
     page,
   }) => {
-    const response = await page.goto('/dosen/sempro/pengajuan/00000000-0000-0000-0000-000000000000');
+    const fakeId = '00000000-0000-0000-0000-000000000000';
+    const response = await page.goto(`/dosen/sempro/pengajuan/${fakeId}`);
     expect(response?.status()).toBe(404);
     await expectNoServerLeak(page);
+
+    await expectGetRejected(page, `/dosen/sempro/pengajuan/${fakeId}/setujui`);
+    await expectGetRejected(page, `/dosen/sempro/pengajuan/${fakeId}/tolak`);
   });
 });

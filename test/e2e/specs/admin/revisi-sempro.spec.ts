@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 import { AdminCrudListPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-RVS — Modul Revisi Seminar Proposal Admin (sesi admin)', () => {
@@ -39,21 +39,8 @@ test.describe('E2E-ADM-RVS — Modul Revisi Seminar Proposal Admin (sesi admin)'
   });
 
   test('E2E-ADM-RVS-003: filter ?search= aman dari Reflected XSS dan GET /store ditolak 404/405', async ({ page }) => {
-    const revisiPage = new AdminCrudListPage(
-      page,
-      '/admin/sempro/revisi',
-      /manajemen revisi seminar proposal/i,
-      'input[name="search"]'
-    );
-    const xssPayload = '<script>window.__xssExecuted = true;</script>';
-    const response = await revisiPage.goto(`?search=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered).toBeUndefined();
-
-    expect([404, 405]).toContain((await revisiPage.gotoStoreDirectly())?.status());
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/admin/sempro/revisi', 'search');
+    await expectGetRejected(page, '/admin/sempro/revisi/store');
   });
 
   test('E2E-ADM-RVS-004: detail revisi dengan UUID tidak valid mengarahkan kembali ke daftar tanpa leak', async ({
@@ -66,7 +53,11 @@ test.describe('E2E-ADM-RVS — Modul Revisi Seminar Proposal Admin (sesi admin)'
       'input[name="search"]'
     );
     const response = await revisiPage.gotoDetail('00000000-0000-0000-0000-000000000000');
-    expect([200, 404]).toContain(response?.status());
+    const status = response?.status();
+    expect([200, 404]).toContain(status);
+    if (status === 200) {
+      await expect(page).toHaveURL(/\/admin\/sempro\/revisi\/?$/);
+    }
     await expectNoServerLeak(page);
   });
 });

@@ -68,12 +68,14 @@ test.describe('E2E-MHS-JUD — Modul Pengajuan Judul Mahasiswa (sesi mahasiswa)'
     await expectNoServerLeak(page);
   });
 
-  test('E2E-MHS-JUD-005: akses GET langsung ke endpoint POST /mahasiswa/pengajuan-judul/store ditolak', async ({
-    page,
+  test('E2E-MHS-JUD-005: POST /mahasiswa/pengajuan-judul tanpa token CSRF ditolak dengan 403 Forbidden', async ({
+    request,
   }) => {
-    const response = await page.goto('/mahasiswa/pengajuan-judul/store');
-    expect([404, 405], 'GET ke endpoint POST harus ditolak').toContain(response?.status());
-    await expectNoServerLeak(page);
+    const response = await request.post('/mahasiswa/pengajuan-judul', {
+      form: { judul: 'Uji Tanpa Token CSRF' },
+      maxRedirects: 0,
+    });
+    expect(response.status(), 'POST tanpa _csrf_token wajib ditolak 403 oleh Router').toBe(403);
   });
 
   test('E2E-MHS-JUD-006: mahasiswa tidak boleh mengakses modul dosen /dosen/pengajuan-judul', async ({

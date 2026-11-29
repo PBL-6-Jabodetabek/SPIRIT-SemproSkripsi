@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 import { AdminCrudListPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-PNS — Modul Penilaian & Hasil Seminar Proposal Admin (sesi admin)', () => {
@@ -30,21 +30,15 @@ test.describe('E2E-ADM-PNS — Modul Penilaian & Hasil Seminar Proposal Admin (s
   });
 
   test('E2E-ADM-PNS-003: parameter pencarian (?q=...) aman dari Reflected XSS', async ({ page }) => {
-    const penilaianPage = new AdminCrudListPage(page, '/admin/sempro/penilaian', /penilaian seminar proposal/i, '#q');
-    const xssPayload = '<script>window.__xssExecuted = true;</script>';
-    const response = await penilaianPage.goto(`?q=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered).toBeUndefined();
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/admin/sempro/penilaian');
   });
 
   test('E2E-ADM-PNS-004: akses GET ke /admin/sempro/penilaian/store ditolak 404/405 dan UUID tidak valid menghasilkan 404', async ({
     page,
   }) => {
+    await expectGetRejected(page, '/admin/sempro/penilaian/store');
+
     const penilaianPage = new AdminCrudListPage(page, '/admin/sempro/penilaian', /penilaian seminar proposal/i, '#q');
-    expect([404, 405]).toContain((await penilaianPage.gotoStoreDirectly())?.status());
     expect((await penilaianPage.gotoDetail('00000000-0000-0000-0000-000000000000'))?.status()).toBe(404);
     await expectNoServerLeak(page);
   });

@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 
 test.describe('E2E-DSN-PNSK — Modul Penilaian & Hasil Sidang Skripsi Dosen (sesi dosen)', () => {
   test('E2E-DSN-PNSK-001: rute legacy /penilaian-skripsi mengarahkan dosen ke /dosen/skripsi/penjadwalan', async ({
@@ -20,10 +20,9 @@ test.describe('E2E-DSN-PNSK — Modul Penilaian & Hasil Sidang Skripsi Dosen (se
     expect((await page.goto(base))?.status()).toBe(404);
     await expectNoServerLeak(page);
 
-    for (const suffix of ['/mulai', '/simpan', '/tutup']) {
-      expect([404, 405]).toContain((await page.goto(`${base}${suffix}`))?.status());
-      await expectNoServerLeak(page);
-    }
+    await expectGetRejected(page, `${base}/mulai`);
+    await expectGetRejected(page, `${base}/simpan`);
+    await expectGetRejected(page, `${base}/tutup`);
   });
 
   test('E2E-DSN-PNSK-003: halaman /dosen/skripsi/hasil dan /dosen/hasil-skripsi dimuat dengan HTTP 200 dan aman XSS', async ({
@@ -39,11 +38,6 @@ test.describe('E2E-DSN-PNSK — Modul Penilaian & Hasil Sidang Skripsi Dosen (se
       await expectNoServerLeak(page);
     }
 
-    const xssPayload = '<script>window.__xssExecuted = true;</script>';
-    const xssRes = await page.goto(`/dosen/skripsi/hasil?q=${encodeURIComponent(xssPayload)}`);
-    expect(xssRes?.status()).toBe(200);
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered).toBeUndefined();
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/dosen/skripsi/hasil');
   });
 });

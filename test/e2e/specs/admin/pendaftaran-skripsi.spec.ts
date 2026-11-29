@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 import { AdminCrudListPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-PSKR — Modul Pendaftaran Sidang Skripsi Admin (sesi admin)', () => {
@@ -27,22 +27,18 @@ test.describe('E2E-ADM-PSKR — Modul Pendaftaran Sidang Skripsi Admin (sesi adm
   });
 
   test('E2E-ADM-PSKR-003: parameter pencarian (?q=...) aman dari Reflected XSS', async ({ page }) => {
-    const pskrPage = new AdminCrudListPage(page, '/admin/skripsi/pendaftaran', /pendaftaran sidang skripsi/i, '#q');
-    const xssPayload = '<script>window.__xssExecuted = true;</script>';
-    const response = await pskrPage.goto(`?q=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered).toBeUndefined();
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/admin/skripsi/pendaftaran');
   });
 
-  test('E2E-ADM-PSKR-004: GET /store ditolak 404/405 dan detail UUID tidak terdaftar menghasilkan HTTP 404', async ({
+  test('E2E-ADM-PSKR-004: GET /store & /verifikasi-sertifikat ditolak 404/405 dan detail UUID tidak terdaftar menghasilkan HTTP 404', async ({
     page,
   }) => {
+    const fakeId = '00000000-0000-0000-0000-000000000000';
+    await expectGetRejected(page, '/admin/skripsi/pendaftaran/store');
+    await expectGetRejected(page, `/admin/skripsi/pendaftaran/${fakeId}/verifikasi-sertifikat`);
+
     const pskrPage = new AdminCrudListPage(page, '/admin/skripsi/pendaftaran', /pendaftaran sidang skripsi/i, '#q');
-    expect([404, 405]).toContain((await pskrPage.gotoStoreDirectly())?.status());
-    expect((await pskrPage.gotoDetail('00000000-0000-0000-0000-000000000000'))?.status()).toBe(404);
+    expect((await pskrPage.gotoDetail(fakeId))?.status()).toBe(404);
     await expectNoServerLeak(page);
   });
 });

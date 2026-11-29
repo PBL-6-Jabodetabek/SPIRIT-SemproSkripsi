@@ -1,46 +1,5 @@
 import { test, expect, expectNoServerLeak } from '../../fixtures/test';
-import { USERS } from '../../fixtures/users';
-
-const ADMIN_GET_PATHS = [
-  '/admin/dosen',
-  '/admin/mahasiswa',
-  '/admin/prodi',
-  '/admin/tahun-akademik',
-  '/admin/dosen/topik',
-  '/admin/lokasi',
-  '/admin/sempro/penjadwalan',
-  '/admin/skripsi/penjadwalan',
-  '/admin/rubrik',
-  '/admin/pengajuan-judul',
-  '/admin/sempro/pendaftaran',
-  '/admin/sempro/bimbingan',
-  '/admin/sempro/penilaian',
-  '/admin/hasil-seminar',
-  '/admin/sempro/revisi',
-  '/admin/skripsi/bimbingan',
-  '/admin/skripsi/pendaftaran',
-  '/admin/skripsi/penilaian',
-  '/admin/skripsi/hasil',
-  '/admin/skripsi/revisi',
-  '/admin/jejak-audit',
-];
-
-const ADMIN_POST_PATHS = [
-  '/admin/dosen/store',
-  '/admin/mahasiswa/store',
-  '/admin/prodi/store',
-  '/admin/tahun-akademik/store',
-  '/admin/dosen/topik/store',
-  '/admin/lokasi/store',
-  '/admin/sempro/penjadwalan/store',
-  '/admin/skripsi/penjadwalan/store',
-  '/admin/rubrik/store',
-  '/admin/sempro/penilaian/store',
-  '/admin/sempro/revisi/store',
-  '/admin/skripsi/pendaftaran/store',
-  '/admin/skripsi/penilaian/store',
-  '/admin/skripsi/revisi/store',
-];
+import { ADMIN_GET_PATHS, ADMIN_POST_PATHS, USERS } from '../../fixtures/users';
 
 test.describe('E2E-MHS — RBAC, IDOR, & Profil (sesi mahasiswa)', () => {
   test('E2E-MHS-001: mahasiswa dapat membuka /profil sendiri (HTTP 200)', async ({ page }) => {
@@ -51,7 +10,7 @@ test.describe('E2E-MHS — RBAC, IDOR, & Profil (sesi mahasiswa)', () => {
   });
 
   for (const path of ADMIN_GET_PATHS) {
-    test(`E2E-MHS-002: akses GET ${path} ditolak (403 Forbidden) untuk mahasiswa`, async ({ page }) => {
+    test(`E2E-MHS-002 [GET ${path}]: ditolak (403 Forbidden) untuk mahasiswa`, async ({ page }) => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(403);
       await expectNoServerLeak(page);
@@ -59,7 +18,7 @@ test.describe('E2E-MHS — RBAC, IDOR, & Profil (sesi mahasiswa)', () => {
   }
 
   for (const path of ADMIN_POST_PATHS) {
-    test(`E2E-MHS-003: eskalasi vertikal POST ${path} ditolak (403 Forbidden) untuk mahasiswa`, async ({
+    test(`E2E-MHS-003 [POST ${path}]: eskalasi vertikal ditolak (403 Forbidden) untuk mahasiswa`, async ({
       request,
     }) => {
       const response = await request.post(path, {
@@ -77,5 +36,27 @@ test.describe('E2E-MHS — RBAC, IDOR, & Profil (sesi mahasiswa)', () => {
     expect(response?.status()).toBe(200);
     await expect(page.locator('input[name="email"]')).toHaveValue(USERS.mahasiswa.email);
     await expectNoServerLeak(page);
+  });
+
+  test('E2E-MHS-005: mahasiswa ditolak (403) mengakses halaman khusus dosen & verifikasi sertifikat admin', async ({
+    page,
+    request,
+  }) => {
+    for (const dosenPath of [
+      '/dosen/topik',
+      '/dosen/sempro/bimbingan',
+      '/dosen/skripsi/bimbingan',
+      '/dosen/sempro/pengajuan',
+    ]) {
+      const res = await page.goto(dosenPath);
+      expect(res?.status(), `GET ${dosenPath} harus ditolak 403 untuk mahasiswa`).toBe(403);
+      await expectNoServerLeak(page);
+    }
+
+    const resVerif = await request.post('/admin/skripsi/pendaftaran/00000000-0000-4000-8000-000000000000/verifikasi-sertifikat', {
+      form: { status: 'valid' },
+      maxRedirects: 0,
+    });
+    expect(resVerif.status()).toBe(403);
   });
 });

@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectGetRejected } from '../../fixtures/test';
 import { DosenSemproBimbinganPage } from '../../fixtures/pages';
 
 test.describe('E2E-DSN-BIM — Modul Bimbingan Sempro & Skripsi Dosen (sesi dosen)', () => {
@@ -31,11 +31,17 @@ test.describe('E2E-DSN-BIM — Modul Bimbingan Sempro & Skripsi Dosen (sesi dose
     await expectNoServerLeak(page);
   });
 
-  test('E2E-DSN-BIM-003: detail bimbingan dengan UUID tidak terdaftar menghasilkan HTTP 404 tanpa leak', async ({
+  test('E2E-DSN-BIM-003: detail bimbingan Sempro & Skripsi UUID tidak terdaftar 404 dan GET mutasi (/terima, /tolak) ditolak 404/405', async ({
     page,
   }) => {
-    const response = await page.goto('/dosen/sempro/bimbingan/00000000-0000-0000-0000-000000000000');
-    expect(response?.status()).toBe(404);
-    await expectNoServerLeak(page);
+    const missingId = '00000000-0000-0000-0000-000000000000';
+    for (const base of ['/dosen/sempro/bimbingan', '/dosen/skripsi/bimbingan']) {
+      const response = await page.goto(`${base}/${missingId}`);
+      expect(response?.status()).toBe(404);
+      await expectNoServerLeak(page);
+
+      await expectGetRejected(page, `${base}/${missingId}/terima`);
+      await expectGetRejected(page, `${base}/${missingId}/tolak`);
+    }
   });
 });

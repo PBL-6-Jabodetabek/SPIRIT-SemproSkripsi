@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 
 test.describe('E2E-DSN-REV — Modul Revisi Sempro & Skripsi Dosen (sesi dosen)', () => {
   for (const target of [
@@ -33,13 +33,7 @@ test.describe('E2E-DSN-REV — Modul Revisi Sempro & Skripsi Dosen (sesi dosen)'
     });
 
     test(`E2E-DSN-REV-002 [${target.id}]: parameter ?search= aman dari Reflected XSS`, async ({ page }) => {
-      const xssPayload = '<script>window.__xssExecuted = true;</script>';
-      const response = await page.goto(`${target.path}?search=${encodeURIComponent(xssPayload)}`);
-      expect(response?.status()).toBe(200);
-
-      const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-      expect(xssTriggered).toBeUndefined();
-      await expectNoServerLeak(page);
+      await expectNoReflectedXss(page, target.path, 'search');
     });
 
     test(`E2E-DSN-REV-003 [${target.id}]: detail revisi UUID tidak terdaftar dan GET mutasi (/terima, /tolak) aman tanpa leak`, async ({
@@ -47,14 +41,15 @@ test.describe('E2E-DSN-REV — Modul Revisi Sempro & Skripsi Dosen (sesi dosen)'
     }) => {
       const missingId = '00000000-0000-0000-0000-000000000000';
       const detailRes = await page.goto(`${target.path}/${missingId}`);
-      expect([200, 404]).toContain(detailRes?.status());
+      const status = detailRes?.status();
+      expect([200, 404]).toContain(status);
+      if (status === 200) {
+        await expect(page).toHaveURL(new RegExp(`${target.path.replace(/\//g, '\\/')}/?$`));
+      }
       await expectNoServerLeak(page);
 
-      for (const action of ['/terima', '/tolak']) {
-        const mutRes = await page.goto(`${target.path}/${missingId}${action}`);
-        expect([404, 405]).toContain(mutRes?.status());
-        await expectNoServerLeak(page);
-      }
+      await expectGetRejected(page, `${target.path}/${missingId}/terima`);
+      await expectGetRejected(page, `${target.path}/${missingId}/tolak`);
     });
   }
 });
