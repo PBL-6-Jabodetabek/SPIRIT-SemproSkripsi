@@ -215,6 +215,6 @@ function getDosenBimbinganTestCases(): array
 }
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    $_SERVER['argv'][] = '--group=dosen-bimbingan-sempro';
+    $_SERVER['argv'][] = '--group=dosen-bimbingan-sempro,dosen-bimbingan-skripsi';
     require dirname(__DIR__) . '/run.php';
 }

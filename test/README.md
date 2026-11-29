@@ -1,169 +1,114 @@
 # SPIRIT Academic — Testing Documentation & Guide
 
-Dokumen ini menjelaskan arsitektur pengujian **Backend SPIRIT Academic (`SPIRIT-SemproSkripsi`)**, pemetaan setiap *unit-test case* terhadap komponen *backend* (Model, Controller, Auth Core, Storage, dan Routing), spesifikasi *Playwright End-to-End (E2E) testing*, serta panduan lengkap menjalankan pengujian.
+Dokumen ini menjelaskan arsitektur pengujian **Backend & E2E SPIRIT Academic (`SPIRIT-SemproSkripsi`)**, struktur unit/integration test PHP offline, spesifikasi *Playwright End-to-End (E2E) & OWASP Security testing*, serta panduan eksekusinya.
 
 ---
 
 ## 1. Struktur Direktori Pengujian (`test/`)
 
-Seluruh artefak pengujian diorganisasikan ke dalam direktori berikut:
-
 ```text
 test/
 ├── README.md                          # Dokumentasi & panduan eksekusi pengujian
-├── unit-test/                         # Direktori Unit & Component Integration Testing (18 Suites, 190 Tests)
-│   ├── TestBootstrap.php              # Master bootstrap loader & runtime environment
-│   ├── run.php                        # CLI Test Runner utama (mendukung eksekusi semua, grup, & individual)
+├── unit-test/                         # Unit & Component Integration Testing (39 Suites, 41 Groups, 345 Tests)
+│   ├── TestBootstrap.php              # Master bootstrap loader & CLI fileinfo polyfill
+│   ├── run.php                        # CLI Test Runner utama (all, --group, --id, --category, --filter, --list)
 │   ├── harness/                       # Modul Arsitektur Test Harness
 │   │   ├── TestRuntime.php            # HTTP status, header interception, & exit exception trap
-│   │   ├── TestMockPDO.php            # In-Memory Virtual PDO Database Engine
+│   │   ├── TestMockPDO.php            # In-Memory Virtual PDO Database Engine (24 tabel)
 │   │   ├── TestMockStatement.php      # Virtual PDOStatement implementation
-│   │   ├── TestFileInterceptor.php    # Stream wrapper & controller class aliasing
-│   │   └── BackendTestCase.php        # Test assertions & session/seeder state management
-│   ├── case/                          # Skrip pengujian otomatis backend (PHP)
-│   │   ├── AuthTest.php                       # 1. Autentikasi & RBAC (20 cases)
-│   │   ├── DosenCrudTest.php                  # 2. Admin Dosen CRUD (18 cases)
-│   │   ├── MahasiswaBiodataTest.php           # 3. Mahasiswa Biodata (14 cases)
-│   │   ├── DosenProfileTest.php               # 4. Dosen Profile (13 cases)
-│   │   ├── ProdiCrudTest.php                  # 5. Admin Prodi CRUD (14 cases)
-│   │   ├── S3StorageTest.php                  # 6. S3 Storage Wrapper (6 cases)
-│   │   ├── MahasiswaCrudTest.php              # 7. Admin Mahasiswa CRUD (14 cases)
-│   │   ├── AuditTrailTest.php                 # 8. Admin Audit Trail (6 cases)
-│   │   ├── TahunAkademikTest.php              # 9. Admin Tahun Akademik (6 cases)
-│   │   ├── AdminTopikDosenTest.php            # 10. Admin Topik Dosen (5 cases)
-│   │   ├── AdminRubrikTest.php                # 11. Admin Rubrik Penilaian (14 cases)
-│   │   ├── MahasiswaPengajuanJudulTest.php    # 12. Mahasiswa Pengajuan Judul (9 cases)
-│   │   ├── DosenPengajuanJudulTest.php        # 13. Dosen Pengajuan Bimbingan (7 cases)
-│   │   ├── MahasiswaBimbinganSemproTest.php   # 14. Mahasiswa Bimbingan Sempro (9 cases)
-│   │   ├── MahasiswaBimbinganSkripsiTest.php  # 15. Mahasiswa Bimbingan Skripsi (9 cases)
-│   │   ├── DosenTopikDosenTest.php            # 16. Dosen Kelola Topik (10 cases)
-│   │   ├── MahasiswaTopikDosenTest.php        # 17. Mahasiswa Eksplorasi Topik (7 cases)
-│   │   └── AdminPengajuanJudulTest.php        # 18. Admin Pengajuan Judul (9 cases)
-│   └── docs/                          # Dokumen spesifikasi skenario uji (Markdown TC_*.md)
-│       ├── TC_Auth_Login.md
-│       ├── TC_Admin_Dosen.md
-│       ├── TC_Mahasiswa_Biodata.md
-│       ├── TC_Dosen_Profile.md
-│       ├── TC_Admin_Prodi.md
-│       ├── TC_S3_Storage.md
-│       ├── TC_Admin_Mahasiswa.md
-│       ├── TC_Admin_Audit_Trail.md
-│       ├── TC_Admin_Tahun_Akademik.md
-│       ├── TC_Admin_Topik_Dosen.md
-│       ├── TC_Admin_Rubrik.md
-│       ├── TC_Mahasiswa_Pengajuan_Judul.md
-│       ├── TC_Dosen_Pengajuan_Judul.md
-│       ├── TC_Mahasiswa_Bimbingan_Sempro.md
-│       ├── TC_Mahasiswa_Bimbingan_Skripsi.md
-│       ├── TC_Dosen_Topik_Dosen.md
-│       ├── TC_Mahasiswa_Topik_Dosen.md
-│       └── TC_Admin_Pengajuan_Judul.md
-├── e2e/                               # Playwright End-to-End Testing (81 Chromium Cases)
-│   ├── playwright.config.ts
+│   │   ├── TestFileInterceptor.php    # Stream wrapper, stream_write, & 36 controller class aliases
+│   │   ├── BackendTestCase.php        # Test assertions, state reset, & offline S3Client mock handler
+│   │   ├── TestFailureDiagnostics.php # Pemetaan file aplikasi (Controller/Model/Core) & prosedur saat [FAIL]
+│   │   └── IdeHelper.php              # IDE stub declarations untuk seluruh 36 aliased controller
+│   ├── case/                          # 39 skrip pengujian otomatis backend (PHP 8.1+ strict_types)
+│   └── docs/                          # 37 dokumen spesifikasi skenario uji (Markdown TC_*.md)
+├── e2e/                               # Playwright End-to-End & OWASP Security Testing (34 Spec Files)
+│   ├── playwright.config.ts           # Konfigurasi 6 perangkat + auto-start `php -S 127.0.0.1:8000 index.php`
 │   ├── fixtures/
-│   │   ├── test.ts                    # Anti-server-leak assertion & error traps
-│   │   ├── users.ts                   # Seed credentials & storage state paths
-│   │   └── pages.ts                   # Page Object Models
+│   │   ├── test.ts                    # Anti-server-leak, expectNoReflectedXss, expectGetRejected, pageerror trap
+│   │   ├── users.ts                   # Kredensial seed, AUTH_STATE, ADMIN_GET_PATHS & ADMIN_POST_PATHS
+│   │   └── pages.ts                   # Page Object Models (POM) & helper logout
 │   └── specs/
-│       ├── auth.setup.ts
-│       ├── guest/
-│       │   ├── auth.spec.ts
-│       │   └── security.spec.ts
-│       ├── admin/
-│       │   ├── navigation.spec.ts
-│       │   ├── rubrik.spec.ts
-│       │   └── topik-dosen.spec.ts
-│       ├── dosen/
-│       │   ├── rbac.spec.ts
-│       │   └── topik.spec.ts
-│       └── mahasiswa/
-│           ├── rbac.spec.ts
-│           ├── pengajuan-judul.spec.ts
-│           └── bimbingan.spec.ts
-└── report/                            # Laporan resmi hasil eksekusi pengujian
+│       ├── auth.setup.ts              # Login sekali per role -> test/e2e/.auth/<role>.json
+│       ├── guest/                     # auth.spec.ts, security.spec.ts (OWASP Top 10)
+│       ├── admin/                     # 13 spec modul Admin (navigation, lokasi, rubrik, topik, bimbingan, sempro, skripsi)
+│       ├── dosen/                     # 9 spec modul Dosen (rbac, topik, bimbingan, pengajuan, penjadwalan, penilaian, revisi)
+│       └── mahasiswa/                 # 9 spec modul Mahasiswa (rbac, pengajuan-judul, bimbingan, pendaftaran, hasil, revisi, penjadwalan)
+└── report/                            # Laporan resmi hasil eksekusi pengujian & audit (Test_YYYYMMDD_HHMM.md)
 ```
 
 ---
 
 ## 2. Panduan Eksekusi Unit Test Backend
 
-### 2.1 Melihat Daftar Seluruh Test Case (`--list`)
-Melihat daftar seluruh **190 unit-test case** yang tersedia beserta ID, kategori, dan prioritasnya:
+Seluruh unit test berjalan **100% offline di memori** (menggunakan `TestMockPDO` + offline `S3Client` mock handler tanpa koneksi DB maupun S3 eksternal).
 
+### 2.1 Melihat Daftar Seluruh Test Case (`--list`)
 ```bash
 php test/unit-test/run.php --list
 ```
 
-### 2.2 Menjalankan Seluruh Unit Test Sekaligus (*Run All*)
-Menjalankan seluruh **190 test case** dari ke-18 kategori modul:
-
+### 2.2 Menjalankan Seluruh Unit Test (`345 Test Cases`)
 ```bash
 php test/unit-test/run.php
 ```
 
-### 2.3 Menjalankan Pengujian Berdasarkan Grup / Kategori (*Run by Group*)
-
-| Kategori Modul | Key `--group` (dan Alias) | Perintah via `run.php` |
-| :--- | :--- | :--- |
-| **1. Auth** | `auth` (`login`) | `php test/unit-test/run.php --group=auth` |
-| **2. Dosen CRUD** | `dosen-crud` (`dosen`, `admin-dosen`) | `php test/unit-test/run.php --group=dosen-crud` |
-| **3. Mahasiswa Biodata** | `mahasiswa-biodata` (`mahasiswa`, `biodata`) | `php test/unit-test/run.php --group=mahasiswa-biodata` |
-| **4. Dosen Profile** | `dosen-profile` (`profile`) | `php test/unit-test/run.php --group=dosen-profile` |
-| **5. Prodi CRUD** | `prodi-crud` (`prodi`, `admin-prodi`) | `php test/unit-test/run.php --group=prodi-crud` |
-| **6. S3 Storage** | `s3-storage` (`s3`) | `php test/unit-test/run.php --group=s3-storage` |
-| **7. Admin Mahasiswa** | `admin-mahasiswa` (`mahasiswa-crud`) | `php test/unit-test/run.php --group=admin-mahasiswa` |
-| **8. Admin Audit Trail** | `admin-audit` (`audit`, `audit-trail`) | `php test/unit-test/run.php --group=admin-audit` |
-| **9. Admin Tahun Akademik**| `admin-tahun-akademik` (`tahun-akademik`)| `php test/unit-test/run.php --group=admin-tahun-akademik` |
-| **10. Admin Topik Dosen** | `admin-topik-dosen` (`topik-dosen`) | `php test/unit-test/run.php --group=admin-topik-dosen` |
-| **11. Admin Rubrik** | `admin-rubrik` (`rubrik`) | `php test/unit-test/run.php --group=admin-rubrik` |
-| **12. Mhs Pengajuan Judul**| `mahasiswa-pengajuan-judul` (`judul-mhs`) | `php test/unit-test/run.php --group=mahasiswa-pengajuan-judul`|
-| **13. Dsn Pengajuan Bimb** | `dosen-pengajuan-judul` (`judul-dsn`) | `php test/unit-test/run.php --group=dosen-pengajuan-judul` |
-| **14. Mhs Bimbingan Sempro**| `mahasiswa-bimbingan-sempro` | `php test/unit-test/run.php --group=mahasiswa-bimbingan-sempro`|
-| **15. Mhs Bimbingan Skripsi**| `mahasiswa-bimbingan-skripsi` | `php test/unit-test/run.php --group=mahasiswa-bimbingan-skripsi`|
-| **16. Dosen Kelola Topik** | `dosen-topik` | `php test/unit-test/run.php --group=dosen-topik` |
-| **17. Mhs Eksplorasi Topik**| `mahasiswa-topik` | `php test/unit-test/run.php --group=mahasiswa-topik` |
-| **18. Admin Pengajuan Judul**| `admin-pengajuan-judul` | `php test/unit-test/run.php --group=admin-pengajuan-judul` |
-
-### 2.4 Menjalankan Test Case Individual (`--id`)
+### 2.3 Menjalankan Pengujian Berdasarkan Grup (`--group`) atau File Individual
 ```bash
-php test/unit-test/run.php --id=TC-AUTH-001
-php test/unit-test/run.php --id=TC-MHS-BIM-SMP-001
-php test/unit-test/run.php --id=TC-DSN-TPK-006
+# Berdasarkan grup / alias
+php test/unit-test/run.php --group=auth
+php test/unit-test/run.php --group=core-components
+php test/unit-test/run.php --group=upload-mime-detection
+php test/unit-test/run.php --group=dosen-penilaian-skripsi
+php test/unit-test/run.php --group=mahasiswa-bimbingan-sempro,mahasiswa-bimbingan-skripsi
+
+# Menjalankan langsung file test individual
+php test/unit-test/case/AuthTest.php
+php test/unit-test/case/AdminBimbinganTest.php
+php test/unit-test/case/CoreComponentsTest.php
+php test/unit-test/case/UploadMimeDetectionTest.php
+```
+
+### 2.4 Menjalankan Test Case Individual (`--id`) atau Filter (`--category` / `--filter`)
+```bash
+php test/unit-test/run.php --id=TC-AUTH-021
+php test/unit-test/run.php --id=TC-DSN-PNSK-011,TC-DSN-PNSK-012
+php test/unit-test/run.php --category=Keamanan
+php test/unit-test/run.php --filter=konfirmasi
 ```
 
 ---
 
-## 3. Playwright E2E Testing (Browser & Perangkat)
+## 3. Playwright E2E & OWASP Security Testing
 
-Playwright menguji aplikasi dari sudut pandang interaksi pengguna di peramban nyata:
-- Menjalankan PHP built-in webserver otomatis (`php -S 127.0.0.1:8000 index.php`).
-- Terhubung langsung ke database PostgreSQL lokal (`spirit_semproskripsi`).
-- Menguji mitigasi keamanan web OWASP Top 10 (Session Hijacking/Fixation, HttpOnly Cookies, SQL Injection resilience, Strict HTTP methods, Reflected XSS protection).
-- Menguji alur bisnis terbaru:
-  - Manajemen Topik Dosen (Admin & Dosen)
-  - Pengajuan Judul (Mahasiswa & Admin)
-  - Bimbingan Terpisah Sempro & Skripsi (Mahasiswa)
-  - Verifikasi Refactor Attachment Removal (tidak ada file input wajib pada bimbingan sempro/skripsi).
-- **Matriks Perangkat yang Didukung (5 Target Devices):**
-  - **3 Desktop Browser:** Chromium (Chrome/Edge), Mozilla Firefox, Apple Safari (WebKit).
-  - **1 Tablet Device:** Apple iPad Pro 11 (WebKit Touch, 834x1194).
-  - **1 Mobile Smartphone:** Google Pixel 7 (Chromium Touch, 412x839).
+Playwright menguji aplikasi dari sudut pandang peramban nyata:
+- Menjalankan server PHP built-in otomatis (`php -S 127.0.0.1:8000 index.php`, `workers: 1`, `fullyParallel: false`).
+- Terhubung ke database lokal yang dikonfigurasi pada `.env` (pastikan sudah di-migrate & di-seed).
+- Menguji mitigasi OWASP Top 10 (`HttpOnly`/`SameSite=Lax`, Session Fixation, SQL Injection, Reflected XSS, CSRF, HTTP Method Enforcement, Vertical RBAC 403, dan Anti-IDOR).
+- **Matriks 6 Target Perangkat (`TARGET_DEVICES`):**
+  1. `chromium` (Desktop Chrome)
+  2. `firefox` (Desktop Firefox)
+  3. `webkit` (Desktop Safari)
+  4. `tablet` (iPad Pro 11 Portrait)
+  5. `tablet-landscape` (iPad Pro 11 Landscape)
+  6. `mobile` (Google Pixel 7)
 
 ### 3.1 Perintah Eksekusi Playwright E2E
-
 ```bash
-# Menjalankan seluruh test Chromium Desktop (81 test cases)
-npx playwright test -c test/e2e/playwright.config.ts --project=setup --project=chromium-guest --project=chromium-admin --project=chromium-dosen --project=chromium-mahasiswa
+# Daftar seluruh test case pada Chromium
+npx playwright test -c test/e2e/playwright.config.ts --project=chromium-guest --project=chromium-admin --project=chromium-dosen --project=chromium-mahasiswa --list
 
-# Menjalankan seluruh test Mobile Viewport (81 test cases)
+# Menjalankan seluruh test Chromium Desktop
+npm run test:e2e:chromium
+
+# Menjalankan berdasarkan kategori perangkat
+npm run test:e2e:desktop
+npm run test:e2e:tablet
 npm run test:e2e:mobile
 
-# Menjalankan seluruh test Tablet Viewport
-npm run test:e2e:tablet
+# Menjalankan spesifik file spec
+npx playwright test -c test/e2e/playwright.config.ts test/e2e/specs/mahasiswa/bimbingan.spec.ts --project=chromium-mahasiswa
 
-# Menjalankan spesifik file spec (contoh: modul bimbingan mahasiswa)
-npx playwright test -c test/e2e/playwright.config.ts specs/mahasiswa/bimbingan.spec.ts --project=chromium-mahasiswa
-
-# Menjalankan spesifik modul topik dosen
-npx playwright test -c test/e2e/playwright.config.ts specs/dosen/topik.spec.ts --project=chromium-dosen
+# Membuka HTML Report
+npm run test:e2e:report
 ```

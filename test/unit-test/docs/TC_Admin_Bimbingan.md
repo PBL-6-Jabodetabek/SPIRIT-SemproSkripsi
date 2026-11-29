@@ -1,6 +1,6 @@
 # Spesifikasi Test Case: Admin Bimbingan Sempro & Skripsi
 
-- **Modul / Kategori Scrum:** Admin Bimbingan Sempro & Skripsi (`controllers/admin/AdminBimbinganController.php`, `controllers/admin/BimbinganSempro.php`, `controllers/admin/BimbinganSkripsi.php`, `models/AdminBimbinganSempro.php`, `models/AdminBimbinganSkripsi.php`)
+- **Modul / Kategori Scrum:** Admin Bimbingan Sempro & Skripsi (`controllers/admin/BimbinganSempro.php`, `controllers/admin/BimbinganSkripsi.php`, `models/AdminBimbinganSemproModel.php`, `models/AdminBimbinganSkripsiModel.php`)
 - **Group Key (CLI Runner):** `admin-bimbingan-sempro`, `admin-bimbingan-skripsi`
 - **File Script Otomatis:** `test/unit-test/case/AdminBimbinganTest.php`
 
@@ -10,7 +10,7 @@
 
 | Total Test Case | RBAC | Positif | Negatif | Prioritas P0 |
 | :---: | :---: | :---: | :---: | :---: |
-| **4** | 1 | 2 | 1 | 4 |
+| **5** | 1 | 2 | 2 | 5 |
 
 ---
 
@@ -30,7 +30,7 @@
 ### `TC-ADM-BSEM-002` — `store()` Admin Bimbingan Sempro memvalidasi field wajib, status valid, dan catatan wajib saat `ditolak`
 - **Kategori:** Negatif
 - **Prioritas:** P0 (Critical)
-- **Komponen Target:** `AdminBimbinganSemproController::store()`, `AdminBimbinganController::store()`
+- **Komponen Target:** `AdminBimbinganSemproController::store()` (`controllers/admin/BimbinganSempro.php`)
 - **Prasyarat (*Preconditions*):** Login sebagai `admin`.
 - **Data Uji (*Test Data*):**
   - Payload field wajib kosong
@@ -38,7 +38,7 @@
   - Payload `status = 'ditolak'` dengan `catatan = ''`
 - **Langkah Pengujian (*Test Steps*):**
   1. Uji masing-masing payload invalid pada `store()`.
-  2. Periksa flash `errors` dan redirect kembali ke `/admin/bimbingan-sempro/create`.
+  2. Periksa flash `errors` dan redirect kembali ke `/admin/sempro/bimbingan/create`.
 - **Hasil yang Diharapkan (*Expected Result*):** Seluruh skenario invalid ditolak dengan pesan error validasi yang sesuai.
 
 ### `TC-ADM-BSEM-003` — Siklus lengkap `store`, `detail`, `update` (`diterima`/`ditolak`), dan `delete` Admin Bimbingan Sempro
@@ -57,10 +57,16 @@
 ### `TC-ADM-BSKR-001` — RBAC dan siklus `store`/`update`/`delete` pada modul Admin Bimbingan Skripsi
 - **Kategori:** Positif
 - **Prioritas:** P0 (Critical)
-- **Komponen Target:** `AdminBimbinganSkripsiController`, `AdminBimbinganSkripsi` (`controllers/admin/BimbinganSkripsi.php`, `models/AdminBimbinganSkripsi.php`)
+- **Komponen Target:** `AdminBimbinganSkripsiController`, `AdminBimbinganSkripsiModel` (`controllers/admin/BimbinganSkripsi.php`, `models/AdminBimbinganSkripsiModel.php`)
 - **Prasyarat (*Preconditions*):** Role non-admin untuk uji RBAC, lalu login `admin` dengan tugas akhir bimbingan skripsi.
-- **Data Uji (*Test Data*):** Payload bimbingan bertipe `'skripsi'` dengan `status = 'pending'`, lalu update ke `'ditolak'` beserta catatan.
+- **Data Uji (*Test Data*):** Payload bimbingan bertipe `'skripsi'` dengan `status = 'pending'`, lalu update ke `'diterima'`.
 - **Langkah Pengujian (*Test Steps*):**
-  1. Uji RBAC tamu & non-admin.
+  1. Uji RBAC non-admin (`dosen` -> 403).
   2. Jalankan `store()`, `update()`, dan `delete()` untuk tipe `'skripsi'`.
 - **Hasil yang Diharapkan (*Expected Result*):** RBAC ditegakkan dan operasi CRUD tersimpan pada baris `'skripsi'` dengan soft delete yang akurat.
+
+### `TC-ADM-BSKR-002` — Validasi `store()`, guest redirect, render `index`/`create`, dan 404 UUID tidak valid Admin Bimbingan Skripsi
+- **Kategori:** Negatif
+- **Prioritas:** P0 (Critical)
+- **Komponen Target:** `AdminBimbinganSkripsiController::index/create/detail/edit/store()` (`controllers/admin/BimbinganSkripsi.php`)
+- **Hasil yang Diharapkan (*Expected Result*):** Tamu diarahkan ke `/login`; payload invalid pada `store()` menghasilkan 5 error validasi ke `/admin/skripsi/bimbingan/create`; `index()`/`create()` HTTP `200`; `detail()`/`edit()` UUID tidak valid HTTP `404`.

@@ -1,4 +1,5 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
+import { USERS } from '../../fixtures/users';
 
 test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', () => {
   test('E2E-ADM-001: dashboard dapat diakses (HTTP 200)', async ({ page }) => {
@@ -15,16 +16,16 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
     { id: 'E2E-ADM-005', path: '/admin/tahun-akademik' },
     { id: 'E2E-ADM-006', path: '/admin/dosen/topik' },
     { id: 'E2E-ADM-007', path: '/admin/jejak-audit' },
-    { id: 'E2E-ADM-007b', path: '/admin/lokasi' },
-    { id: 'E2E-ADM-007c', path: '/admin/sempro/penjadwalan' },
-    { id: 'E2E-ADM-007d', path: '/admin/skripsi/penjadwalan' },
-    { id: 'E2E-ADM-007e', path: '/admin/sempro/penilaian' },
-    { id: 'E2E-ADM-007f', path: '/admin/hasil-seminar' },
-    { id: 'E2E-ADM-007g', path: '/admin/sempro/revisi' },
-    { id: 'E2E-ADM-007h', path: '/admin/skripsi/pendaftaran' },
-    { id: 'E2E-ADM-007i', path: '/admin/skripsi/penilaian' },
-    { id: 'E2E-ADM-007j', path: '/admin/skripsi/hasil' },
-    { id: 'E2E-ADM-007k', path: '/admin/skripsi/revisi' },
+    { id: 'E2E-ADM-011', path: '/admin/lokasi' },
+    { id: 'E2E-ADM-012', path: '/admin/sempro/penjadwalan' },
+    { id: 'E2E-ADM-013', path: '/admin/skripsi/penjadwalan' },
+    { id: 'E2E-ADM-014', path: '/admin/sempro/penilaian' },
+    { id: 'E2E-ADM-015', path: '/admin/hasil-seminar' },
+    { id: 'E2E-ADM-016', path: '/admin/sempro/revisi' },
+    { id: 'E2E-ADM-017', path: '/admin/skripsi/pendaftaran' },
+    { id: 'E2E-ADM-018', path: '/admin/skripsi/penilaian' },
+    { id: 'E2E-ADM-019', path: '/admin/skripsi/hasil' },
+    { id: 'E2E-ADM-020', path: '/admin/skripsi/revisi' },
   ];
 
   for (const m of modules) {
@@ -36,30 +37,31 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
     });
   }
 
-  test('E2E-ADM-008: halaman profil admin dapat dibuka (HTTP 200)', async ({ page }) => {
+  test('E2E-ADM-008: halaman profil admin & pencegahan IDOR pada /profil/edit/{id} berjalan aman', async ({ page }) => {
     const response = await page.goto('/profil');
     expect(response?.status()).toBe(200);
     await expectNoServerLeak(page);
+
+    const resEdit = await page.goto('/profil/edit/00000000-0000-0000-0000-000000000000');
+    expect(resEdit?.status()).toBe(200);
+    await expect(page.locator('input[name="email"]')).toHaveValue(USERS.admin.email);
+    await expectNoServerLeak(page);
   });
 
-  test('E2E-ADM-009: parameter pencarian (?q=...) aman dari Reflected XSS', async ({ page }) => {
-    const xssPayload = '<script>window.__xssExecuted = true;</script><img src=x onerror="window.__xssExecuted=true">';
-
+  test('E2E-ADM-009: parameter pencarian (?q=...) aman dari Reflected XSS pada seluruh modul master & sidang', async ({ page }) => {
     for (const target of [
       '/admin/dosen',
       '/admin/mahasiswa',
+      '/admin/prodi',
+      '/admin/tahun-akademik',
       '/admin/jejak-audit',
+      '/admin/hasil-seminar',
       '/admin/sempro/penilaian',
       '/admin/skripsi/pendaftaran',
       '/admin/skripsi/penilaian',
       '/admin/skripsi/hasil',
     ]) {
-      const response = await page.goto(`${target}?q=${encodeURIComponent(xssPayload)}`);
-      expect(response?.status()).toBe(200);
-
-      const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-      expect(xssTriggered, `Payload XSS tidak boleh dieksekusi pada ${target}`).toBeUndefined();
-      await expectNoServerLeak(page);
+      await expectNoReflectedXss(page, target);
     }
   });
 
@@ -82,8 +84,31 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
     ];
 
     for (const endpoint of storeEndpoints) {
-      const response = await page.goto(endpoint);
-      expect.soft([404, 405], `GET ${endpoint} harus menghasilkan 404 atau 405`).toContain(response?.status());
+      await expectGetRejected(page, endpoint);
+    }
+  });
+
+  test('E2E-ADM-021: halaman create & penanganan UUID tidak valid (404) pada master data admin', async ({ page }) => {
+    for (const createPath of [
+      '/admin/dosen/create',
+      '/admin/mahasiswa/create',
+      '/admin/prodi/create',
+      '/admin/tahun-akademik/create',
+    ]) {
+      const res = await page.goto(createPath);
+      expect(res?.status(), `GET ${createPath} harus dimuat HTTP 200`).toBe(200);
+      await expectNoServerLeak(page);
+    }
+
+    for (const invalidDetail of [
+      '/admin/dosen/00000000-0000-0000-0000-000000000000',
+      '/admin/mahasiswa/00000000-0000-0000-0000-000000000000',
+      '/admin/prodi/00000000-0000-0000-0000-000000000000',
+      '/admin/tahun-akademik/00000000-0000-0000-0000-000000000000',
+      '/admin/jejak-audit/00000000-0000-0000-0000-000000000000',
+    ]) {
+      const res = await page.goto(invalidDetail);
+      expect(res?.status(), `GET ${invalidDetail} harus mengembalikan HTTP 404`).toBe(404);
       await expectNoServerLeak(page);
     }
   });

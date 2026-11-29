@@ -171,12 +171,12 @@ function getAdminPenilaianSkripsiTestCases(): array
 
                 $rIdx = TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->index());
                 BackendTestCase::assertEquals(200, $rIdx->statusCode);
-                BackendTestCase::assertTrue(strlen($rIdx->body) > 50);
+                BackendTestCase::assertContainsString('Arsitektur Microservices untuk Sistem Akademik', $rIdx->body);
 
                 $_GET = ['jadwal_id' => $seed['jadwalId']];
                 $rCreate = TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->create());
                 BackendTestCase::assertEquals(200, $rCreate->statusCode);
-                BackendTestCase::assertTrue(strlen($rCreate->body) > 50);
+                BackendTestCase::assertContainsString('Penguasaan Materi', $rCreate->body);
             },
         ],
         [
@@ -275,11 +275,11 @@ function getAdminPenilaianSkripsiTestCases(): array
                 // Render detail() & AdminHasilSkripsi::index()
                 $rDet = TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->detail($seed['jadwalId']));
                 BackendTestCase::assertEquals(200, $rDet->statusCode);
-                BackendTestCase::assertTrue(strlen($rDet->body) > 50);
+                BackendTestCase::assertContainsString('Arsitektur Microservices untuk Sistem Akademik', $rDet->body);
 
                 $rHasil = TestRuntime::run(fn() => (new AdminHasilSkripsiController())->index());
                 BackendTestCase::assertEquals(200, $rHasil->statusCode);
-                BackendTestCase::assertTrue(strlen($rHasil->body) > 50);
+                BackendTestCase::assertContainsString('Arsitektur Microservices untuk Sistem Akademik', $rHasil->body);
             },
         ],
         [

@@ -40,6 +40,8 @@ require_once __DIR__ . '/case/AdminPendaftaranSkripsiTest.php';
 require_once __DIR__ . '/case/AdminPenilaianSkripsiTest.php';
 require_once __DIR__ . '/case/DosenPenilaianSkripsiTest.php';
 require_once __DIR__ . '/case/RevisiSkripsiTest.php';
+require_once __DIR__ . '/case/CoreComponentsTest.php';
+require_once __DIR__ . '/case/UploadMimeDetectionTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),
@@ -78,8 +80,21 @@ $allCases = array_merge(
     getAdminPendaftaranSkripsiTestCases(),
     getAdminPenilaianSkripsiTestCases(),
     getDosenPenilaianSkripsiTestCases(),
-    getRevisiSkripsiTestCases()
+    getRevisiSkripsiTestCases(),
+    getCoreComponentsTestCases(),
+    getUploadMimeDetectionTestCases()
 );
+
+// Guard anti-duplikasi ID test case di seluruh suite
+$seenIds = [];
+foreach ($allCases as $tc) {
+    $idKey = strtoupper((string) ($tc['id'] ?? ''));
+    if ($idKey === '' || isset($seenIds[$idKey])) {
+        fwrite(STDERR, "\n[ERROR] Duplikasi atau ID kosong terdeteksi pada unit test suite: {$idKey}\n\n");
+        exit(1);
+    }
+    $seenIds[$idKey] = true;
+}
 
 $groupAliases = [
     'auth'                      => 'auth',
@@ -155,6 +170,11 @@ $groupAliases = [
     'dosen-penilaian-skripsi'       => 'dosen-penilaian-skripsi',
     'penilaian-skripsi'             => 'dosen-penilaian-skripsi',
     'revisi-skripsi'                => 'revisi-skripsi',
+    'core-components'               => 'core-components',
+    'core'                          => 'core-components',
+    'router'                        => 'core-components',
+    'upload-mime-detection'         => 'upload-mime-detection',
+    'mime'                          => 'upload-mime-detection',
 ];
 
 $groupLabels = [
@@ -187,16 +207,63 @@ $groupLabels = [
     'dosen-bimbingan-skripsi'      => '27. Dosen Bimbingan Skripsi (Lecturer Skripsi Guidance)',
     'admin-bimbingan-sempro'       => '28. Admin Bimbingan Sempro (Admin Sempro Guidance Monitoring)',
     'admin-bimbingan-skripsi'      => '29. Admin Bimbingan Skripsi (Admin Skripsi Guidance Monitoring)',
-    'root-preview-controllers'     => '30. Root & Preview Controllers (Dashboard, Forbidden, HasilSempro, PenilaianSempro, Aliases)',
+    'root-preview-controllers'     => '30. Root & Preview Controllers (Dashboard, Forbidden, HasilSempro, PenilaianSempro)',
     'admin-penilaian-sempro'       => '31. Admin Penilaian Sempro & Hasil Seminar (Admin Sempro Assessment)',
     'dosen-penilaian-sempro'       => '32. Dosen Penilaian Sempro & Hasil Sempro/Seminar (Examiner Sempro Assessment)',
     'revisi-sempro'                 => '33. Revisi Sempro Multi-Role (Mahasiswa, Dosen, Admin Proposal Revision)',
-    'pengajuan-skripsi'             => '34. Pengajuan Skripsi (Mahasiswa & Dosen Thesis Approval)',
+    'pengajuan-skripsi'             => '34. Pengajuan Skripsi (Dosen Advisor Thesis Approval)',
     'mahasiswa-pendaftaran-skripsi' => '35. Mahasiswa Pendaftaran Skripsi (Student Thesis Defense Registration)',
     'admin-pendaftaran-skripsi'     => '36. Admin Pendaftaran Skripsi (Admin Certificate Verification & CRUD)',
     'admin-penilaian-skripsi'       => '37. Admin Penilaian & Hasil Skripsi (Admin Thesis Defense Assessment)',
     'dosen-penilaian-skripsi'       => '38. Dosen Penilaian & Hasil Skripsi (Examiner & Student Thesis Results)',
     'revisi-skripsi'                => '39. Revisi Skripsi Multi-Role (Mahasiswa, Dosen, Admin Thesis Revision)',
+    'core-components'               => '40. Core Components (Router, Env Parser & View Loader)',
+    'upload-mime-detection'         => '41. Upload MIME Detection Fallback (Magic Bytes & Extension Guard)',
+];
+
+// Peta fallback file aplikasi per grup untuk diagnostik kegagalan apabila 'target' tidak memuat nama kelas/file eksplisit
+$groupDefaultFiles = [
+    'auth'                          => ['controllers/Login.php', 'controllers/Logout.php', 'core/Auth.php', 'models/LoginModel.php'],
+    'dosen-crud'                    => ['controllers/admin/Dosen.php', 'models/DosenModel.php'],
+    'mahasiswa-biodata'             => ['controllers/Profile.php', 'models/ProfileModel.php'],
+    'dosen-profile'                 => ['controllers/Profile.php', 'models/ProfileModel.php'],
+    'prodi-crud'                    => ['controllers/admin/Prodi.php', 'models/AdminProdiModel.php'],
+    's3-storage'                    => ['core/S3.php'],
+    'admin-mahasiswa'               => ['controllers/admin/Mahasiswa.php', 'models/MahasiswaModel.php'],
+    'admin-audit'                   => ['controllers/admin/AuditTrail.php', 'models/AuditTrailModel.php'],
+    'admin-tahun-akademik'          => ['controllers/admin/TahunAkademik.php', 'models/AdminTahunAkademikModel.php'],
+    'admin-topik-dosen'             => ['controllers/admin/TopikDosen.php', 'models/AdminTopikDosenModel.php'],
+    'admin-rubrik'                  => ['controllers/admin/Rubrik.php', 'models/AdminRubrikModel.php'],
+    'mahasiswa-pengajuan-judul'     => ['controllers/mahasiswa/PengajuanJudul.php', 'models/MahasiswaPengajuanJudulModel.php'],
+    'dosen-bimbingan'               => ['controllers/dosen/PengajuanJudul.php', 'models/DosenPengajuanJudulModel.php'],
+    'mahasiswa-bimbingan-sempro'    => ['controllers/mahasiswa/BimbinganSempro.php', 'models/MahasiswaBimbinganSemproModel.php'],
+    'mahasiswa-bimbingan-skripsi'   => ['controllers/mahasiswa/BimbinganSkripsi.php', 'models/MahasiswaBimbinganSkripsiModel.php'],
+    'dosen-topik'                   => ['controllers/dosen/TopikDosen.php', 'models/DosenTopikDosenModel.php'],
+    'mahasiswa-topik'               => ['controllers/mahasiswa/TopikDosen.php', 'models/MahasiswaTopikDosenModel.php'],
+    'admin-pengajuan-judul'         => ['controllers/admin/PengajuanJudul.php', 'models/AdminPengajuanJudulModel.php'],
+    'admin-lokasi'                  => ['controllers/admin/Lokasi.php', 'models/AdminLokasiModel.php'],
+    'admin-penjadwalan'             => ['controllers/admin/PenjadwalanSempro.php', 'controllers/admin/PenjadwalanSkripsi.php', 'models/AdminPenjadwalanModel.php'],
+    'dosen-penjadwalan'             => ['controllers/dosen/PenjadwalanSempro.php', 'controllers/dosen/PenjadwalanSkripsi.php', 'models/DosenPenjadwalanModel.php'],
+    'mahasiswa-penjadwalan'         => ['controllers/mahasiswa/PendaftaranSempro.php', 'models/MahasiswaPendaftaranSemproModel.php'],
+    'mahasiswa-pendaftaran-sempro'  => ['controllers/mahasiswa/PendaftaranSempro.php', 'models/MahasiswaPendaftaranSemproModel.php'],
+    'dosen-pengajuan-sempro'        => ['controllers/dosen/PengajuanSempro.php', 'models/DosenPengajuanSemproModel.php'],
+    'admin-pendaftaran-sempro'      => ['controllers/admin/PendaftaranSempro.php', 'models/AdminPendaftaranSemproModel.php'],
+    'dosen-bimbingan-sempro'        => ['controllers/dosen/BimbinganSempro.php', 'models/DosenBimbinganSemproModel.php'],
+    'dosen-bimbingan-skripsi'       => ['controllers/dosen/BimbinganSkripsi.php', 'models/DosenBimbinganSkripsiModel.php'],
+    'admin-bimbingan-sempro'        => ['controllers/admin/BimbinganSempro.php', 'models/AdminBimbinganSemproModel.php'],
+    'admin-bimbingan-skripsi'       => ['controllers/admin/BimbinganSkripsi.php', 'models/AdminBimbinganSkripsiModel.php'],
+    'root-preview-controllers'      => ['controllers/Dashboard.php', 'controllers/Forbidden.php', 'controllers/mahasiswa/HasilSempro.php'],
+    'admin-penilaian-sempro'        => ['controllers/admin/PenilaianSempro.php', 'models/AdminPenilaianSemproModel.php'],
+    'dosen-penilaian-sempro'        => ['controllers/dosen/PenilaianSempro.php', 'models/DosenPenilaianSemproModel.php'],
+    'revisi-sempro'                 => ['controllers/mahasiswa/RevisiSempro.php', 'controllers/dosen/RevisiSempro.php', 'controllers/admin/RevisiSempro.php'],
+    'pengajuan-skripsi'             => ['controllers/dosen/PengajuanSkripsi.php', 'models/DosenPengajuanSkripsiModel.php'],
+    'mahasiswa-pendaftaran-skripsi' => ['controllers/mahasiswa/PendaftaranSkripsi.php', 'models/MahasiswaPendaftaranSkripsiModel.php'],
+    'admin-pendaftaran-skripsi'     => ['controllers/admin/PendaftaranSkripsi.php', 'models/AdminPendaftaranSkripsiModel.php'],
+    'admin-penilaian-skripsi'       => ['controllers/admin/PenilaianSkripsi.php', 'models/AdminPenilaianSkripsiModel.php'],
+    'dosen-penilaian-skripsi'       => ['controllers/dosen/PenilaianSkripsi.php', 'controllers/mahasiswa/HasilSkripsi.php', 'models/DosenPenilaianSkripsiModel.php'],
+    'revisi-skripsi'                => ['controllers/mahasiswa/RevisiSkripsi.php', 'controllers/dosen/RevisiSkripsi.php', 'controllers/admin/RevisiSkripsi.php'],
+    'core-components'               => ['core/Router.php', 'core/Env.php', 'core/Loader.php'],
+    'upload-mime-detection'         => ['controllers/Profile.php', 'controllers/admin/PendaftaranSempro.php', 'controllers/mahasiswa/PendaftaranSempro.php', 'controllers/mahasiswa/RevisiSempro.php'],
 ];
 
 $args           = array_slice($_SERVER['argv'] ?? [], 1);
@@ -292,7 +359,8 @@ if ($showHelp) {
     echo "                                admin-bimbingan-skripsi, root-preview-controllers,\n";
     echo "                                admin-penilaian-sempro, dosen-penilaian-sempro, revisi-sempro,\n";
     echo "                                pengajuan-skripsi, mahasiswa-pendaftaran-skripsi, admin-pendaftaran-skripsi,\n";
-    echo "                                admin-penilaian-skripsi, dosen-penilaian-skripsi, revisi-skripsi\n";
+    echo "                                admin-penilaian-skripsi, dosen-penilaian-skripsi, revisi-skripsi,\n";
+    echo "                                core-components, upload-mime-detection\n";
     echo "  --id=<TC_ID>                Menjalankan test case spesifik (contoh: --id=TC-AUTH-001)\n";
     echo "                              Mendukung multi-ID dengan koma (--id=TC-AUTH-001,TC-PRD-014)\n";
     echo "  --category=<kategori>       Filter berdasarkan kategori (Positif, Negatif, Boundary, RBAC)\n";
@@ -335,6 +403,11 @@ if (empty($filteredCases)) {
     exit(1);
 }
 
+$projectRoot  = dirname(__DIR__, 2);
+$prevErrorLog = ini_get('error_log');
+$tmpErrorLog  = sys_get_temp_dir() . '/spirit_unit_test_error_' . getmypid() . '.log';
+@ini_set('error_log', $tmpErrorLog);
+
 ob_start();
 $startTime    = microtime(true);
 $passedCount  = 0;
@@ -345,18 +418,18 @@ $resultsByGroup = [];
 foreach ($filteredCases as $tc) {
     $tcStart = microtime(true);
     $status  = 'PASS';
-    $errMsg  = null;
+    $diag    = null;
 
     try {
         ($tc['run'])();
         $passedCount++;
     } catch (Throwable $e) {
         $status = 'FAIL';
-        $errMsg = $e->getMessage();
+        $diag   = TestFailureDiagnostics::formatFailureDetails($tc, $e, $projectRoot, $groupDefaultFiles);
         $failedCount++;
         $failures[] = [
-            'tc'    => $tc,
-            'error' => $errMsg,
+            'tc'   => $tc,
+            'diag' => $diag,
         ];
     }
 
@@ -364,7 +437,7 @@ foreach ($filteredCases as $tc) {
     $resultsByGroup[$tc['group']][] = [
         'tc'        => $tc,
         'status'    => $status,
-        'error'     => $errMsg,
+        'diag'      => $diag,
         'elapsedMs' => $elapsedMs,
     ];
 }
@@ -373,6 +446,10 @@ $totalElapsedMs = round((microtime(true) - $startTime) * 1000, 2);
 while (ob_get_level() > 0) {
     ob_end_clean();
 }
+if (is_string($prevErrorLog)) {
+    @ini_set('error_log', $prevErrorLog);
+}
+@unlink($tmpErrorLog);
 
 echo "================================================================================\n";
 echo " SPIRIT Academic — Backend Test Suite Execution\n";
@@ -393,9 +470,32 @@ foreach ($resultsByGroup as $groupKey => $items) {
             $tc['title'],
             $item['elapsedMs']
         );
-        if ($item['status'] === 'FAIL' && $item['error'] !== null) {
-            echo "         ↳ Error: " . $item['error'] . "\n";
+        if ($item['status'] === 'FAIL' && is_array($item['diag'])) {
+            $d = $item['diag'];
+            echo "         ↳ File     : " . $d['suspects'] . "\n";
+            echo "         ↳ Prosedur : " . $d['target'] . "\n";
+            if ($d['origin'] !== null) {
+                echo "         ↳ Origin   : " . $d['origin'] . "\n";
+            }
+            echo "         ↳ Error    : " . $d['error'] . "\n";
         }
+    }
+}
+
+if (!empty($failures)) {
+    echo "\n================================================================================\n";
+    echo " RINGKASAN KEGAGALAN — LOKASI FILE & PROSEDUR TERDUGA (" . count($failures) . " FAIL)\n";
+    echo "================================================================================\n";
+    foreach ($failures as $idx => $fail) {
+        $tc = $fail['tc'];
+        $d  = $fail['diag'];
+        echo sprintf("  %d) %s — %s\n", $idx + 1, $tc['id'], $tc['title']);
+        echo "     File     : " . $d['suspects'] . "\n";
+        echo "     Prosedur : " . $d['target'] . "\n";
+        if ($d['origin'] !== null) {
+            echo "     Origin   : " . $d['origin'] . "\n";
+        }
+        echo "     Error    : " . $d['error'] . "\n";
     }
 }
 

@@ -89,9 +89,7 @@ function seedRevisiSkripsiState(string $statusTa = 'revisi_skripsi', bool $withR
             'tugas_akhir_id' => $ta1Id,
             'status'         => false,
             'catatan'        => 'Sudah melengkapi Bab V dan lampiran.',
-            'catatan_dosen'  => null,
             'deadline'       => date('Y-m-d H:i:s', strtotime('+14 days')),
-            'file_path'      => 'https://storage.spirit.local/revisi-skripsi-v1.pdf',
             'created_at'     => $now,
         ];
         $conn->tables['revisi_skripsi'][$rev2Id] = [
@@ -100,9 +98,7 @@ function seedRevisiSkripsiState(string $statusTa = 'revisi_skripsi', bool $withR
             'tugas_akhir_id' => $ta2Id,
             'status'         => false,
             'catatan'        => 'Revisi milik bimbingan dosen lain.',
-            'catatan_dosen'  => null,
             'deadline'       => date('Y-m-d H:i:s', strtotime('+14 days')),
-            'file_path'      => 'https://storage.spirit.local/revisi-skripsi-other.pdf',
             'created_at'     => $now,
         ];
     }
@@ -291,7 +287,6 @@ function getRevisiSkripsiTestCases(): array
                 BackendTestCase::loginAs('dosen');
                 $ids = seedRevisiSkripsiState('revisi_skripsi', true);
 
-                $_POST = ['catatan_dosen' => 'Revisi final sudah lengkap, selamat lulus.'];
                 $rOk = TestRuntime::run(fn() => (new DosenRevisiSkripsiController())->terima($ids['rev1Id']));
                 BackendTestCase::assertEquals('/dosen/skripsi/revisi', $rOk->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'LULUS'));
@@ -332,7 +327,6 @@ function getRevisiSkripsiTestCases(): array
                     'dosen_id'       => $ids['dosen1Id'],
                     'status'         => '1',
                     'catatan'        => 'Ditambahkan admin',
-                    'file_path'      => 'https://storage.spirit.local/admin-rev-skripsi.pdf',
                 ];
                 $rStore = TestRuntime::run(fn() => (new AdminRevisiSkripsiController())->store());
                 BackendTestCase::assertEquals('/admin/skripsi/revisi', $rStore->redirectUrl);
@@ -341,11 +335,11 @@ function getRevisiSkripsiTestCases(): array
 
                 // update() revisi 1 menjadi status=1 lalu kembalikan status=0 -> TA kembali revisi_skripsi
                 $conn->tables['tugas_akhir'][$ids['ta1Id']]['status'] = 'revisi_skripsi';
-                $_POST = ['status' => '1', 'catatan' => 'Disetujui admin', 'catatan_dosen' => 'OK'];
+                $_POST = ['status' => '1', 'catatan' => 'Disetujui admin'];
                 TestRuntime::run(fn() => (new AdminRevisiSkripsiController())->update($ids['rev1Id']));
                 BackendTestCase::assertEquals('lulus', $conn->tables['tugas_akhir'][$ids['ta1Id']]['status']);
 
-                $_POST = ['status' => '0', 'catatan' => 'Dibuka ulang', 'catatan_dosen' => 'Perlu revisi tambahan'];
+                $_POST = ['status' => '0', 'catatan' => 'Dibuka ulang'];
                 TestRuntime::run(fn() => (new AdminRevisiSkripsiController())->update($ids['rev1Id']));
                 BackendTestCase::assertEquals('revisi_skripsi', $conn->tables['tugas_akhir'][$ids['ta1Id']]['status']);
             },

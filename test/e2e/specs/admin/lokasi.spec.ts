@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 import { AdminLokasiPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-LOK — Modul Lokasi Sidang Admin (sesi admin)', () => {
@@ -15,10 +15,10 @@ test.describe('E2E-ADM-LOK — Modul Lokasi Sidang Admin (sesi admin)', () => {
     await expect(lokasiPage.searchInput).toBeVisible();
 
     await expect(lokasiPage.table).toBeVisible();
-    await expect(lokasiPage.table.getByText(/^gedung$/i)).toBeVisible();
-    await expect(lokasiPage.table.getByText(/^ruangan$/i)).toBeVisible();
-    await expect(lokasiPage.table.getByText(/jenis pelaksanaan/i)).toBeVisible();
-    await expect(lokasiPage.table.getByText(/link \/ tautan/i)).toBeVisible();
+    await expect(lokasiPage.table.getByRole('columnheader', { name: /gedung/i })).toBeVisible();
+    await expect(lokasiPage.table.getByRole('columnheader', { name: /ruangan/i })).toBeVisible();
+    await expect(lokasiPage.table.getByRole('columnheader', { name: /jenis pelaksanaan/i })).toBeVisible();
+    await expect(lokasiPage.table.getByRole('columnheader', { name: /link \/ tautan/i })).toBeVisible();
     await expect(lokasiPage.table.getByRole('columnheader', { name: /aksi/i })).toBeVisible();
 
     await expectNoServerLeak(page);
@@ -33,14 +33,7 @@ test.describe('E2E-ADM-LOK — Modul Lokasi Sidang Admin (sesi admin)', () => {
   });
 
   test('E2E-ADM-LOK-003: parameter pencarian (?q=...) aman dari Reflected XSS', async ({ page }) => {
-    const lokasiPage = new AdminLokasiPage(page);
-    const xssPayload = '<script>window.__xssExecuted = true;</script><img src=x onerror="window.__xssExecuted=true">';
-    const response = await lokasiPage.goto(`?q=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered, 'Payload XSS tidak boleh dieksekusi pada /admin/lokasi').toBeUndefined();
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/admin/lokasi');
   });
 
   test('E2E-ADM-LOK-004: halaman tambah lokasi /admin/lokasi/create memuat form dan field konfigurasi', async ({
@@ -63,10 +56,7 @@ test.describe('E2E-ADM-LOK — Modul Lokasi Sidang Admin (sesi admin)', () => {
   test('E2E-ADM-LOK-005: akses GET langsung ke endpoint mutasi /admin/lokasi/store ditolak dengan 404/405', async ({
     page,
   }) => {
-    const lokasiPage = new AdminLokasiPage(page);
-    const response = await lokasiPage.gotoStoreDirectly();
-    expect([404, 405], 'GET /admin/lokasi/store harus menghasilkan 404 atau 405').toContain(response?.status());
-    await expectNoServerLeak(page);
+    await expectGetRejected(page, '/admin/lokasi/store');
   });
 
   test('E2E-ADM-LOK-006: detail lokasi dengan ID tidak valid / tidak terdaftar menghasilkan HTTP 404 tanpa leak', async ({

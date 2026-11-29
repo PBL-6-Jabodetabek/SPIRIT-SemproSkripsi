@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 import { AdminCrudListPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-RVSK — Modul Revisi Sidang Skripsi Admin (sesi admin)', () => {
@@ -46,20 +46,25 @@ test.describe('E2E-ADM-RVSK — Modul Revisi Sidang Skripsi Admin (sesi admin)',
   });
 
   test('E2E-ADM-RVSK-004: filter ?search= aman dari Reflected XSS dan GET /store ditolak 404/405', async ({ page }) => {
+    await expectNoReflectedXss(page, '/admin/skripsi/revisi', 'search');
+    await expectGetRejected(page, '/admin/skripsi/revisi/store');
+  });
+
+  test('E2E-ADM-RVSK-005: detail revisi skripsi dengan UUID tidak valid mengarahkan kembali ke daftar tanpa leak', async ({
+    page,
+  }) => {
     const revisiPage = new AdminCrudListPage(
       page,
       '/admin/skripsi/revisi',
       /manajemen revisi sidang skripsi/i,
       'input[name="search"]'
     );
-    const xssPayload = '<script>window.__xssExecuted = true;</script>';
-    const response = await revisiPage.goto(`?search=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered).toBeUndefined();
-
-    expect([404, 405]).toContain((await revisiPage.gotoStoreDirectly())?.status());
+    const response = await revisiPage.gotoDetail('00000000-0000-0000-0000-000000000000');
+    const status = response?.status();
+    expect([200, 404]).toContain(status);
+    if (status === 200) {
+      await expect(page).toHaveURL(/\/admin\/skripsi\/revisi\/?$/);
+    }
     await expectNoServerLeak(page);
   });
 });

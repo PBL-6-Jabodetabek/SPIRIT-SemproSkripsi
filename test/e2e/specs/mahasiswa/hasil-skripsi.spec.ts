@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 
 test.describe('E2E-MHS-HSKR — Modul Hasil Sidang Skripsi Mahasiswa (sesi mahasiswa)', () => {
   test('E2E-MHS-HSKR-001: halaman /hasil-skripsi dan /mahasiswa/skripsi/hasil dimuat dengan HTTP 200 dan struktur nilai lengkap', async ({
@@ -16,13 +16,7 @@ test.describe('E2E-MHS-HSKR — Modul Hasil Sidang Skripsi Mahasiswa (sesi mahas
   });
 
   test('E2E-MHS-HSKR-002: parameter query ?mahasiswa= aman dari Reflected XSS', async ({ page }) => {
-    const xssPayload = '<script>window.__xssExecuted = true;</script>';
-    const response = await page.goto(`/mahasiswa/skripsi/hasil?mahasiswa=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered).toBeUndefined();
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/mahasiswa/skripsi/hasil', 'mahasiswa');
   });
 
   test('E2E-MHS-HSKR-003: mahasiswa ditolak (403) mengakses rekap hasil skripsi dosen & admin', async ({ page }) => {
@@ -36,10 +30,6 @@ test.describe('E2E-MHS-HSKR — Modul Hasil Sidang Skripsi Mahasiswa (sesi mahas
   test('E2E-MHS-HSKR-004: akses GET ke endpoint mutasi /mahasiswa/skripsi/hasil/konfirmasi ditolak 404/405', async ({
     page,
   }) => {
-    const response = await page.goto('/mahasiswa/skripsi/hasil/konfirmasi');
-    expect([404, 405], 'GET /mahasiswa/skripsi/hasil/konfirmasi harus menghasilkan 404 atau 405').toContain(
-      response?.status()
-    );
-    await expectNoServerLeak(page);
+    await expectGetRejected(page, '/mahasiswa/skripsi/hasil/konfirmasi');
   });
 });

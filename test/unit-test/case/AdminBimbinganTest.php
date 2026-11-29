@@ -115,8 +115,26 @@ function getAdminBimbinganTestCases(): array
                 BackendTestCase::assertEquals('Bimbingan berhasil ditambahkan.', Auth::pullFlash('success'));
 
                 $createdId = array_key_first($GLOBALS['conn']->tables['bimbingan']);
-                BackendTestCase::assertTrue($createdId !== null, 'Record bimbingan sempro harus tersimpan');
+                BackendTestCase::assertNotNull($createdId, 'Record bimbingan sempro harus tersimpan');
                 BackendTestCase::assertEquals('/admin/sempro/bimbingan/' . $createdId, $resStore->redirectUrl);
+
+                // 1b. Render index(), create(), detail(), edit() + 404 UUID tidak valid
+                $resIdx = TestRuntime::run(fn() => (new AdminBimbinganSemproController())->index());
+                BackendTestCase::assertEquals(200, $resIdx->statusCode);
+                BackendTestCase::assertContainsString('Konsultasi Bab 1', $resIdx->body);
+
+                $resCreate = TestRuntime::run(fn() => (new AdminBimbinganSemproController())->create());
+                BackendTestCase::assertEquals(200, $resCreate->statusCode);
+
+                $resDetail = TestRuntime::run(fn() => (new AdminBimbinganSemproController())->detail($createdId));
+                BackendTestCase::assertEquals(200, $resDetail->statusCode);
+                BackendTestCase::assertContainsString('Konsultasi Bab 1', $resDetail->body);
+
+                $resEdit = TestRuntime::run(fn() => (new AdminBimbinganSemproController())->edit($createdId));
+                BackendTestCase::assertEquals(200, $resEdit->statusCode);
+
+                $resBadUuid = TestRuntime::run(fn() => (new AdminBimbinganSemproController())->detail('not-a-uuid'));
+                BackendTestCase::assertEquals(404, $resBadUuid->statusCode);
 
                 // 2. Update -> ditolak dengan catatan
                 $_POST = [
@@ -191,10 +209,48 @@ function getAdminBimbinganTestCases(): array
                 BackendTestCase::assertNull((new AdminBimbinganSkripsiModel())->getById($createdId));
             },
         ],
+        [
+            'id'       => 'TC-ADM-BSKR-002',
+            'group'    => 'admin-bimbingan-skripsi',
+            'category' => 'Negatif',
+            'priority' => 'P0',
+            'title'    => 'Admin Bimbingan Skripsi menolak tamu (/login), validasi store() gagal, dan UUID invalid 404 pada detail/edit serta merender index/create',
+            'target'   => 'AdminBimbinganSkripsiController::index/create/detail/edit/store() [controllers/admin/BimbinganSkripsi.php]',
+            'run'      => function (): void {
+                // 1) Guest -> /login
+                BackendTestCase::resetState();
+                $resGuest = TestRuntime::run(fn() => new AdminBimbinganSkripsiController());
+                BackendTestCase::assertEquals('/login', $resGuest->redirectUrl);
+
+                // 2) Admin -> validasi store() gagal
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('admin');
+                seedAdminBimbinganTask();
+
+                $_POST = [
+                    'tugas_akhir_id'    => '',
+                    'tanggal_bimbingan' => 'invalid-date',
+                    'tahapan'           => '0',
+                    'status'            => 'ditolak',
+                    'catatan'           => '',
+                    'topik_bimbingan'   => '',
+                ];
+                $resBadStore = TestRuntime::run(fn() => (new AdminBimbinganSkripsiController())->store());
+                BackendTestCase::assertEquals('/admin/skripsi/bimbingan/create', $resBadStore->redirectUrl);
+                $errors = json_decode((string) Auth::pullFlash('errors'), true) ?: [];
+                BackendTestCase::assertEquals(5, count($errors));
+
+                // 3) Render index(), create(), dan 404 untuk UUID tidak valid
+                BackendTestCase::assertEquals(200, TestRuntime::run(fn() => (new AdminBimbinganSkripsiController())->index())->statusCode);
+                BackendTestCase::assertEquals(200, TestRuntime::run(fn() => (new AdminBimbinganSkripsiController())->create())->statusCode);
+                BackendTestCase::assertEquals(404, TestRuntime::run(fn() => (new AdminBimbinganSkripsiController())->detail('invalid-uuid'))->statusCode);
+                BackendTestCase::assertEquals(404, TestRuntime::run(fn() => (new AdminBimbinganSkripsiController())->edit('invalid-uuid'))->statusCode);
+            },
+        ],
     ];
 }
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    $_SERVER['argv'][] = '--group=admin-bimbingan-sempro';
+    $_SERVER['argv'][] = '--group=admin-bimbingan-sempro,admin-bimbingan-skripsi';
     require dirname(__DIR__) . '/run.php';
 }

@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectGetRejected } from '../../fixtures/test';
 import { AdminCrudListPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-BIM — Modul Bimbingan Sempro & Skripsi Admin (sesi admin)', () => {
@@ -26,14 +26,20 @@ test.describe('E2E-ADM-BIM — Modul Bimbingan Sempro & Skripsi Admin (sesi admi
     await expectNoServerLeak(page);
   });
 
-  test('E2E-ADM-BIM-003: akses GET ke /admin/sempro/bimbingan/store dan /admin/skripsi/bimbingan/store ditolak 404/405', async ({
+  test('E2E-ADM-BIM-003: akses GET ke endpoint /store ditolak 404/405 serta /create & UUID invalid 404 tertangani', async ({
     page,
   }) => {
-    const semproBim = new AdminCrudListPage(page, '/admin/sempro/bimbingan', /bimbingan proposal/i);
-    const skripsiBim = new AdminCrudListPage(page, '/admin/skripsi/bimbingan', /bimbingan skripsi/i);
+    await expectGetRejected(page, '/admin/sempro/bimbingan/store');
+    await expectGetRejected(page, '/admin/skripsi/bimbingan/store');
 
-    expect([404, 405]).toContain((await semproBim.gotoStoreDirectly())?.status());
-    expect([404, 405]).toContain((await skripsiBim.gotoStoreDirectly())?.status());
-    await expectNoServerLeak(page);
+    for (const base of ['/admin/sempro/bimbingan', '/admin/skripsi/bimbingan']) {
+      const resCreate = await page.goto(`${base}/create`);
+      expect(resCreate?.status()).toBe(200);
+      await expectNoServerLeak(page);
+
+      const res404 = await page.goto(`${base}/00000000-0000-0000-0000-000000000000`);
+      expect(res404?.status()).toBe(404);
+      await expectNoServerLeak(page);
+    }
   });
 });

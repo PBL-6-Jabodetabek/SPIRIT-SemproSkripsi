@@ -419,3 +419,8 @@ function getAdminLokasiTestCases(): array
         ],
     ];
 }
+
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    $_SERVER['argv'][] = '--group=admin-lokasi';
+    require dirname(__DIR__) . '/run.php';
+}
