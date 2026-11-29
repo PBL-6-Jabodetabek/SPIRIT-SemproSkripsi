@@ -183,8 +183,27 @@ class PengajuanJudul
         if (!$data['references_valid']) $errors[] = 'Sumber referensi tidak valid.';
         if (!$data['advisors_valid']) $errors[] = 'Pilihan dosen pembimbing tidak valid.';
         if (!$data['members_valid']) $errors[] = 'Pilihan anggota kelompok tidak valid.';
+        if (in_array($data['mahasiswa_id'], $data['member_ids'], true)) $errors[] = 'Anda tidak dapat memilih diri sendiri sebagai anggota kelompok.';
         if (count($data['member_ids']) !== count(array_unique($data['member_ids']))) $errors[] = 'Anggota kelompok tidak boleh dipilih lebih dari satu kali.';
         foreach ($data['member_ids'] as $memberId) if (!in_array($memberId, $data['member_options'], true)) { $errors[] = 'Anggota kelompok tidak tersedia atau sudah memiliki pengajuan.'; break; }
+        if (empty($data['group_id'])) {
+            $totalMembers = 1 + count($data['member_ids']);
+            if ($data['topik_dosen_id'] !== '') {
+                $topicQuota = $this->model->getTopicQuota($data['topik_dosen_id'], $data['tahun_akademik_id']);
+                if ($topicQuota !== null) {
+                    if ($totalMembers < $topicQuota['kuota_min']) {
+                        $errors[] = 'Jumlah anggota kelompok untuk topik ini minimal ' . $topicQuota['kuota_min'] . ' mahasiswa.';
+                    }
+                    if ($totalMembers > $topicQuota['kuota_max']) {
+                        $errors[] = 'Jumlah anggota kelompok melebihi kuota maksimum topik (' . $topicQuota['kuota_max'] . ' mahasiswa).';
+                    }
+                }
+            } else {
+                if ($totalMembers > MahasiswaPengajuanJudulModel::MAX_GROUP_MEMBERS) {
+                    $errors[] = 'Jumlah anggota kelompok untuk topik sendiri maksimal ' . MahasiswaPengajuanJudulModel::MAX_GROUP_MEMBERS . ' mahasiswa.';
+                }
+            }
+        }
         if (count($data['pembimbing_ids']) !== 3) $errors[] = 'Pilih tepat tiga dosen pembimbing.';
         if (count($data['pembimbing_ids']) !== count(array_unique($data['pembimbing_ids']))) $errors[] = 'Dosen pembimbing tidak boleh dipilih lebih dari satu kali.';
         foreach ($data['pembimbing_ids'] as $advisorId) {
