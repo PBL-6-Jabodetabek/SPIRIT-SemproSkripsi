@@ -667,12 +667,13 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
 
     <!-- Sidebar Bottom: Tombol Logout (Sticky Bottom) -->
     <div class="p-4 border-t border-white/10 shrink-0">
-      <form action="<?= BASE_URL ?>/logout" method="POST" class="w-full">
+      <form id="formLogout" action="<?= BASE_URL ?>/logout" method="POST" class="w-full">
         <?= Auth::csrfField() ?>
-        <button type="submit"
+        <button type="button"
+                id="btnOpenLogoutModal"
                 class="flex items-center justify-center gap-2.5 w-full px-4 py-2.5 rounded-xl border border-red-400 text-red-300
                        hover:bg-red-600 hover:text-white hover:border-red-600 font-semibold text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-400/50">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
             <polyline points="16 17 21 12 16 7"></polyline>
             <line x1="21" y1="12" x2="9" y2="12"></line>
@@ -682,6 +683,44 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       </form>
     </div>
   </aside>
+
+  <!-- Modal Konfirmasi Logout -->
+  <div id="modalLogoutConfirm" class="fixed inset-0 z-50 hidden overflow-y-auto font-sans" role="dialog" aria-modal="true" aria-labelledby="modal-logout-title">
+    <div id="modalLogoutBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"></div>
+
+    <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+      <div class="relative w-full max-w-sm transform overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-xl transition-all space-y-5">
+        <div class="flex items-start gap-4">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h3 id="modal-logout-title" class="text-base font-bold text-slate-800">
+              Konfirmasi Keluar
+            </h3>
+            <p class="mt-1 text-sm leading-relaxed text-slate-600">
+              Apakah Anda yakin ingin keluar dari sesi aplikasi ini?
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+          <button type="button" id="btnCancelLogout"
+                  class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30">
+            Batal
+          </button>
+          <button type="button" id="btnConfirmLogout"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400">
+            <span>Ya, Keluar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Accordion Sidebar Script -->
   <script>
@@ -711,6 +750,38 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
             chevron.classList.toggle('rotate-180', !isOpen);
           }
         });
+      });
+
+      // Modal Konfirmasi Logout
+      var logoutModal = document.getElementById('modalLogoutConfirm');
+      var logoutBackdrop = document.getElementById('modalLogoutBackdrop');
+      var btnOpenLogout = document.getElementById('btnOpenLogoutModal');
+      var btnCancelLogout = document.getElementById('btnCancelLogout');
+      var btnConfirmLogout = document.getElementById('btnConfirmLogout');
+      var formLogout = document.getElementById('formLogout');
+
+      function closeLogoutModal() {
+        if (!logoutModal) return;
+        logoutModal.classList.add('hidden');
+      }
+
+      if (btnOpenLogout && logoutModal) {
+        btnOpenLogout.addEventListener('click', function () {
+          logoutModal.classList.remove('hidden');
+          if (btnCancelLogout) btnCancelLogout.focus();
+        });
+      }
+      if (btnCancelLogout) btnCancelLogout.addEventListener('click', closeLogoutModal);
+      if (logoutBackdrop) logoutBackdrop.addEventListener('click', closeLogoutModal);
+      if (btnConfirmLogout && formLogout) {
+        btnConfirmLogout.addEventListener('click', function () {
+          formLogout.submit();
+        });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && logoutModal && !logoutModal.classList.contains('hidden')) {
+          closeLogoutModal();
+        }
       });
     });
   </script>
