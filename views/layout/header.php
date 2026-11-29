@@ -138,6 +138,16 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
   <!-- SIDEBAR (Role: Administrator) -->
   <aside id="sidebar" class="w-72 flex-shrink-0 bg-primaryhover text-white flex flex-col h-screen rounded-r-2xl shadow-lg z-20 transition-all duration-300 hidden md:flex">
     
+    <!-- Brand Logo Section -->
+    <div class="px-6 py-4 border-b border-white/10 shrink-0">
+      <a href="<?= BASE_URL ?>/dashboard" class="flex items-center gap-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-white/30">
+        <div class="w-11 h-11 rounded-xl bg-white/10 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+          <img src="<?= BASE_URL ?>/assets/img/logo.png" alt="Logo SPIRIT Academic" class="w-full h-full object-contain">
+        </div>
+        <span class="text-sm font-extrabold tracking-wider text-white uppercase">SPIRIT ACADEMIC</span>
+      </a>
+    </div>
+
     <!-- Profile Card Section -->
     <div class="p-6 border-b border-white/10 shrink-0">
       <div class="flex items-center gap-3">
