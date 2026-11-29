@@ -1,15 +1,8 @@
 <?php
 $page = 'prodi';
-// Data dummy untuk preview UI.
-// Jika $prodi tersedia dari controller, data asli yang dipakai.
-$prodi = $prodi ?? [
-    'id'         => 'preview-prodi',
-    'kode_prodi' => 'TI',
-    'nama_prodi' => 'Teknik Informatika',
-    'jenjang'    => 'D4',
-];
+$prodi = is_array($prodi ?? null) ? $prodi : [];
 
-$namaProdi = $prodi['nama_prodi'] ?? 'Program Studi';
+$namaProdi = (string) ($prodi['nama_prodi'] ?? 'Program Studi');
 $title = 'Detail Program Studi - ' . htmlspecialchars($namaProdi);
 require_once __DIR__ . '/../../layout/header.php';
 
