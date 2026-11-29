@@ -189,7 +189,7 @@ class AdminPengajuanJudulModel
         return $this->db->query('
             SELECT m.id, m.nim, m.nama_lengkap
             FROM mahasiswa m
-            JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+            JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE
             WHERE m.deleted_at IS NULL
               AND m.kelompok_id IS NULL
               AND NOT EXISTS (
@@ -226,14 +226,14 @@ class AdminPengajuanJudulModel
             $candStmt = $this->db->prepare('
                 SELECT m.id, m.kelompok_id
                 FROM mahasiswa m
-                JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+                JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE
                 WHERE m.id = ? AND m.deleted_at IS NULL
                 FOR UPDATE OF m
             ');
             $candStmt->execute([$newMahasiswaId]);
             $candidate = $candStmt->fetch(PDO::FETCH_ASSOC);
             if ($candidate === false) {
-                throw new DomainException('Mahasiswa tidak ditemukan.');
+                throw new DomainException('Mahasiswa tidak ditemukan atau akun tidak aktif.');
             }
             if ($candidate['kelompok_id'] !== null) {
                 throw new DomainException('Mahasiswa tersebut sudah tergabung dalam kelompok lain.');
@@ -265,6 +265,16 @@ class AdminPengajuanJudulModel
                         $insQuota = $this->db->prepare('INSERT INTO kuota_topik (id, mahasiswa_id, topik_dosen_id, created_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)');
                         $insQuota->execute([Uuid::uuid4()->toString(), $newMahasiswaId, $ta['topik_dosen_id']]);
                     }
+                }
+            } else {
+                $currentCount = 1;
+                if (!empty($ta['kelompok_id'])) {
+                    $cntStmt = $this->db->prepare('SELECT COUNT(*) FROM mahasiswa WHERE kelompok_id = ? AND deleted_at IS NULL');
+                    $cntStmt->execute([$ta['kelompok_id']]);
+                    $currentCount = (int) $cntStmt->fetchColumn();
+                }
+                if ($currentCount >= 3) {
+                    throw new DomainException('Jumlah anggota kelompok untuk topik sendiri maksimal 3 mahasiswa.');
                 }
             }
 
@@ -379,7 +389,7 @@ class AdminPengajuanJudulModel
         return $this->db->query('
             SELECT m.id, m.nim, m.nama_lengkap
             FROM mahasiswa m
-            JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+            JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE
             WHERE m.deleted_at IS NULL
             ORDER BY m.nama_lengkap
         ')->fetchAll(PDO::FETCH_ASSOC);
@@ -456,9 +466,9 @@ class AdminPengajuanJudulModel
         $allowedTables = ['mahasiswa', 'topik_dosen', 'dosen', 'tahun_akademik'];
         if (!in_array($table, $allowedTables, true) || !Uuid::isValid($id)) return false;
         if ($table === 'mahasiswa') {
-            $stmt = $this->db->prepare('SELECT 1 FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL WHERE m.id = ? AND m.deleted_at IS NULL LIMIT 1');
+            $stmt = $this->db->prepare('SELECT 1 FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.id = ? AND m.deleted_at IS NULL LIMIT 1');
         } elseif ($table === 'dosen') {
-            $stmt = $this->db->prepare('SELECT 1 FROM dosen d JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL WHERE d.id = ? AND d.deleted_at IS NULL LIMIT 1');
+            $stmt = $this->db->prepare('SELECT 1 FROM dosen d JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE d.id = ? AND d.deleted_at IS NULL LIMIT 1');
         } else {
             $stmt = $this->db->prepare("SELECT 1 FROM {$table} WHERE id = ? AND deleted_at IS NULL LIMIT 1");
         }

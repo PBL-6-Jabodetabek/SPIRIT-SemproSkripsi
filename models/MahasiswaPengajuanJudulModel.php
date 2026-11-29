@@ -7,6 +7,8 @@ use Ramsey\Uuid\Uuid;
 
 class MahasiswaPengajuanJudulModel
 {
+    public const MAX_GROUP_MEMBERS = 3;
+
     private PDO $db;
 
     public function __construct()
@@ -70,9 +72,22 @@ class MahasiswaPengajuanJudulModel
 
     public function getMahasiswaOptions(string $currentId): array
     {
-        $stmt = $this->db->prepare("SELECT m.id, m.nim, m.nama_lengkap FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL WHERE m.id <> ? AND m.deleted_at IS NULL AND m.kelompok_id IS NULL AND NOT EXISTS (SELECT 1 FROM tugas_akhir ta WHERE ta.mahasiswa_id = m.id AND ta.deleted_at IS NULL) ORDER BY m.nama_lengkap");
+        $stmt = $this->db->prepare("SELECT m.id, m.nim, m.nama_lengkap FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.id <> ? AND m.deleted_at IS NULL AND m.kelompok_id IS NULL AND NOT EXISTS (SELECT 1 FROM tugas_akhir ta WHERE ta.mahasiswa_id = m.id AND ta.deleted_at IS NULL) ORDER BY m.nama_lengkap");
         $stmt->execute([$currentId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getTopicQuota(string $topicId, string $academicYearId): ?array
+    {
+        if (!Uuid::isValid($topicId) || !Uuid::isValid($academicYearId)) return null;
+        $stmt = $this->db->prepare('SELECT kuota_min, kuota_max FROM topik_dosen WHERE id = ? AND tahun_akademik_id = ? AND deleted_at IS NULL');
+        $stmt->execute([$topicId, $academicYearId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) return null;
+        return [
+            'kuota_min' => (int) $row['kuota_min'],
+            'kuota_max' => (int) $row['kuota_max'],
+        ];
     }
 
     public function getGroupMembers(string $mahasiswaId): array
@@ -178,7 +193,13 @@ class MahasiswaPengajuanJudulModel
         if (!$hasOuterTx) $this->db->beginTransaction();
         try {
             $members = array_values(array_unique(array_merge([$data['mahasiswa_id']], $data['member_ids'] ?? [])));
-            $lockStudent = $this->db->prepare($data['group_id'] ? 'SELECT id FROM mahasiswa WHERE id = ? AND kelompok_id = ? AND deleted_at IS NULL FOR UPDATE' : 'SELECT id FROM mahasiswa WHERE id = ? AND kelompok_id IS NULL AND deleted_at IS NULL FOR UPDATE');
+            if (empty($data['group_id']) && empty($data['topik_dosen_id']) && count($members) > self::MAX_GROUP_MEMBERS) {
+                if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
+                throw new DomainException('Jumlah anggota kelompok untuk topik sendiri maksimal ' . self::MAX_GROUP_MEMBERS . ' mahasiswa.');
+            }
+            $lockStudent = $this->db->prepare($data['group_id']
+                ? 'SELECT m.id FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.id = ? AND m.kelompok_id = ? AND m.deleted_at IS NULL FOR UPDATE OF m'
+                : 'SELECT m.id FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.id = ? AND m.kelompok_id IS NULL AND m.deleted_at IS NULL FOR UPDATE OF m');
             $lockStudent->execute($data['group_id'] ? [$data['mahasiswa_id'], $data['group_id']] : [$data['mahasiswa_id']]);
             if (!$lockStudent->fetchColumn() || $this->hasSubmitted($data['mahasiswa_id'])) {
                 if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
@@ -189,7 +210,7 @@ class MahasiswaPengajuanJudulModel
                 $lockStudent->execute([$memberId]);
                 if (!$lockStudent->fetchColumn() || $this->hasSubmitted($memberId)) {
                     if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
-                    return null;
+                    throw new DomainException('Anggota kelompok tidak tersedia, tidak aktif, atau sudah memiliki pengajuan.');
                 }
             }
             $inheritedAdvisorStatuses = [];
@@ -213,7 +234,7 @@ class MahasiswaPengajuanJudulModel
             }
             $quotaMembers = $members;
             if ($data['group_id']) {
-                $groupStudents = $this->db->prepare('SELECT id FROM mahasiswa WHERE kelompok_id = ? AND deleted_at IS NULL ORDER BY id');
+                $groupStudents = $this->db->prepare('SELECT m.id FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.kelompok_id = ? AND m.deleted_at IS NULL ORDER BY m.id');
                 $groupStudents->execute([$data['group_id']]);
                 $quotaMembers = $groupStudents->fetchAll(PDO::FETCH_COLUMN);
             }
@@ -300,6 +321,13 @@ class MahasiswaPengajuanJudulModel
         if ($studentIds === []) return;
 
         $placeholders = implode(',', array_fill(0, count($studentIds), '?'));
+        $activeCheckStmt = $this->db->prepare("SELECT m.id FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.id IN ({$placeholders}) AND m.deleted_at IS NULL");
+        $activeCheckStmt->execute($studentIds);
+        $activeCount = count($activeCheckStmt->fetchAll(PDO::FETCH_COLUMN));
+        if ($activeCount !== $count) {
+            throw new DomainException('Terdapat anggota kelompok yang tidak aktif atau tidak valid.');
+        }
+
         $existingStmt = $this->db->prepare("SELECT mahasiswa_id, topik_dosen_id FROM kuota_topik WHERE mahasiswa_id IN ({$placeholders})");
         $existingStmt->execute($studentIds);
         $existingByStudent = [];
