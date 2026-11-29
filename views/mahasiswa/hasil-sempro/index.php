@@ -36,17 +36,17 @@ $initials = static function (string $name): string {
                     <span class="rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                         Hasil Seminar Proposal
                     </span>
-                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-neutral-dark">
+                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
                         TA <?= $escape($result['academic_year'] ?? '2026/2027') ?>
                     </span>
                 </div>
                 <div>
-                    <h1 class="text-2xl font-bold tracking-tight text-neutral-dark sm:text-3xl"><?= $escape($studentName) ?></h1>
-                    <p class="mt-1 text-sm font-semibold text-neutral-muted">NIM: <span class="text-neutral-dark"><?= $escape($result['nim'] ?? '2307411001') ?></span> · Kelas <?= $escape($result['class'] ?? 'TI - 3A') ?></p>
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl"><?= $escape($studentName) ?></h1>
+                    <p class="mt-1 text-sm font-semibold text-slate-500">NIM: <span class="text-slate-800"><?= $escape($result['nim'] ?? '2307411001') ?></span> · Kelas <?= $escape($result['class'] ?? 'TI - 3A') ?></p>
                 </div>
                 <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
-                    <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Judul Proposal</p>
-                    <p class="mt-1 text-sm font-medium leading-relaxed text-neutral-dark"><?= $escape($result['topic'] ?? 'Sistem Rekomendasi Topik Tugas Akhir Berbasis Web') ?></p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Judul Proposal</p>
+                    <p class="mt-1 text-sm font-medium leading-relaxed text-slate-800"><?= $escape($result['topic'] ?? 'Sistem Rekomendasi Topik Tugas Akhir Berbasis Web') ?></p>
                 </div>
             </div>
             <div class="flex shrink-0 flex-col gap-3 sm:items-end">
@@ -58,9 +58,9 @@ $initials = static function (string $name): string {
                     <?php endif; ?>
                     <?= $statusLabel ?>
                 </span>
-                <div class="text-xs text-neutral-muted sm:text-right space-y-0.5">
-                    <p><span class="font-bold text-neutral-dark">Jadwal:</span> <?= $escape($result['date'] ?? '23 November 2026') ?> · <?= $escape($result['time'] ?? '09.00 WIB') ?></p>
-                    <p><span class="font-bold text-neutral-dark">Lokasi:</span> <?= $escape($result['location'] ?? 'Ruang A-303') ?></p>
+                <div class="text-xs text-slate-500 sm:text-right space-y-0.5">
+                    <p><span class="font-bold text-slate-800">Jadwal:</span> <?= $escape($result['date'] ?? '23 November 2026') ?> · <?= $escape($result['time'] ?? '09.00 WIB') ?></p>
+                    <p><span class="font-bold text-slate-800">Lokasi:</span> <?= $escape($result['location'] ?? 'Ruang A-303') ?></p>
                 </div>
             </div>
         </div>

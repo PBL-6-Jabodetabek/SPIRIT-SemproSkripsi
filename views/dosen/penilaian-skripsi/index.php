@@ -28,7 +28,7 @@ $maxScore = (float) ($session['max_score'] ?? 100);
 $minimumScore = (float) ($session['minimum_score'] ?? 70);
 $minimumConfigured = (bool) ($session['minimum_configured'] ?? true);
 
-$inputClass = 'block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-neutral-dark placeholder:text-neutral-muted transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-neutral-muted';
+$inputClass = 'block w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 placeholder:text-slate-500 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500';
 $sessionLink = trim((string) ($session['link'] ?? ''));
 $sessionLinkScheme = strtolower((string) parse_url($sessionLink, PHP_URL_SCHEME));
 $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($sessionLinkScheme, ['http', 'https'], true);
@@ -54,7 +54,7 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
 <main class="mx-auto max-w-7xl space-y-6 font-sans">
     <!-- Navigasi Kembali -->
     <div>
-        <a href="<?= BASE_URL ?>/dosen/skripsi/penjadwalan" class="inline-flex items-center gap-2 text-sm font-semibold text-neutral-dark transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light rounded-lg">
+        <a href="<?= BASE_URL ?>/dosen/skripsi/penjadwalan" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-800 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light rounded-lg">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m15 18-6-6 6-6"></path>
                 <path d="M20 12H9"></path>
@@ -65,8 +65,8 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
 
     <!-- Alert Notifikasi -->
     <?php if (!empty($success)): ?>
-        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-semantic-success flex items-start gap-3" role="status">
-            <svg class="h-5 w-5 shrink-0 text-semantic-success mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-700 flex items-start gap-3" role="status">
+            <svg class="h-5 w-5 shrink-0 text-emerald-700 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <div><?= $escape($success) ?></div>
@@ -74,8 +74,8 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
     <?php endif; ?>
 
     <?php if (!empty($error)): ?>
-        <div class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-semantic-danger flex items-start gap-3" role="alert">
-            <svg class="h-5 w-5 shrink-0 text-semantic-danger mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div class="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 flex items-start gap-3" role="alert">
+            <svg class="h-5 w-5 shrink-0 text-red-700 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <div><?= $escape($error) ?></div>
@@ -90,28 +90,28 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                     <span class="inline-flex items-center rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                         Sidang Skripsi
                     </span>
-                    <span class="inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-neutral-dark">
+                    <span class="inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
                         TA <?= $escape($session['academic_year'] ?? '2026/2027') ?>
                     </span>
-                    <span class="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $isClosed ? 'border-slate-200 bg-slate-100 text-neutral-dark' : 'border-emerald-200 bg-emerald-50 text-semantic-success' ?>">
+                    <span class="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $isClosed ? 'border-slate-200 bg-slate-100 text-slate-800' : 'border-emerald-200 bg-emerald-50 text-emerald-700' ?>">
                         <?= $isClosed ? 'Sidang Selesai / Ditutup' : 'Sidang Berlangsung' ?>
                     </span>
                 </div>
 
                 <!-- Info Mahasiswa (Nama, NIM, Judul Skripsi) -->
                 <div>
-                    <h1 class="text-2xl font-bold tracking-tight text-neutral-dark">
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-800">
                         <?= $escape($currentMember['name'] ?? 'Nama Mahasiswa') ?>
                     </h1>
-                    <p class="text-sm font-semibold text-neutral-muted mt-0.5">
-                        NIM: <span class="text-neutral-dark"><?= $escape($currentMember['nim'] ?? '-') ?></span>
+                    <p class="text-sm font-semibold text-slate-500 mt-0.5">
+                        NIM: <span class="text-slate-800"><?= $escape($currentMember['nim'] ?? '-') ?></span>
                         <?php if (!empty($currentMember['prodi'])): ?>
                             · Prodi <?= $escape($currentMember['prodi']) ?>
                         <?php endif; ?>
                     </p>
                     <div class="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-neutral-muted">Judul Skripsi</p>
-                        <p class="mt-1 text-sm font-medium text-neutral-dark leading-relaxed">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Judul Skripsi</p>
+                        <p class="mt-1 text-sm font-medium text-slate-800 leading-relaxed">
                             <?= $escape($session['title'] ?? ($currentMember['title'] ?? 'Judul Skripsi')) ?>
                         </p>
                     </div>
@@ -126,10 +126,10 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                             <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
                             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                         </svg>
-                        <span class="text-xs font-bold uppercase tracking-wider text-neutral-dark">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-800">
                             Dewan Penilai (4 Dosen yang Menilai)
                         </span>
-                        <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-neutral-dark">
+                        <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-800">
                             4 Dosen
                         </span>
                     </div>
@@ -138,14 +138,14 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                         <?php if (!empty($examiners)): ?>
                             <?php foreach ($examiners as $index => $examiner): ?>
                                 <div class="flex items-center gap-2.5 rounded-xl border <?= !empty($examiner['is_chair']) ? 'border-primary/30 bg-primary/5' : 'border-slate-200 bg-slate-50/60' ?> p-2.5">
-                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg <?= !empty($examiner['is_chair']) ? 'bg-primary text-white' : 'bg-slate-200 text-neutral-dark' ?> text-xs font-bold">
+                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg <?= !empty($examiner['is_chair']) ? 'bg-primary text-white' : 'bg-slate-200 text-slate-800' ?> text-xs font-bold">
                                         <?= $index + 1 ?>
                                     </div>
                                     <div class="min-w-0 flex-1">
-                                        <p class="truncate text-xs font-bold <?= !empty($examiner['is_chair']) ? 'text-primary' : 'text-neutral-dark' ?>">
+                                        <p class="truncate text-xs font-bold <?= !empty($examiner['is_chair']) ? 'text-primary' : 'text-slate-800' ?>">
                                             <?= $escape($examiner['nama'] ?? 'Dosen') ?>
                                         </p>
-                                        <p class="truncate text-xs text-neutral-muted">
+                                        <p class="truncate text-xs text-slate-500">
                                             <?= $escape($examiner['peran'] ?? (!empty($examiner['is_chair']) ? 'Ketua Penguji' : 'Anggota Penguji')) ?>
                                         </p>
                                     </div>
@@ -156,28 +156,28 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                                 <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-white text-xs font-bold">1</div>
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate text-xs font-bold text-primary">Ketua Penguji</p>
-                                    <p class="truncate text-xs text-neutral-muted"><?= $isChair ? 'Anda (Ketua)' : 'Dosen Penguji 1' ?></p>
+                                    <p class="truncate text-xs text-slate-500"><?= $isChair ? 'Anda (Ketua)' : 'Dosen Penguji 1' ?></p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
-                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-neutral-dark text-xs font-bold">2</div>
+                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-800 text-xs font-bold">2</div>
                                 <div class="min-w-0 flex-1">
-                                    <p class="truncate text-xs font-bold text-neutral-dark">Anggota Penguji 1</p>
-                                    <p class="truncate text-xs text-neutral-muted">Dosen Penguji 2</p>
+                                    <p class="truncate text-xs font-bold text-slate-800">Anggota Penguji 1</p>
+                                    <p class="truncate text-xs text-slate-500">Dosen Penguji 2</p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
-                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-neutral-dark text-xs font-bold">3</div>
+                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-800 text-xs font-bold">3</div>
                                 <div class="min-w-0 flex-1">
-                                    <p class="truncate text-xs font-bold text-neutral-dark">Anggota Penguji 2</p>
-                                    <p class="truncate text-xs text-neutral-muted">Dosen Penguji 3</p>
+                                    <p class="truncate text-xs font-bold text-slate-800">Anggota Penguji 2</p>
+                                    <p class="truncate text-xs text-slate-500">Dosen Penguji 3</p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5">
-                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-neutral-dark text-xs font-bold">4</div>
+                                <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-800 text-xs font-bold">4</div>
                                 <div class="min-w-0 flex-1">
-                                    <p class="truncate text-xs font-bold text-neutral-dark">Dosen Pembimbing</p>
-                                    <p class="truncate text-xs text-neutral-muted"><?= $escape($session['pembimbing'] ?? 'Pembimbing Skripsi') ?></p>
+                                    <p class="truncate text-xs font-bold text-slate-800">Dosen Pembimbing</p>
+                                    <p class="truncate text-xs text-slate-500"><?= $escape($session['pembimbing'] ?? 'Pembimbing Skripsi') ?></p>
                                 </div>
                             </div>
                         <?php endif; ?>
@@ -188,16 +188,16 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
             <!-- Detail Jadwal & Lokasi -->
             <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50/50 p-4 lg:w-72 shrink-0">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Jadwal Sidang</span>
-                    <span class="text-xs font-semibold text-neutral-dark"><?= $escape($session['date'] ?? '-') ?></span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Jadwal Sidang</span>
+                    <span class="text-xs font-semibold text-slate-800"><?= $escape($session['date'] ?? '-') ?></span>
                 </div>
                 <div class="flex items-center justify-between text-xs">
-                    <span class="text-neutral-muted">Waktu</span>
-                    <span class="font-semibold text-neutral-dark"><?= $escape($session['start'] ?? '-') ?>–<?= $escape($session['end'] ?? '-') ?> WIB</span>
+                    <span class="text-slate-500">Waktu</span>
+                    <span class="font-semibold text-slate-800"><?= $escape($session['start'] ?? '-') ?>–<?= $escape($session['end'] ?? '-') ?> WIB</span>
                 </div>
                 <div class="flex items-center justify-between text-xs">
-                    <span class="text-neutral-muted">Ruangan</span>
-                    <span class="font-semibold text-neutral-dark"><?= $escape($session['room'] ?? '-') ?></span>
+                    <span class="text-slate-500">Ruangan</span>
+                    <span class="font-semibold text-slate-800"><?= $escape($session['room'] ?? '-') ?></span>
                 </div>
                 <?php if ($validSessionLink): ?>
                     <a href="<?= $escape($sessionLink) ?>" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex items-center justify-center gap-2 rounded-xl bg-primary/10 px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 focus:outline-none focus:ring-2 focus:ring-primary-light">
@@ -221,14 +221,14 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6" aria-labelledby="heading-penilaian">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                     <div>
-                        <h2 id="heading-penilaian" class="text-base font-bold text-neutral-dark">
+                        <h2 id="heading-penilaian" class="text-base font-bold text-slate-800">
                             Form Penilaian Sidang Skripsi
                         </h2>
-                        <p class="text-xs text-neutral-muted mt-0.5">
+                        <p class="text-xs text-slate-500 mt-0.5">
                             Setiap dosen penguji dan pembimbing mengisi nilai secara mandiri (skala 0 - 100).
                         </p>
                     </div>
-                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-neutral-dark">
+                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800">
                         Bobot Total: 100%
                     </span>
                 </div>
@@ -266,15 +266,15 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                     <div class="min-w-0 flex-1">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-neutral-dark">
+                                            <span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-800">
                                                 <?= $compIndex + 1 ?>
                                             </span>
-                                            <label for="score-comp-<?= $escape($compId) ?>" class="text-sm font-bold text-neutral-dark">
+                                            <label for="score-comp-<?= $escape($compId) ?>" class="text-sm font-bold text-slate-800">
                                                 <?= $escape($comp['nama'] ?? 'Komponen') ?>
                                             </label>
                                         </div>
-                                        <p class="text-xs text-neutral-muted mt-1 ml-8">
-                                            Batas nilai: 0–<?= $compMax ?> · Bobot: <span class="font-semibold text-neutral-dark"><?= $escape($comp['bobot'] ?? '25') ?>%</span>
+                                        <p class="text-xs text-slate-500 mt-1 ml-8">
+                                            Batas nilai: 0–<?= $compMax ?> · Bobot: <span class="font-semibold text-slate-800"><?= $escape($comp['bobot'] ?? '25') ?>%</span>
                                         </p>
                                     </div>
                                     <div class="w-full sm:w-48 ml-8 sm:ml-0">
@@ -294,7 +294,7 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                                                 class="<?= $inputClass ?> text-right pr-12 font-semibold"
                                             >
                                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4">
-                                                <span class="text-xs font-bold text-neutral-muted">/ <?= (int)$compMax ?></span>
+                                                <span class="text-xs font-bold text-slate-500">/ <?= (int)$compMax ?></span>
                                             </div>
                                         </div>
                                     </div>
@@ -308,10 +308,10 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-2">
-                                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-neutral-dark">1</span>
-                                        <label for="score-presentasi" class="text-sm font-bold text-neutral-dark">Presentasi</label>
+                                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-800">1</span>
+                                        <label for="score-presentasi" class="text-sm font-bold text-slate-800">Presentasi</label>
                                     </div>
-                                    <p class="text-xs text-neutral-muted mt-1 ml-8">Sistematika penyajian, kejelasan artikulasi, dan manajemen waktu sidang · Bobot: 25%</p>
+                                    <p class="text-xs text-slate-500 mt-1 ml-8">Sistematika penyajian, kejelasan artikulasi, dan manajemen waktu sidang · Bobot: 25%</p>
                                 </div>
                                 <div class="w-full sm:w-48 ml-8 sm:ml-0">
                                     <div class="relative">
@@ -330,7 +330,7 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                                             class="<?= $inputClass ?> text-right pr-12 font-semibold"
                                         >
                                         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4">
-                                            <span class="text-xs font-bold text-neutral-muted">/ 100</span>
+                                            <span class="text-xs font-bold text-slate-500">/ 100</span>
                                         </div>
                                     </div>
                                 </div>
@@ -342,10 +342,10 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-2">
-                                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-neutral-dark">2</span>
-                                        <label for="score-penguasaan" class="text-sm font-bold text-neutral-dark">Penguasaan</label>
+                                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-800">2</span>
+                                        <label for="score-penguasaan" class="text-sm font-bold text-slate-800">Penguasaan</label>
                                     </div>
-                                    <p class="text-xs text-neutral-muted mt-1 ml-8">Ketajaman argumentasi, pemahaman teori, dan kemampuan menjawab pertanyaan · Bobot: 25%</p>
+                                    <p class="text-xs text-slate-500 mt-1 ml-8">Ketajaman argumentasi, pemahaman teori, dan kemampuan menjawab pertanyaan · Bobot: 25%</p>
                                 </div>
                                 <div class="w-full sm:w-48 ml-8 sm:ml-0">
                                     <div class="relative">
@@ -364,7 +364,7 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                                             class="<?= $inputClass ?> text-right pr-12 font-semibold"
                                         >
                                         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4">
-                                            <span class="text-xs font-bold text-neutral-muted">/ 100</span>
+                                            <span class="text-xs font-bold text-slate-500">/ 100</span>
                                         </div>
                                     </div>
                                 </div>
@@ -376,10 +376,10 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-2">
-                                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-neutral-dark">3</span>
-                                        <label for="score-metodologi" class="text-sm font-bold text-neutral-dark">Metodologi</label>
+                                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-800">3</span>
+                                        <label for="score-metodologi" class="text-sm font-bold text-slate-800">Metodologi</label>
                                     </div>
-                                    <p class="text-xs text-neutral-muted mt-1 ml-8">Kesesuaian metode penelitian, keabsahan data, dan kedalaman telaah literatur · Bobot: 25%</p>
+                                    <p class="text-xs text-slate-500 mt-1 ml-8">Kesesuaian metode penelitian, keabsahan data, dan kedalaman telaah literatur · Bobot: 25%</p>
                                 </div>
                                 <div class="w-full sm:w-48 ml-8 sm:ml-0">
                                     <div class="relative">
@@ -398,7 +398,7 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                                             class="<?= $inputClass ?> text-right pr-12 font-semibold"
                                         >
                                         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4">
-                                            <span class="text-xs font-bold text-neutral-muted">/ 100</span>
+                                            <span class="text-xs font-bold text-slate-500">/ 100</span>
                                         </div>
                                     </div>
                                 </div>
@@ -410,10 +410,10 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-2">
-                                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-neutral-dark">4</span>
-                                        <label for="score-sistem" class="text-sm font-bold text-neutral-dark">Sistem</label>
+                                        <span class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-xs font-bold text-slate-800">4</span>
+                                        <label for="score-sistem" class="text-sm font-bold text-slate-800">Sistem</label>
                                     </div>
-                                    <p class="text-xs text-neutral-muted mt-1 ml-8">Kualitas produk / aplikasi / luaran sistem yang diimplementasikan · Bobot: 25%</p>
+                                    <p class="text-xs text-slate-500 mt-1 ml-8">Kualitas produk / aplikasi / luaran sistem yang diimplementasikan · Bobot: 25%</p>
                                 </div>
                                 <div class="w-full sm:w-48 ml-8 sm:ml-0">
                                     <div class="relative">
@@ -432,7 +432,7 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                                             class="<?= $inputClass ?> text-right pr-12 font-semibold"
                                         >
                                         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4">
-                                            <span class="text-xs font-bold text-neutral-muted">/ 100</span>
+                                            <span class="text-xs font-bold text-slate-500">/ 100</span>
                                         </div>
                                     </div>
                                 </div>
@@ -443,7 +443,7 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
 
                 <!-- Textarea Catatan Revisi -->
                 <div class="pt-4 border-t border-slate-100">
-                    <label for="revision-note" class="block text-xs font-bold uppercase tracking-wider text-neutral-dark mb-2">
+                    <label for="revision-note" class="block text-xs font-bold uppercase tracking-wider text-slate-800 mb-2">
                         Catatan Revisi
                     </label>
                     <textarea
@@ -454,7 +454,7 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                         <?= $canGrade ? '' : 'disabled' ?>
                         class="<?= $inputClass ?> resize-y"
                     ><?= $escape($memberRevision) ?></textarea>
-                    <p class="text-xs text-neutral-muted mt-1.5">
+                    <p class="text-xs text-slate-500 mt-1.5">
                         Catatan revisi Anda akan tersimpan dan digabungkan sebagai bahan evaluasi perbaikan skripsi mahasiswa.
                     </p>
                 </div>
@@ -466,17 +466,17 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
             <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
                 <!-- Ringkasan Nilai Anda -->
                 <div>
-                    <h2 class="text-sm font-bold uppercase tracking-wider text-neutral-muted">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">
                         Ringkasan Penilaian Anda
                     </h2>
                     <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 text-center">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-neutral-muted">Total Nilai</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Nilai</p>
                         <div class="mt-2 flex items-baseline justify-center gap-1">
-                            <span id="displayTotalScore" class="text-4xl font-extrabold tracking-tight text-neutral-dark tabular-nums">0</span>
-                            <span class="text-sm font-bold text-neutral-muted">/ 100</span>
+                            <span id="displayTotalScore" class="text-4xl font-extrabold tracking-tight text-slate-800 tabular-nums">0</span>
+                            <span class="text-sm font-bold text-slate-500">/ 100</span>
                         </div>
                         <div class="mt-3 flex items-center justify-center gap-2">
-                            <span id="badgePredikat" class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-neutral-muted">
+                            <span id="badgePredikat" class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500">
                                 Belum dinilai
                             </span>
                         </div>
@@ -484,14 +484,14 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                 </div>
 
                 <!-- Info Nilai Minimum & Peran Dosen -->
-                <div class="rounded-xl border border-slate-100 bg-white p-3.5 text-xs text-neutral-muted space-y-1.5">
+                <div class="rounded-xl border border-slate-100 bg-white p-3.5 text-xs text-slate-500 space-y-1.5">
                     <div class="flex justify-between font-medium">
                         <span>Nilai Minimum Kelulusan:</span>
-                        <span class="font-bold text-neutral-dark"><?= $escape($formatNumber($minimumScore)) ?></span>
+                        <span class="font-bold text-slate-800"><?= $escape($formatNumber($minimumScore)) ?></span>
                     </div>
                     <div class="flex justify-between font-medium">
                         <span>Peran Anda:</span>
-                        <span class="font-bold <?= $isChair ? 'text-primary' : 'text-neutral-dark' ?>">
+                        <span class="font-bold <?= $isChair ? 'text-primary' : 'text-slate-800' ?>">
                             <?= $escape($examinerRoleLabel) ?>
                         </span>
                     </div>
@@ -503,9 +503,9 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                         type="submit"
                         formaction="<?= $escape($baseActionUrl . '/simpan') ?>"
                         <?= $canGrade ? '' : 'disabled' ?>
-                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-neutral-dark transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-neutral-muted"
+                        class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                     >
-                        <svg class="h-4 w-4 text-neutral-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
                             <polyline points="17 21 17 13 7 13 7 21"></polyline>
                             <polyline points="7 3 7 8 15 8"></polyline>
@@ -519,21 +519,21 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                     <div class="border-t border-slate-100 pt-5 space-y-4">
                         <div class="space-y-2">
                             <div class="flex items-center justify-between">
-                                <label for="keputusanSidang" class="block text-xs font-bold uppercase tracking-wider text-neutral-dark">
-                                    Keputusan Sidang <span class="text-semantic-danger">*</span>
+                                <label for="keputusanSidang" class="block text-xs font-bold uppercase tracking-wider text-slate-800">
+                                    Keputusan Sidang <span class="text-red-700">*</span>
                                 </label>
                                 <span class="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
                                     Khusus Ketua Penguji
                                 </span>
                             </div>
-                            <p class="text-xs text-neutral-muted">
+                            <p class="text-xs text-slate-500">
                                 Tetapkan hasil akhir musyawarah dewan penguji untuk mahasiswa.
                             </p>
                             <select
                                 id="keputusanSidang"
                                 name="keputusan_final"
                                 <?= $canGrade ? '' : 'disabled' ?>
-                                class="<?= $inputClass ?> font-semibold text-neutral-dark"
+                                class="<?= $inputClass ?> font-semibold text-slate-800"
                             >
                                 <option value="" disabled selected>-- Pilih Keputusan Sidang --</option>
                                 <option value="Lulus">Lulus</option>
@@ -548,7 +548,7 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                             type="submit"
                             formaction="<?= $escape($baseActionUrl . '/tutup') ?>"
                             <?= $canGrade ? '' : 'disabled' ?>
-                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-neutral-muted disabled:shadow-none"
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
                         >
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M22 2 11 13"></path>
@@ -561,8 +561,8 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
 
                 <?php if ($isClosed): ?>
                     <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center">
-                        <p class="text-xs font-bold text-semantic-success">Sidang Skripsi Telah Selesai</p>
-                        <p class="text-xs text-neutral-muted mt-1">Penilaian dan hasil kelulusan sudah difinalisasi.</p>
+                        <p class="text-xs font-bold text-emerald-700">Sidang Skripsi Telah Selesai</p>
+                        <p class="text-xs text-slate-500 mt-1">Penilaian dan hasil kelulusan sudah difinalisasi.</p>
                     </div>
                 <?php endif; ?>
             </section>
@@ -608,10 +608,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (badgePredikat) {
             if (filledCount === 0) {
                 badgePredikat.textContent = 'Belum dinilai';
-                badgePredikat.className = 'inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-neutral-muted';
+                badgePredikat.className = 'inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500';
             } else if (finalScore >= 80) {
                 badgePredikat.textContent = 'Sangat Baik (A)';
-                badgePredikat.className = 'inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-semantic-success';
+                badgePredikat.className = 'inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700';
             } else if (finalScore >= 70) {
                 badgePredikat.textContent = 'Baik (B)';
                 badgePredikat.className = 'inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700';
@@ -620,7 +620,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 badgePredikat.className = 'inline-flex items-center rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800';
             } else {
                 badgePredikat.textContent = 'Kurang / Tidak Lulus';
-                badgePredikat.className = 'inline-flex items-center rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-semantic-danger';
+                badgePredikat.className = 'inline-flex items-center rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700';
             }
         }
 
@@ -642,13 +642,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (val === 'Lulus') {
             keputusanNotice.textContent = 'Status: Mahasiswa dinyatakan Lulus murni.';
-            keputusanNotice.className = 'text-xs mt-1.5 font-medium text-semantic-success';
+            keputusanNotice.className = 'text-xs mt-1.5 font-medium text-emerald-700';
         } else if (val === 'Lulus dengan Revisi') {
             keputusanNotice.textContent = 'Status: Mahasiswa dinyatakan Lulus dengan kewajiban menyelesaikan revisi.';
             keputusanNotice.className = 'text-xs mt-1.5 font-medium text-amber-800';
         } else if (val === 'Tidak Lulus') {
             keputusanNotice.textContent = 'Status: Mahasiswa dinyatakan Tidak Lulus.';
-            keputusanNotice.className = 'text-xs mt-1.5 font-medium text-semantic-danger';
+            keputusanNotice.className = 'text-xs mt-1.5 font-medium text-red-700';
         } else {
             keputusanNotice.classList.add('hidden');
         }
