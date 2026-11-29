@@ -344,6 +344,47 @@ function getMahasiswaBimbinganSemproTestCases(): array
                 BackendTestCase::assertNotNull($conn->tables['bimbingan'][$bimId]['deleted_at']);
             },
         ],
+        [
+            'id'       => 'TC-MHS-BIM-SMP-012',
+            'group'    => 'mahasiswa-bimbingan-sempro',
+            'category' => 'Positif',
+            'priority' => 'P0',
+            'title'    => 'Controller edit() dan update() mengizinkan pengajuan ulang bimbingan sempro ditolak (-> pending) dan memblokir status diterima',
+            'target'   => 'BimbinganSempro::edit(), BimbinganSempro::update() [controllers/mahasiswa/BimbinganSempro.php]',
+            'run'      => function (): void {
+                global $conn;
+                BackendTestCase::resetState();
+                seedSemproBimbinganState();
+                BackendTestCase::loginAs('mahasiswa');
+
+                $bimId = '33333333-3333-4333-8333-333333333301';
+
+                // 1) Status diterima -> edit() & update() ditolak + redirect ke daftar
+                $conn->tables['bimbingan'][$bimId]['status'] = 'diterima';
+                $rEditAcc = TestRuntime::run(fn() => (new BimbinganSempro())->edit($bimId));
+                BackendTestCase::assertEquals('/mahasiswa/sempro/bimbingan', $rEditAcc->redirectUrl);
+                BackendTestCase::assertContainsString('sudah diterima tidak dapat diubah', (string) Auth::pullFlash('error'));
+
+                $_POST = ['topik_bimbingan' => 'Coba ubah diterima', 'tanggal_bimbingan' => '2026-11-20T10:00'];
+                $rUpdAcc = TestRuntime::run(fn() => (new BimbinganSempro())->update($bimId));
+                BackendTestCase::assertEquals('/mahasiswa/sempro/bimbingan', $rUpdAcc->redirectUrl);
+                BackendTestCase::assertContainsString('sudah diterima tidak dapat diubah', (string) Auth::pullFlash('error'));
+
+                // 2) Status ditolak -> edit() 200 dan update() mengajukan ulang sehingga status kembali ke pending
+                $conn->tables['bimbingan'][$bimId]['status'] = 'ditolak';
+                $rEditRej = TestRuntime::run(fn() => (new BimbinganSempro())->edit($bimId));
+                BackendTestCase::assertEquals(200, $rEditRej->statusCode);
+
+                $_POST = [
+                    'topik_bimbingan'   => 'Perbaikan Bab I sesuai masukan pembimbing',
+                    'tanggal_bimbingan' => '2026-11-22T14:30',
+                ];
+                $rUpdRej = TestRuntime::run(fn() => (new BimbinganSempro())->update($bimId));
+                BackendTestCase::assertEquals('/mahasiswa/sempro/bimbingan', $rUpdRej->redirectUrl);
+                BackendTestCase::assertEquals('pending', $conn->tables['bimbingan'][$bimId]['status']);
+                BackendTestCase::assertEquals('Perbaikan Bab I sesuai masukan pembimbing', $conn->tables['bimbingan'][$bimId]['topik_bimbingan']);
+            },
+        ],
     ];
 }
 

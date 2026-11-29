@@ -445,6 +445,7 @@ function getAdminPenjadwalanTestCases(): array
     ];
 }
 
-if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
-    require_once dirname(__DIR__) . '/run.php';
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    $_SERVER['argv'][] = '--group=admin-penjadwalan';
+    require dirname(__DIR__) . '/run.php';
 }

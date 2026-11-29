@@ -40,6 +40,8 @@ require_once __DIR__ . '/case/AdminPendaftaranSkripsiTest.php';
 require_once __DIR__ . '/case/AdminPenilaianSkripsiTest.php';
 require_once __DIR__ . '/case/DosenPenilaianSkripsiTest.php';
 require_once __DIR__ . '/case/RevisiSkripsiTest.php';
+require_once __DIR__ . '/case/CoreComponentsTest.php';
+require_once __DIR__ . '/case/UploadMimeDetectionTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),
@@ -78,8 +80,21 @@ $allCases = array_merge(
     getAdminPendaftaranSkripsiTestCases(),
     getAdminPenilaianSkripsiTestCases(),
     getDosenPenilaianSkripsiTestCases(),
-    getRevisiSkripsiTestCases()
+    getRevisiSkripsiTestCases(),
+    getCoreComponentsTestCases(),
+    getUploadMimeDetectionTestCases()
 );
+
+// Guard anti-duplikasi ID test case di seluruh suite
+$seenIds = [];
+foreach ($allCases as $tc) {
+    $idKey = strtoupper((string) ($tc['id'] ?? ''));
+    if ($idKey === '' || isset($seenIds[$idKey])) {
+        fwrite(STDERR, "\n[ERROR] Duplikasi atau ID kosong terdeteksi pada unit test suite: {$idKey}\n\n");
+        exit(1);
+    }
+    $seenIds[$idKey] = true;
+}
 
 $groupAliases = [
     'auth'                      => 'auth',
@@ -155,6 +170,11 @@ $groupAliases = [
     'dosen-penilaian-skripsi'       => 'dosen-penilaian-skripsi',
     'penilaian-skripsi'             => 'dosen-penilaian-skripsi',
     'revisi-skripsi'                => 'revisi-skripsi',
+    'core-components'               => 'core-components',
+    'core'                          => 'core-components',
+    'router'                        => 'core-components',
+    'upload-mime-detection'         => 'upload-mime-detection',
+    'mime'                          => 'upload-mime-detection',
 ];
 
 $groupLabels = [
@@ -187,16 +207,18 @@ $groupLabels = [
     'dosen-bimbingan-skripsi'      => '27. Dosen Bimbingan Skripsi (Lecturer Skripsi Guidance)',
     'admin-bimbingan-sempro'       => '28. Admin Bimbingan Sempro (Admin Sempro Guidance Monitoring)',
     'admin-bimbingan-skripsi'      => '29. Admin Bimbingan Skripsi (Admin Skripsi Guidance Monitoring)',
-    'root-preview-controllers'     => '30. Root & Preview Controllers (Dashboard, Forbidden, HasilSempro, PenilaianSempro, Aliases)',
+    'root-preview-controllers'     => '30. Root & Preview Controllers (Dashboard, Forbidden, HasilSempro, PenilaianSempro)',
     'admin-penilaian-sempro'       => '31. Admin Penilaian Sempro & Hasil Seminar (Admin Sempro Assessment)',
     'dosen-penilaian-sempro'       => '32. Dosen Penilaian Sempro & Hasil Sempro/Seminar (Examiner Sempro Assessment)',
     'revisi-sempro'                 => '33. Revisi Sempro Multi-Role (Mahasiswa, Dosen, Admin Proposal Revision)',
-    'pengajuan-skripsi'             => '34. Pengajuan Skripsi (Mahasiswa & Dosen Thesis Approval)',
+    'pengajuan-skripsi'             => '34. Pengajuan Skripsi (Dosen Advisor Thesis Approval)',
     'mahasiswa-pendaftaran-skripsi' => '35. Mahasiswa Pendaftaran Skripsi (Student Thesis Defense Registration)',
     'admin-pendaftaran-skripsi'     => '36. Admin Pendaftaran Skripsi (Admin Certificate Verification & CRUD)',
     'admin-penilaian-skripsi'       => '37. Admin Penilaian & Hasil Skripsi (Admin Thesis Defense Assessment)',
     'dosen-penilaian-skripsi'       => '38. Dosen Penilaian & Hasil Skripsi (Examiner & Student Thesis Results)',
     'revisi-skripsi'                => '39. Revisi Skripsi Multi-Role (Mahasiswa, Dosen, Admin Thesis Revision)',
+    'core-components'               => '40. Core Components (Router, Env Parser & View Loader)',
+    'upload-mime-detection'         => '41. Upload MIME Detection Fallback (Magic Bytes & Extension Guard)',
 ];
 
 $args           = array_slice($_SERVER['argv'] ?? [], 1);
@@ -292,7 +314,8 @@ if ($showHelp) {
     echo "                                admin-bimbingan-skripsi, root-preview-controllers,\n";
     echo "                                admin-penilaian-sempro, dosen-penilaian-sempro, revisi-sempro,\n";
     echo "                                pengajuan-skripsi, mahasiswa-pendaftaran-skripsi, admin-pendaftaran-skripsi,\n";
-    echo "                                admin-penilaian-skripsi, dosen-penilaian-skripsi, revisi-skripsi\n";
+    echo "                                admin-penilaian-skripsi, dosen-penilaian-skripsi, revisi-skripsi,\n";
+    echo "                                core-components, upload-mime-detection\n";
     echo "  --id=<TC_ID>                Menjalankan test case spesifik (contoh: --id=TC-AUTH-001)\n";
     echo "                              Mendukung multi-ID dengan koma (--id=TC-AUTH-001,TC-PRD-014)\n";
     echo "  --category=<kategori>       Filter berdasarkan kategori (Positif, Negatif, Boundary, RBAC)\n";
@@ -335,6 +358,10 @@ if (empty($filteredCases)) {
     exit(1);
 }
 
+$prevErrorLog = ini_get('error_log');
+$tmpErrorLog  = sys_get_temp_dir() . '/spirit_unit_test_error_' . getmypid() . '.log';
+@ini_set('error_log', $tmpErrorLog);
+
 ob_start();
 $startTime    = microtime(true);
 $passedCount  = 0;
@@ -352,7 +379,8 @@ foreach ($filteredCases as $tc) {
         $passedCount++;
     } catch (Throwable $e) {
         $status = 'FAIL';
-        $errMsg = $e->getMessage();
+        $relFile = str_replace('\\', '/', $e->getFile());
+        $errMsg = $e->getMessage() . ' (' . basename($relFile) . ':' . $e->getLine() . ')';
         $failedCount++;
         $failures[] = [
             'tc'    => $tc,
@@ -373,6 +401,10 @@ $totalElapsedMs = round((microtime(true) - $startTime) * 1000, 2);
 while (ob_get_level() > 0) {
     ob_end_clean();
 }
+if (is_string($prevErrorLog)) {
+    @ini_set('error_log', $prevErrorLog);
+}
+@unlink($tmpErrorLog);
 
 echo "================================================================================\n";
 echo " SPIRIT Academic — Backend Test Suite Execution\n";

@@ -13,19 +13,30 @@ require_once __DIR__ . '/TestMockStatement.php';
 class TestMockPDO extends PDO
 {
     public array $tables = [
-        'users'       => [],
-        'prodi'       => [],
-        'dosen'       => [],
-        'mahasiswa'   => [],
-        'admin'       => [],
-        'audit_trail' => [],
-        'lokasi'      => [],
-        'jadwal'        => [],
-        'penguji'       => [],
-        'nilai_sempro'   => [],
-        'revisi_sempro'  => [],
-        'nilai_skripsi'  => [],
-        'revisi_skripsi' => [],
+        'users'               => [],
+        'prodi'               => [],
+        'dosen'               => [],
+        'mahasiswa'           => [],
+        'admin'               => [],
+        'audit_trail'         => [],
+        'tahun_akademik'      => [],
+        'rubrik'              => [],
+        'komponen_penilaian'  => [],
+        'topik_dosen'         => [],
+        'kuota_topik'         => [],
+        'kelompok'            => [],
+        'tugas_akhir'         => [],
+        'pembimbing_diajukan' => [],
+        'pembimbing'          => [],
+        'bimbingan'           => [],
+        'log_tugas_akhir'     => [],
+        'lokasi'              => [],
+        'jadwal'              => [],
+        'penguji'             => [],
+        'nilai_sempro'        => [],
+        'revisi_sempro'       => [],
+        'nilai_skripsi'       => [],
+        'revisi_skripsi'      => [],
     ];
 
     private bool $inTx = false;
@@ -508,6 +519,20 @@ class TestMockPDO extends PDO
                         'role'          => $u['role'],
                     ]];
                 }
+            }
+            return [];
+        }
+
+        // 1A. Auth::check() live session revocation lookup
+        if (stripos($norm, 'SELECT is_active, deleted_at, password_hash FROM users WHERE id = ?') !== false) {
+            $id = (string)($params[0] ?? '');
+            if (isset($this->tables['users'][$id])) {
+                $u = $this->tables['users'][$id];
+                return [[
+                    'is_active'     => $u['is_active'],
+                    'deleted_at'    => $u['deleted_at'],
+                    'password_hash' => $u['password_hash'],
+                ]];
             }
             return [];
         }
@@ -5479,10 +5504,7 @@ class TestMockPDO extends PDO
             return array_slice($rows, 0, 1);
         }
 
-        if (
-            stripos($norm, 'SELECT id, file_path, status, catatan_dosen FROM revisi_skripsi WHERE tugas_akhir_id = ?') !== false
-            || stripos($norm, 'SELECT id, status FROM revisi_skripsi WHERE tugas_akhir_id = ?') !== false
-        ) {
+        if (stripos($norm, 'SELECT id, status FROM revisi_skripsi WHERE tugas_akhir_id = ?') !== false) {
             $taId = (string)($params[0] ?? '');
             $rows = [];
             foreach ($this->tables['revisi_skripsi'] as $r) {
@@ -5530,9 +5552,7 @@ class TestMockPDO extends PDO
                 $tak = $this->tables['tahun_akademik'][$ta['tahun_akademik_id']] ?? [];
 
                 if (stripos($norm, 'AND r.status = TRUE') !== false && empty($r['status'])) continue;
-                if (stripos($norm, 'AND r.status = FALSE AND r.catatan_dosen IS NOT NULL') !== false && (!empty($r['status']) || empty($r['catatan_dosen']))) continue;
-                if (stripos($norm, 'AND r.status = FALSE AND r.catatan_dosen IS NULL') !== false && (!empty($r['status']) || !empty($r['catatan_dosen']))) continue;
-                if (stripos($norm, 'AND r.status = FALSE') !== false && stripos($norm, 'catatan_dosen') === false && !empty($r['status'])) continue;
+                if (stripos($norm, 'AND r.status = FALSE') !== false && !empty($r['status'])) continue;
 
                 $pIdx = $isDosenList ? 1 : 0;
                 if (stripos($norm, 'm.nama_lengkap ILIKE ?') !== false) {
@@ -5607,29 +5627,6 @@ class TestMockPDO extends PDO
                     'deadline'       => date('Y-m-d H:i:s', strtotime('+14 days')),
                     'created_at'     => $now,
                 ];
-            } elseif (count($params) === 5) {
-                $this->tables['revisi_skripsi'][$id] = [
-                    'id'             => $id,
-                    'dosen_id'       => (string)$params[1],
-                    'tugas_akhir_id' => (string)$params[2],
-                    'status'         => false,
-                    'catatan'        => $params[3],
-                    'catatan_dosen'  => null,
-                    'deadline'       => date('Y-m-d H:i:s', strtotime('+14 days')),
-                    'file_path'      => (string)$params[4],
-                    'created_at'     => $now,
-                ];
-            } elseif (count($params) === 6) {
-                $st = in_array($params[3], [true, 1, '1', 'true', 'TRUE'], true);
-                $this->tables['revisi_skripsi'][$id] = [
-                    'id'             => $id,
-                    'dosen_id'       => (string)$params[1],
-                    'tugas_akhir_id' => (string)$params[2],
-                    'status'         => $st,
-                    'catatan'        => $params[4],
-                    'deadline'       => (string)$params[5],
-                    'created_at'     => $now,
-                ];
             } else {
                 $st = in_array($params[3], [true, 1, '1', 'true', 'TRUE'], true);
                 $this->tables['revisi_skripsi'][$id] = [
@@ -5638,9 +5635,7 @@ class TestMockPDO extends PDO
                     'tugas_akhir_id' => (string)$params[2],
                     'status'         => $st,
                     'catatan'        => $params[4],
-                    'catatan_dosen'  => $params[5],
-                    'deadline'       => (string)$params[6],
-                    'file_path'      => (string)$params[7],
+                    'deadline'       => (string)$params[5],
                     'created_at'     => $now,
                 ];
             }
@@ -5653,18 +5648,6 @@ class TestMockPDO extends PDO
                 $this->tables['revisi_skripsi'][$id]['catatan']    = (string)$params[0];
                 $this->tables['revisi_skripsi'][$id]['status']     = false;
                 $this->tables['revisi_skripsi'][$id]['created_at'] = $now;
-            }
-            return [[1]];
-        }
-
-        if (stripos($norm, 'UPDATE revisi_skripsi SET file_path = ?, catatan = ?, catatan_dosen = NULL, status = FALSE') !== false) {
-            $id = (string)($params[2] ?? '');
-            if (isset($this->tables['revisi_skripsi'][$id])) {
-                $this->tables['revisi_skripsi'][$id]['file_path']     = (string)$params[0];
-                $this->tables['revisi_skripsi'][$id]['catatan']       = (string)$params[1];
-                $this->tables['revisi_skripsi'][$id]['catatan_dosen'] = null;
-                $this->tables['revisi_skripsi'][$id]['status']        = false;
-                $this->tables['revisi_skripsi'][$id]['created_at']    = $now;
             }
             return [[1]];
         }
@@ -5685,42 +5668,12 @@ class TestMockPDO extends PDO
             return [[1]];
         }
 
-        if (stripos($norm, 'UPDATE revisi_skripsi SET status = TRUE, catatan_dosen = ? WHERE id = ?') !== false) {
-            $id = (string)($params[1] ?? '');
-            if (isset($this->tables['revisi_skripsi'][$id])) {
-                $this->tables['revisi_skripsi'][$id]['status']        = true;
-                $this->tables['revisi_skripsi'][$id]['catatan_dosen'] = (string)$params[0];
-            }
-            return [[1]];
-        }
-
-        if (stripos($norm, 'UPDATE revisi_skripsi SET status = FALSE, catatan_dosen = ? WHERE id = ?') !== false) {
-            $id = (string)($params[1] ?? '');
-            if (isset($this->tables['revisi_skripsi'][$id])) {
-                $this->tables['revisi_skripsi'][$id]['status']        = false;
-                $this->tables['revisi_skripsi'][$id]['catatan_dosen'] = (string)$params[0];
-            }
-            return [[1]];
-        }
-
         if (stripos($norm, 'UPDATE revisi_skripsi SET status = ?, catatan = ?, deadline = ? WHERE id = ?') !== false) {
             $id = (string)($params[3] ?? '');
             if (isset($this->tables['revisi_skripsi'][$id])) {
                 $this->tables['revisi_skripsi'][$id]['status']   = in_array($params[0], [true, 1, '1', 'true', 'TRUE'], true);
                 $this->tables['revisi_skripsi'][$id]['catatan']  = $params[1];
                 $this->tables['revisi_skripsi'][$id]['deadline'] = (string)$params[2];
-            }
-            return [[1]];
-        }
-
-        if (stripos($norm, 'UPDATE revisi_skripsi SET status = ?, catatan = ?, catatan_dosen = ?, deadline = ?, file_path = ? WHERE id = ?') !== false) {
-            $id = (string)($params[5] ?? '');
-            if (isset($this->tables['revisi_skripsi'][$id])) {
-                $this->tables['revisi_skripsi'][$id]['status']        = in_array($params[0], [true, 1, '1', 'true', 'TRUE'], true);
-                $this->tables['revisi_skripsi'][$id]['catatan']       = $params[1];
-                $this->tables['revisi_skripsi'][$id]['catatan_dosen'] = $params[2];
-                $this->tables['revisi_skripsi'][$id]['deadline']      = (string)$params[3];
-                $this->tables['revisi_skripsi'][$id]['file_path']     = (string)$params[4];
             }
             return [[1]];
         }

@@ -362,7 +362,8 @@ function getDosenPenilaianSkripsiTestCases(): array
 
                 $rMhs = TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->index());
                 BackendTestCase::assertEquals(200, $rMhs->statusCode);
-                BackendTestCase::assertTrue(strlen($rMhs->body) > 50);
+                BackendTestCase::assertContainsString('Deteksi Serangan DDoS dengan Random Forest', $rMhs->body);
+                BackendTestCase::assertContainsString('Tambahkan lampiran kode sumber.', $rMhs->body);
             },
         ],
         [
@@ -496,6 +497,132 @@ function getDosenPenilaianSkripsiTestCases(): array
                     $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'],
                     'Mahasiswa pada tahap bimbingan_proposal tidak boleh melompat langsung ke status lulus'
                 );
+            },
+        ],
+        [
+            'id'       => 'TC-DSN-PNSK-011',
+            'group'    => 'dosen-penilaian-skripsi',
+            'category' => 'Positif',
+            'priority' => 'P0',
+            'target'   => 'MahasiswaHasilSkripsiController::konfirmasi() & DosenPenilaianSkripsiModel::confirmStudentSkripsiResult()',
+            'title'    => 'konfirmasi() dengan action_type=tolak mengembalikan status tugas_akhir ke bimbingan_skripsi dan mencatat log_tugas_akhir',
+            'run'      => function (): void {
+                global $conn;
+                BackendTestCase::resetState();
+                $seed = seedDosenPenilaianSkripsiState();
+                $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'] = 'revisi_skripsi';
+                $conn->tables['jadwal'][$seed['jadwalId']]['status']   = false;
+                $conn->tables['log_tugas_akhir']['log-skripsi-close-tolak'] = [
+                    'id'             => 'log-skripsi-close-tolak',
+                    'tugas_akhir_id' => $seed['ta1Id'],
+                    'user_id'        => '22222222-2222-4222-8222-222222222202',
+                    'tipe'           => 'skripsi',
+                    'aktivitas'      => DosenPenilaianSkripsiModel::EVENT_RESULT_ACCEPTED,
+                    'status_lama'    => 'sidang_skripsi',
+                    'status_baru'    => 'revisi_skripsi',
+                    'keterangan'     => json_encode(['jadwal_id' => $seed['jadwalId'], 'total_score' => 82]),
+                    'created_at'     => date('Y-m-d H:i:s'),
+                ];
+
+                BackendTestCase::loginAs('mahasiswa');
+                $logBefore = count($conn->tables['log_tugas_akhir']);
+                $_POST = ['action_type' => 'tolak', 'ta_id' => $seed['ta1Id']];
+                $res = TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi());
+
+                BackendTestCase::assertEquals('/mahasiswa/skripsi/hasil', $res->redirectUrl);
+                BackendTestCase::assertContainsString('Bimbingan Skripsi', (string) Auth::pullFlash('success'));
+                BackendTestCase::assertEquals('bimbingan_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
+                BackendTestCase::assertTrue(count($conn->tables['log_tugas_akhir']) > $logBefore, 'Log penolakan hasil sidang harus tercatat');
+            },
+        ],
+        [
+            'id'       => 'TC-DSN-PNSK-012',
+            'group'    => 'dosen-penilaian-skripsi',
+            'category' => 'Keamanan',
+            'priority' => 'P0',
+            'target'   => 'DosenPenilaianSkripsiModel::confirmStudentSkripsiResult() (Closure & Decision Guards)',
+            'title'    => 'confirmStudentSkripsiResult() menolak terima saat sidang belum ditutup, saat keputusan Tidak Diterima, dan saat sudah berstatus lulus',
+            'run'      => function (): void {
+                global $conn;
+                BackendTestCase::resetState();
+                $seed  = seedDosenPenilaianSkripsiState();
+                $model = new DosenPenilaianSkripsiModel();
+                $userId = '22222222-2222-4222-8222-222222222204';
+
+                // 1) Status sidang_skripsi tetapi belum ada log penutupan penguji -> ditolak
+                $rUnclosed = $model->confirmStudentSkripsiResult($seed['ta1Id'], $seed['mhs1Id'], $userId, 'terima');
+                BackendTestCase::assertFalse($rUnclosed['success']);
+                BackendTestCase::assertContainsString('belum ditutup', $rUnclosed['message']);
+
+                // 2) Keputusan penguji adalah EVENT_RESULT_REJECTED -> mahasiswa dilarang action_type=terima
+                $conn->tables['log_tugas_akhir']['log-skripsi-rejected'] = [
+                    'id'             => 'log-skripsi-rejected',
+                    'tugas_akhir_id' => $seed['ta1Id'],
+                    'user_id'        => '22222222-2222-4222-8222-222222222202',
+                    'tipe'           => 'skripsi',
+                    'aktivitas'      => DosenPenilaianSkripsiModel::EVENT_RESULT_REJECTED,
+                    'status_lama'    => 'sidang_skripsi',
+                    'status_baru'    => 'bimbingan_skripsi',
+                    'keterangan'     => json_encode(['jadwal_id' => $seed['jadwalId'], 'total_score' => 50]),
+                    'created_at'     => date('Y-m-d H:i:s'),
+                ];
+                $rRejected = $model->confirmStudentSkripsiResult($seed['ta1Id'], $seed['mhs1Id'], $userId, 'terima');
+                BackendTestCase::assertFalse($rRejected['success']);
+                BackendTestCase::assertContainsString('Tidak Diterima', $rRejected['message']);
+                BackendTestCase::assertEquals('sidang_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
+
+                // 3) Double confirmation guard: status sudah lulus -> ditolak
+                $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'] = 'lulus';
+                $rDouble = $model->confirmStudentSkripsiResult($seed['ta1Id'], $seed['mhs1Id'], $userId, 'terima');
+                BackendTestCase::assertFalse($rDouble['success']);
+                BackendTestCase::assertContainsString('sudah dikonfirmasi sebelumnya', $rDouble['message']);
+            },
+        ],
+        [
+            'id'       => 'TC-DSN-PNSK-013',
+            'group'    => 'dosen-penilaian-skripsi',
+            'category' => 'Boundary',
+            'priority' => 'P1',
+            'target'   => 'DosenPenilaianSkripsiModel::confirmStudentSkripsiResult() (Otorisasi Anggota Kelompok & Validasi Parameter)',
+            'title'    => 'confirmStudentSkripsiResult() mengizinkan anggota kelompok_id yang sama mengonfirmasi hasil serta menolak parameter UUID tidak valid',
+            'run'      => function (): void {
+                global $conn;
+                BackendTestCase::resetState();
+                $seed = seedDosenPenilaianSkripsiState();
+                $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'] = 'revisi_skripsi';
+                $conn->tables['jadwal'][$seed['jadwalId']]['status']   = false;
+                $conn->tables['log_tugas_akhir']['log-skripsi-group'] = [
+                    'id'             => 'log-skripsi-group',
+                    'tugas_akhir_id' => $seed['ta1Id'],
+                    'user_id'        => '22222222-2222-4222-8222-222222222202',
+                    'tipe'           => 'skripsi',
+                    'aktivitas'      => DosenPenilaianSkripsiModel::EVENT_RESULT_ACCEPTED,
+                    'status_lama'    => 'sidang_skripsi',
+                    'status_baru'    => 'revisi_skripsi',
+                    'keterangan'     => json_encode(['jadwal_id' => $seed['jadwalId'], 'total_score' => 86]),
+                    'created_at'     => date('Y-m-d H:i:s'),
+                ];
+
+                $model = new DosenPenilaianSkripsiModel();
+
+                // 1) Parameter UUID tidak valid -> ditolak
+                $rBad = $model->confirmStudentSkripsiResult('invalid-ta', $seed['mhs1Id'], '22222222-2222-4222-8222-222222222204', 'terima');
+                BackendTestCase::assertFalse($rBad['success']);
+                BackendTestCase::assertContainsString('tidak valid', $rBad['message']);
+
+                // 2) Anggota kelompok_id yang sama dapat mengonfirmasi tugas_akhir kelompok
+                $groupId = '66666666-6666-4666-8666-666666666601';
+                $conn->tables['mahasiswa'][$seed['mhs1Id']]['kelompok_id'] = $groupId;
+                $conn->tables['mahasiswa']['55555555-5555-4555-8555-555555555502']['kelompok_id'] = $groupId;
+
+                $rGroup = $model->confirmStudentSkripsiResult(
+                    $seed['ta1Id'],
+                    '55555555-5555-4555-8555-555555555502',
+                    '22222222-2222-4222-8222-222222222205',
+                    'terima'
+                );
+                BackendTestCase::assertTrue($rGroup['success'], 'Anggota kelompok_id yang sama harus diizinkan mengonfirmasi hasil');
+                BackendTestCase::assertEquals('lulus', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
             },
         ],
     ];

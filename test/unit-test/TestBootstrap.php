@@ -18,11 +18,12 @@ if (!class_exists('finfo', false)) {
         public function __construct(int $flags = FILEINFO_MIME_TYPE) {}
         public function file(string $filename): string|false
         {
-            $head = @file_get_contents($filename, false, null, 0, 8);
+            $head = @file_get_contents($filename, false, null, 0, 12);
             if ($head === false) return false;
             if (str_starts_with($head, '%PDF-')) return 'application/pdf';
             if (str_starts_with($head, "\x89PNG")) return 'image/png';
             if (str_starts_with($head, "\xFF\xD8\xFF")) return 'image/jpeg';
+            if (strlen($head) >= 12 && str_starts_with($head, 'RIFF') && substr($head, 8, 4) === 'WEBP') return 'image/webp';
             return 'text/plain';
         }
     }

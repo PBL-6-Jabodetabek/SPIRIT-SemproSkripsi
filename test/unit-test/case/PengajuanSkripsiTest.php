@@ -199,7 +199,7 @@ function getPengajuanSkripsiTestCases(): array
                 // Render controller index()
                 $rIdx = TestRuntime::run(fn() => (new DosenPengajuanSkripsiController())->index());
                 BackendTestCase::assertEquals(200, $rIdx->statusCode);
-                BackendTestCase::assertTrue(strlen($rIdx->body) > 50);
+                BackendTestCase::assertContainsString('Sistem Prediksi Kelulusan Berbasis Machine Learning', $rIdx->body);
             },
         ],
         [
@@ -290,7 +290,7 @@ function getPengajuanSkripsiTestCases(): array
                 // Render detail controller (200)
                 $rDet = TestRuntime::run(fn() => (new DosenPengajuanSkripsiController())->detail($seed['ta1Id']));
                 BackendTestCase::assertEquals(200, $rDet->statusCode);
-                BackendTestCase::assertTrue(strlen($rDet->body) > 50);
+                BackendTestCase::assertContainsString('Sistem Prediksi Kelulusan Berbasis Machine Learning', $rDet->body);
             },
         ],
         [

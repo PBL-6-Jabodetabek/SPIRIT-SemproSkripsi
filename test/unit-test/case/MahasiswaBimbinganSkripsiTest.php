@@ -269,7 +269,8 @@ function getMahasiswaBimbinganSkripsiTestCases(): array
                     (new BimbinganSkripsi())->index();
                 });
                 BackendTestCase::assertEquals(200, $res->statusCode);
-                BackendTestCase::assertTrue(str_contains($res->body, '/10') || str_contains($res->body, '10'));
+                BackendTestCase::assertContainsString('Minimal bimbingan: 10 kali', $res->body, 'Halaman bimbingan skripsi harus menampilkan ambang minimum 10 kali');
+                BackendTestCase::assertContainsString('<span id="minimum-count">10</span>', $res->body, 'Counter minimum bimbingan skripsi harus bernilai 10');
             },
         ],
         [
@@ -361,6 +362,47 @@ function getMahasiswaBimbinganSkripsiTestCases(): array
                 BackendTestCase::assertEquals('/mahasiswa/skripsi/bimbingan', $resDelOk->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('success'), 'berhasil dihapus'));
                 BackendTestCase::assertNotNull($conn->tables['bimbingan'][$bimId]['deleted_at']);
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-BIM-SKR-013',
+            'group'    => 'mahasiswa-bimbingan-skripsi',
+            'category' => 'Positif',
+            'priority' => 'P0',
+            'title'    => 'Controller edit() dan update() mengizinkan pengajuan ulang bimbingan skripsi ditolak (-> pending) dan memblokir status diterima',
+            'target'   => 'BimbinganSkripsi::edit(), BimbinganSkripsi::update() [controllers/mahasiswa/BimbinganSkripsi.php]',
+            'run'      => function (): void {
+                global $conn;
+                BackendTestCase::resetState();
+                seedSkripsiBimbinganState();
+                BackendTestCase::loginAs('mahasiswa');
+
+                $bimId = '33333333-3333-4333-8333-333333333302';
+
+                // 1) Status diterima -> edit() & update() ditolak + redirect ke daftar
+                $conn->tables['bimbingan'][$bimId]['status'] = 'diterima';
+                $rEditAcc = TestRuntime::run(fn() => (new BimbinganSkripsi())->edit($bimId));
+                BackendTestCase::assertEquals('/mahasiswa/skripsi/bimbingan', $rEditAcc->redirectUrl);
+                BackendTestCase::assertContainsString('sudah diterima tidak dapat diubah', (string) Auth::pullFlash('error'));
+
+                $_POST = ['topik_bimbingan' => 'Coba ubah diterima', 'tanggal_bimbingan' => '2026-11-20T10:00'];
+                $rUpdAcc = TestRuntime::run(fn() => (new BimbinganSkripsi())->update($bimId));
+                BackendTestCase::assertEquals('/mahasiswa/skripsi/bimbingan', $rUpdAcc->redirectUrl);
+                BackendTestCase::assertContainsString('sudah diterima tidak dapat diubah', (string) Auth::pullFlash('error'));
+
+                // 2) Status ditolak -> edit() 200 dan update() mengajukan ulang sehingga status kembali ke pending
+                $conn->tables['bimbingan'][$bimId]['status'] = 'ditolak';
+                $rEditRej = TestRuntime::run(fn() => (new BimbinganSkripsi())->edit($bimId));
+                BackendTestCase::assertEquals(200, $rEditRej->statusCode);
+
+                $_POST = [
+                    'topik_bimbingan'   => 'Perbaikan Bab IV Analisis Skripsi',
+                    'tanggal_bimbingan' => '2026-11-25T15:00',
+                ];
+                $rUpdRej = TestRuntime::run(fn() => (new BimbinganSkripsi())->update($bimId));
+                BackendTestCase::assertEquals('/mahasiswa/skripsi/bimbingan', $rUpdRej->redirectUrl);
+                BackendTestCase::assertEquals('pending', $conn->tables['bimbingan'][$bimId]['status']);
+                BackendTestCase::assertEquals('Perbaikan Bab IV Analisis Skripsi', $conn->tables['bimbingan'][$bimId]['topik_bimbingan']);
             },
         ],
     ];

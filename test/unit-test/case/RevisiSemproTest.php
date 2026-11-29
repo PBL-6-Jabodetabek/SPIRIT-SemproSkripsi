@@ -21,12 +21,8 @@ function seedRevisiSemproState(string $statusTa = 'revisi_proposal', bool $withR
     $dosen2Id  = '44444444-4444-4444-8444-444444444402';
     $ta1Id     = '77777777-7777-4777-8777-777777777701';
     $ta2Id     = '77777777-7777-4777-8777-777777777702';
-    $rev1Id    = 'rrrrrrr1-rrrr-4rrr-8rrr-000000000001';
-    $rev2Id    = 'rrrrrrr1-rrrr-4rrr-8rrr-000000000002';
-
-    // Gunakan UUID v4 valid untuk revisi
-    $rev1Id = '11112222-3333-4444-8555-666677778801';
-    $rev2Id = '11112222-3333-4444-8555-666677778802';
+    $rev1Id    = '11112222-3333-4444-8555-666677778801';
+    $rev2Id    = '11112222-3333-4444-8555-666677778802';
 
     $conn->tables['tugas_akhir'][$ta1Id] = [
         'id'                  => $ta1Id,
