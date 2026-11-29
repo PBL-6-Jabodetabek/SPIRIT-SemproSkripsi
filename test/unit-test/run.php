@@ -221,6 +221,51 @@ $groupLabels = [
     'upload-mime-detection'         => '41. Upload MIME Detection Fallback (Magic Bytes & Extension Guard)',
 ];
 
+// Peta fallback file aplikasi per grup untuk diagnostik kegagalan apabila 'target' tidak memuat nama kelas/file eksplisit
+$groupDefaultFiles = [
+    'auth'                          => ['controllers/Login.php', 'controllers/Logout.php', 'core/Auth.php', 'models/LoginModel.php'],
+    'dosen-crud'                    => ['controllers/admin/Dosen.php', 'models/DosenModel.php'],
+    'mahasiswa-biodata'             => ['controllers/Profile.php', 'models/ProfileModel.php'],
+    'dosen-profile'                 => ['controllers/Profile.php', 'models/ProfileModel.php'],
+    'prodi-crud'                    => ['controllers/admin/Prodi.php', 'models/AdminProdiModel.php'],
+    's3-storage'                    => ['core/S3.php'],
+    'admin-mahasiswa'               => ['controllers/admin/Mahasiswa.php', 'models/MahasiswaModel.php'],
+    'admin-audit'                   => ['controllers/admin/AuditTrail.php', 'models/AuditTrailModel.php'],
+    'admin-tahun-akademik'          => ['controllers/admin/TahunAkademik.php', 'models/AdminTahunAkademikModel.php'],
+    'admin-topik-dosen'             => ['controllers/admin/TopikDosen.php', 'models/AdminTopikDosenModel.php'],
+    'admin-rubrik'                  => ['controllers/admin/Rubrik.php', 'models/AdminRubrikModel.php'],
+    'mahasiswa-pengajuan-judul'     => ['controllers/mahasiswa/PengajuanJudul.php', 'models/MahasiswaPengajuanJudulModel.php'],
+    'dosen-bimbingan'               => ['controllers/dosen/PengajuanJudul.php', 'models/DosenPengajuanJudulModel.php'],
+    'mahasiswa-bimbingan-sempro'    => ['controllers/mahasiswa/BimbinganSempro.php', 'models/MahasiswaBimbinganSemproModel.php'],
+    'mahasiswa-bimbingan-skripsi'   => ['controllers/mahasiswa/BimbinganSkripsi.php', 'models/MahasiswaBimbinganSkripsiModel.php'],
+    'dosen-topik'                   => ['controllers/dosen/TopikDosen.php', 'models/DosenTopikDosenModel.php'],
+    'mahasiswa-topik'               => ['controllers/mahasiswa/TopikDosen.php', 'models/MahasiswaTopikDosenModel.php'],
+    'admin-pengajuan-judul'         => ['controllers/admin/PengajuanJudul.php', 'models/AdminPengajuanJudulModel.php'],
+    'admin-lokasi'                  => ['controllers/admin/Lokasi.php', 'models/AdminLokasiModel.php'],
+    'admin-penjadwalan'             => ['controllers/admin/PenjadwalanSempro.php', 'controllers/admin/PenjadwalanSkripsi.php', 'models/AdminPenjadwalanModel.php'],
+    'dosen-penjadwalan'             => ['controllers/dosen/PenjadwalanSempro.php', 'controllers/dosen/PenjadwalanSkripsi.php', 'models/DosenPenjadwalanModel.php'],
+    'mahasiswa-penjadwalan'         => ['controllers/mahasiswa/PendaftaranSempro.php', 'models/MahasiswaPendaftaranSemproModel.php'],
+    'mahasiswa-pendaftaran-sempro'  => ['controllers/mahasiswa/PendaftaranSempro.php', 'models/MahasiswaPendaftaranSemproModel.php'],
+    'dosen-pengajuan-sempro'        => ['controllers/dosen/PengajuanSempro.php', 'models/DosenPengajuanSemproModel.php'],
+    'admin-pendaftaran-sempro'      => ['controllers/admin/PendaftaranSempro.php', 'models/AdminPendaftaranSemproModel.php'],
+    'dosen-bimbingan-sempro'        => ['controllers/dosen/BimbinganSempro.php', 'models/DosenBimbinganSemproModel.php'],
+    'dosen-bimbingan-skripsi'       => ['controllers/dosen/BimbinganSkripsi.php', 'models/DosenBimbinganSkripsiModel.php'],
+    'admin-bimbingan-sempro'        => ['controllers/admin/BimbinganSempro.php', 'models/AdminBimbinganSemproModel.php'],
+    'admin-bimbingan-skripsi'       => ['controllers/admin/BimbinganSkripsi.php', 'models/AdminBimbinganSkripsiModel.php'],
+    'root-preview-controllers'      => ['controllers/Dashboard.php', 'controllers/Forbidden.php', 'controllers/mahasiswa/HasilSempro.php'],
+    'admin-penilaian-sempro'        => ['controllers/admin/PenilaianSempro.php', 'models/AdminPenilaianSemproModel.php'],
+    'dosen-penilaian-sempro'        => ['controllers/dosen/PenilaianSempro.php', 'models/DosenPenilaianSemproModel.php'],
+    'revisi-sempro'                 => ['controllers/mahasiswa/RevisiSempro.php', 'controllers/dosen/RevisiSempro.php', 'controllers/admin/RevisiSempro.php'],
+    'pengajuan-skripsi'             => ['controllers/dosen/PengajuanSkripsi.php', 'models/DosenPengajuanSkripsiModel.php'],
+    'mahasiswa-pendaftaran-skripsi' => ['controllers/mahasiswa/PendaftaranSkripsi.php', 'models/MahasiswaPendaftaranSkripsiModel.php'],
+    'admin-pendaftaran-skripsi'     => ['controllers/admin/PendaftaranSkripsi.php', 'models/AdminPendaftaranSkripsiModel.php'],
+    'admin-penilaian-skripsi'       => ['controllers/admin/PenilaianSkripsi.php', 'models/AdminPenilaianSkripsiModel.php'],
+    'dosen-penilaian-skripsi'       => ['controllers/dosen/PenilaianSkripsi.php', 'controllers/mahasiswa/HasilSkripsi.php', 'models/DosenPenilaianSkripsiModel.php'],
+    'revisi-skripsi'                => ['controllers/mahasiswa/RevisiSkripsi.php', 'controllers/dosen/RevisiSkripsi.php', 'controllers/admin/RevisiSkripsi.php'],
+    'core-components'               => ['core/Router.php', 'core/Env.php', 'core/Loader.php'],
+    'upload-mime-detection'         => ['controllers/Profile.php', 'controllers/admin/PendaftaranSempro.php', 'controllers/mahasiswa/PendaftaranSempro.php', 'controllers/mahasiswa/RevisiSempro.php'],
+];
+
 $args           = array_slice($_SERVER['argv'] ?? [], 1);
 $selectedGroups = [];
 $selectedIds    = [];
@@ -358,6 +403,7 @@ if (empty($filteredCases)) {
     exit(1);
 }
 
+$projectRoot  = dirname(__DIR__, 2);
 $prevErrorLog = ini_get('error_log');
 $tmpErrorLog  = sys_get_temp_dir() . '/spirit_unit_test_error_' . getmypid() . '.log';
 @ini_set('error_log', $tmpErrorLog);
@@ -372,19 +418,18 @@ $resultsByGroup = [];
 foreach ($filteredCases as $tc) {
     $tcStart = microtime(true);
     $status  = 'PASS';
-    $errMsg  = null;
+    $diag    = null;
 
     try {
         ($tc['run'])();
         $passedCount++;
     } catch (Throwable $e) {
         $status = 'FAIL';
-        $relFile = str_replace('\\', '/', $e->getFile());
-        $errMsg = $e->getMessage() . ' (' . basename($relFile) . ':' . $e->getLine() . ')';
+        $diag   = TestFailureDiagnostics::formatFailureDetails($tc, $e, $projectRoot, $groupDefaultFiles);
         $failedCount++;
         $failures[] = [
-            'tc'    => $tc,
-            'error' => $errMsg,
+            'tc'   => $tc,
+            'diag' => $diag,
         ];
     }
 
@@ -392,7 +437,7 @@ foreach ($filteredCases as $tc) {
     $resultsByGroup[$tc['group']][] = [
         'tc'        => $tc,
         'status'    => $status,
-        'error'     => $errMsg,
+        'diag'      => $diag,
         'elapsedMs' => $elapsedMs,
     ];
 }
@@ -425,9 +470,32 @@ foreach ($resultsByGroup as $groupKey => $items) {
             $tc['title'],
             $item['elapsedMs']
         );
-        if ($item['status'] === 'FAIL' && $item['error'] !== null) {
-            echo "         ↳ Error: " . $item['error'] . "\n";
+        if ($item['status'] === 'FAIL' && is_array($item['diag'])) {
+            $d = $item['diag'];
+            echo "         ↳ File     : " . $d['suspects'] . "\n";
+            echo "         ↳ Prosedur : " . $d['target'] . "\n";
+            if ($d['origin'] !== null) {
+                echo "         ↳ Origin   : " . $d['origin'] . "\n";
+            }
+            echo "         ↳ Error    : " . $d['error'] . "\n";
         }
+    }
+}
+
+if (!empty($failures)) {
+    echo "\n================================================================================\n";
+    echo " RINGKASAN KEGAGALAN — LOKASI FILE & PROSEDUR TERDUGA (" . count($failures) . " FAIL)\n";
+    echo "================================================================================\n";
+    foreach ($failures as $idx => $fail) {
+        $tc = $fail['tc'];
+        $d  = $fail['diag'];
+        echo sprintf("  %d) %s — %s\n", $idx + 1, $tc['id'], $tc['title']);
+        echo "     File     : " . $d['suspects'] . "\n";
+        echo "     Prosedur : " . $d['target'] . "\n";
+        if ($d['origin'] !== null) {
+            echo "     Origin   : " . $d['origin'] . "\n";
+        }
+        echo "     Error    : " . $d['error'] . "\n";
     }
 }
 

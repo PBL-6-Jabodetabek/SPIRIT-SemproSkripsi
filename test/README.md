@@ -9,7 +9,7 @@ Dokumen ini menjelaskan arsitektur pengujian **Backend & E2E SPIRIT Academic (`S
 ```text
 test/
 ├── README.md                          # Dokumentasi & panduan eksekusi pengujian
-├── unit-test/                         # Unit & Component Integration Testing (39 Suites, 41 Groups, 344 Tests)
+├── unit-test/                         # Unit & Component Integration Testing (39 Suites, 41 Groups, 345 Tests)
 │   ├── TestBootstrap.php              # Master bootstrap loader & CLI fileinfo polyfill
 │   ├── run.php                        # CLI Test Runner utama (all, --group, --id, --category, --filter, --list)
 │   ├── harness/                       # Modul Arsitektur Test Harness
@@ -18,6 +18,7 @@ test/
 │   │   ├── TestMockStatement.php      # Virtual PDOStatement implementation
 │   │   ├── TestFileInterceptor.php    # Stream wrapper, stream_write, & 36 controller class aliases
 │   │   ├── BackendTestCase.php        # Test assertions, state reset, & offline S3Client mock handler
+│   │   ├── TestFailureDiagnostics.php # Pemetaan file aplikasi (Controller/Model/Core) & prosedur saat [FAIL]
 │   │   └── IdeHelper.php              # IDE stub declarations untuk seluruh 36 aliased controller
 │   ├── case/                          # 39 skrip pengujian otomatis backend (PHP 8.1+ strict_types)
 │   └── docs/                          # 37 dokumen spesifikasi skenario uji (Markdown TC_*.md)
@@ -47,7 +48,7 @@ Seluruh unit test berjalan **100% offline di memori** (menggunakan `TestMockPDO`
 php test/unit-test/run.php --list
 ```
 
-### 2.2 Menjalankan Seluruh Unit Test (`344 Test Cases`)
+### 2.2 Menjalankan Seluruh Unit Test (`345 Test Cases`)
 ```bash
 php test/unit-test/run.php
 ```

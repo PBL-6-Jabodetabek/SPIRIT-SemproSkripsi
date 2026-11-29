@@ -12,3 +12,4 @@
 | `TC-CORE-004` | Positif | P1 | Registrasi 12 rute CRUD oleh `Router::resource()` | Mendaftarkan seluruh 12 kombinasi URI CRUD (`index`, `create`, `store`, `detail`, `edit`, `update`, `delete`). |
 | `TC-CORE-005` | Positif | P1 | Parsing berkas `.env` pada `loadEnv()` & konversi tipe di `env()` | Mengabaikan komentar `#`, membersihkan tanda kutip, tidak menimpa env yang sudah ada, dan mengonversi `(true)`/`false`/`null`/default. |
 | `TC-CORE-006` | Positif | P1 | Ekstraksi variabel view pada `Loader::view()` | Mengekstrak array `$data` ke scope template PHP dan merender output tanpa error. |
+| `TC-CORE-007` | Positif | P1 | Pemetaan file aplikasi & prosedur pada `TestFailureDiagnostics::formatFailureDetails()` | Memetakan file `[Controller]`/`[Model]`/`[Core]` serta `Origin` prosedur aplikasi saat exception dilempar. |

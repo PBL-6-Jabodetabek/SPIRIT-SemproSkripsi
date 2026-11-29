@@ -45,6 +45,7 @@ require_once __DIR__ . '/harness/TestMockStatement.php';
 require_once __DIR__ . '/harness/TestMockPDO.php';
 require_once __DIR__ . '/harness/TestFileInterceptor.php';
 require_once __DIR__ . '/harness/BackendTestCase.php';
+require_once __DIR__ . '/harness/TestFailureDiagnostics.php';
 
 // Pasang interceptor stream & inisialisasi koneksi Mock PDO di memori
 global $conn;

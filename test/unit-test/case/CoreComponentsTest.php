@@ -167,6 +167,50 @@ function getCoreComponentsTestCases(): array
                 BackendTestCase::assertContainsString('403', $res->body);
             },
         ],
+        [
+            'id'       => 'TC-CORE-007',
+            'group'    => 'core-components',
+            'category' => 'Positif',
+            'priority' => 'P1',
+            'title'    => 'TestFailureDiagnostics memetakan file aplikasi (Controller/Model/Core) dan prosedur sumber kegagalan dengan akurat',
+            'target'   => 'TestFailureDiagnostics::formatFailureDetails(), extractAppOrigin() [core/Router.php]',
+            'run'      => function (): void {
+                $projectRoot = dirname(__DIR__, 3);
+
+                // 1) Assertion failure pada test case Controller & Model -> memetakan file Controller & Model
+                $sampleTc = [
+                    'id'     => 'TC-SAMPLE-001',
+                    'group'  => 'dosen-crud',
+                    'target' => 'Dosen::store(), DosenModel::create()',
+                ];
+                $diagAssert = TestFailureDiagnostics::formatFailureDetails(
+                    $sampleTc,
+                    new RuntimeException('Expected 200, got 500'),
+                    $projectRoot
+                );
+                BackendTestCase::assertContainsString('controllers/admin/Dosen.php [Controller]', $diagAssert['suspects']);
+                BackendTestCase::assertContainsString('models/DosenModel.php [Model]', $diagAssert['suspects']);
+                BackendTestCase::assertEquals('Dosen::store(), DosenModel::create()', $diagAssert['target']);
+
+                // 2) Exception runtime yang dilempar langsung di kode aplikasi (core/S3.php::uploadFile) -> origin terdeteksi
+                require_once $projectRoot . '/core/S3.php';
+                $caught = null;
+                try {
+                    S3::uploadFile('test/key.pdf', $projectRoot . '/tidak-ada-' . bin2hex(random_bytes(4)) . '.pdf');
+                } catch (Throwable $ex) {
+                    $caught = $ex;
+                }
+                BackendTestCase::assertNotNull($caught);
+                $diagOrigin = TestFailureDiagnostics::formatFailureDetails(
+                    ['id' => 'TC-SAMPLE-002', 'group' => 's3-storage', 'target' => 'S3::uploadFile()'],
+                    $caught,
+                    $projectRoot
+                );
+                BackendTestCase::assertNotNull($diagOrigin['origin']);
+                BackendTestCase::assertContainsString('core/S3.php [Core]', (string) $diagOrigin['origin']);
+                BackendTestCase::assertContainsString('S3::uploadFile()', (string) $diagOrigin['origin']);
+            },
+        ],
     ];
 }
 
