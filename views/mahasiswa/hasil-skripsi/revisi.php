@@ -46,7 +46,7 @@ $revisionNotes = [
 <main class="mx-auto max-w-4xl space-y-6 font-sans">
     <!-- Breadcrumb / Tombol Kembali -->
     <div>
-        <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil" class="inline-flex items-center gap-2 text-sm font-semibold text-neutral-dark transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light rounded-lg">
+        <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-800 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light rounded-lg">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m15 18-6-6 6-6"></path>
                 <path d="M20 12H9"></path>
@@ -67,15 +67,15 @@ $revisionNotes = [
                         Lulus dengan Revisi
                     </span>
                 </div>
-                <h1 class="text-2xl font-bold tracking-tight text-neutral-dark mt-2">
+                <h1 class="text-2xl font-bold tracking-tight text-slate-800 mt-2">
                     <?= $escape($studentName) ?>
                 </h1>
-                <p class="text-sm font-semibold text-neutral-muted">
-                    NIM: <span class="text-neutral-dark"><?= $escape($studentNim) ?></span> · Prodi <?= $escape($studentProdi) ?>
+                <p class="text-sm font-semibold text-slate-500">
+                    NIM: <span class="text-slate-800"><?= $escape($studentNim) ?></span> · Prodi <?= $escape($studentProdi) ?>
                 </p>
                 <div class="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
-                    <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Judul Skripsi</p>
-                    <p class="mt-1 text-sm font-medium text-neutral-dark leading-relaxed">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Judul Skripsi</p>
+                    <p class="mt-1 text-sm font-medium text-slate-800 leading-relaxed">
                         <?= $escape($thesisTitle) ?>
                     </p>
                 </div>
@@ -86,7 +86,7 @@ $revisionNotes = [
     <!-- CARD STATUS REVISI (OFFLINE / DI LUAR SISTEM) -->
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4" aria-labelledby="status-revisi-heading">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 id="status-revisi-heading" class="text-base font-bold text-neutral-dark">
+            <h2 id="status-revisi-heading" class="text-base font-bold text-slate-800">
                 Status Pelaksanaan Revisi
             </h2>
             <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 border border-blue-200">
@@ -118,16 +118,16 @@ $revisionNotes = [
         <!-- Detail Informasi Kontak & Batas Waktu -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
             <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
-                <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Ketua Penguji</p>
-                <p class="mt-1 text-sm font-bold text-neutral-dark"><?= $escape($chairName) ?></p>
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Ketua Penguji</p>
+                <p class="mt-1 text-sm font-bold text-slate-800"><?= $escape($chairName) ?></p>
             </div>
             <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
-                <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Tanggal Sidang</p>
-                <p class="mt-1 text-sm font-bold text-neutral-dark"><?= $escape($sidangDate) ?></p>
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Tanggal Sidang</p>
+                <p class="mt-1 text-sm font-bold text-slate-800"><?= $escape($sidangDate) ?></p>
             </div>
             <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
-                <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Batas Waktu Revisi</p>
-                <p class="mt-1 text-sm font-bold text-semantic-danger"><?= $escape($deadlineDate) ?></p>
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Batas Waktu Revisi</p>
+                <p class="mt-1 text-sm font-bold text-red-700"><?= $escape($deadlineDate) ?></p>
             </div>
         </div>
     </section>
@@ -136,14 +136,14 @@ $revisionNotes = [
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4" aria-labelledby="catatan-revisi-heading">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
-                <h2 id="catatan-revisi-heading" class="text-base font-bold text-neutral-dark">
+                <h2 id="catatan-revisi-heading" class="text-base font-bold text-slate-800">
                     Daftar Catatan Revisi Dewan Penguji
                 </h2>
-                <p class="text-xs text-neutral-muted mt-0.5">
+                <p class="text-xs text-slate-500 mt-0.5">
                     Gunakan poin perbaikan berikut sebagai panduan konsultasi dan perbaikan dokumen offline Anda.
                 </p>
             </div>
-            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-neutral-dark">
+            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800">
                 4 Dosen
             </span>
         </div>
@@ -153,12 +153,12 @@ $revisionNotes = [
                 <div class="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
                         <div class="flex items-center gap-2.5">
-                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md <?= !empty($item['is_chair']) ? 'bg-primary text-white' : 'bg-slate-100 text-neutral-dark' ?> text-xs font-bold">
+                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md <?= !empty($item['is_chair']) ? 'bg-primary text-white' : 'bg-slate-100 text-slate-800' ?> text-xs font-bold">
                                 <?= $index + 1 ?>
                             </span>
                             <div>
-                                <p class="text-sm font-bold text-neutral-dark"><?= $escape($item['dosen']) ?></p>
-                                <p class="text-xs font-medium <?= !empty($item['is_chair']) ? 'text-primary font-semibold' : 'text-neutral-muted' ?>">
+                                <p class="text-sm font-bold text-slate-800"><?= $escape($item['dosen']) ?></p>
+                                <p class="text-xs font-medium <?= !empty($item['is_chair']) ? 'text-primary font-semibold' : 'text-slate-500' ?>">
                                     <?= $escape($item['peran']) ?>
                                 </p>
                             </div>
@@ -170,7 +170,7 @@ $revisionNotes = [
                         <?php endif; ?>
                     </div>
                     <div class="mt-3 pl-8 sm:pl-8.5">
-                        <p class="text-xs text-neutral-dark leading-relaxed font-medium">
+                        <p class="text-xs text-slate-800 leading-relaxed font-medium">
                             <?= nl2br($escape($item['catatan'])) ?>
                         </p>
                     </div>
@@ -180,8 +180,8 @@ $revisionNotes = [
 
         <!-- Petunjuk Alur Offline -->
         <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 mt-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-dark">Langkah Setelah Revisi Selesai Disetujui:</h3>
-            <ol class="mt-2 list-decimal list-inside space-y-1 text-xs text-neutral-muted leading-relaxed">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Langkah Setelah Revisi Selesai Disetujui:</h3>
+            <ol class="mt-2 list-decimal list-inside space-y-1 text-xs text-slate-500 leading-relaxed">
                 <li>Bawa draf skripsi dan lembar persetujuan revisi fisik ke seluruh anggota dewan penguji dan pembimbing.</li>
                 <li>Setelah semua tanda tangan terpenuhi, serahkan lembar bukti kepada <strong>Ketua Penguji</strong>.</li>
                 <li>Ketua Penguji akan menekan tombol konfirmasi di sistem untuk mengupdate <strong>Berita Acara</strong> dan menerbitkan <strong>Surat Keputusan (SK) Kelulusan</strong> Anda secara otomatis.</li>

@@ -50,7 +50,7 @@ $badgeStatus = match ($statusFinal) {
     'Lulus' => [
         'bg' => 'bg-emerald-50',
         'border' => 'border-emerald-200',
-        'text' => 'text-semantic-success',
+        'text' => 'text-emerald-700',
         'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />',
     ],
     'Lulus dengan Revisi' => [
@@ -62,7 +62,7 @@ $badgeStatus = match ($statusFinal) {
     default => [
         'bg' => 'bg-red-50',
         'border' => 'border-red-200',
-        'text' => 'text-semantic-danger',
+        'text' => 'text-red-700',
         'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />',
     ],
 };
@@ -71,7 +71,7 @@ $badgeStatus = match ($statusFinal) {
 <main class="mx-auto max-w-4xl space-y-6 font-sans">
     <!-- Breadcrumb / Tombol Navigasi Kembali -->
     <div>
-        <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil" class="inline-flex items-center gap-2 text-sm font-semibold text-neutral-dark transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light rounded-lg">
+        <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-800 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light rounded-lg">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m15 18-6-6 6-6"></path>
                 <path d="M20 12H9"></path>
@@ -88,19 +88,19 @@ $badgeStatus = match ($statusFinal) {
                     <span class="rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                         Sidang Skripsi
                     </span>
-                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-neutral-dark">
+                    <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
                         Semester Genap 2026/2027
                     </span>
                 </div>
-                <h1 class="text-2xl font-bold tracking-tight text-neutral-dark mt-2">
+                <h1 class="text-2xl font-bold tracking-tight text-slate-800 mt-2">
                     <?= $escape($studentName) ?>
                 </h1>
-                <p class="text-sm font-semibold text-neutral-muted">
-                    NIM: <span class="text-neutral-dark"><?= $escape($studentNim) ?></span> · Prodi <?= $escape($studentProdi) ?>
+                <p class="text-sm font-semibold text-slate-500">
+                    NIM: <span class="text-slate-800"><?= $escape($studentNim) ?></span> · Prodi <?= $escape($studentProdi) ?>
                 </p>
                 <div class="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
-                    <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Judul Skripsi</p>
-                    <p class="mt-1 text-sm font-medium text-neutral-dark leading-relaxed">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Judul Skripsi</p>
+                    <p class="mt-1 text-sm font-medium text-slate-800 leading-relaxed">
                         <?= $escape($thesisTitle) ?>
                     </p>
                 </div>
@@ -111,10 +111,10 @@ $badgeStatus = match ($statusFinal) {
     <!-- 1. CARD HASIL SIDANG: Total Nilai, Status Final (Draft), & Catatan Revisi 4 Dosen -->
     <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6" aria-labelledby="heading-hasil-sidang">
         <div class="border-b border-slate-100 pb-4">
-            <h2 id="heading-hasil-sidang" class="text-lg font-bold text-neutral-dark">
+            <h2 id="heading-hasil-sidang" class="text-lg font-bold text-slate-800">
                 Hasil Evaluasi Sidang Skripsi
             </h2>
-            <p class="text-xs text-neutral-muted mt-0.5">
+            <p class="text-xs text-slate-500 mt-0.5">
                 Rangkuman keputusan dewan penguji dan rekap catatan perbaikan tugas akhir.
             </p>
         </div>
@@ -124,12 +124,12 @@ $badgeStatus = match ($statusFinal) {
             <!-- Box Total Nilai -->
             <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-neutral-muted">Total Nilai Sidang</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Nilai Sidang</p>
                     <div class="mt-1 flex items-baseline gap-1">
-                        <span class="text-3xl font-extrabold text-neutral-dark tabular-nums"><?= number_format($totalScore, 2) ?></span>
-                        <span class="text-sm font-bold text-neutral-muted">/ <?= (int)$maxScore ?></span>
+                        <span class="text-3xl font-extrabold text-slate-800 tabular-nums"><?= number_format($totalScore, 2) ?></span>
+                        <span class="text-sm font-bold text-slate-500">/ <?= (int)$maxScore ?></span>
                     </div>
-                    <p class="text-xs text-neutral-muted mt-1">Rata-rata akumulasi dari 4 dosen penilai</p>
+                    <p class="text-xs text-slate-500 mt-1">Rata-rata akumulasi dari 4 dosen penilai</p>
                 </div>
                 <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
                     <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -147,7 +147,7 @@ $badgeStatus = match ($statusFinal) {
                 <div>
                     <div class="flex items-center gap-1.5">
                         <p class="text-xs font-bold uppercase tracking-wider <?= $badgeStatus['text'] ?>">Status Final (Draft)</p>
-                        <span class="rounded bg-white/70 px-1.5 py-0.5 text-xs font-semibold text-neutral-dark">Ketua Penguji</span>
+                        <span class="rounded bg-white/70 px-1.5 py-0.5 text-xs font-semibold text-slate-800">Ketua Penguji</span>
                     </div>
                     <p class="mt-1 text-xl font-bold <?= $badgeStatus['text'] ?>">
                         <?= $escape($statusFinal) ?>
@@ -165,10 +165,10 @@ $badgeStatus = match ($statusFinal) {
         <!-- Daftar Catatan Revisi dari Keempat Dosen -->
         <div class="space-y-4 pt-2">
             <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-dark">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-800">
                     Catatan Revisi Dewan Penguji (4 Dosen)
                 </h3>
-                <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-neutral-muted">
+                <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500">
                     <?= count($revisionNotes) ?> Catatan
                 </span>
             </div>
@@ -178,12 +178,12 @@ $badgeStatus = match ($statusFinal) {
                     <div class="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300">
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
                             <div class="flex items-center gap-2.5">
-                                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md <?= !empty($item['is_chair']) ? 'bg-primary text-white' : 'bg-slate-100 text-neutral-dark' ?> text-xs font-bold">
+                                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md <?= !empty($item['is_chair']) ? 'bg-primary text-white' : 'bg-slate-100 text-slate-800' ?> text-xs font-bold">
                                     <?= $index + 1 ?>
                                 </span>
                                 <div>
-                                    <p class="text-sm font-bold text-neutral-dark"><?= $escape($item['dosen']) ?></p>
-                                    <p class="text-xs font-medium <?= !empty($item['is_chair']) ? 'text-primary' : 'text-neutral-muted' ?>">
+                                    <p class="text-sm font-bold text-slate-800"><?= $escape($item['dosen']) ?></p>
+                                    <p class="text-xs font-medium <?= !empty($item['is_chair']) ? 'text-primary' : 'text-slate-500' ?>">
                                         <?= $escape($item['peran']) ?>
                                     </p>
                                 </div>
@@ -195,7 +195,7 @@ $badgeStatus = match ($statusFinal) {
                             <?php endif; ?>
                         </div>
                         <div class="mt-3 pl-8 sm:pl-8.5">
-                            <p class="text-xs text-neutral-dark leading-relaxed font-medium">
+                            <p class="text-xs text-slate-800 leading-relaxed font-medium">
                                 <?= nl2br($escape($item['catatan'])) ?>
                             </p>
                         </div>
@@ -216,13 +216,13 @@ $badgeStatus = match ($statusFinal) {
                 </svg>
             </div>
             <div class="min-w-0 flex-1">
-                <h2 id="heading-konfirmasi" class="text-base font-bold text-neutral-dark">
+                <h2 id="heading-konfirmasi" class="text-base font-bold text-slate-800">
                     Konfirmasi Penerimaan Hasil Sidang Skripsi
                 </h2>
-                <p class="text-sm font-semibold text-neutral-dark mt-1">
+                <p class="text-sm font-semibold text-slate-800 mt-1">
                     Apakah Anda menerima hasil sidang ini?
                 </p>
-                <p class="text-xs text-neutral-muted mt-1 leading-relaxed">
+                <p class="text-xs text-slate-500 mt-1 leading-relaxed">
                     Dengan menekan <strong>Terima Hasil</strong>, Anda menyetujui seluruh nilai akhir dan berkewajiban menyelesaikan catatan revisi dari keempat dewan penilai. Jika Anda memilih <strong>Tolak Hasil</strong>, status kelulusan akan dibatalkan.
                 </p>
             </div>
