@@ -468,6 +468,18 @@ $currentMember = $displayMembers[0];
                             }
                         }
                         ?>
+                        <?php
+                        $otherAssessorsSum = 0.0;
+                        $otherAssessorsReady = true;
+                        foreach ((array) ($member['assessors'] ?? []) as $aItem) {
+                            if ((string) ($aItem['dosen_id'] ?? '') !== $loggedInDosenId) {
+                                $otherAssessorsSum += (float) ($aItem['total_score'] ?? 0);
+                                if (empty($aItem['all_filled'])) {
+                                    $otherAssessorsReady = false;
+                                }
+                            }
+                        }
+                        ?>
                         <div class="pt-4 border-t border-slate-100 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <label for="keputusanSidang-<?= $memberIndex ?>" class="block text-xs font-bold uppercase tracking-wider text-slate-800">
@@ -485,6 +497,8 @@ $currentMember = $displayMembers[0];
                                 name="keputusan_final[<?= $escape($memberTaId) ?>]"
                                 data-keputusan-select="true"
                                 data-member-ta="<?= $escape($memberTaId) ?>"
+                                data-other-sum="<?= $escape((string) $otherAssessorsSum) ?>"
+                                data-others-ready="<?= $otherAssessorsReady ? '1' : '0' ?>"
                                 data-searchable="false"
                                 <?= $memberDecision !== '' ? 'data-user-changed="true"' : '' ?>
                                 <?= $canGrade ? '' : 'disabled' ?>
@@ -632,16 +646,28 @@ $currentMember = $displayMembers[0];
 
                 <!-- TOMBOL KIRIM HASIL (HANYA MUNCUL JIKA KETUA PENGUJI) -->
                 <?php if ($isChair): ?>
+                    <?php
+                    $allMembersAssessorsFilled = !empty($displayMembers);
+                    foreach ($displayMembers as $mItem) {
+                        if (empty($mItem['all_assessors_filled'])) {
+                            $allMembersAssessorsFilled = false;
+                            break;
+                        }
+                    }
+                    $canCloseSession = $canGrade && $allMembersAssessorsFilled;
+                    ?>
                     <div class="border-t border-slate-100 pt-5 space-y-3">
                         <p class="text-xs text-slate-500">
-                            Pastikan nilai dan keputusan sidang untuk <?= $isGroup ? 'masing-masing mahasiswa' : 'mahasiswa' ?> sudah ditetapkan sebelum menutup sesi.
+                            <?= $allMembersAssessorsFilled
+                                ? ('Pastikan nilai dan keputusan sidang untuk ' . ($isGroup ? 'masing-masing mahasiswa' : 'mahasiswa') . ' sudah ditetapkan sebelum menutup sesi.')
+                                : 'Tombol akan aktif setelah keempat penilai (Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing) menyimpan seluruh komponen penilaiannya.' ?>
                         </p>
 
                         <!-- Tombol Kirim Hasil & Tutup Sidang (bg-emerald-600) -->
                         <button
                             type="submit"
                             formaction="<?= $escape($baseActionUrl . '/tutup') ?>"
-                            <?= $canGrade ? '' : 'disabled' ?>
+                            <?= $canCloseSession ? '' : 'disabled' ?>
                             class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
                         >
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -757,9 +783,29 @@ document.addEventListener('DOMContentLoaded', function () {
             applyBadgeState(badgeEl, filledCount, finalScore);
 
             const memberSelect = document.querySelector('[data-keputusan-select="true"][data-member-ta="' + taId + '"]');
-            if (memberSelect && !memberSelect.dataset.userChanged && filledCount === memberInputCount) {
-                memberSelect.value = finalScore >= minScore ? 'Lulus dengan Revisi' : 'Tidak Lulus';
-                updateKeputusanNotice(memberSelect);
+            if (memberSelect && filledCount === memberInputCount) {
+                const otherSum = parseFloat(memberSelect.dataset.otherSum || '0') || 0;
+                const overallSum = Math.round((otherSum + finalScore) * 100) / 100;
+
+                const optLulus = memberSelect.querySelector('option[value="Lulus"]');
+                const optRevisi = memberSelect.querySelector('option[value="Lulus dengan Revisi"]');
+                const optTidakLulus = memberSelect.querySelector('option[value="Tidak Lulus"]');
+
+                if (overallSum < minScore) {
+                    if (optLulus) optLulus.disabled = true;
+                    if (optRevisi) optRevisi.disabled = true;
+                    if (optTidakLulus) optTidakLulus.disabled = false;
+                    memberSelect.value = 'Tidak Lulus';
+                    updateKeputusanNotice(memberSelect);
+                } else {
+                    if (optLulus) optLulus.disabled = false;
+                    if (optRevisi) optRevisi.disabled = false;
+                    if (optTidakLulus) optTidakLulus.disabled = true;
+                    if (!memberSelect.dataset.userChanged || memberSelect.value === 'Tidak Lulus' || memberSelect.value === '') {
+                        memberSelect.value = 'Lulus dengan Revisi';
+                    }
+                    updateKeputusanNotice(memberSelect);
+                }
             }
         });
     }

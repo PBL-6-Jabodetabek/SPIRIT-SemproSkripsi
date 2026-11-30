@@ -674,11 +674,6 @@ class DosenPenilaianSkripsiModel
                 $memberScores = is_array($scoresInput[$memberTaId] ?? null) ? $scoresInput[$memberTaId] : [];
                 $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
                 $rawDecision = isset($decisionsInput[$memberTaId]) ? trim((string) $decisionsInput[$memberTaId]) : '';
-                if (!empty($decisionsInput) && $rawDecision === '') {
-                    throw new RuntimeException(
-                        "Keputusan sidang untuk mahasiswa {$memberName} wajib dipilih sebelum menutup sesi."
-                    );
-                }
                 if ($rawDecision !== '' && !in_array($rawDecision, ['Lulus', 'Lulus dengan Revisi', 'Tidak Lulus'], true)) {
                     throw new RuntimeException("Keputusan sidang untuk mahasiswa {$memberName} tidak valid.");
                 }
@@ -859,28 +854,28 @@ class DosenPenilaianSkripsiModel
                 }
 
                 $totalScore = (float) $item['total_score'];
+                $totalSumFour = (float) ($item['total_sum'] ?? $totalScore);
                 $decision = (string) ($item['decision'] ?? '');
-                if ($decision === 'Lulus') {
-                    $accepted = true;
-                    $statusLabel = 'Diterima';
-                    $newStatus = 'lulus';
-                    $keputusanFinal = 'Lulus';
-                } elseif ($decision === 'Lulus dengan Revisi') {
-                    $accepted = true;
-                    $statusLabel = 'Diterima';
-                    $newStatus = 'revisi_skripsi';
-                    $keputusanFinal = 'Lulus dengan Revisi';
-                } elseif ($decision === 'Tidak Lulus') {
+                if ($totalSumFour < $minimumScore) {
                     $accepted = false;
                     $statusLabel = 'Tidak Diterima';
                     $newStatus = 'bimbingan_skripsi';
                     $keputusanFinal = 'Tidak Lulus';
                 } else {
-                    $accepted = $totalScore >= $minimumScore;
-                    $statusLabel = $accepted ? 'Diterima' : 'Tidak Diterima';
-                    // Jika diterima -> revisi_skripsi. Jika ditolak -> bimbingan_skripsi (kembali bimbingan)
-                    $newStatus = $accepted ? 'revisi_skripsi' : 'bimbingan_skripsi';
-                    $keputusanFinal = $accepted ? 'Lulus dengan Revisi' : 'Tidak Lulus';
+                    if ($decision === '') {
+                        throw new RuntimeException(
+                            "Keputusan sidang (Lulus atau Lulus dengan Revisi) untuk mahasiswa {$memberRow['nama_lengkap']} wajib dipilih karena total nilai memenuhi batas minimum."
+                        );
+                    }
+                    if ($decision === 'Tidak Lulus') {
+                        throw new RuntimeException(
+                            "Total nilai akhir mahasiswa {$memberRow['nama_lengkap']} sudah memenuhi batas minimum kelulusan, sehingga keputusan harus Lulus atau Lulus dengan Revisi."
+                        );
+                    }
+                    $accepted = true;
+                    $statusLabel = 'Diterima';
+                    $newStatus = $decision === 'Lulus' ? 'lulus' : 'revisi_skripsi';
+                    $keputusanFinal = $decision === 'Lulus' ? 'Lulus' : 'Lulus dengan Revisi';
                 }
                 $bimbinganSebelum = $this->countAcceptedSkripsiBimbingan($memberTaId, $memberTahunId);
                 $minBimbinganBaru = $accepted ? null : ($bimbinganSebelum + 1);
