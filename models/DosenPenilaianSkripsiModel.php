@@ -144,6 +144,7 @@ class DosenPenilaianSkripsiModel
             $revision = '';
             $revisionHiddenByDelay = false;
             $statusHasil = null;
+            $keputusanFinal = null;
             $minBimbinganBaru = null;
 
             if ($snapshot !== null) {
@@ -154,6 +155,7 @@ class DosenPenilaianSkripsiModel
                 }
                 $revision = (string) ($snapshot['catatan_revisi'] ?? '');
                 $statusHasil = (string) ($snapshot['status'] ?? '');
+                $keputusanFinal = isset($snapshot['keputusan_final']) ? (string) $snapshot['keputusan_final'] : null;
                 if (isset($snapshot['min_bimbingan_baru'])) {
                     $minBimbinganBaru = (int) $snapshot['min_bimbingan_baru'];
                 }
@@ -252,6 +254,7 @@ class DosenPenilaianSkripsiModel
                 'all_filled'               => $allFilled,
                 'meets_minimum'            => $allFilled && $totalScore >= $minimumScore,
                 'status_hasil'             => $statusHasil,
+                'keputusan_final'          => $keputusanFinal,
             ];
         }
 
@@ -446,7 +449,7 @@ class DosenPenilaianSkripsiModel
             $rubrik = $this->fetchSkripsiRubrik((string) $schedule['tahun_akademik_id']);
             $components = $rubrik !== null ? $this->fetchRubrikComponents((string) $rubrik['id']) : [];
             if (empty($components)) {
-                throw new RuntimeException('Rubrik penilaian sidang skripsi belum tersedia atau belum memiliki komponen.');
+                throw new RuntimeException('Rubrik penilaian sidang skripsi belum tersedia atau belum memiliki komponen. Silakan hubungi Admin untuk memperbaiki rubrik penilaian.');
             }
 
             $memberRows = $this->fetchSessionMembers($schedule, $jadwalId, false);
@@ -518,7 +521,8 @@ class DosenPenilaianSkripsiModel
         string $dosenId,
         string $userId,
         array $scoresInput,
-        array $revisionsInput
+        array $revisionsInput,
+        array $decisionsInput = []
     ): array {
         if (!Uuid::isValid($jadwalId) || !Uuid::isValid($dosenId) || !Uuid::isValid($userId)) {
             throw new RuntimeException('Data penilaian tidak valid.');
@@ -548,7 +552,7 @@ class DosenPenilaianSkripsiModel
             $rubrik = $this->fetchSkripsiRubrik((string) $schedule['tahun_akademik_id']);
             $components = $rubrik !== null ? $this->fetchRubrikComponents((string) $rubrik['id']) : [];
             if (empty($components)) {
-                throw new RuntimeException('Rubrik penilaian sidang skripsi belum memiliki komponen penilaian.');
+                throw new RuntimeException('Rubrik penilaian sidang skripsi belum memiliki komponen penilaian. Silakan hubungi Admin untuk memperbaiki rubrik penilaian.');
             }
 
             $maxScore = 0.0;
@@ -566,6 +570,8 @@ class DosenPenilaianSkripsiModel
                 throw new RuntimeException('Tidak ada mahasiswa terdaftar pada sesi sidang skripsi ini.');
             }
 
+            $linkedJadwalIds = $this->getLinkedJadwalIds($jadwalId, array_column($memberRows, 'tugas_akhir_id'), $schedule);
+
             $examiners = $this->fetchExaminers((string) $schedule['tugas_akhir_id']);
             $timezone = new DateTimeZone(self::TIMEZONE);
             $closedAtIso = (new DateTimeImmutable('now', $timezone))->format('Y-m-d H:i:sP');
@@ -577,6 +583,15 @@ class DosenPenilaianSkripsiModel
                 $memberName = (string) $memberRow['nama_lengkap'];
                 $memberScores = is_array($scoresInput[$memberTaId] ?? null) ? $scoresInput[$memberTaId] : [];
                 $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
+                $rawDecision = isset($decisionsInput[$memberTaId]) ? trim((string) $decisionsInput[$memberTaId]) : '';
+                if (!empty($decisionsInput) && $rawDecision === '') {
+                    throw new RuntimeException(
+                        "Keputusan sidang untuk mahasiswa {$memberName} wajib dipilih sebelum menutup sesi."
+                    );
+                }
+                if ($rawDecision !== '' && !in_array($rawDecision, ['Lulus', 'Lulus dengan Revisi', 'Tidak Lulus'], true)) {
+                    throw new RuntimeException("Keputusan sidang untuk mahasiswa {$memberName} tidak valid.");
+                }
 
                 $parsedScores = [];
                 $totalScore = 0.0;
@@ -607,6 +622,7 @@ class DosenPenilaianSkripsiModel
                     'scores'        => $parsedScores,
                     'total_score'   => round($totalScore, 2),
                     'revision_note' => $revisionNote,
+                    'decision'      => $rawDecision,
                 ];
             }
 
@@ -643,10 +659,29 @@ class DosenPenilaianSkripsiModel
                 }
 
                 $totalScore = (float) $item['total_score'];
-                $accepted = $totalScore >= $minimumScore;
-                $statusLabel = $accepted ? 'Diterima' : 'Tidak Diterima';
-                // Jika diterima -> revisi_skripsi. Jika ditolak -> bimbingan_skripsi (kembali bimbingan)
-                $newStatus = $accepted ? 'revisi_skripsi' : 'bimbingan_skripsi';
+                $decision = (string) ($item['decision'] ?? '');
+                if ($decision === 'Lulus') {
+                    $accepted = true;
+                    $statusLabel = 'Diterima';
+                    $newStatus = 'lulus';
+                    $keputusanFinal = 'Lulus';
+                } elseif ($decision === 'Lulus dengan Revisi') {
+                    $accepted = true;
+                    $statusLabel = 'Diterima';
+                    $newStatus = 'revisi_skripsi';
+                    $keputusanFinal = 'Lulus dengan Revisi';
+                } elseif ($decision === 'Tidak Lulus') {
+                    $accepted = false;
+                    $statusLabel = 'Tidak Diterima';
+                    $newStatus = 'bimbingan_skripsi';
+                    $keputusanFinal = 'Tidak Lulus';
+                } else {
+                    $accepted = $totalScore >= $minimumScore;
+                    $statusLabel = $accepted ? 'Diterima' : 'Tidak Diterima';
+                    // Jika diterima -> revisi_skripsi. Jika ditolak -> bimbingan_skripsi (kembali bimbingan)
+                    $newStatus = $accepted ? 'revisi_skripsi' : 'bimbingan_skripsi';
+                    $keputusanFinal = $accepted ? 'Lulus dengan Revisi' : 'Tidak Lulus';
+                }
                 $bimbinganSebelum = $this->countAcceptedSkripsiBimbingan($memberTaId, $memberTahunId);
                 $minBimbinganBaru = $accepted ? null : ($bimbinganSebelum + 1);
 
@@ -655,7 +690,9 @@ class DosenPenilaianSkripsiModel
                 $snapshotPayload = json_encode([
                     'event'              => 'session_closed',
                     'jadwal_id'          => $jadwalId,
+                    'jadwal_ids'         => $linkedJadwalIds,
                     'status'             => $statusLabel,
+                    'keputusan_final'    => $keputusanFinal,
                     'total_score'        => $totalScore,
                     'minimum_score'      => $minimumScore,
                     'max_score'          => $maxScore,
@@ -697,9 +734,10 @@ class DosenPenilaianSkripsiModel
                 ];
             }
 
-            // Tandai jadwal selesai (status = false agar sesi terkunci)
-            $updateJadwalStmt = $this->db->prepare('UPDATE jadwal SET status = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-            $updateJadwalStmt->execute([$jadwalId]);
+            // Tandai jadwal dan jadwal anggota kelompok terkait selesai (status = false agar sesi terkunci)
+            $closePlaceholders = implode(',', array_fill(0, count($linkedJadwalIds), '?'));
+            $updateJadwalStmt = $this->db->prepare("UPDATE jadwal SET status = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id IN ($closePlaceholders)");
+            $updateJadwalStmt->execute($linkedJadwalIds);
 
             AuditTrailModel::log('UPDATE', 'jadwal', [
                 'id'          => $jadwalId,
@@ -893,6 +931,7 @@ class DosenPenilaianSkripsiModel
                 'minimum_score'   => $minSkripsi,
                 'max_score'       => $maxScore,
                 'status'          => $statusLabel,
+                'keputusan_final' => $snap !== null ? (string) ($snap['keputusan_final'] ?? '') : '',
                 'revision'        => $catatanRevisi,
                 'reviewer'        => $chairName,
                 'reviewer_role'   => 'Ketua Penguji',
@@ -943,12 +982,19 @@ class DosenPenilaianSkripsiModel
      */
     public function getSessionStatusesForSchedules(array $jadwalIds): array
     {
-        $validIds = array_values(array_filter($jadwalIds, static fn ($id) => is_string($id) && Uuid::isValid($id)));
+        $validIds = array_values(array_unique(array_filter($jadwalIds, static fn ($id) => is_string($id) && Uuid::isValid($id))));
         if (empty($validIds)) {
             return [];
         }
 
-        $placeholders = implode(',', array_fill(0, count($validIds), '?'));
+        $linkedMap = $this->resolveLinkedJadwalIdsMap($validIds);
+        $reverseIndex = [];
+        foreach ($linkedMap as $targetId => $linkedIds) {
+            foreach ($linkedIds as $lId) {
+                $reverseIndex[$lId][$targetId] = true;
+            }
+        }
+
         $stmt = $this->db->prepare("
             SELECT aktivitas, created_at, keterangan
             FROM log_tugas_akhir
@@ -971,22 +1017,279 @@ class DosenPenilaianSkripsiModel
         foreach ($rows as $row) {
             $keterangan = (string) ($row['keterangan'] ?? '');
             $payload = json_decode($keterangan, true);
-            if (!is_array($payload) || empty($payload['jadwal_id']) || !isset($map[$payload['jadwal_id']])) {
+            if (!is_array($payload)) {
                 continue;
             }
-            $jId = (string) $payload['jadwal_id'];
-            $act = (string) $row['aktivitas'];
 
-            if ($act === self::EVENT_SESSION_STARTED && $map[$jId]['status'] === 'belum_dimulai') {
-                $map[$jId]['status'] = 'berlangsung';
-                $map[$jId]['started_at'] = (string) $row['created_at'];
-            } elseif ($act === self::EVENT_RESULT_ACCEPTED || $act === self::EVENT_RESULT_REJECTED) {
-                $map[$jId]['status'] = 'ditutup';
-                $map[$jId]['closed_at'] = (string) $row['created_at'];
+            $payloadIds = $this->extractPayloadJadwalIds($payload);
+            if (empty($payloadIds)) {
+                continue;
+            }
+
+            $targets = [];
+            foreach ($payloadIds as $pId) {
+                if (isset($reverseIndex[$pId])) {
+                    foreach ($reverseIndex[$pId] as $targetId => $_true) {
+                        $targets[$targetId] = true;
+                    }
+                }
+            }
+            if (empty($targets)) {
+                continue;
+            }
+
+            $act = (string) $row['aktivitas'];
+            foreach ($targets as $jId => $_true) {
+                if ($act === self::EVENT_SESSION_STARTED && $map[$jId]['status'] === 'belum_dimulai') {
+                    $map[$jId]['status'] = 'berlangsung';
+                    $map[$jId]['started_at'] = (string) $row['created_at'];
+                } elseif ($act === self::EVENT_RESULT_ACCEPTED || $act === self::EVENT_RESULT_REJECTED) {
+                    $map[$jId]['status'] = 'ditutup';
+                    $map[$jId]['closed_at'] = (string) $row['created_at'];
+                }
             }
         }
 
         return $map;
+    }
+
+    /**
+     * Petakan setiap jadwal skripsi ke seluruh jadwal saudara satu kelompok pada sesi yang sama.
+     *
+     * @param array<int, string> $jadwalIds
+     * @return array<string, array<int, string>>
+     */
+    public function resolveLinkedJadwalIdsMap(array $jadwalIds): array
+    {
+        $validIds = array_values(array_unique(array_filter($jadwalIds, static fn ($id) => is_string($id) && Uuid::isValid($id))));
+        if (empty($validIds)) {
+            return [];
+        }
+
+        $linked = [];
+        foreach ($validIds as $id) {
+            $linked[$id] = [$id => true];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($validIds), '?'));
+        $metaStmt = $this->db->prepare("
+            SELECT j.id AS jadwal_id, j.tugas_akhir_id, j.tanggal, j.waktu_mulai, j.waktu_selesai, j.created_at,
+                   m.kelompok_id
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE j.id IN ($placeholders)
+              AND j.type = 'skripsi'
+              AND j.deleted_at IS NULL
+        ");
+        $metaStmt->execute($validIds);
+        $metaRows = $metaStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $groupIds = [];
+        foreach ($metaRows as $row) {
+            $kId = (string) ($row['kelompok_id'] ?? '');
+            if ($kId !== '' && Uuid::isValid($kId)) {
+                $groupIds[$kId] = true;
+            }
+        }
+
+        if (empty($groupIds)) {
+            return array_map(static fn (array $set): array => array_keys($set), $linked);
+        }
+
+        $gPlaceholders = implode(',', array_fill(0, count($groupIds), '?'));
+        $siblingStmt = $this->db->prepare("
+            SELECT j.id AS jadwal_id, j.tugas_akhir_id, j.tanggal, j.waktu_mulai, j.waktu_selesai, j.created_at,
+                   m.kelompok_id
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE m.kelompok_id IN ($gPlaceholders)
+              AND j.type = 'skripsi'
+              AND j.deleted_at IS NULL
+            ORDER BY j.created_at ASC, j.tanggal ASC, j.waktu_mulai ASC
+        ");
+        $siblingStmt->execute(array_keys($groupIds));
+        $siblingRows = $siblingStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $bySlot = [];
+        $byGroupTa = [];
+        $groupByJadwal = [];
+        $groupByTa = [];
+        $allTaIds = [];
+
+        foreach ($siblingRows as $sRow) {
+            $sJid = (string) $sRow['jadwal_id'];
+            $sTaId = (string) $sRow['tugas_akhir_id'];
+            $sKId = (string) ($sRow['kelompok_id'] ?? '');
+            $slotKey = $sKId . '|' . ($sRow['tanggal'] ?? '') . '|' . ($sRow['waktu_mulai'] ?? '') . '|' . ($sRow['waktu_selesai'] ?? '');
+
+            $bySlot[$slotKey][] = $sJid;
+            $byGroupTa[$sKId . '|' . $sTaId][] = $sRow;
+            $groupByJadwal[$sJid] = $sKId;
+            $groupByTa[$sTaId] = $sKId;
+            $allTaIds[$sTaId] = true;
+        }
+
+        foreach ($metaRows as $row) {
+            $jId = (string) $row['jadwal_id'];
+            $kId = (string) ($row['kelompok_id'] ?? '');
+            $slotKey = $kId . '|' . ($row['tanggal'] ?? '') . '|' . ($row['waktu_mulai'] ?? '') . '|' . ($row['waktu_selesai'] ?? '');
+            foreach ($bySlot[$slotKey] ?? [] as $sibId) {
+                $linked[$jId][$sibId] = true;
+            }
+        }
+
+        if (!empty($allTaIds)) {
+            $taPlaceholders = implode(',', array_fill(0, count($allTaIds), '?'));
+            $logStmt = $this->db->prepare("
+                SELECT tugas_akhir_id, created_at, keterangan
+                FROM log_tugas_akhir
+                WHERE tipe = 'skripsi'
+                  AND aktivitas IN (?, ?, ?)
+                  AND tugas_akhir_id IN ($taPlaceholders)
+                ORDER BY created_at ASC
+            ");
+            $logStmt->execute(array_merge([
+                self::EVENT_SESSION_STARTED,
+                self::EVENT_RESULT_ACCEPTED,
+                self::EVENT_RESULT_REJECTED,
+            ], array_keys($allTaIds)));
+            $logRows = $logStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+            foreach ($logRows as $lRow) {
+                $payload = json_decode((string) ($lRow['keterangan'] ?? ''), true);
+                if (!is_array($payload)) {
+                    continue;
+                }
+                $lTaId = (string) $lRow['tugas_akhir_id'];
+                $lGroupId = $groupByTa[$lTaId] ?? '';
+                $pIds = $this->extractPayloadJadwalIds($payload);
+                $candRows = $byGroupTa[$lGroupId . '|' . $lTaId] ?? [];
+                if ($lGroupId === '' || empty($pIds) || empty($candRows)) {
+                    continue;
+                }
+
+                // Pilih jadwal untuk tugas_akhir ini yang sesuai dengan waktu log
+                $logTs = strtotime((string) $lRow['created_at']);
+                $matchedCandId = (string) $candRows[0]['jadwal_id'];
+                foreach ($candRows as $cand) {
+                    $candTs = strtotime((string) ($cand['created_at'] ?? ''));
+                    if ($candTs === false || $logTs === false || $candTs <= $logTs) {
+                        $matchedCandId = (string) $cand['jadwal_id'];
+                    }
+                }
+
+                foreach ($pIds as $pId) {
+                    if (($groupByJadwal[$pId] ?? '') !== $lGroupId) {
+                        continue;
+                    }
+                    if (isset($linked[$matchedCandId])) {
+                        $linked[$matchedCandId][$pId] = true;
+                    }
+                    if (isset($linked[$pId])) {
+                        $linked[$pId][$matchedCandId] = true;
+                    }
+                }
+            }
+        }
+
+        return array_map(static fn (array $set): array => array_keys($set), $linked);
+    }
+
+    /**
+     * Ambil daftar ID jadwal terkait untuk satu sesi (termasuk anggota sekelompok bila ada).
+     *
+     * @param array<int, string> $memberTaIds
+     * @return array<int, string>
+     */
+    public function getLinkedJadwalIds(string $jadwalId, array $memberTaIds = [], ?array $schedule = null): array
+    {
+        if (!Uuid::isValid($jadwalId)) {
+            return [];
+        }
+
+        $linked = $this->resolveLinkedJadwalIdsMap([$jadwalId])[$jadwalId] ?? [$jadwalId];
+        $set = array_fill_keys($linked, true);
+
+        $validMemberIds = array_values(array_unique(array_filter($memberTaIds, static fn ($id): bool => is_string($id) && Uuid::isValid($id))));
+        if (!empty($validMemberIds) && $schedule !== null) {
+            $placeholders = implode(',', array_fill(0, count($validMemberIds), '?'));
+            $stmt = $this->db->prepare("
+                SELECT id, tugas_akhir_id, tanggal, waktu_mulai, waktu_selesai
+                FROM jadwal
+                WHERE tugas_akhir_id IN ($placeholders)
+                  AND type = 'skripsi'
+                  AND deleted_at IS NULL
+                ORDER BY created_at DESC
+            ");
+            $stmt->execute($validMemberIds);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+            $byTa = [];
+            foreach ($rows as $row) {
+                $byTa[(string) $row['tugas_akhir_id']][] = $row;
+            }
+
+            foreach ($byTa as $taRows) {
+                $matched = null;
+                foreach ($taRows as $r) {
+                    if (
+                        (string) ($r['tanggal'] ?? '') === (string) ($schedule['tanggal'] ?? '')
+                        && (string) ($r['waktu_mulai'] ?? '') === (string) ($schedule['waktu_mulai'] ?? '')
+                        && (string) ($r['waktu_selesai'] ?? '') === (string) ($schedule['waktu_selesai'] ?? '')
+                    ) {
+                        $matched = (string) $r['id'];
+                        break;
+                    }
+                }
+                if ($matched === null && count($taRows) === 1) {
+                    $matched = (string) $taRows[0]['id'];
+                }
+                if ($matched !== null) {
+                    $set[$matched] = true;
+                }
+            }
+        }
+
+        return array_keys($set);
+    }
+
+    /**
+     * Cek apakah payload JSON log menunjuk ke salah satu ID jadwal yang terhubung.
+     *
+     * @param array<int, string> $linkedIds
+     */
+    public function payloadMatchesJadwalIds(array $payload, array $linkedIds): bool
+    {
+        $payloadIds = $this->extractPayloadJadwalIds($payload);
+        if (empty($payloadIds) || empty($linkedIds)) {
+            return false;
+        }
+
+        return !empty(array_intersect($payloadIds, $linkedIds));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function extractPayloadJadwalIds(array $payload): array
+    {
+        $ids = [];
+        $single = trim((string) ($payload['jadwal_id'] ?? ''));
+        if ($single !== '') {
+            $ids[$single] = true;
+        }
+        if (isset($payload['jadwal_ids']) && is_array($payload['jadwal_ids'])) {
+            foreach ($payload['jadwal_ids'] as $id) {
+                $str = trim((string) $id);
+                if ($str !== '') {
+                    $ids[$str] = true;
+                }
+            }
+        }
+
+        return array_keys($ids);
     }
 
     /**
@@ -1117,6 +1420,7 @@ class DosenPenilaianSkripsiModel
                 }
             }
 
+            $snapDecision = $snap !== null ? trim((string) ($snap['keputusan_final'] ?? '')) : '';
             $results[] = [
                 'jadwal_id'       => $jId,
                 'tugas_akhir_id'  => $tId,
@@ -1127,7 +1431,7 @@ class DosenPenilaianSkripsiModel
                 'judul'           => $judul,
                 'jadwal'          => ($row['tanggal'] ?? '-') . ' · ' . ($row['waktu_mulai'] ?? '-') . ' WIB',
                 'nilai'           => $totalScore,
-                'status'          => $statusLabel === 'Diterima' ? 'Lulus dengan Revisi' : ($statusLabel === 'Tidak Diterima' ? 'Tidak Lulus' : $statusLabel),
+                'status'          => $snapDecision !== '' ? $snapDecision : ($statusLabel === 'Diterima' ? 'Lulus dengan Revisi' : ($statusLabel === 'Tidak Diterima' ? 'Tidak Lulus' : $statusLabel)),
                 'tahun'           => $tahunLabel,
                 'catatan'         => $catatan,
                 'is_closed'       => $isClosed,
@@ -1260,13 +1564,19 @@ class DosenPenilaianSkripsiModel
                 WHERE tahun_akademik_id = ?
                   AND deleted_at IS NULL
                   AND LOWER(tipe::text) = 'skripsi'
-                ORDER BY created_at DESC
+                ORDER BY CASE WHEN EXISTS (
+                    SELECT 1 FROM komponen_penilaian kp
+                    WHERE kp.rubrik_id = rubrik.id AND kp.deleted_at IS NULL
+                ) THEN 0 ELSE 1 END, created_at DESC
                 LIMIT 1
             ");
             $stmt->execute([$tahunAkademikId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
             if ($row) {
-                return $row;
+                $comps = $this->fetchRubrikComponents((string) $row['id']);
+                if (!empty($comps)) {
+                    return $row;
+                }
             }
         }
 
@@ -1275,7 +1585,10 @@ class DosenPenilaianSkripsiModel
             FROM rubrik
             WHERE deleted_at IS NULL
               AND LOWER(tipe::text) = 'skripsi'
-            ORDER BY created_at DESC
+            ORDER BY CASE WHEN EXISTS (
+                SELECT 1 FROM komponen_penilaian kp
+                WHERE kp.rubrik_id = rubrik.id AND kp.deleted_at IS NULL
+            ) THEN 0 ELSE 1 END, created_at DESC
             LIMIT 1
         ");
         $row = $fallbackStmt ? $fallbackStmt->fetch(PDO::FETCH_ASSOC) : null;
@@ -1387,6 +1700,7 @@ class DosenPenilaianSkripsiModel
 
     private function getSessionLogs(string $jadwalId, string $tugasAkhirId): array
     {
+        $linkedIds = $this->getLinkedJadwalIds($jadwalId);
         $stmt = $this->db->prepare("
             SELECT aktivitas, created_at, keterangan
             FROM log_tugas_akhir
@@ -1407,7 +1721,7 @@ class DosenPenilaianSkripsiModel
         foreach ($rows as $row) {
             $keterangan = (string) ($row['keterangan'] ?? '');
             $payload = json_decode($keterangan, true);
-            if (!is_array($payload) || ($payload['jadwal_id'] ?? null) !== $jadwalId) {
+            if (!is_array($payload) || !$this->payloadMatchesJadwalIds($payload, $linkedIds)) {
                 continue;
             }
 
@@ -1432,6 +1746,7 @@ class DosenPenilaianSkripsiModel
             return [];
         }
 
+        $linkedIds = $this->getLinkedJadwalIds($jadwalId);
         $placeholders = implode(',', array_fill(0, count($validTaskIds), '?'));
         $stmt = $this->db->prepare("
             SELECT tugas_akhir_id, keterangan, created_at
@@ -1451,7 +1766,7 @@ class DosenPenilaianSkripsiModel
                 continue;
             }
             $payload = json_decode((string) ($row['keterangan'] ?? ''), true);
-            if (is_array($payload) && ($payload['jadwal_id'] ?? null) === $jadwalId) {
+            if (is_array($payload) && $this->payloadMatchesJadwalIds($payload, $linkedIds)) {
                 $snapshots[$tId] = $payload;
             }
         }

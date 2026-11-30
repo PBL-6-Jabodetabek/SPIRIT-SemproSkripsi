@@ -30,9 +30,10 @@ $revisionNotes = is_array($result['revisions'] ?? null) && !empty($result['revis
     ]] : []);
 
 $hasRevisions = !empty($revisionNotes);
+$explicitDecision = trim((string) ($result['keputusan_final'] ?? ''));
 $statusLabel = $isWaiting
     ? 'Menunggu Penilaian'
-    : ($passed ? ($hasRevisions ? 'Lulus dengan Revisi' : 'Lulus') : 'Tidak Lulus');
+    : ($explicitDecision !== '' ? $explicitDecision : ($passed ? ($hasRevisions ? 'Lulus dengan Revisi' : 'Lulus') : 'Tidak Lulus'));
 $statusClasses = $isWaiting
     ? 'border-amber-200 bg-amber-50 text-amber-800'
     : ($passed ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800');

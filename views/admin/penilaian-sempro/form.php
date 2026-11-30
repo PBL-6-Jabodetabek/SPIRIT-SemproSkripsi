@@ -113,9 +113,31 @@ $formAction = $isEdit
                 Ketua Penguji belum ditetapkan untuk jadwal ini. Tetapkan dosen penguji melalui menu <strong>Penjadwalan Sempro</strong> terlebih dahulu.
             </div>
         <?php else: ?>
+            <?php
+            $assessmentKey = (string) ($assessment['assessment_key'] ?? 'belum');
+            $selectedStatusPenilaian = (string) ($assessment['status_penilaian'] ?? ($isClosed ? 'final' : ($assessmentKey === 'draft' ? 'draft' : 'final')));
+            if (!$isClosed && $assessmentKey === 'belum' && ($assessment['status_penilaian'] ?? '') === 'draft' && !$isEdit) {
+                $selectedStatusPenilaian = 'final';
+            }
+            ?>
             <form method="POST" action="<?= $escape($formAction) ?>" class="space-y-6">
                 <?= Auth::csrfField() ?>
                 <input type="hidden" name="jadwal_id" value="<?= $escape($assessment['id']) ?>">
+
+                <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-center">
+                        <div>
+                            <label for="status_penilaian" class="block text-sm font-bold text-slate-800">Status Penilaian Sesi</label>
+                            <p class="mt-0.5 text-xs text-slate-500">Pilih <strong>Sedang Dinilai / Draft</strong> jika penilaian belum final, atau <strong>Selesai Dinilai (Final)</strong> untuk menetapkan hasil seminar proposal.</p>
+                        </div>
+                        <div>
+                            <select id="status_penilaian" name="status_penilaian" data-searchable="false" class="<?= $inputClass ?>">
+                                <option value="final" <?= $selectedStatusPenilaian === 'final' ? 'selected' : '' ?>>Selesai Dinilai (Final)</option>
+                                <option value="draft" <?= $selectedStatusPenilaian === 'draft' ? 'selected' : '' ?>>Sedang Dinilai / Draft</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
 
                 <?php foreach ($members as $memberIndex => $member): ?>
                     <?php
@@ -169,15 +191,27 @@ $formAction = $isEdit
                             <?php endforeach; ?>
                         </div>
 
-                        <div class="border-t border-slate-100 px-6 py-5">
-                            <label for="revision-<?= $memberIndex ?>" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Catatan Revisi</label>
-                            <textarea
-                                id="revision-<?= $memberIndex ?>"
-                                name="revision[<?= $escape($memberTaId) ?>]"
-                                rows="3"
-                                placeholder="Tuliskan catatan revisi untuk mahasiswa ini..."
-                                class="<?= $inputClass ?> resize-y"
-                            ><?= $escape($member['revision'] ?? '') ?></textarea>
+                        <div class="border-t border-slate-100 px-6 py-5 space-y-4">
+                            <div>
+                                <label for="revision-<?= $memberIndex ?>" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Catatan Revisi</label>
+                                <textarea
+                                    id="revision-<?= $memberIndex ?>"
+                                    name="revision[<?= $escape($memberTaId) ?>]"
+                                    rows="3"
+                                    placeholder="Tuliskan catatan revisi untuk mahasiswa ini..."
+                                    class="<?= $inputClass ?> resize-y"
+                                ><?= $escape($member['revision'] ?? '') ?></textarea>
+                            </div>
+                            <?php $memberDecision = trim((string) ($member['keputusan_final'] ?? '')); ?>
+                            <div>
+                                <label for="decision-<?= $memberIndex ?>" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Status Hasil Sempro (Saat Status Final)</label>
+                                <select id="decision-<?= $memberIndex ?>" name="keputusan_final[<?= $escape($memberTaId) ?>]" data-searchable="false" class="<?= $inputClass ?>">
+                                    <option value="" <?= $memberDecision === '' ? 'selected' : '' ?>>Otomatis berdasarkan nilai minimum (≥ <?= $escape($formatNumber($minimumScore)) ?>)</option>
+                                    <option value="Diterima" <?= $memberDecision === 'Diterima' ? 'selected' : '' ?>>Diterima (Status TA: Revisi Proposal)</option>
+                                    <option value="Tidak Diterima" <?= $memberDecision === 'Tidak Diterima' ? 'selected' : '' ?>>Tidak Diterima (Status TA: Bimbingan Proposal)</option>
+                                </select>
+                                <p class="mt-1 text-xs text-slate-500">Digunakan ketika status penilaian disimpan sebagai <strong>Final</strong>. Jika memilih Draft, status tugas akhir dikembalikan ke <strong>Seminar Proposal</strong>.</p>
+                            </div>
                         </div>
                     </section>
                 <?php endforeach; ?>
@@ -186,14 +220,18 @@ $formAction = $isEdit
                     <a href="<?= BASE_URL . $baseRoute . ($isEdit ? '/' . rawurlencode($selectedJadwalId) : '') ?>" class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50">
                         Batal
                     </a>
-                    <?php if (!$isClosed): ?>
+                    <?php if ($isEdit): ?>
+                        <button type="submit" class="rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700">
+                            Simpan Perubahan Penilaian
+                        </button>
+                    <?php else: ?>
                         <button type="submit" name="mode" value="draft" class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50">
                             Simpan sebagai Draft
                         </button>
+                        <button type="submit" class="rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700">
+                            Simpan Penilaian
+                        </button>
                     <?php endif; ?>
-                    <button type="submit" name="mode" value="final" class="rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700">
-                        <?= $isClosed ? 'Simpan Perubahan Penilaian' : 'Simpan & Finalisasi Hasil' ?>
-                    </button>
                 </div>
             </form>
         <?php endif; ?>

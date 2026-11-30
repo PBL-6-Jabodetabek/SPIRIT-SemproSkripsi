@@ -587,6 +587,8 @@ class DosenPenilaianSemproModel
                 throw new RuntimeException('Tidak ada mahasiswa terdaftar pada sesi seminar proposal ini.');
             }
 
+            $linkedJadwalIds = $this->getLinkedJadwalIds($jadwalId, array_column($memberRows, 'tugas_akhir_id'), $schedule);
+
             $examiners = $this->fetchExaminers((string) $schedule['tugas_akhir_id']);
             $timezone = new DateTimeZone(self::TIMEZONE);
             $closedAtIso = (new DateTimeImmutable('now', $timezone))->format('Y-m-d H:i:sP');
@@ -668,6 +670,7 @@ class DosenPenilaianSemproModel
                 $snapshotPayload = json_encode([
                     'event'              => 'session_closed',
                     'jadwal_id'          => $jadwalId,
+                    'jadwal_ids'         => $linkedJadwalIds,
                     'status'             => $statusLabel,
                     'total_score'        => $totalScore,
                     'minimum_score'      => $minimumScore,
@@ -712,9 +715,10 @@ class DosenPenilaianSemproModel
                 ];
             }
 
-            // Tutup jadwal (status = FALSE, deleted_at tetap NULL sebagai penanda selesai)
-            $closeJadwal = $this->db->prepare('UPDATE jadwal SET status = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-            $closeJadwal->execute([$jadwalId]);
+            // Tutup jadwal dan jadwal saudara sekelompok terkait (status = FALSE, deleted_at tetap NULL sebagai penanda selesai)
+            $closePlaceholders = implode(',', array_fill(0, count($linkedJadwalIds), '?'));
+            $closeJadwal = $this->db->prepare("UPDATE jadwal SET status = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id IN ($closePlaceholders)");
+            $closeJadwal->execute($linkedJadwalIds);
 
             AuditTrailModel::log('UPDATE', 'jadwal', [
                 'id'           => $jadwalId,
@@ -752,6 +756,14 @@ class DosenPenilaianSemproModel
             return [];
         }
 
+        $linkedMap = $this->resolveLinkedJadwalIdsMap($jadwalIds);
+        $reverseIndex = [];
+        foreach ($linkedMap as $targetId => $linkedIds) {
+            foreach ($linkedIds as $lId) {
+                $reverseIndex[$lId][$targetId] = true;
+            }
+        }
+
         $stmt = $this->db->prepare("
             SELECT aktivitas, keterangan, created_at
             FROM log_tugas_akhir
@@ -766,7 +778,6 @@ class DosenPenilaianSemproModel
         ]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-        $wanted = array_fill_keys($jadwalIds, true);
         $map = [];
         foreach ($jadwalIds as $id) {
             $map[$id] = [
@@ -778,25 +789,271 @@ class DosenPenilaianSemproModel
 
         foreach ($rows as $row) {
             $decoded = $this->decodeJson((string) ($row['keterangan'] ?? ''));
-            $jId = (string) ($decoded['jadwal_id'] ?? '');
-            if ($jId === '' || !isset($wanted[$jId])) {
+            $payloadIds = $this->extractPayloadJadwalIds($decoded);
+            if (empty($payloadIds)) {
                 continue;
             }
 
-            if ((string) $row['aktivitas'] === self::EVENT_SESSION_STARTED) {
-                if ($map[$jId]['started_at'] === null) {
-                    $map[$jId]['started_at'] = (string) $row['created_at'];
+            $targets = [];
+            foreach ($payloadIds as $pId) {
+                if (isset($reverseIndex[$pId])) {
+                    foreach ($reverseIndex[$pId] as $targetId => $_true) {
+                        $targets[$targetId] = true;
+                    }
                 }
-                if ($map[$jId]['closed_at'] === null) {
-                    $map[$jId]['status'] = 'berlangsung';
+            }
+            if (empty($targets)) {
+                continue;
+            }
+
+            $isStart = (string) $row['aktivitas'] === self::EVENT_SESSION_STARTED;
+            foreach ($targets as $jId => $_true) {
+                if ($isStart) {
+                    if ($map[$jId]['started_at'] === null) {
+                        $map[$jId]['started_at'] = (string) $row['created_at'];
+                    }
+                    if ($map[$jId]['closed_at'] === null) {
+                        $map[$jId]['status'] = 'berlangsung';
+                    }
+                } else {
+                    $map[$jId]['closed_at'] = (string) $row['created_at'];
+                    $map[$jId]['status'] = 'ditutup';
                 }
-            } else {
-                $map[$jId]['closed_at'] = (string) $row['created_at'];
-                $map[$jId]['status'] = 'ditutup';
             }
         }
 
         return $map;
+    }
+
+    /**
+     * Petakan setiap jadwal sempro ke seluruh jadwal saudara satu kelompok pada sesi yang sama.
+     *
+     * @param array<int, string> $jadwalIds
+     * @return array<string, array<int, string>>
+     */
+    public function resolveLinkedJadwalIdsMap(array $jadwalIds): array
+    {
+        $validIds = array_values(array_unique(array_filter($jadwalIds, static fn ($id): bool => is_string($id) && Uuid::isValid($id))));
+        if (empty($validIds)) {
+            return [];
+        }
+
+        $linked = [];
+        foreach ($validIds as $id) {
+            $linked[$id] = [$id => true];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($validIds), '?'));
+        $metaStmt = $this->db->prepare("
+            SELECT j.id AS jadwal_id, j.tugas_akhir_id, j.tanggal, j.waktu_mulai, j.waktu_selesai, j.created_at,
+                   m.kelompok_id
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE j.id IN ($placeholders)
+              AND j.type = 'sempro'
+              AND j.deleted_at IS NULL
+        ");
+        $metaStmt->execute($validIds);
+        $metaRows = $metaStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $groupIds = [];
+        foreach ($metaRows as $row) {
+            $kId = (string) ($row['kelompok_id'] ?? '');
+            if ($kId !== '' && Uuid::isValid($kId)) {
+                $groupIds[$kId] = true;
+            }
+        }
+
+        if (empty($groupIds)) {
+            return array_map(static fn (array $set): array => array_keys($set), $linked);
+        }
+
+        $gPlaceholders = implode(',', array_fill(0, count($groupIds), '?'));
+        $siblingStmt = $this->db->prepare("
+            SELECT j.id AS jadwal_id, j.tugas_akhir_id, j.tanggal, j.waktu_mulai, j.waktu_selesai, j.created_at,
+                   m.kelompok_id
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE m.kelompok_id IN ($gPlaceholders)
+              AND j.type = 'sempro'
+              AND j.deleted_at IS NULL
+            ORDER BY j.created_at ASC, j.tanggal ASC, j.waktu_mulai ASC
+        ");
+        $siblingStmt->execute(array_keys($groupIds));
+        $siblingRows = $siblingStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $bySlot = [];
+        $byGroupTa = [];
+        $groupByJadwal = [];
+        $groupByTa = [];
+        $allTaIds = [];
+
+        foreach ($siblingRows as $sRow) {
+            $sJid = (string) $sRow['jadwal_id'];
+            $sTaId = (string) $sRow['tugas_akhir_id'];
+            $sKId = (string) ($sRow['kelompok_id'] ?? '');
+            $slotKey = $sKId . '|' . ($sRow['tanggal'] ?? '') . '|' . ($sRow['waktu_mulai'] ?? '') . '|' . ($sRow['waktu_selesai'] ?? '');
+
+            $bySlot[$slotKey][] = $sJid;
+            $byGroupTa[$sKId . '|' . $sTaId][] = $sRow;
+            $groupByJadwal[$sJid] = $sKId;
+            $groupByTa[$sTaId] = $sKId;
+            $allTaIds[$sTaId] = true;
+        }
+
+        foreach ($metaRows as $row) {
+            $jId = (string) $row['jadwal_id'];
+            $kId = (string) ($row['kelompok_id'] ?? '');
+            $slotKey = $kId . '|' . ($row['tanggal'] ?? '') . '|' . ($row['waktu_mulai'] ?? '') . '|' . ($row['waktu_selesai'] ?? '');
+            foreach ($bySlot[$slotKey] ?? [] as $sibId) {
+                $linked[$jId][$sibId] = true;
+            }
+        }
+
+        if (!empty($allTaIds)) {
+            $taPlaceholders = implode(',', array_fill(0, count($allTaIds), '?'));
+            $logStmt = $this->db->prepare("
+                SELECT tugas_akhir_id, created_at, keterangan
+                FROM log_tugas_akhir
+                WHERE tipe = 'sempro'
+                  AND aktivitas IN (?, ?, ?)
+                  AND tugas_akhir_id IN ($taPlaceholders)
+                ORDER BY created_at ASC
+            ");
+            $logStmt->execute(array_merge([
+                self::EVENT_SESSION_STARTED,
+                self::EVENT_RESULT_ACCEPTED,
+                self::EVENT_RESULT_REJECTED,
+            ], array_keys($allTaIds)));
+            $logRows = $logStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+            foreach ($logRows as $lRow) {
+                $payload = $this->decodeJson((string) ($lRow['keterangan'] ?? ''));
+                $lTaId = (string) $lRow['tugas_akhir_id'];
+                $lGroupId = $groupByTa[$lTaId] ?? '';
+                $pIds = $this->extractPayloadJadwalIds($payload);
+                $candRows = $byGroupTa[$lGroupId . '|' . $lTaId] ?? [];
+                if ($lGroupId === '' || empty($pIds) || empty($candRows)) {
+                    continue;
+                }
+
+                $logTs = strtotime((string) $lRow['created_at']);
+                $matchedCandId = (string) $candRows[0]['jadwal_id'];
+                foreach ($candRows as $cand) {
+                    $candTs = strtotime((string) ($cand['created_at'] ?? ''));
+                    if ($candTs === false || $logTs === false || $candTs <= $logTs) {
+                        $matchedCandId = (string) $cand['jadwal_id'];
+                    }
+                }
+
+                foreach ($pIds as $pId) {
+                    if (($groupByJadwal[$pId] ?? '') !== $lGroupId) {
+                        continue;
+                    }
+                    if (isset($linked[$matchedCandId])) {
+                        $linked[$matchedCandId][$pId] = true;
+                    }
+                    if (isset($linked[$pId])) {
+                        $linked[$pId][$matchedCandId] = true;
+                    }
+                }
+            }
+        }
+
+        return array_map(static fn (array $set): array => array_keys($set), $linked);
+    }
+
+    /**
+     * @param array<int, string> $memberTaIds
+     * @return array<int, string>
+     */
+    public function getLinkedJadwalIds(string $jadwalId, array $memberTaIds = [], ?array $schedule = null): array
+    {
+        if (!Uuid::isValid($jadwalId)) {
+            return [];
+        }
+
+        $linked = $this->resolveLinkedJadwalIdsMap([$jadwalId])[$jadwalId] ?? [$jadwalId];
+        $set = array_fill_keys($linked, true);
+
+        $validMemberIds = array_values(array_unique(array_filter($memberTaIds, static fn ($id): bool => is_string($id) && Uuid::isValid($id))));
+        if (!empty($validMemberIds) && $schedule !== null) {
+            $placeholders = implode(',', array_fill(0, count($validMemberIds), '?'));
+            $stmt = $this->db->prepare("
+                SELECT id, tugas_akhir_id, tanggal, waktu_mulai, waktu_selesai
+                FROM jadwal
+                WHERE tugas_akhir_id IN ($placeholders)
+                  AND type = 'sempro'
+                  AND deleted_at IS NULL
+                ORDER BY created_at DESC
+            ");
+            $stmt->execute($validMemberIds);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+            $byTa = [];
+            foreach ($rows as $row) {
+                $byTa[(string) $row['tugas_akhir_id']][] = $row;
+            }
+
+            foreach ($byTa as $taRows) {
+                $matched = null;
+                foreach ($taRows as $r) {
+                    if (
+                        (string) ($r['tanggal'] ?? '') === (string) ($schedule['tanggal'] ?? '')
+                        && (string) ($r['waktu_mulai'] ?? '') === (string) ($schedule['waktu_mulai'] ?? '')
+                        && (string) ($r['waktu_selesai'] ?? '') === (string) ($schedule['waktu_selesai'] ?? '')
+                    ) {
+                        $matched = (string) $r['id'];
+                        break;
+                    }
+                }
+                if ($matched === null && count($taRows) === 1) {
+                    $matched = (string) $taRows[0]['id'];
+                }
+                if ($matched !== null) {
+                    $set[$matched] = true;
+                }
+            }
+        }
+
+        return array_keys($set);
+    }
+
+    /**
+     * @param array<int, string> $linkedIds
+     */
+    public function payloadMatchesJadwalIds(array $payload, array $linkedIds): bool
+    {
+        $payloadIds = $this->extractPayloadJadwalIds($payload);
+        if (empty($payloadIds) || empty($linkedIds)) {
+            return false;
+        }
+
+        return !empty(array_intersect($payloadIds, $linkedIds));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function extractPayloadJadwalIds(array $payload): array
+    {
+        $ids = [];
+        $single = trim((string) ($payload['jadwal_id'] ?? ''));
+        if ($single !== '') {
+            $ids[$single] = true;
+        }
+        if (isset($payload['jadwal_ids']) && is_array($payload['jadwal_ids'])) {
+            foreach ($payload['jadwal_ids'] as $id) {
+                $str = trim((string) $id);
+                if ($str !== '') {
+                    $ids[$str] = true;
+                }
+            }
+        }
+
+        return array_keys($ids);
     }
 
     /**
@@ -1282,20 +1539,18 @@ class DosenPenilaianSemproModel
      */
     private function getSessionLogs(string $jadwalId, string $primaryTugasAkhirId): array
     {
+        $linkedIds = $this->getLinkedJadwalIds($jadwalId);
         $stmt = $this->db->prepare("
             SELECT aktivitas, keterangan, created_at
             FROM log_tugas_akhir
             WHERE tipe = 'sempro'
               AND aktivitas IN (?, ?, ?)
-              AND (tugas_akhir_id = ? OR keterangan LIKE ?)
             ORDER BY created_at ASC
         ");
         $stmt->execute([
             self::EVENT_SESSION_STARTED,
             self::EVENT_RESULT_ACCEPTED,
             self::EVENT_RESULT_REJECTED,
-            $primaryTugasAkhirId,
-            '%' . $jadwalId . '%',
         ]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
@@ -1304,7 +1559,7 @@ class DosenPenilaianSemproModel
 
         foreach ($rows as $row) {
             $decoded = $this->decodeJson((string) ($row['keterangan'] ?? ''));
-            if (($decoded['jadwal_id'] ?? '') !== $jadwalId) {
+            if (!$this->payloadMatchesJadwalIds($decoded, $linkedIds)) {
                 continue;
             }
 
@@ -1334,6 +1589,7 @@ class DosenPenilaianSemproModel
             return [];
         }
 
+        $linkedIds = $this->getLinkedJadwalIds($jadwalId, $taskIds);
         $placeholders = implode(', ', array_fill(0, count($taskIds), '?'));
         $stmt = $this->db->prepare("
             SELECT tugas_akhir_id,
@@ -1357,7 +1613,7 @@ class DosenPenilaianSemproModel
                 continue;
             }
             $decoded = $this->decodeJson((string) ($row['keterangan'] ?? ''));
-            if (($decoded['jadwal_id'] ?? '') !== $jadwalId) {
+            if (!$this->payloadMatchesJadwalIds($decoded, $linkedIds)) {
                 continue;
             }
             $decoded['closed_at'] = $decoded['closed_at'] ?? (string) $row['created_at'];

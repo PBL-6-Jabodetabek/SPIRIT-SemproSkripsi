@@ -112,6 +112,10 @@ $badgeClass = match ($assessmentKey) {
                 $memberScores = is_array($member['scores'] ?? null) ? $member['scores'] : [];
                 $statusHasil = $member['status_hasil'] ?? null;
                 $passed = ($statusHasil === 'Diterima');
+                $keputusanFinal = trim((string) ($member['keputusan_final'] ?? ''));
+                if ($keputusanFinal === '' && $statusHasil !== null) {
+                    $keputusanFinal = $passed ? 'Lulus dengan Revisi' : 'Tidak Lulus';
+                }
                 $statusColor = $passed
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                     : ($statusHasil === 'Tidak Diterima' ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-slate-100 text-slate-600');
@@ -126,7 +130,7 @@ $badgeClass = match ($assessmentKey) {
                             <div class="flex items-center gap-3">
                                 <?php if ($statusHasil !== null): ?>
                                     <span class="inline-flex rounded-lg border px-3 py-1 text-xs font-semibold <?= $statusColor ?>">
-                                        <?= $passed ? 'Lulus dengan Revisi' : 'Tidak Lulus' ?>
+                                        <?= $escape($keputusanFinal) ?>
                                     </span>
                                 <?php else: ?>
                                     <span class="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
@@ -203,11 +207,15 @@ $badgeClass = match ($assessmentKey) {
 
                         <?php if ($statusHasil === 'Tidak Diterima'): ?>
                             <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-900">
-                                <strong>Konsekuensi Akademik:</strong> Nilai sidang skripsi mahasiswa belum memenuhi batas minimum (<?= $escape($formatNumber($minimumScore)) ?>). Status tugas akhir dikembalikan ke tahap <strong>bimbingan_skripsi</strong> dengan target bimbingan tambahan (+1 kali).
+                                <strong>Konsekuensi Akademik:</strong> Mahasiswa dinyatakan <strong>Tidak Lulus</strong> pada sidang skripsi. Status tugas akhir dikembalikan ke tahap <strong>bimbingan_skripsi</strong> dengan target bimbingan tambahan (+1 kali).
                             </div>
                         <?php elseif ($statusHasil === 'Diterima'): ?>
                             <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
-                                <strong>Lulus Sidang Skripsi:</strong> Nilai mahasiswa telah melampaui batas minimum. Status tugas akhir dialihkan ke tahap <strong>revisi_skripsi</strong>.
+                                <?php if ($keputusanFinal === 'Lulus'): ?>
+                                    <strong>Lulus Sidang Skripsi:</strong> Mahasiswa dinyatakan <strong>Lulus</strong> tanpa revisi. Status tugas akhir dialihkan ke tahap <strong>lulus</strong>.
+                                <?php else: ?>
+                                    <strong>Lulus dengan Revisi:</strong> Mahasiswa dinyatakan lulus sidang skripsi dengan revisi. Status tugas akhir dialihkan ke tahap <strong>revisi_skripsi</strong>.
+                                <?php endif; ?>
                             </div>
                         <?php endif; ?>
                     </div>

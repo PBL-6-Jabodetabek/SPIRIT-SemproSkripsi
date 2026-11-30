@@ -252,6 +252,7 @@ class AdminPenilaianSemproModel
             $scores = [];
             $revision = '';
             $statusHasil = null;
+            $keputusanFinal = '';
             $minBimbinganBaru = null;
 
             if ($isClosed && $snapshot !== null) {
@@ -265,6 +266,7 @@ class AdminPenilaianSemproModel
                 }
                 $revision = (string) ($snapshot['catatan_revisi'] ?? '');
                 $statusHasil = (string) ($snapshot['status'] ?? '');
+                $keputusanFinal = trim((string) ($snapshot['keputusan_final'] ?? $statusHasil));
                 $minBimbinganBaru = isset($snapshot['min_bimbingan_baru']) ? (int) $snapshot['min_bimbingan_baru'] : null;
             } elseif ($chairDosenId !== null) {
                 $chairPengujiId = $this->findExaminerRowId($memberTaId, $chairDosenId);
@@ -306,6 +308,9 @@ class AdminPenilaianSemproModel
                     $minBimbinganBaru = $bimbinganSebelum + 1;
                 }
             }
+            if ($keputusanFinal === '' && $isClosed && $statusHasil !== null) {
+                $keputusanFinal = $statusHasil;
+            }
 
             $members[] = [
                 'mahasiswa_id'       => (string) $memberRow['mahasiswa_id'],
@@ -325,6 +330,7 @@ class AdminPenilaianSemproModel
                 'all_filled'         => $allFilled,
                 'meets_minimum'      => $allFilled && $totalScore >= $minimumScore,
                 'status_hasil'       => $statusHasil,
+                'keputusan_final'    => $keputusanFinal,
             ];
         }
 
@@ -377,6 +383,7 @@ class AdminPenilaianSemproModel
             'closed_at'          => $closedAt,
             'is_started'         => $isStarted,
             'is_closed'          => $isClosed,
+            'status_penilaian'   => $isClosed ? 'final' : 'draft',
             'assessment_key'     => $assessmentKey,
             'assessment_label'   => $assessmentLabel,
             'has_assessment_data' => $assessmentKey !== 'belum',
@@ -397,7 +404,8 @@ class AdminPenilaianSemproModel
         array $scoresInput,
         array $revisionsInput,
         string $mode = 'final',
-        bool $isCreate = false
+        bool $isCreate = false,
+        array $decisionsInput = []
     ): array {
         if (!Uuid::isValid($jadwalId) || !Uuid::isValid($adminUserId)) {
             throw new RuntimeException('Data jadwal atau pengguna tidak valid.');
@@ -436,10 +444,6 @@ class AdminPenilaianSemproModel
                 throw new RuntimeException('Jadwal ini sudah memiliki penilaian final. Gunakan menu Edit Penilaian untuk memperbarui nilai.');
             }
 
-            if ($wasClosed && $mode === 'draft') {
-                throw new RuntimeException('Penilaian yang sudah final tidak dapat dikembalikan menjadi draft. Simpan sebagai final atau hapus penilaian terlebih dahulu.');
-            }
-
             $rubrik = $this->fetchSemproRubrik((string) $schedule['tahun_akademik_id']);
             $components = $rubrik !== null ? $this->fetchRubrikComponents((string) $rubrik['id']) : [];
             if (empty($components)) {
@@ -475,6 +479,11 @@ class AdminPenilaianSemproModel
                 $memberName = (string) $memberRow['nama_lengkap'];
                 $memberScores = is_array($scoresInput[$memberTaId] ?? null) ? $scoresInput[$memberTaId] : [];
                 $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
+                $decision = trim((string) ($decisionsInput[$memberTaId] ?? ''));
+
+                if ($mode === 'final' && !in_array($decision, ['', 'Diterima', 'Tidak Diterima'], true)) {
+                    throw new RuntimeException("Status hasil sempro untuk mahasiswa {$memberName} tidak valid.");
+                }
 
                 $parsedScores = [];
                 $totalScore = 0.0;
@@ -507,6 +516,7 @@ class AdminPenilaianSemproModel
                     'scores'        => $parsedScores,
                     'total_score'   => round($totalScore, 2),
                     'revision_note' => $revisionNote,
+                    'decision'      => $decision,
                 ];
             }
 
@@ -547,6 +557,7 @@ class AdminPenilaianSemproModel
 
             $lockTaStmt = $this->db->prepare('SELECT id, status, tahun_akademik_id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
             $updateTaStmt = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $linkedJadwalIds = $this->dosenModel->getLinkedJadwalIds($jadwalId, array_column($memberRows, 'tugas_akhir_id'), $schedule);
 
             $results = [];
 
@@ -596,7 +607,14 @@ class AdminPenilaianSemproModel
                     : $this->countAcceptedSemproBimbingan($memberTaId, $memberTahunId);
 
                 $totalScore = (float) $item['total_score'];
-                $accepted = $totalScore >= $minimumScore;
+                $decision = (string) ($item['decision'] ?? '');
+                if ($decision === 'Diterima') {
+                    $accepted = true;
+                } elseif ($decision === 'Tidak Diterima') {
+                    $accepted = false;
+                } else {
+                    $accepted = $totalScore >= $minimumScore;
+                }
                 $statusLabel = $accepted ? 'Diterima' : 'Tidak Diterima';
                 $newStatus = $accepted ? 'revisi_proposal' : 'bimbingan_proposal';
                 $minBimbinganBaru = $accepted ? null : ($bimbinganSebelum + 1);
@@ -606,7 +624,9 @@ class AdminPenilaianSemproModel
                 $snapshotPayload = json_encode([
                     'event'               => 'session_closed',
                     'jadwal_id'           => $jadwalId,
+                    'jadwal_ids'          => $linkedJadwalIds,
                     'status'              => $statusLabel,
+                    'keputusan_final'     => $statusLabel,
                     'total_score'         => $totalScore,
                     'minimum_score'       => $minimumScore,
                     'max_score'           => $maxScore,
@@ -672,8 +692,39 @@ class AdminPenilaianSemproModel
             }
 
             if ($mode === 'final') {
-                $closeJadwal = $this->db->prepare('UPDATE jadwal SET status = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-                $closeJadwal->execute([$jadwalId]);
+                $closePlaceholders = implode(',', array_fill(0, count($linkedJadwalIds), '?'));
+                $closeJadwal = $this->db->prepare("UPDATE jadwal SET status = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id IN ($closePlaceholders)");
+                $closeJadwal->execute($linkedJadwalIds);
+            } elseif ($wasClosed) {
+                $restoreTaStmt = $this->db->prepare("
+                    UPDATE tugas_akhir
+                    SET status = 'seminar_proposal',
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                      AND deleted_at IS NULL
+                      AND status IN ('revisi_proposal', 'bimbingan_proposal', 'seminar_proposal')
+                ");
+                foreach ($memberRows as $memberRow) {
+                    $restoreTaStmt->execute([(string) $memberRow['tugas_akhir_id']]);
+                }
+
+                $this->deleteMatchingSessionLogs($linkedJadwalIds, $memberRows, [
+                    self::EVENT_RESULT_ACCEPTED,
+                    self::EVENT_RESULT_REJECTED,
+                ]);
+
+                $reopenPlaceholders = implode(',', array_fill(0, count($linkedJadwalIds), '?'));
+                $reopenJadwal = $this->db->prepare("UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id IN ($reopenPlaceholders)");
+                $reopenJadwal->execute($linkedJadwalIds);
+
+                AuditTrailModel::log('UPDATE', 'jadwal', [
+                    'id'     => $jadwalId,
+                    'status' => true,
+                    'action' => 'admin_reopen_to_draft',
+                ], [
+                    'id'     => $jadwalId,
+                    'status' => false,
+                ], $adminUserId, $this->db);
             }
 
             AuditTrailModel::log($isCreate ? 'INSERT' : 'UPDATE', 'nilai_sempro', [
@@ -766,24 +817,19 @@ class AdminPenilaianSemproModel
                 }
             }
 
-            // Hapus log sesi penilaian yang terikat pada jadwal ini agar status kembali Belum Dinilai
-            $delLogs = $this->db->prepare("
-                DELETE FROM log_tugas_akhir
-                WHERE tipe = 'sempro'
-                  AND aktivitas IN (?, ?, ?, ?)
-                  AND keterangan LIKE ?
-            ");
-            $delLogs->execute([
+            // Hapus log sesi penilaian yang terikat pada jadwal ini (dan saudara satu kelompok) agar status kembali Belum Dinilai
+            $linkedJadwalIds = $this->dosenModel->getLinkedJadwalIds($jadwalId, array_column($memberRows, 'tugas_akhir_id'), $schedule);
+            $this->deleteMatchingSessionLogs($linkedJadwalIds, $memberRows, [
                 self::EVENT_SESSION_STARTED,
                 self::EVENT_RESULT_ACCEPTED,
                 self::EVENT_RESULT_REJECTED,
                 self::EVENT_DRAFT_NOTE,
-                '%' . $jadwalId . '%',
             ]);
 
             // Aktifkan kembali jadwal agar bisa dinilai ulang
-            $reopenJadwal = $this->db->prepare('UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-            $reopenJadwal->execute([$jadwalId]);
+            $reopenPlaceholders = implode(',', array_fill(0, count($linkedJadwalIds), '?'));
+            $reopenJadwal = $this->db->prepare("UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id IN ($reopenPlaceholders)");
+            $reopenJadwal->execute($linkedJadwalIds);
 
             AuditTrailModel::log('DELETE', 'nilai_sempro', [
                 'jadwal_id'  => $jadwalId,
@@ -1116,25 +1162,60 @@ class AdminPenilaianSemproModel
         return false;
     }
 
+    private function deleteMatchingSessionLogs(array $linkedJadwalIds, array $memberRows, array $activities): void
+    {
+        $validTaskIds = array_values(array_unique(array_filter(
+            array_column($memberRows, 'tugas_akhir_id'),
+            static fn ($id): bool => is_string($id) && Uuid::isValid($id)
+        )));
+        if (empty($linkedJadwalIds) || empty($validTaskIds) || empty($activities)) {
+            return;
+        }
+
+        $actPlaceholders = implode(',', array_fill(0, count($activities), '?'));
+        $taPlaceholders = implode(',', array_fill(0, count($validTaskIds), '?'));
+        $stmt = $this->db->prepare("
+            SELECT id, keterangan
+            FROM log_tugas_akhir
+            WHERE tipe = 'sempro'
+              AND aktivitas IN ($actPlaceholders)
+              AND tugas_akhir_id IN ($taPlaceholders)
+        ");
+        $stmt->execute(array_merge(array_values($activities), $validTaskIds));
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $idsToDelete = [];
+        foreach ($rows as $row) {
+            $decoded = $this->decodeJson((string) ($row['keterangan'] ?? ''));
+            if ($this->dosenModel->payloadMatchesJadwalIds($decoded, $linkedJadwalIds)) {
+                $idsToDelete[] = (string) $row['id'];
+            }
+        }
+
+        if (!empty($idsToDelete)) {
+            $delPlaceholders = implode(',', array_fill(0, count($idsToDelete), '?'));
+            $delStmt = $this->db->prepare("DELETE FROM log_tugas_akhir WHERE id IN ($delPlaceholders)");
+            $delStmt->execute($idsToDelete);
+        }
+    }
+
     /**
      * @return array{started_at: ?string, closed_at: ?string}
      */
     private function getSessionLogs(string $jadwalId, string $primaryTugasAkhirId): array
     {
+        $linkedIds = $this->dosenModel->getLinkedJadwalIds($jadwalId);
         $stmt = $this->db->prepare("
             SELECT aktivitas, keterangan, created_at
             FROM log_tugas_akhir
             WHERE tipe = 'sempro'
               AND aktivitas IN (?, ?, ?)
-              AND (tugas_akhir_id = ? OR keterangan LIKE ?)
             ORDER BY created_at ASC
         ");
         $stmt->execute([
             self::EVENT_SESSION_STARTED,
             self::EVENT_RESULT_ACCEPTED,
             self::EVENT_RESULT_REJECTED,
-            $primaryTugasAkhirId,
-            '%' . $jadwalId . '%',
         ]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
@@ -1143,7 +1224,7 @@ class AdminPenilaianSemproModel
 
         foreach ($rows as $row) {
             $decoded = $this->decodeJson((string) ($row['keterangan'] ?? ''));
-            if (($decoded['jadwal_id'] ?? '') !== $jadwalId) {
+            if (!$this->dosenModel->payloadMatchesJadwalIds($decoded, $linkedIds)) {
                 continue;
             }
             if ((string) $row['aktivitas'] === self::EVENT_SESSION_STARTED) {
@@ -1168,6 +1249,7 @@ class AdminPenilaianSemproModel
             return [];
         }
 
+        $linkedIds = $this->dosenModel->getLinkedJadwalIds($jadwalId, $taskIds);
         $placeholders = implode(', ', array_fill(0, count($taskIds), '?'));
         $stmt = $this->db->prepare("
             SELECT tugas_akhir_id, aktivitas, keterangan, created_at
@@ -1187,7 +1269,7 @@ class AdminPenilaianSemproModel
                 continue;
             }
             $decoded = $this->decodeJson((string) ($row['keterangan'] ?? ''));
-            if (($decoded['jadwal_id'] ?? '') !== $jadwalId) {
+            if (!$this->dosenModel->payloadMatchesJadwalIds($decoded, $linkedIds)) {
                 continue;
             }
             $decoded['closed_at'] = $decoded['closed_at'] ?? (string) $row['created_at'];
@@ -1199,6 +1281,7 @@ class AdminPenilaianSemproModel
 
     private function findClosedResultLogId(string $tugasAkhirId, string $jadwalId): ?string
     {
+        $linkedIds = $this->dosenModel->getLinkedJadwalIds($jadwalId);
         $stmt = $this->db->prepare("
             SELECT id, keterangan
             FROM log_tugas_akhir
@@ -1212,7 +1295,7 @@ class AdminPenilaianSemproModel
 
         foreach ($rows as $row) {
             $decoded = $this->decodeJson((string) ($row['keterangan'] ?? ''));
-            if (($decoded['jadwal_id'] ?? '') === $jadwalId) {
+            if ($this->dosenModel->payloadMatchesJadwalIds($decoded, $linkedIds)) {
                 return (string) $row['id'];
             }
         }

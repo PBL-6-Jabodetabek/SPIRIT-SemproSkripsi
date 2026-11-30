@@ -85,10 +85,12 @@ class PenilaianSkripsi
 
         $oldScoresRaw = Auth::pullFlash('old_scores');
         $oldRevisionsRaw = Auth::pullFlash('old_revisions');
+        $oldDecisionsRaw = Auth::pullFlash('old_decisions');
         $oldScores = $oldScoresRaw ? (json_decode($oldScoresRaw, true) ?: []) : [];
         $oldRevisions = $oldRevisionsRaw ? (json_decode($oldRevisionsRaw, true) ?: []) : [];
+        $oldDecisions = $oldDecisionsRaw ? (json_decode($oldDecisionsRaw, true) ?: []) : [];
 
-        if (!empty($gradingData['isChair']) && empty($gradingData['isClosed']) && (!empty($oldScores) || !empty($oldRevisions))) {
+        if (!empty($gradingData['isChair']) && empty($gradingData['isClosed']) && (!empty($oldScores) || !empty($oldRevisions) || !empty($oldDecisions))) {
             foreach ($gradingData['session']['members'] as &$member) {
                 $taId = (string) $member['tugas_akhir_id'];
                 if (isset($oldScores[$taId]) && is_array($oldScores[$taId])) {
@@ -98,6 +100,9 @@ class PenilaianSkripsi
                 }
                 if (isset($oldRevisions[$taId])) {
                     $member['revision'] = (string) $oldRevisions[$taId];
+                }
+                if (isset($oldDecisions[$taId])) {
+                    $member['keputusan_final'] = (string) $oldDecisions[$taId];
                 }
             }
             unset($member);
@@ -224,9 +229,10 @@ class PenilaianSkripsi
 
         $scoresInput = is_array($_POST['scores'] ?? null) ? $_POST['scores'] : [];
         $revisionsInput = is_array($_POST['revision'] ?? null) ? $_POST['revision'] : [];
+        $decisionsInput = is_array($_POST['keputusan_final'] ?? null) ? $_POST['keputusan_final'] : [];
 
         try {
-            $result = $this->model->closeSession($id, $this->dosenId, $userId, $scoresInput, $revisionsInput);
+            $result = $this->model->closeSession($id, $this->dosenId, $userId, $scoresInput, $revisionsInput, $decisionsInput);
             $msg = 'Sesi sidang skripsi berhasil ditutup. Nilai akhir telah difinalisasi dan dikirimkan ke mahasiswa.';
             Auth::flash('success', $msg);
         } catch (RuntimeException $e) {
@@ -243,11 +249,13 @@ class PenilaianSkripsi
             Auth::flash('error', $e->getMessage());
             Auth::flash('old_scores', json_encode($scoresInput));
             Auth::flash('old_revisions', json_encode($revisionsInput));
+            Auth::flash('old_decisions', json_encode($decisionsInput));
         } catch (Throwable $e) {
             error_log('PenilaianSkripsi::close error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menutup sesi sidang skripsi. Pastikan seluruh nilai terisi dengan benar.');
             Auth::flash('old_scores', json_encode($scoresInput));
             Auth::flash('old_revisions', json_encode($revisionsInput));
+            Auth::flash('old_decisions', json_encode($decisionsInput));
         }
 
         header('Location: ' . $redirectTo);
