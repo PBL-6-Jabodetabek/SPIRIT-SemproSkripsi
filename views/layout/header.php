@@ -38,6 +38,7 @@ $isDosenRevisiSemproPage = str_starts_with($requestPath, '/dosen/sempro/revisi')
 $isDosenRevisiSkripsiPage = str_starts_with($requestPath, '/dosen/skripsi/revisi');
 $isDosenPenjadwalanSemproPage = str_starts_with($requestPath, '/dosen/sempro/penjadwalan');
 $isDosenPenjadwalanSkripsiPage = str_starts_with($requestPath, '/dosen/skripsi/penjadwalan');
+$isDosenMahasiswaBimbinganPage = str_starts_with($requestPath, '/dosen/mahasiswa-bimbingan');
 $isDosenHasilSkripsiPage = str_starts_with($requestPath, '/dosen/skripsi/hasil') || str_starts_with($requestPath, '/dosen/hasil-skripsi');
 $isDashboardPage = in_array($requestPath, ['/', '/dashboard'], true);
 $isProfilePage = (str_contains($requestPath, '/profil') || str_contains($requestPath, '/profile'));
@@ -168,7 +169,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       // Grup menu Dosen
       $bimbinganGroup  = ['dosen/sempro/bimbingan', 'dosen/skripsi/bimbingan', 'dosen/skripsi/pengajuan'];
       $penilaianGroup  = ['penilaian-sempro', 'penilaian-skripsi'];
-      $isBimbinganOpen = str_contains($requestPath, '/dosen/sempro/bimbingan') || str_contains($requestPath, '/dosen/skripsi/bimbingan') || $isDosenPengajuanSemproPage || $isDosenPengajuanSkripsiPage || $isDosenRevisiSemproPage || $isDosenRevisiSkripsiPage;
+      $isBimbinganOpen = $isDosenMahasiswaBimbinganPage || str_contains($requestPath, '/dosen/sempro/bimbingan') || str_contains($requestPath, '/dosen/skripsi/bimbingan') || $isDosenPengajuanSemproPage || $isDosenPengajuanSkripsiPage || $isDosenRevisiSemproPage || $isDosenRevisiSkripsiPage;
       $isPenilaianOpen = str_contains($requestPath, '/penilaian-sempro') || str_contains($requestPath, '/penilaian-skripsi');
     ?>
     <nav class="p-3 flex-1 mt-2 overflow-y-auto space-y-0.5 whitespace-nowrap">
@@ -570,6 +571,13 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
         <!-- Sub-menu Bimbingan -->
         <div class="<?= $isBimbinganOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/dosen/mahasiswa-bimbingan"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isDosenMahasiswaBimbinganPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>"
+               <?= $isDosenMahasiswaBimbinganPage ? 'aria-current="page"' : '' ?>>
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              Mahasiswa Bimbingan
+            </a>
             <a href="<?= BASE_URL ?>/dosen/sempro/bimbingan"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
                       <?= str_contains($requestPath, '/dosen/sempro/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
