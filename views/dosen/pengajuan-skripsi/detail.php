@@ -272,25 +272,155 @@ $logs = is_array($request['logs'] ?? null) ? $request['logs'] : [];
 
     <!-- Log Aktivitas Skripsi -->
     <?php if (!empty($logs)): ?>
+        <?php
+        // Helper: format status slug → label yang readable
+        $formatStatus = static function (string $slug): string {
+            $map = [
+                'pengajuan_judul'    => 'Pengajuan Judul',
+                'bimbingan_skripsi'  => 'Bimbingan Skripsi',
+                'sidang_skripsi'     => 'Sidang Skripsi',
+                'revisi_skripsi'     => 'Revisi Skripsi',
+                'lulus'              => 'Lulus',
+                'tidak_lulus'        => 'Tidak Lulus',
+            ];
+            return $map[$slug] ?? ucwords(str_replace('_', ' ', $slug));
+        };
+        // Helper: render keterangan — JSON → human-readable rows, plain string → teks biasa
+        $renderKeterangan = static function (string $raw) use ($escape): string {
+            $decoded = json_decode($raw, true);
+            if (!is_array($decoded)) {
+                return '<p class="mt-1 text-slate-600">' . $escape($raw) . '</p>';
+            }
+            // Hanya tampilkan key yang relevan dan skip key yang sangat panjang/teknikal
+            $skip = ['id', 'tugas_akhir_id', 'user_id', 'created_at', 'updated_at', 'deleted_at'];
+            $labelMap = [
+                'event'            => 'Event',
+                'session'          => 'Sesi',
+                'jadwal_id'        => 'ID Jadwal',
+                'started_by_dosen_id' => 'Dimulai oleh Dosen',
+                'started_at'       => 'Waktu Mulai',
+                'closed_at'        => 'Waktu Tutup',
+                'closed_by'        => 'Ditutup oleh',
+                'total_score'      => 'Total Nilai',
+                'min_score'        => 'Nilai Minimum',
+                'bimbingan_sebelum' => 'Jml Bimbingan',
+                'min_bimbingan_baru' => 'Min. Bimbingan Baru',
+                'catatan_lewat'    => 'Catatan',
+                'scores'           => 'Detail Nilai',
+                'nama'             => 'Nama',
+                'skor'             => 'Skor',
+                'status'           => 'Status',
+            ];
+            $rows = [];
+            foreach ($decoded as $k => $v) {
+                if (in_array($k, $skip, true)) {
+                    continue;
+                }
+                $label = $labelMap[$k] ?? ucwords(str_replace('_', ' ', $k));
+                if (is_array($v)) {
+                    // Render nested array sebagai list ringkas
+                    $items = [];
+                    foreach ($v as $item) {
+                        if (is_array($item)) {
+                            $nama = $item['nama'] ?? ($item['name'] ?? null);
+                            $skor = $item['skor'] ?? ($item['score'] ?? null);
+                            if ($nama !== null && $skor !== null) {
+                                $items[] = $escape((string) $nama) . ': ' . $escape((string) $skor);
+                            }
+                        } else {
+                            $items[] = $escape((string) $item);
+                        }
+                    }
+                    if (!empty($items)) {
+                        $rows[] = '<span class="font-medium text-slate-700">' . $escape($label) . ':</span> ' . implode(', ', $items);
+                    }
+                } elseif (is_bool($v)) {
+                    $rows[] = '<span class="font-medium text-slate-700">' . $escape($label) . ':</span> ' . ($v ? 'Ya' : 'Tidak');
+                } elseif ($v !== null && $v !== '') {
+                    $rows[] = '<span class="font-medium text-slate-700">' . $escape($label) . ':</span> ' . $escape((string) $v);
+                }
+            }
+            if (empty($rows)) {
+                return '';
+            }
+            return '<ul class="mt-1.5 space-y-0.5 text-slate-600">'
+                . implode('', array_map(fn($r) => '<li>' . $r . '</li>', $rows))
+                . '</ul>';
+        };
+        ?>
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div class="mb-4 border-b border-slate-100 pb-3">
                 <h2 class="text-base font-bold text-slate-800">Riwayat Log Skripsi</h2>
+                <p class="text-xs text-slate-500">Rekam jejak perubahan status dan aktivitas proses skripsi.</p>
             </div>
-            <div class="flow-root">
-                <ul class="-mb-6 divide-y divide-slate-100">
-                    <?php foreach ($logs as $log): ?>
-                        <li class="py-3 text-xs">
-                            <div class="flex items-center justify-between">
-                                <span class="font-bold text-slate-800"><?= $escape($log['aktivitas'] ?? '-') ?></span>
-                                <span class="text-slate-400"><?= $formatDate($log['created_at'] ?? null) ?></span>
+            <ol class="relative border-l-2 border-slate-100 pl-5 space-y-5">
+                <?php foreach ($logs as $log): ?>
+                    <?php
+                    $logAktivitas = (string) ($log['aktivitas'] ?? '-');
+                    $logKet       = (string) ($log['keterangan'] ?? '');
+                    $logStatusL   = (string) ($log['status_lama'] ?? '');
+                    $logStatusB   = (string) ($log['status_baru'] ?? '');
+                    $logUser      = (string) ($log['user_name'] ?? '');
+                    $logRole      = (string) ($log['user_role'] ?? '');
+                    $logDate      = $formatDate($log['created_at'] ?? null);
+
+                    // Dot color berdasarkan jenis aktivitas
+                    $dotClass = 'bg-slate-400';
+                    $aLower = strtolower($logAktivitas);
+                    if (str_contains($aLower, 'disetujui') || str_contains($aLower, 'lulus') || str_contains($aLower, 'diterima')) {
+                        $dotClass = 'bg-emerald-500';
+                    } elseif (str_contains($aLower, 'ditolak') || str_contains($aLower, 'tidak lulus') || str_contains($aLower, 'tidak diterima')) {
+                        $dotClass = 'bg-red-500';
+                    } elseif (str_contains($aLower, 'revisi')) {
+                        $dotClass = 'bg-amber-500';
+                    } elseif (str_contains($aLower, 'mulai') || str_contains($aLower, 'dimulai') || str_contains($aLower, 'sidang')) {
+                        $dotClass = 'bg-primary';
+                    }
+                    ?>
+                    <li class="relative text-xs">
+                        <!-- Dot -->
+                        <span class="absolute -left-[1.4375rem] top-1 flex h-3.5 w-3.5 items-center justify-center">
+                            <span class="h-2.5 w-2.5 rounded-full <?= $dotClass ?> ring-2 ring-white"></span>
+                        </span>
+
+                        <!-- Header log entry -->
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                            <span class="font-bold text-slate-800"><?= $escape($logAktivitas) ?></span>
+                            <span class="shrink-0 text-slate-400"><?= $logDate ?></span>
+                        </div>
+
+                        <!-- Pelaku -->
+                        <?php if ($logUser !== ''): ?>
+                            <p class="mt-0.5 text-slate-400">
+                                oleh <span class="font-medium text-slate-600"><?= $escape($logUser) ?></span>
+                                <?php if ($logRole !== ''): ?>
+                                    <span class="text-slate-300">(<?= $escape(ucfirst($logRole)) ?>)</span>
+                                <?php endif; ?>
+                            </p>
+                        <?php endif; ?>
+
+                        <!-- Perubahan status -->
+                        <?php if ($logStatusL !== '' || $logStatusB !== ''): ?>
+                            <p class="mt-1 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600">
+                                <?php if ($logStatusL !== ''): ?>
+                                    <span class="font-medium"><?= $escape($formatStatus($logStatusL)) ?></span>
+                                    <svg class="h-3 w-3 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                                <?php endif; ?>
+                                <?php if ($logStatusB !== ''): ?>
+                                    <span class="font-semibold text-slate-800"><?= $escape($formatStatus($logStatusB)) ?></span>
+                                <?php endif; ?>
+                            </p>
+                        <?php endif; ?>
+
+                        <!-- Keterangan (JSON atau plain) -->
+                        <?php if ($logKet !== ''): ?>
+                            <div class="mt-1.5 rounded-lg bg-slate-50 px-3 py-2 text-slate-600 border border-slate-100">
+                                <?= $renderKeterangan($logKet) ?>
                             </div>
-                            <?php if (!empty($log['keterangan'])): ?>
-                                <p class="mt-1 text-slate-600"><?= $escape($log['keterangan']) ?></p>
-                            <?php endif; ?>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
         </section>
     <?php endif; ?>
 </div>
