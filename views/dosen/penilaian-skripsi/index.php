@@ -237,6 +237,10 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                 <div class="space-y-4">
                     <?php if (!empty($components)): ?>
                         <?php
+                        $totalRawBobot = 0.0;
+                        foreach ($components as $c) {
+                            $totalRawBobot += (float) ($c['bobot'] ?? 0);
+                        }
                         $hasParamGrouping = false;
                         foreach ($components as $c) {
                             if (trim((string) ($c['parameter_uji'] ?? '')) !== '') {
@@ -250,6 +254,14 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                             <?php
                             $compId = (string) $comp['id'];
                             $compMax = (float) ($comp['max_nilai'] ?? 100);
+                            $rawBobot = (float) ($comp['bobot'] ?? 0);
+                            if ($totalRawBobot > 1.000001) {
+                                $compBobot = $rawBobot;
+                            } elseif ($rawBobot > 0) {
+                                $compBobot = $rawBobot * 100;
+                            } else {
+                                $compBobot = 100 / max(1, count($components));
+                            }
                             $val = $memberScores[$compId] ?? '';
                             $paramGroup = trim((string) ($comp['parameter_uji'] ?? ''));
                             $paramLabel = $paramGroup !== '' ? $paramGroup : 'Tanpa Parameter Uji';
@@ -274,7 +286,7 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                                             </label>
                                         </div>
                                         <p class="text-xs text-slate-500 mt-1 ml-8">
-                                            Batas nilai: 0–<?= $compMax ?> · Bobot: <span class="font-semibold text-slate-800"><?= $escape($comp['bobot'] ?? '25') ?>%</span>
+                                            Batas nilai: 0–<?= $compMax ?> · Bobot: <span class="font-semibold text-slate-800"><?= $escape($formatNumber($compBobot)) ?>%</span>
                                         </p>
                                     </div>
                                     <div class="w-full sm:w-48 ml-8 sm:ml-0">
@@ -289,7 +301,7 @@ $memberRevision = (string) ($currentMember['revision'] ?? '');
                                                 placeholder="0 - 100"
                                                 value="<?= $escape($val) ?>"
                                                 data-score-input="true"
-                                                data-bobot="<?= (float)($comp['bobot'] ?? 25) ?>"
+                                                data-bobot="<?= $escape((string) $compBobot) ?>"
                                                 <?= $canGrade ? '' : 'disabled' ?>
                                                 class="<?= $inputClass ?> text-right pr-12 font-semibold"
                                             >
@@ -589,11 +601,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         scoreInputs.forEach(input => {
             const val = parseFloat(input.value);
-            const weight = parseFloat(input.dataset.bobot) || (100 / totalInputs);
+            const maxVal = parseFloat(input.getAttribute('max')) || 100;
+            const rawWeight = parseFloat(input.dataset.bobot);
+            const weight = (!isNaN(rawWeight) && rawWeight > 0) ? rawWeight : (100 / totalInputs);
 
             if (!isNaN(val) && val >= 0) {
-                const sanitizedVal = Math.min(Math.max(val, 0), 100);
-                total += (sanitizedVal * (weight / 100));
+                const sanitizedVal = Math.min(Math.max(val, 0), maxVal);
+                total += ((sanitizedVal / maxVal) * weight);
                 filledCount++;
             }
         });
@@ -664,10 +678,11 @@ document.addEventListener('DOMContentLoaded', function () {
     scoreInputs.forEach(input => {
         input.addEventListener('input', calculateTotal);
         input.addEventListener('change', function () {
+            const maxVal = parseFloat(this.getAttribute('max')) || 100;
             let val = parseFloat(this.value);
             if (!isNaN(val)) {
                 if (val < 0) this.value = 0;
-                if (val > 100) this.value = 100;
+                if (val > maxVal) this.value = maxVal;
             }
             calculateTotal();
         });
