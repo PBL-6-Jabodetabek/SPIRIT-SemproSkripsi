@@ -55,6 +55,19 @@ class DosenPenilaianSkripsiModel
         return $id ? (string) $id : null;
     }
 
+    public function getLatestTugasAkhirStatus(string $mahasiswaId): ?array
+    {
+        if (!Uuid::isValid($mahasiswaId)) {
+            return null;
+        }
+
+        $stmt = $this->db->prepare('SELECT id, judul, status FROM tugas_akhir WHERE mahasiswa_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1');
+        $stmt->execute([$mahasiswaId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+
     /**
      * Ambil seluruh data sesi penilaian sidang skripsi untuk halaman form penilaian dosen penguji.
      * Mengembalikan null jika jadwal tidak ditemukan, atau ['authorized' => false] jika dosen bukan penguji.

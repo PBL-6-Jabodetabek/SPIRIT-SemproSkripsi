@@ -55,10 +55,20 @@ class BimbinganSkripsi
         $mahasiswaId = $this->getMahasiswaId();
         $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
 
-        $bimbinganList = [];
-        if ($tugasAkhir !== null) {
-            $bimbinganList = $this->model->getBimbinganList((string) $tugasAkhir['id'], $this->tipe);
+        $unlockedStages = ['bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus'];
+        $statusTa = (string) ($tugasAkhir['status'] ?? '');
+        if ($tugasAkhir === null || !in_array($statusTa, $unlockedStages, true)) {
+            $this->load->view('views/mahasiswa/skripsi-gate.php', [
+                'page'          => 'bimbingan-skripsi',
+                'title'         => 'Bimbingan Skripsi Terkunci - SPIRIT Academic',
+                'gateTitle'     => 'Bimbingan Skripsi Belum Tersedia',
+                'currentStatus' => $statusTa,
+                'judul'         => (string) ($tugasAkhir['judul'] ?? ''),
+            ]);
+            return;
         }
+
+        $bimbinganList = $this->model->getBimbinganList((string) $tugasAkhir['id'], $this->tipe);
 
         $this->load->view('views/mahasiswa/bimbingan-skripsi/index.php', [
             'bimbinganList' => $bimbinganList,

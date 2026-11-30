@@ -57,9 +57,6 @@ class PengajuanJudul
     public function store(): void
     {
         $data = $this->input();
-        if (($data['status'] ?? '') === 'pengajuan_judul') {
-            $data['dosen_pembimbing_id'] = '';
-        }
         $errors = $this->validate($data);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/pengajuan-judul/create');
 
@@ -111,8 +108,8 @@ class PengajuanJudul
             return;
         }
         $data = $this->input();
-        if (($data['status'] ?? '') === 'pengajuan_judul') {
-            $data['dosen_pembimbing_id'] = '';
+        if (!array_key_exists('dosen_pembimbing_id', $_POST)) {
+            $data['dosen_pembimbing_id'] = (string) ($current['dosen_pembimbing_id'] ?? '');
         }
         $errors = $this->validate($data, $current);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/pengajuan-judul/' . $id . '/edit');
