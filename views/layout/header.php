@@ -155,7 +155,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       $isProfile   = $isProfilePage;
 
       // Grup menu Admin
-      $isAdminMahasiswaOpen = $isMahasiswaPage || str_contains($requestPath, '/admin/sempro/bimbingan') || $isAdminPendaftaranSemproPage || $isAdminHasilSeminarPage || $isAdminPenilaianSemproPage;
+      $isAdminMahasiswaOpen = $isMahasiswaPage || str_contains($requestPath, '/admin/sempro/bimbingan') || $isAdminPendaftaranSemproPage || $isAdminHasilSeminarPage || $isAdminPenilaianSemproPage || $isAdminRevisiSemproPage;
       $isAdminDosenOpen     = $isDosenPage || $isTopikPage || str_contains($requestPath, '/admin/skripsi/bimbingan') || $isAdminPendaftaranSkripsiPage || $isAdminPenilaianSkripsiPage || $isAdminHasilSkripsiPage || $isAdminRevisiSkripsiPage;
 
       // Grup menu Mahasiswa
