@@ -255,7 +255,7 @@ class AdminPenjadwalanModel
      */
     public function getLokasiOptionsByType(string $type): array
     {
-        $jenisFilter = $type === 'sempro' ? "= 'daring'" : "IN ('luring', 'daring')";
+        $jenisFilter = $type === 'sempro' ? "= 'daring'" : "= 'luring'";
 
         $stmt = $this->db->query("
             SELECT id, gedung, ruangan, jenis_pelaksanaan, link
@@ -1036,8 +1036,8 @@ class AdminPenjadwalanModel
         if ($type === 'sempro' && $locationType !== 'daring') {
             throw new RuntimeException('Seminar proposal harus menggunakan lokasi daring dengan link rapat.');
         }
-        if ($type === 'skripsi' && !in_array($locationType, ['luring', 'daring'], true)) {
-            throw new RuntimeException('Lokasi sidang skripsi harus berupa ruangan luring atau lokasi daring.');
+        if ($type === 'skripsi' && $locationType !== 'luring') {
+            throw new RuntimeException('Sidang skripsi harus menggunakan ruangan luring.');
         }
         if ($locationType === 'daring') {
             $link = trim((string) ($lokasi['link'] ?? ''));

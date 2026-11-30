@@ -176,8 +176,8 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
             <div class="px-6 py-4 border-b border-slate-100"><h2 class="text-sm font-bold text-slate-800">Rincian Penelitian</h2></div>
             <div class="p-6 grid grid-cols-1 gap-6">
                 <div class="flex flex-col gap-1.5">
-                    <label for="sub_judul" class="<?= $labelClass ?>">Subjudul <span class="text-red-500">*</span></label>
-                    <input id="sub_judul" name="sub_judul" type="text" maxlength="255" required value="<?= htmlspecialchars($val('sub_judul', $current['sub_judul'] ?? '')) ?>" placeholder="Masukkan subjudul penelitian" class="<?= $inputClass ?>">
+                    <label for="sub_judul" class="<?= $labelClass ?>">Subjudul <span class="text-xs font-normal text-slate-400">(Opsional)</span></label>
+                    <input id="sub_judul" name="sub_judul" type="text" maxlength="255" value="<?= htmlspecialchars($val('sub_judul', $current['sub_judul'] ?? '')) ?>" placeholder="Masukkan subjudul penelitian (opsional)" class="<?= $inputClass ?>">
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="abstrak" class="<?= $labelClass ?>">Abstrak <span class="text-red-500">*</span></label>

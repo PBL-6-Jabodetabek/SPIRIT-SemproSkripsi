@@ -92,8 +92,14 @@ class Lokasi
             $errors[] = 'Link rapat online wajib diisi jika jenis pelaksanaan adalah Daring.';
         }
 
-        if ($linkRaw !== '' && filter_var($linkRaw, FILTER_VALIDATE_URL) === false && !preg_match('#^(https?://|zoom\.us|meet\.google\.com|teams\.microsoft\.com)#i', $linkRaw)) {
-            $errors[] = 'Format link tidak valid. Pastikan menyertakan URL yang benar (misal: https://meet.google.com/xyz).';
+        if ($linkRaw !== '') {
+            $scheme = strtolower((string) parse_url($linkRaw, PHP_URL_SCHEME));
+            $isAllowedDomainWithoutScheme = (bool) preg_match('#^(zoom\.us|meet\.google\.com|teams\.microsoft\.com)/?#i', $linkRaw);
+            $isValidHttpUrl = filter_var($linkRaw, FILTER_VALIDATE_URL) !== false && in_array($scheme, ['http', 'https'], true);
+
+            if (!$isValidHttpUrl && !$isAllowedDomainWithoutScheme) {
+                $errors[] = 'Format link tidak valid. Hanya URL http/https yang diperbolehkan (misal: https://meet.google.com/xyz).';
+            }
         }
 
         // Cek duplikasi gedung & ruangan
