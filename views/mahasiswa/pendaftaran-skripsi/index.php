@@ -310,9 +310,6 @@ if ($sudahAdaJadwal) {
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <p class="text-sm font-semibold text-slate-800">Pengecekan Sertifikat Mahasiswa</p>
-                                    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold <?= $certSummary['status_badge_class'] ?>">
-                                        <?= htmlspecialchars($certSummary['status_label'], ENT_QUOTES, 'UTF-8') ?>
-                                    </span>
                                 </div>
                                 <p class="mt-1 text-xs text-slate-500">
                                     Persyaratan: Mahasiswa wajib mengunggah minimum 1 berkas sertifikat akademik/kompetensi pada profil mahasiswa.
@@ -348,11 +345,11 @@ if ($sudahAdaJadwal) {
                                                         <?php endif; ?>
                                                     </div>
                                                     <div class="flex items-center gap-2 self-start sm:self-center">
-                                                        <span class="inline-flex rounded-md border px-2 py-0.5 text-2xs font-semibold <?= $certBadge ?>">
+                                                        <span class="inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold <?= $certBadge ?>">
                                                             <?= $certStatusText ?>
                                                         </span>
                                                         <?php if (!empty($cert['url'])): ?>
-                                                            <a href="<?= htmlspecialchars((string) $cert['url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-2xs font-semibold text-primary hover:bg-slate-50">
+                                                            <a href="<?= htmlspecialchars((string) $cert['url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-primary hover:bg-slate-50">
                                                                 Lihat File
                                                             </a>
                                                         <?php endif; ?>
@@ -488,7 +485,7 @@ if ($sudahAdaJadwal) {
                                         Ajukan ke Pembimbing
                                     </button>
                                     <?php if (!$bisaAjukan): ?>
-                                        <p class="text-2xs text-slate-400 text-center">
+                                        <p class="text-xs text-slate-400 text-center">
                                             <?= !$isWindowOpen ? 'Periode registrasi belum aktif.' : (!$statusBimbinganCukup ? 'Bimbingan belum mencukupi.' : (!$certSummary['has_minimum'] ? 'Minimal 1 sertifikat wajib diunggah di profil.' : '')) ?>
                                         </p>
                                     <?php endif; ?>
@@ -514,9 +511,9 @@ if ($sudahAdaJadwal) {
                                                 <input type="checkbox" name="anggota_kelompok[]" value="<?= htmlspecialchars((string) $m['mahasiswa_id'], ENT_QUOTES, 'UTF-8') ?>" <?= !empty($m['siap_daftar']) ? 'checked' : 'disabled' ?> class="rounded border-slate-300 text-primary focus:ring-primary">
                                                 <span><?= htmlspecialchars((string) $m['nama'], ENT_QUOTES, 'UTF-8') ?></span>
                                                 <?php if (!empty($m['sudah_daftar'])): ?>
-                                                    <span class="text-2xs text-blue-600">(Sudah Daftar)</span>
+                                                    <span class="text-xs text-blue-600">(Sudah Daftar)</span>
                                                 <?php elseif (empty($m['siap_daftar'])): ?>
-                                                    <span class="text-2xs text-amber-600">(Belum Siap)</span>
+                                                    <span class="text-xs text-amber-600">(Belum Siap)</span>
                                                 <?php endif; ?>
                                             </label>
                                         <?php endforeach; ?>
@@ -530,7 +527,7 @@ if ($sudahAdaJadwal) {
                                     Daftar Sidang Skripsi
                                 </button>
                                 <?php if (!$bisaDaftar && $statusPersetujuanDosen !== 'disetujui'): ?>
-                                    <p class="text-2xs text-slate-400 text-center">
+                                    <p class="text-xs text-slate-400 text-center">
                                         Tombol pendaftaran akan aktif setelah pembimbing memberikan persetujuan.
                                     </p>
                                 <?php endif; ?>
