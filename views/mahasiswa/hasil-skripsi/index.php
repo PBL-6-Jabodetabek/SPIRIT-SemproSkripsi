@@ -34,6 +34,8 @@ $explicitDecision = trim((string) ($result['keputusan_final'] ?? ''));
 $statusLabel = $isWaiting
     ? 'Menunggu Penilaian'
     : ($explicitDecision !== '' ? $explicitDecision : ($passed ? ($hasRevisions ? 'Lulus dengan Revisi' : 'Lulus') : 'Tidak Lulus'));
+$isLulusDenganRevisi = ($statusLabel === 'Lulus dengan Revisi');
+$isAlreadyConfirmed = !empty($result['student_confirmed']) || (($result['status_ta'] ?? '') === 'lulus');
 $statusClasses = $isWaiting
     ? 'border-amber-200 bg-amber-50 text-amber-800'
     : ($passed ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800');
@@ -69,37 +71,44 @@ $initials = static function (string $name): string {
                     </svg>
                     <div class="space-y-1 text-sm">
                         <p class="font-bold text-emerald-900">
-                            <?= $hasRevisions ? 'Selamat, Anda dinyatakan Lulus dengan Revisi.' : 'Selamat, Anda dinyatakan Lulus Tanpa Revisi.' ?>
+                            <?= $isLulusDenganRevisi ? 'Selamat, Anda dinyatakan Lulus dengan Revisi.' : 'Selamat, Anda dinyatakan Lulus.' ?>
                         </p>
                         <p class="leading-relaxed text-emerald-800">
-                            <?= $hasRevisions
-                                ? 'Total nilai Anda telah memenuhi syarat kelulusan. Silakan konfirmasi hasil sidang dan selesaikan perbaikan naskah sesuai catatan dewan penguji.'
-                                : 'Total nilai Anda telah memenuhi syarat kelulusan tanpa catatan revisi. Silakan konfirmasi hasil sidang untuk menyelesaikan tahap akhir.' ?>
+                            <?= $isLulusDenganRevisi
+                                ? 'Total nilai Anda telah memenuhi syarat kelulusan. Silakan konfirmasi hasil sidang, selesaikan perbaikan naskah sesuai catatan dewan penguji, dan tunggu konfirmasi revisi selesai dari Ketua Penguji.'
+                                : 'Total nilai Anda telah memenuhi syarat kelulusan tanpa kewajiban revisi. Silakan konfirmasi hasil sidang untuk menyelesaikan tahap akhir dan menerbitkan Berita Acara serta SK.' ?>
                         </p>
                     </div>
                 </div>
 
                 <?php if ($isOwnResult): ?>
                     <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-200/70 pt-4">
-                        <form id="formKonfirmasiHasil" method="POST" action="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/konfirmasi" class="flex flex-wrap items-center gap-2.5">
-                            <?= Auth::csrfField() ?>
-                            <input type="hidden" name="ta_id" value="<?= $escape($result['tugas_akhir_id'] ?? '') ?>">
-                            <input type="hidden" name="action_type" id="actionTypeInput" value="terima">
+                        <?php if ($isAlreadyConfirmed): ?>
+                            <span class="inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800">
+                                <svg class="h-4 w-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                Hasil Sidang Telah Dikonfirmasi
+                            </span>
+                        <?php else: ?>
+                            <form id="formKonfirmasiHasil" method="POST" action="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/konfirmasi" class="flex flex-wrap items-center gap-2.5">
+                                <?= Auth::csrfField() ?>
+                                <input type="hidden" name="ta_id" value="<?= $escape($result['tugas_akhir_id'] ?? '') ?>">
+                                <input type="hidden" name="action_type" id="actionTypeInput" value="terima">
 
-                            <button type="submit" id="btnTerimaHasil"
-                                    class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50">
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>Terima Hasil Sidang</span>
-                            </button>
+                                <button type="submit" id="btnTerimaHasil"
+                                        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    <span>Terima Hasil Sidang</span>
+                                </button>
 
-                            <button type="button" id="btnTolakHasil"
-                                    class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-not-allowed disabled:opacity-50">
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
-                                <span>Tolak Hasil</span>
-                            </button>
-                        </form>
+                                <button type="button" id="btnTolakHasil"
+                                        class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-not-allowed disabled:opacity-50">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                                    <span>Tolak Hasil</span>
+                                </button>
+                            </form>
+                        <?php endif; ?>
 
-                        <?php if ($hasRevisions): ?>
+                        <?php if ($isLulusDenganRevisi): ?>
                             <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
                                 <span>Lanjut ke Revisi Skripsi</span>
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
@@ -301,6 +310,42 @@ $initials = static function (string $name): string {
             <?php endif; ?>
         </div>
     </section>
+    <!-- Card 3: Berita Acara & Surat Keputusan (SK) Sidang Skripsi -->
+    <?php if (!$isWaiting && ($isAlreadyConfirmed || !$passed)): ?>
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="documents-heading">
+            <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div>
+                    <h2 id="documents-heading" class="text-base font-bold text-slate-800">Berita Acara &amp; Surat Keputusan (SK)</h2>
+                    <p class="mt-1 text-sm text-slate-500">Dokumen resmi hasil Sidang Skripsi yang diterbitkan otomatis oleh sistem.</p>
+                </div>
+                <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 print:hidden">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                    <span>Cetak / Unduh PDF (BA &amp; SK)</span>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-6">
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-primary">Berita Acara Sidang Skripsi</span>
+                        <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Terbit Otomatis</span>
+                    </div>
+                    <p class="text-xs text-slate-600">Mahasiswa: <strong class="text-slate-800"><?= $escape($studentName) ?></strong> (NIM <?= $escape($result['nim'] ?? '-') ?>)</p>
+                    <p class="text-xs text-slate-600">Jadwal: <strong class="text-slate-800"><?= $escape(($result['date'] ?? '-') . ' · ' . ($result['time'] ?? '-')) ?></strong></p>
+                    <p class="text-xs text-slate-600">Lokasi: <strong class="text-slate-800"><?= $escape($result['location'] ?? '-') ?></strong></p>
+                    <p class="text-xs text-slate-600">Nilai Akhir: <strong class="text-slate-800"><?= $totalScore ?> / 100</strong></p>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-primary">Surat Keputusan (SK) Hasil Sidang</span>
+                        <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Terbit Otomatis</span>
+                    </div>
+                    <p class="text-xs text-slate-600">Keputusan Dewan Penguji: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
+                    <p class="text-xs text-slate-600">Ketua Penguji: <strong class="text-slate-800"><?= $escape($reviewer) ?></strong></p>
+                    <p class="text-xs text-slate-600">Tahun Akademik: <strong class="text-slate-800"><?= $escape($result['academic_year'] ?? '-') ?></strong></p>
+                </div>
+            </div>
+        </section>
+    <?php endif; ?>
 </main>
 
 <script>
@@ -312,7 +357,14 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnTolak && formKonfirmasi) {
         btnTolak.addEventListener('click', function (e) {
             e.preventDefault();
-            if (window.confirm('Jika Anda menolak, status Anda akan otomatis dikembalikan ke Bimbingan Skripsi. Apakah Anda yakin?')) {
+            var msg = 'Jika Anda menolak, status Anda akan otomatis dikembalikan ke Bimbingan Skripsi. Apakah Anda yakin?';
+            if (typeof window.showGlobalConfirm === 'function') {
+                window.showGlobalConfirm({ message: msg }, function () {
+                    if (actionInput) actionInput.value = 'tolak';
+                    formKonfirmasi._globalConfirmed = true;
+                    formKonfirmasi.submit();
+                });
+            } else if (window.confirm(msg)) {
                 if (actionInput) actionInput.value = 'tolak';
                 formKonfirmasi.submit();
             }
@@ -321,9 +373,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (formKonfirmasi) {
         formKonfirmasi.addEventListener('submit', function (e) {
+            if (formKonfirmasi._globalConfirmed) {
+                delete formKonfirmasi._globalConfirmed;
+                return;
+            }
             if (actionInput && actionInput.value === 'terima') {
-                if (!window.confirm('Apakah Anda yakin ingin menerima hasil sidang skripsi ini?')) {
-                    e.preventDefault();
+                e.preventDefault();
+                var msg = 'Apakah Anda yakin ingin menerima hasil sidang skripsi ini?';
+                if (typeof window.showGlobalConfirm === 'function') {
+                    window.showGlobalConfirm({ message: msg }, function () {
+                        formKonfirmasi._globalConfirmed = true;
+                        formKonfirmasi.submit();
+                    });
+                } else if (window.confirm(msg)) {
+                    formKonfirmasi._globalConfirmed = true;
+                    formKonfirmasi.submit();
                 }
             }
         });
