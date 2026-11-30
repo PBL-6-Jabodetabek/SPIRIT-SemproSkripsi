@@ -209,9 +209,11 @@ class PendaftaranSkripsi
                 continue;
             }
 
-            $certSummary = $member['sertifikat_summary'] ?? [];
-            if (!empty($certSummary['rejected_count']) && empty($certSummary['valid_count']) && empty($certSummary['pending_count'])) {
-                $blockedMessages[] = $member['nama'] . ' (sertifikat ditolak oleh admin, perbarui di profil)';
+            if (empty($member['sertifikat_valid'])) {
+                $certSummary = $member['sertifikat_summary'] ?? [];
+                $blockedMessages[] = !empty($certSummary['pending_count'])
+                    ? $member['nama'] . ' (sertifikat masih menunggu validasi admin)'
+                    : $member['nama'] . ' (sertifikat ditolak oleh admin, perbarui di profil)';
                 continue;
             }
 

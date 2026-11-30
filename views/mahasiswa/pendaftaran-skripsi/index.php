@@ -95,10 +95,10 @@ $stepValue = 1;
 if ($statusBimbinganCukup) {
     $stepValue = 2;
 }
-if ($statusBimbinganCukup && $certSummary['has_minimum']) {
+if ($statusBimbinganCukup && !empty($certSummary['is_valid'])) {
     $stepValue = 3;
 }
-if ($statusBimbinganCukup && $certSummary['has_minimum'] && $statusPersetujuanDosen === 'disetujui') {
+if ($statusBimbinganCukup && !empty($certSummary['is_valid']) && $statusPersetujuanDosen === 'disetujui') {
     $stepValue = 4;
 }
 
@@ -306,7 +306,7 @@ if ($sudahAdaJadwal) {
 
                         <!-- Step 2: Pengecekan Minimum 1 Sertifikat (Pengganti Upload Draft Proposal) -->
                         <li class="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
-                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full <?= $certSummary['has_minimum'] ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' ?> text-sm font-bold" aria-hidden="true">2</span>
+                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full <?= !empty($certSummary['is_valid']) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' ?> text-sm font-bold" aria-hidden="true">2</span>
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <p class="text-sm font-semibold text-slate-800">Pengecekan Sertifikat Mahasiswa</p>
@@ -397,7 +397,7 @@ if ($sudahAdaJadwal) {
                                     <?php elseif ($statusPersetujuanDosen === 'ditolak'): ?>
                                         Pengajuan belum disetujui. Silakan periksa catatan dan bimbingan kembali dengan dosen pembimbing sebelum mengajukan ulang.
                                     <?php else: ?>
-                                        Kirimkan notice pengajuan ke dosen pembimbing setelah bimbingan mencukupi dan sertifikat terunggah.
+                                        Kirimkan notice pengajuan ke dosen pembimbing setelah bimbingan mencukupi dan sertifikat divalidasi admin.
                                     <?php endif; ?>
                                 </p>
                             </div>
@@ -421,7 +421,7 @@ if ($sudahAdaJadwal) {
                                     <?php elseif ($siapDaftar): ?>
                                         Seluruh persyaratan telah terverifikasi. Tekan tombol "Daftar Sidang Skripsi" di panel samping untuk mendaftar.
                                     <?php else: ?>
-                                        Terbuka setelah bimbingan mencukupi, minimum 1 sertifikat terunggah, dan disetujui dosen pembimbing.
+                                        Terbuka setelah bimbingan mencukupi, sertifikat divalidasi admin, dan disetujui dosen pembimbing.
                                     <?php endif; ?>
                                 </p>
                             </div>
@@ -468,7 +468,7 @@ if ($sudahAdaJadwal) {
                             <?php
                             $bisaAjukan = $isWindowOpen
                                 && $statusBimbinganCukup
-                                && $certSummary['has_minimum']
+                                && !empty($certSummary['is_valid'])
                                 && in_array($statusPersetujuanDosen, ['belum_diajukan', 'ditolak'], true);
                             ?>
 
@@ -485,8 +485,20 @@ if ($sudahAdaJadwal) {
                                         Ajukan ke Pembimbing
                                     </button>
                                     <?php if (!$bisaAjukan): ?>
-                                        <p class="text-xs text-slate-400 text-center">
-                                            <?= !$isWindowOpen ? 'Periode registrasi belum aktif.' : (!$statusBimbinganCukup ? 'Bimbingan belum mencukupi.' : (!$certSummary['has_minimum'] ? 'Minimal 1 sertifikat wajib diunggah di profil.' : '')) ?>
+                                        <p class="text-2xs text-slate-400 text-center">
+                                            <?php
+                                            if (!$isWindowOpen) {
+                                                echo 'Periode registrasi belum aktif.';
+                                            } elseif (!$statusBimbinganCukup) {
+                                                echo 'Bimbingan belum mencukupi.';
+                                            } elseif (empty($certSummary['has_minimum'])) {
+                                                echo 'Minimal 1 sertifikat wajib diunggah di profil.';
+                                            } elseif (empty($certSummary['is_valid'])) {
+                                                echo !empty($certSummary['pending_count'])
+                                                    ? 'Menunggu validasi sertifikat oleh admin.'
+                                                    : 'Sertifikat belum valid / ditolak admin.';
+                                            }
+                                            ?>
                                         </p>
                                     <?php endif; ?>
                                 </form>
@@ -496,7 +508,7 @@ if ($sudahAdaJadwal) {
                             <?php
                             $bisaDaftar = $isWindowOpen
                                 && $statusBimbinganCukup
-                                && $certSummary['has_minimum']
+                                && !empty($certSummary['is_valid'])
                                 && $statusPersetujuanDosen === 'disetujui'
                                 && !$sudahDaftar;
                             ?>
