@@ -145,6 +145,7 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
                                         data-prodi="<?= $escape($opt['prodi'] ?? '') ?>"
                                         data-judul="<?= $escape($opt['judul'] ?? '') ?>"
                                         data-pembimbing="<?= $escape($opt['pembimbing'] ?? '') ?>"
+                                        data-penguji-ids="<?= htmlspecialchars(json_encode($opt['penguji_ids'] ?? []), ENT_QUOTES, 'UTF-8') ?>"
                                         <?= $taId === $selectedTaId ? 'selected' : '' ?>>
                                         <?= $escape(($opt['nama'] ?? '') . ' (' . ($opt['nim'] ?? '-') . ')') ?>
                                     </option>
@@ -155,6 +156,7 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
                                         data-prodi="<?= $escape($editingSchedule['prodi'] ?? '') ?>"
                                         data-judul="<?= $escape($editingSchedule['judul'] ?? '') ?>"
                                         data-pembimbing="<?= $escape($editingSchedule['pembimbing'] ?? '') ?>"
+                                        data-penguji-ids="<?= htmlspecialchars(json_encode($editingSchedule['penguji_ids'] ?? []), ENT_QUOTES, 'UTF-8') ?>"
                                         selected>
                                         <?= $escape(($editingSchedule['nama'] ?? '') . ' (' . ($editingSchedule['nim'] ?? '-') . ')') ?>
                                     </option>
@@ -492,7 +494,7 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
       updateUniqueExaminerChoices();
     }
 
-    function syncStudentFields() {
+    function syncStudentFields(isManualChange) {
       if (!studentSelect) return;
       var opt = studentSelect.options[studentSelect.selectedIndex];
       if (!opt || !opt.value) {
@@ -505,6 +507,25 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
       titleInput.value   = opt.dataset.judul || '';
       advisorInput.value = opt.dataset.pembimbing || '';
       excludeAdvisorFromExaminerOptions();
+
+      // Auto-fill dosen penguji skripsi mengikuti penguji sempro
+      if (opt.dataset.pengujiIds) {
+        try {
+          var pengujiIds = JSON.parse(opt.dataset.pengujiIds);
+          if (Array.isArray(pengujiIds) && pengujiIds.length > 0) {
+            var allEmpty = examinerSelects.every(function (s) { return !s.value; });
+            if (allEmpty || isManualChange) {
+              examinerSelects.forEach(function (select, idx) {
+                if (pengujiIds[idx]) {
+                  select.value = pengujiIds[idx];
+                  select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+              });
+              updateUniqueExaminerChoices();
+            }
+          }
+        } catch (e) {}
+      }
     }
 
     function updateEndTime() {
@@ -654,7 +675,11 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
       updateEndTime(); updateCalendar();
     }
 
-    if (studentSelect) studentSelect.addEventListener('change', syncStudentFields);
+    if (studentSelect) {
+      studentSelect.addEventListener('change', function () {
+        syncStudentFields(true);
+      });
+    }
     examinerSelects.forEach(function (select) {
       select.addEventListener('change', excludeAdvisorFromExaminerOptions);
     });

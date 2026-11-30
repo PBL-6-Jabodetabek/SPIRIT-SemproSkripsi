@@ -485,7 +485,7 @@ if ($sudahAdaJadwal) {
                                         Ajukan ke Pembimbing
                                     </button>
                                     <?php if (!$bisaAjukan): ?>
-                                        <p class="text-2xs text-slate-400 text-center">
+                                        <p class="text-xs text-slate-400 text-center">
                                             <?php
                                             if (!$isWindowOpen) {
                                                 echo 'Periode registrasi belum aktif.';
@@ -506,42 +506,90 @@ if ($sudahAdaJadwal) {
 
                             <!-- Aksi 2: Finalisasi Pendaftaran Sidang Skripsi -->
                             <?php
-                            $bisaDaftar = $isWindowOpen
-                                && $statusBimbinganCukup
-                                && !empty($certSummary['is_valid'])
-                                && $statusPersetujuanDosen === 'disetujui'
-                                && !$sudahDaftar;
+                            $displayMembers = !empty($memberList) ? $memberList : ($me ? [$me] : []);
+                            $anggotaSiapCount = 0;
+                            $semuaSudahDaftar = true;
+                            foreach ($displayMembers as $mCheck) {
+                                if (!empty($mCheck['siap_daftar'])) {
+                                    $anggotaSiapCount++;
+                                }
+                                if (empty($mCheck['sudah_daftar'])) {
+                                    $semuaSudahDaftar = false;
+                                }
+                            }
+                            $adaYangSiapDaftar = ($anggotaSiapCount > 0);
+                            $bisaDaftar = $isWindowOpen && $adaYangSiapDaftar && !$semuaSudahDaftar;
                             ?>
 
-                            <form action="<?= BASE_URL . $baseRoute ?>/daftar" method="POST" class="space-y-3 border-t border-slate-100 pt-4">
+                            <form action="<?= BASE_URL . $baseRoute ?>/daftar" method="POST" class="space-y-4 border-t border-slate-100 pt-4">
                                 <?= Auth::csrfField() ?>
-                                <?php if ($isKelompok): ?>
-                                    <p class="text-xs font-semibold text-slate-700">Pilih Peserta Sidang:</p>
-                                    <div class="space-y-2">
-                                        <?php foreach ($memberList as $m): ?>
-                                            <label class="flex items-center gap-2 text-xs text-slate-700">
-                                                <input type="checkbox" name="anggota_kelompok[]" value="<?= htmlspecialchars((string) $m['mahasiswa_id'], ENT_QUOTES, 'UTF-8') ?>" <?= !empty($m['siap_daftar']) ? 'checked' : 'disabled' ?> class="rounded border-slate-300 text-primary focus:ring-primary">
-                                                <span><?= htmlspecialchars((string) $m['nama'], ENT_QUOTES, 'UTF-8') ?></span>
-                                                <?php if (!empty($m['sudah_daftar'])): ?>
-                                                    <span class="text-xs text-blue-600">(Sudah Daftar)</span>
-                                                <?php elseif (empty($m['siap_daftar'])): ?>
-                                                    <span class="text-xs text-amber-600">(Belum Siap)</span>
+                                <fieldset class="space-y-3">
+                                    <legend class="text-sm font-semibold text-slate-800">
+                                        <?= $isKelompok ? 'Anggota kelompok yang maju sidang' : 'Peserta sidang skripsi' ?>
+                                    </legend>
+                                    <p class="text-xs leading-relaxed text-slate-500">
+                                        <?= $isKelompok ? 'Centang anggota yang berpartisipasi pada sesi ini. Checkbox aktif hanya jika seluruh komponen persyaratan anggota telah disetujui.' : 'Checkbox aktif setelah seluruh komponen persyaratan Anda diverifikasi dan disetujui pembimbing.' ?>
+                                    </p>
+
+                                    <?php foreach ($displayMembers as $anggota): ?>
+                                        <?php
+                                        $memberSiapDaftar = !empty($anggota['siap_daftar']);
+                                        $memberSudahDaftar = !empty($anggota['sudah_daftar']);
+                                        $checkboxEnabled = $memberSiapDaftar && $isWindowOpen && !$memberSudahDaftar;
+                                        $mCertSummary = is_array($anggota['sertifikat_summary'] ?? null) ? $anggota['sertifikat_summary'] : [];
+                                        $certStatusStr = !empty($mCertSummary['is_valid']) ? 'Valid' : (!empty($mCertSummary['has_minimum']) ? 'Menunggu' : 'Belum Ada');
+                                        ?>
+                                        <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 <?= $checkboxEnabled ? 'cursor-pointer hover:bg-slate-50' : 'cursor-not-allowed bg-slate-50' ?> focus-within:ring-2 focus-within:ring-primary/30">
+                                            <input
+                                                type="checkbox"
+                                                name="anggota_kelompok[]"
+                                                value="<?= htmlspecialchars((string) ($anggota['mahasiswa_id'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                                                <?= ($memberSiapDaftar || $memberSudahDaftar) ? 'checked' : '' ?>
+                                                <?= $checkboxEnabled ? '' : 'disabled' ?>
+                                                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed"
+                                            >
+                                            <span class="min-w-0 flex-1">
+                                                <span class="block text-sm font-semibold text-slate-800">
+                                                    <?= htmlspecialchars((string) ($anggota['nama'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>
+                                                </span>
+                                                <span class="mt-0.5 block text-xs text-slate-500">
+                                                    NIM <?= htmlspecialchars((string) ($anggota['nim'] ?? '-'), ENT_QUOTES, 'UTF-8') ?> · Bimbingan <?= (int) ($anggota['jumlah_bimbingan'] ?? 0) ?>/<?= (int) ($anggota['min_bimbingan'] ?? 10) ?> · Sertifikat: <?= $certStatusStr ?>
+                                                </span>
+                                                <?php if (!$memberSiapDaftar && !$memberSudahDaftar && !empty($anggota['alasan_belum_siap'])): ?>
+                                                    <span class="mt-1 block text-xs text-amber-700">
+                                                        <?= htmlspecialchars((string) $anggota['alasan_belum_siap'], ENT_QUOTES, 'UTF-8') ?>
+                                                    </span>
                                                 <?php endif; ?>
-                                            </label>
-                                        <?php endforeach; ?>
+                                            </span>
+                                            <span class="shrink-0 text-xs font-semibold <?= $memberSudahDaftar ? 'text-blue-700' : ($memberSiapDaftar ? 'text-emerald-700' : 'text-amber-700') ?>">
+                                                <?php if ($memberSudahDaftar): ?>
+                                                    Terdaftar
+                                                <?php elseif ($memberSiapDaftar): ?>
+                                                    Terverifikasi
+                                                <?php else: ?>
+                                                    Belum Lengkap
+                                                <?php endif; ?>
+                                            </span>
+                                        </label>
+                                    <?php endforeach; ?>
+
+                                    <p class="text-xs text-slate-500">Peserta siap daftar: <?= $anggotaSiapCount ?>/<?= count($displayMembers) ?> mahasiswa</p>
+                                </fieldset>
+
+                                <?php if ($semuaSudahDaftar): ?>
+                                    <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-xs font-semibold text-emerald-700">
+                                        Seluruh peserta telah terdaftar untuk sidang skripsi.
                                     </div>
                                 <?php else: ?>
-                                    <input type="hidden" name="anggota_kelompok[]" value="<?= htmlspecialchars((string) $me['mahasiswa_id'], ENT_QUOTES, 'UTF-8') ?>">
-                                <?php endif; ?>
-
-                                <button type="submit" <?= $bisaDaftar ? '' : 'disabled' ?> class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400">
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                                    Daftar Sidang Skripsi
-                                </button>
-                                <?php if (!$bisaDaftar && $statusPersetujuanDosen !== 'disetujui'): ?>
-                                    <p class="text-xs text-slate-400 text-center">
-                                        Tombol pendaftaran akan aktif setelah pembimbing memberikan persetujuan.
-                                    </p>
+                                    <button type="submit" <?= $bisaDaftar ? '' : 'disabled' ?> class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400">
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                                        Daftar Sidang Skripsi
+                                    </button>
+                                    <?php if (!$bisaDaftar && $statusPersetujuanDosen !== 'disetujui'): ?>
+                                        <p class="text-xs text-slate-400 text-center">
+                                            Tombol pendaftaran akan aktif setelah pembimbing memberikan persetujuan.
+                                        </p>
+                                    <?php endif; ?>
                                 <?php endif; ?>
                             </form>
                         <?php endif; ?>
