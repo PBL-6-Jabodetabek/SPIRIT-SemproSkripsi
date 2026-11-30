@@ -44,6 +44,19 @@ class RevisiSkripsi
         }
 
         $tugasAkhir = $this->model->getTugasAkhir($mahasiswaId);
+        $unlockedStages = ['bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus'];
+        $statusTa = (string) ($tugasAkhir['status_ta'] ?? '');
+        if ($tugasAkhir === null || !in_array($statusTa, $unlockedStages, true)) {
+            $this->load->view('views/mahasiswa/skripsi-gate.php', [
+                'page'          => 'revisi-skripsi',
+                'title'         => 'Revisi Sidang Skripsi Terkunci - SPIRIT Academic',
+                'gateTitle'     => 'Revisi Sidang Skripsi Belum Tersedia',
+                'currentStatus' => $statusTa,
+                'judul'         => (string) ($tugasAkhir['judul'] ?? ''),
+            ]);
+            return;
+        }
+
         $catatanPenguji = [];
         $revisiSkripsi = null;
         $isEligible = false;

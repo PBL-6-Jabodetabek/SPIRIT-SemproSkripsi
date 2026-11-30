@@ -103,6 +103,19 @@ class PendaftaranSkripsi
         $mahasiswaId = $this->getMahasiswaId();
         $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
 
+        $unlockedStages = ['bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus'];
+        $statusTa = (string) ($tugasAkhir['status'] ?? '');
+        if ($tugasAkhir === null || !in_array($statusTa, $unlockedStages, true)) {
+            $this->load->view('views/mahasiswa/skripsi-gate.php', [
+                'page'          => 'skripsi',
+                'title'         => 'Pendaftaran Sidang Skripsi Terkunci - SPIRIT Academic',
+                'gateTitle'     => 'Pendaftaran Sidang Skripsi Belum Tersedia',
+                'currentStatus' => $statusTa,
+                'judul'         => (string) ($tugasAkhir['judul'] ?? ''),
+            ]);
+            return;
+        }
+
         $members       = [];
         $currentMember = null;
         $jadwalSkripsi = null;

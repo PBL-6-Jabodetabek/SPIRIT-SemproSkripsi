@@ -478,9 +478,6 @@ class AdminPengajuanJudulModel
 
     public function create(array $data): string
     {
-        if (($data['status'] ?? '') === 'pengajuan_judul') {
-            $data['dosen_pembimbing_id'] = '';
-        }
         $id = Uuid::uuid4()->toString();
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
@@ -555,9 +552,6 @@ class AdminPengajuanJudulModel
 
         $oldStatus = (string) ($old['status'] ?? 'pengajuan_judul');
         $newStatus = (string) ($data['status'] ?? $oldStatus);
-        if ($newStatus === 'pengajuan_judul') {
-            $data['dosen_pembimbing_id'] = '';
-        }
 
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
@@ -674,7 +668,7 @@ class AdminPengajuanJudulModel
 
     private function syncAdvisorState(string $taId, string $mahasiswaId, string $newStatus, ?string $newDosenId, ?string $previousDosenId = null): void
     {
-        if ($newStatus === 'pengajuan_judul') {
+        if ($newStatus === 'pengajuan_judul' && $newDosenId === null) {
             $softDelAll = $this->db->prepare('
                 UPDATE pembimbing SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
                 WHERE mahasiswa_id = ? AND deleted_at IS NULL

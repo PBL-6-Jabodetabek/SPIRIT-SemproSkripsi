@@ -41,6 +41,22 @@ class HasilSkripsi
         $user = Auth::user();
         $mahasiswaId = $this->model->mahasiswaIdForUser((string) ($user['id'] ?? ''));
 
+        if ($mahasiswaId !== null) {
+            $taInfo = $this->model->getLatestTugasAkhirStatus($mahasiswaId);
+            $unlockedStages = ['bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus'];
+            $statusTa = (string) ($taInfo['status'] ?? '');
+            if ($taInfo === null || !in_array($statusTa, $unlockedStages, true)) {
+                $this->load->view('views/mahasiswa/skripsi-gate.php', [
+                    'page'          => 'hasil-skripsi',
+                    'title'         => 'Hasil Sidang Skripsi Terkunci - SPIRIT Academic',
+                    'gateTitle'     => 'Hasil Sidang Skripsi Belum Tersedia',
+                    'currentStatus' => $statusTa,
+                    'judul'         => (string) ($taInfo['judul'] ?? ''),
+                ]);
+                return;
+            }
+        }
+
         $data = $mahasiswaId !== null
             ? $this->model->getStudentSkripsiResult($mahasiswaId)
             : null;
