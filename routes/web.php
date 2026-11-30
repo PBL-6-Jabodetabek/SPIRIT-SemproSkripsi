@@ -187,6 +187,7 @@ Route::group('/dosen/skripsi/pengajuan', function () {
     Route::post('/{id}/tolak', 'dosen/PengajuanSkripsi@reject');
 });
 
+Route::get('/dosen/mahasiswa-bimbingan', 'dosen/MahasiswaBimbingan@index');
 Route::get('/dosen/sempro/bimbingan', 'dosen/BimbinganSempro@index');
 Route::get('/dosen/sempro/bimbingan/{id}', 'dosen/BimbinganSempro@detail');
 Route::post('/dosen/sempro/bimbingan/{id}/terima', 'dosen/BimbinganSempro@accept');
