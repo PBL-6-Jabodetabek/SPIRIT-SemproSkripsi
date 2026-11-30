@@ -162,11 +162,16 @@ $isWaiting = ($revisi !== null && !$revisi['is_accepted'] && empty($revisi['cata
                         </div>
                     <?php endif; ?>
 
-                    <?php if (!empty($revisi['catatan_dosen'])): ?>
+                    <?php if ($isRejected && !empty($revisi['catatan_dosen'])): ?>
                         <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-red-900">
                             <p class="text-xs font-bold uppercase tracking-wider text-red-700">Catatan dari Dosen Pembimbing:</p>
                             <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed font-medium"><?= $escape($revisi['catatan_dosen']) ?></p>
                             <p class="mt-2 text-xs text-red-600">Revisi ditolak. Silakan perbaiki kembali dokumen Anda sesuai catatan di atas, lalu unggah draft revisi baru di bawah ini.</p>
+                        </div>
+                    <?php elseif ($isDone && !empty($revisi['catatan_dosen'])): ?>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-800">
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Catatan dari Dosen Pembimbing:</p>
+                            <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed font-medium"><?= $escape($revisi['catatan_dosen']) ?></p>
                         </div>
                     <?php endif; ?>
 
