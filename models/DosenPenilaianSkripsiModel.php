@@ -59,7 +59,7 @@ class DosenPenilaianSkripsiModel
      * Ambil seluruh data sesi penilaian sidang skripsi untuk halaman form penilaian dosen penguji.
      * Mengembalikan null jika jadwal tidak ditemukan, atau ['authorized' => false] jika dosen bukan penguji.
      */
-    public function getGradingSession(string $jadwalId, string $dosenId): ?array
+    public function getGradingSession(string $jadwalId, string $dosenId, ?string $viewDosenId = null): ?array
     {
         if (!Uuid::isValid($jadwalId) || !Uuid::isValid($dosenId)) {
             return null;
@@ -107,6 +107,31 @@ class DosenPenilaianSkripsiModel
         if ($currentAssessor === null) {
             return ['authorized' => false];
         }
+
+        $activeAssessorDosenId = $dosenId;
+        $activeAssessor = $currentAssessor;
+        if ($viewDosenId !== null && Uuid::isValid($viewDosenId) && $viewDosenId !== $dosenId) {
+            foreach ($panelAssessors as $assessor) {
+                if ((string) $assessor['dosen_id'] === $viewDosenId) {
+                    $activeAssessorDosenId = $viewDosenId;
+                    $activeAssessor = $assessor;
+                    break;
+                }
+            }
+            if ($activeAssessorDosenId !== $viewDosenId) {
+                foreach ($memberRows as $mRow) {
+                    $mAssessors = $this->fetchPanelAssessors($schedule, (string) $mRow['tugas_akhir_id'], $mRow);
+                    foreach ($mAssessors as $assessor) {
+                        if ((string) $assessor['dosen_id'] === $viewDosenId) {
+                            $activeAssessorDosenId = $viewDosenId;
+                            $activeAssessor = $assessor;
+                            break 2;
+                        }
+                    }
+                }
+            }
+        }
+        $isViewingOwn = ($activeAssessorDosenId === $dosenId);
 
         $isChair = !empty($currentAssessor['is_chair']);
 
@@ -176,7 +201,7 @@ class DosenPenilaianSkripsiModel
                             'catatan_revisi' => (string) ($sAssessor['catatan_revisi'] ?? ''),
                         ];
 
-                        if ($sDosenId === $dosenId) {
+                        if ($sDosenId === $activeAssessorDosenId) {
                             $foundSelfInSnap = true;
                             $revision = (string) ($sAssessor['catatan_revisi'] ?? '');
                             if (isset($sAssessor['scores']) && is_array($sAssessor['scores'])) {
@@ -257,7 +282,7 @@ class DosenPenilaianSkripsiModel
                         'catatan_revisi' => $aNote,
                     ];
 
-                    if ($aDosenId === $dosenId) {
+                    if ($aDosenId === $activeAssessorDosenId) {
                         $scores = $aScores;
                         $revision = $aNote;
                     }
@@ -348,6 +373,10 @@ class DosenPenilaianSkripsiModel
             'components'            => $components,
             'isChair'               => $isChair,
             'examinerRoleLabel'     => (string) ($currentAssessor['peran'] ?? ($isChair ? 'Ketua Penguji' : 'Anggota Penguji')),
+            'loggedInDosenId'       => $dosenId,
+            'activeAssessorDosenId' => $activeAssessorDosenId,
+            'activeAssessor'        => $activeAssessor,
+            'isViewingOwn'          => $isViewingOwn,
             'isStarted'             => $isStarted,
             'isClosed'              => $isClosed,
             'canStart'              => $canStart,
@@ -645,11 +674,6 @@ class DosenPenilaianSkripsiModel
                 $memberScores = is_array($scoresInput[$memberTaId] ?? null) ? $scoresInput[$memberTaId] : [];
                 $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
                 $rawDecision = isset($decisionsInput[$memberTaId]) ? trim((string) $decisionsInput[$memberTaId]) : '';
-                if (!empty($decisionsInput) && $rawDecision === '') {
-                    throw new RuntimeException(
-                        "Keputusan sidang untuk mahasiswa {$memberName} wajib dipilih sebelum menutup sesi."
-                    );
-                }
                 if ($rawDecision !== '' && !in_array($rawDecision, ['Lulus', 'Lulus dengan Revisi', 'Tidak Lulus'], true)) {
                     throw new RuntimeException("Keputusan sidang untuk mahasiswa {$memberName} tidak valid.");
                 }
@@ -830,28 +854,28 @@ class DosenPenilaianSkripsiModel
                 }
 
                 $totalScore = (float) $item['total_score'];
+                $totalSumFour = (float) ($item['total_sum'] ?? $totalScore);
                 $decision = (string) ($item['decision'] ?? '');
-                if ($decision === 'Lulus') {
-                    $accepted = true;
-                    $statusLabel = 'Diterima';
-                    $newStatus = 'lulus';
-                    $keputusanFinal = 'Lulus';
-                } elseif ($decision === 'Lulus dengan Revisi') {
-                    $accepted = true;
-                    $statusLabel = 'Diterima';
-                    $newStatus = 'revisi_skripsi';
-                    $keputusanFinal = 'Lulus dengan Revisi';
-                } elseif ($decision === 'Tidak Lulus') {
+                if ($totalSumFour < $minimumScore) {
                     $accepted = false;
                     $statusLabel = 'Tidak Diterima';
                     $newStatus = 'bimbingan_skripsi';
                     $keputusanFinal = 'Tidak Lulus';
                 } else {
-                    $accepted = $totalScore >= $minimumScore;
-                    $statusLabel = $accepted ? 'Diterima' : 'Tidak Diterima';
-                    // Jika diterima -> revisi_skripsi. Jika ditolak -> bimbingan_skripsi (kembali bimbingan)
-                    $newStatus = $accepted ? 'revisi_skripsi' : 'bimbingan_skripsi';
-                    $keputusanFinal = $accepted ? 'Lulus dengan Revisi' : 'Tidak Lulus';
+                    if ($decision === '') {
+                        throw new RuntimeException(
+                            "Keputusan sidang (Lulus atau Lulus dengan Revisi) untuk mahasiswa {$memberRow['nama_lengkap']} wajib dipilih karena total nilai memenuhi batas minimum."
+                        );
+                    }
+                    if ($decision === 'Tidak Lulus') {
+                        throw new RuntimeException(
+                            "Total nilai akhir mahasiswa {$memberRow['nama_lengkap']} sudah memenuhi batas minimum kelulusan, sehingga keputusan harus Lulus atau Lulus dengan Revisi."
+                        );
+                    }
+                    $accepted = true;
+                    $statusLabel = 'Diterima';
+                    $newStatus = $decision === 'Lulus' ? 'lulus' : 'revisi_skripsi';
+                    $keputusanFinal = $decision === 'Lulus' ? 'Lulus' : 'Lulus dengan Revisi';
                 }
                 $bimbinganSebelum = $this->countAcceptedSkripsiBimbingan($memberTaId, $memberTahunId);
                 $minBimbinganBaru = $accepted ? null : ($bimbinganSebelum + 1);

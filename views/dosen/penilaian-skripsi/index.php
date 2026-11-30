@@ -20,6 +20,10 @@ $isChair = (bool) ($isChair ?? false);
 $isStarted = (bool) ($isStarted ?? false);
 $canStart = (bool) ($canStart ?? false);
 $examinerRoleLabel = (string) ($examinerRoleLabel ?? ($isChair ? 'Ketua Penguji' : 'Anggota Penguji'));
+$loggedInDosenId = (string) ($loggedInDosenId ?? '');
+$activeAssessorDosenId = (string) ($activeAssessorDosenId ?? $loggedInDosenId);
+$activeAssessor = is_array($activeAssessor ?? null) ? $activeAssessor : [];
+$isViewingOwn = isset($isViewingOwn) ? (bool) $isViewingOwn : true;
 $isClosed = (bool) ($session['is_closed'] ?? ($isClosed ?? false));
 $baseActionUrl = (string) ($baseActionUrl ?? (BASE_URL . '/dosen/skripsi/penjadwalan/' . rawurlencode((string) ($session['id'] ?? '')) . '/nilai'));
 
@@ -35,8 +39,8 @@ foreach ($components as $c) {
 $totalBobotPercent = $totalRawBobot > 1.000001 ? $totalRawBobot : ($totalRawBobot * 100);
 $isBobotValid = $hasValidComponents && abs($totalBobotPercent - 100.0) <= 0.01;
 
-// SEMUA dosen (Ketua, Anggota Penguji, Pembimbing) dapat mengisi input nilai selama sidang belum ditutup dan rubrik tersedia
-$canGrade = !$isClosed && $hasValidComponents;
+// SEMUA dosen (Ketua, Anggota Penguji, Pembimbing) dapat mengisi input miliknya sendiri selama sidang belum ditutup dan rubrik tersedia
+$canGrade = !$isClosed && $hasValidComponents && $isViewingOwn;
 
 $maxScore = (float) ($session['max_score'] ?? 100);
 $minimumScore = (float) ($session['minimum_score'] ?? 70);
@@ -220,19 +224,29 @@ $currentMember = $displayMembers[0];
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <?php if (!empty($examiners)): ?>
                             <?php foreach ($examiners as $index => $examiner): ?>
-                                <div class="flex items-center gap-2.5 rounded-xl border <?= !empty($examiner['is_chair']) ? 'border-primary/30 bg-primary/5' : 'border-slate-200 bg-slate-50/60' ?> p-2.5">
-                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg <?= !empty($examiner['is_chair']) ? 'bg-primary text-white' : 'bg-slate-200 text-slate-800' ?> text-xs font-bold">
+                                <?php
+                                $exDosenId = (string) ($examiner['dosen_id'] ?? '');
+                                $isSelectedAssessor = $exDosenId !== '' && $exDosenId === $activeAssessorDosenId;
+                                $isOwnAssessor = $exDosenId !== '' && $exDosenId === $loggedInDosenId;
+                                $assessorUrl = $isOwnAssessor
+                                    ? $baseActionUrl
+                                    : ($baseActionUrl . '?penilai=' . rawurlencode($exDosenId));
+                                ?>
+                                <a href="<?= $escape($assessorUrl) ?>"
+                                   class="flex items-center gap-2.5 rounded-xl border p-2.5 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-light <?= $isSelectedAssessor ? 'border-primary bg-primary/10 ring-2 ring-primary/20' : 'border-slate-200 bg-slate-50/60 hover:border-primary/50 hover:bg-primary/5' ?>"
+                                   <?= $isSelectedAssessor ? 'aria-current="page"' : '' ?>>
+                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg <?= $isSelectedAssessor ? 'bg-primary text-white' : 'bg-slate-200 text-slate-800' ?> text-xs font-bold">
                                         <?= $index + 1 ?>
                                     </div>
                                     <div class="min-w-0 flex-1">
-                                        <p class="truncate text-xs font-bold <?= !empty($examiner['is_chair']) ? 'text-primary' : 'text-slate-800' ?>">
+                                        <p class="truncate text-xs font-bold <?= $isSelectedAssessor ? 'text-primary' : 'text-slate-800' ?>">
                                             <?= $escape($examiner['nama'] ?? 'Dosen') ?>
                                         </p>
                                         <p class="truncate text-xs text-slate-500">
-                                            <?= $escape($examiner['peran'] ?? (!empty($examiner['is_chair']) ? 'Ketua Penguji' : 'Anggota Penguji')) ?>
+                                            <?= $escape($examiner['peran'] ?? (!empty($examiner['is_chair']) ? 'Ketua Penguji' : 'Anggota Penguji')) ?><?= $isOwnAssessor ? ' · Anda' : '' ?>
                                         </p>
                                     </div>
-                                </div>
+                                </a>
                             <?php endforeach; ?>
                         <?php else: ?>
                             <div class="flex items-center gap-2.5 rounded-xl border border-primary/30 bg-primary/5 p-2.5">
@@ -294,6 +308,20 @@ $currentMember = $displayMembers[0];
             </div>
         </div>
     </header>
+
+    <?php if (!$isViewingOwn): ?>
+        <div class="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between shadow-sm" role="status">
+            <div>
+                <p class="font-bold">Mode Lihat Penilaian Dosen Lain</p>
+                <p class="mt-0.5 text-xs leading-relaxed">
+                    Anda sedang melihat hasil penilaian milik <strong><?= $escape($activeAssessor['nama'] ?? 'Dosen') ?></strong> (<?= $escape($activeAssessor['peran'] ?? 'Penilai') ?>). Input bersifat hanya-baca.
+                </p>
+            </div>
+            <a href="<?= $escape($baseActionUrl) ?>" class="inline-flex shrink-0 items-center justify-center rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-primaryhover">
+                Kembali ke Penilaian Anda
+            </a>
+        </div>
+    <?php endif; ?>
 
     <!-- FORM PENILAIAN & RINGKASAN AKSI -->
     <form id="formPenilaianSkripsi" method="POST" action="<?= $escape($baseActionUrl . '/simpan') ?>" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -440,6 +468,18 @@ $currentMember = $displayMembers[0];
                             }
                         }
                         ?>
+                        <?php
+                        $otherAssessorsSum = 0.0;
+                        $otherAssessorsReady = true;
+                        foreach ((array) ($member['assessors'] ?? []) as $aItem) {
+                            if ((string) ($aItem['dosen_id'] ?? '') !== $loggedInDosenId) {
+                                $otherAssessorsSum += (float) ($aItem['total_score'] ?? 0);
+                                if (empty($aItem['all_filled'])) {
+                                    $otherAssessorsReady = false;
+                                }
+                            }
+                        }
+                        ?>
                         <div class="pt-4 border-t border-slate-100 space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <label for="keputusanSidang-<?= $memberIndex ?>" class="block text-xs font-bold uppercase tracking-wider text-slate-800">
@@ -457,6 +497,8 @@ $currentMember = $displayMembers[0];
                                 name="keputusan_final[<?= $escape($memberTaId) ?>]"
                                 data-keputusan-select="true"
                                 data-member-ta="<?= $escape($memberTaId) ?>"
+                                data-other-sum="<?= $escape((string) $otherAssessorsSum) ?>"
+                                data-others-ready="<?= $otherAssessorsReady ? '1' : '0' ?>"
                                 data-searchable="false"
                                 <?= $memberDecision !== '' ? 'data-user-changed="true"' : '' ?>
                                 <?= $canGrade ? '' : 'disabled' ?>
@@ -480,7 +522,7 @@ $currentMember = $displayMembers[0];
                 <!-- Ringkasan Nilai Anda -->
                 <div>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">
-                        Ringkasan Penilaian Anda
+                        <?= $isViewingOwn ? 'Ringkasan Penilaian Anda' : 'Ringkasan Nilai ' . $escape($activeAssessor['peran'] ?? 'Penilai') ?>
                     </h2>
                     <?php if ($isGroup): ?>
                         <div class="mt-4 space-y-3">
@@ -604,16 +646,28 @@ $currentMember = $displayMembers[0];
 
                 <!-- TOMBOL KIRIM HASIL (HANYA MUNCUL JIKA KETUA PENGUJI) -->
                 <?php if ($isChair): ?>
+                    <?php
+                    $allMembersAssessorsFilled = !empty($displayMembers);
+                    foreach ($displayMembers as $mItem) {
+                        if (empty($mItem['all_assessors_filled'])) {
+                            $allMembersAssessorsFilled = false;
+                            break;
+                        }
+                    }
+                    $canCloseSession = $canGrade && $allMembersAssessorsFilled;
+                    ?>
                     <div class="border-t border-slate-100 pt-5 space-y-3">
                         <p class="text-xs text-slate-500">
-                            Pastikan nilai dan keputusan sidang untuk <?= $isGroup ? 'masing-masing mahasiswa' : 'mahasiswa' ?> sudah ditetapkan sebelum menutup sesi.
+                            <?= $allMembersAssessorsFilled
+                                ? ('Pastikan nilai dan keputusan sidang untuk ' . ($isGroup ? 'masing-masing mahasiswa' : 'mahasiswa') . ' sudah ditetapkan sebelum menutup sesi.')
+                                : 'Tombol akan aktif setelah keempat penilai (Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing) menyimpan seluruh komponen penilaiannya.' ?>
                         </p>
 
                         <!-- Tombol Kirim Hasil & Tutup Sidang (bg-emerald-600) -->
                         <button
                             type="submit"
                             formaction="<?= $escape($baseActionUrl . '/tutup') ?>"
-                            <?= $canGrade ? '' : 'disabled' ?>
+                            <?= $canCloseSession ? '' : 'disabled' ?>
                             class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
                         >
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -729,9 +783,29 @@ document.addEventListener('DOMContentLoaded', function () {
             applyBadgeState(badgeEl, filledCount, finalScore);
 
             const memberSelect = document.querySelector('[data-keputusan-select="true"][data-member-ta="' + taId + '"]');
-            if (memberSelect && !memberSelect.dataset.userChanged && filledCount === memberInputCount) {
-                memberSelect.value = finalScore >= minScore ? 'Lulus dengan Revisi' : 'Tidak Lulus';
-                updateKeputusanNotice(memberSelect);
+            if (memberSelect && filledCount === memberInputCount) {
+                const otherSum = parseFloat(memberSelect.dataset.otherSum || '0') || 0;
+                const overallSum = Math.round((otherSum + finalScore) * 100) / 100;
+
+                const optLulus = memberSelect.querySelector('option[value="Lulus"]');
+                const optRevisi = memberSelect.querySelector('option[value="Lulus dengan Revisi"]');
+                const optTidakLulus = memberSelect.querySelector('option[value="Tidak Lulus"]');
+
+                if (overallSum < minScore) {
+                    if (optLulus) optLulus.disabled = true;
+                    if (optRevisi) optRevisi.disabled = true;
+                    if (optTidakLulus) optTidakLulus.disabled = false;
+                    memberSelect.value = 'Tidak Lulus';
+                    updateKeputusanNotice(memberSelect);
+                } else {
+                    if (optLulus) optLulus.disabled = false;
+                    if (optRevisi) optRevisi.disabled = false;
+                    if (optTidakLulus) optTidakLulus.disabled = true;
+                    if (!memberSelect.dataset.userChanged || memberSelect.value === 'Tidak Lulus' || memberSelect.value === '') {
+                        memberSelect.value = 'Lulus dengan Revisi';
+                    }
+                    updateKeputusanNotice(memberSelect);
+                }
             }
         });
     }
