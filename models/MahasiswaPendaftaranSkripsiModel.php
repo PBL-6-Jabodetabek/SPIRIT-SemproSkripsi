@@ -712,7 +712,7 @@ class MahasiswaPendaftaranSkripsiModel
                 $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (8 + $rejectionInfo['count']));
                 $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null);
                 $certSummary = $this->getSertifikatSummary($certs);
-                if ($jumlahBimbingan < $minBimbingan || !$certSummary['has_minimum'] || ($certSummary['rejected_count'] > 0 && $certSummary['valid_count'] === 0)) {
+                if ($jumlahBimbingan < $minBimbingan || !$certSummary['has_minimum'] || !$certSummary['is_valid']) {
                     continue;
                 }
 
