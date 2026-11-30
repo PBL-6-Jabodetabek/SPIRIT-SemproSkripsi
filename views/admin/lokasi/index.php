@@ -130,10 +130,16 @@ $pageUrl = fn (int $number) => $url . '?' . http_build_query(array_filter([
                                     </span>
                                 </td>
                                 <td class="py-4 px-6 text-slate-600">
-                                    <?php if (!empty($linkVal)): ?>
+                                    <?php
+                                    $linkScheme = strtolower((string) parse_url((string) $linkVal, PHP_URL_SCHEME));
+                                    $isSafeLink = !empty($linkVal) && in_array($linkScheme, ['http', 'https'], true);
+                                    ?>
+                                    <?php if ($isSafeLink): ?>
                                         <a href="<?= htmlspecialchars((string)$linkVal, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:text-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30 rounded-sm">
                                             Buka tautan rapat <span aria-hidden="true">↗</span>
                                         </a>
+                                    <?php elseif (!empty($linkVal)): ?>
+                                        <span class="text-xs text-red-600 font-medium">Tautan tidak valid</span>
                                     <?php else: ?>
                                         <span class="text-xs text-slate-400">-</span>
                                     <?php endif; ?>
