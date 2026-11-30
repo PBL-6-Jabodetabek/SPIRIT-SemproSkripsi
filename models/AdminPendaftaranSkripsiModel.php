@@ -294,7 +294,7 @@ class AdminPendaftaranSkripsiModel
 
         // Histori penolakan
         $rejectionInfo = $this->getRejectionHistory($taId);
-        $minBimbingan = 8 + $rejectionInfo['count'];
+        $minBimbingan = 10 + $rejectionInfo['count'];
 
         // Status pembimbing
         $decisionInfo = $this->resolveDecisionInfo($taId, (string) $row['status']);

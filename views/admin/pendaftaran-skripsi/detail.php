@@ -244,7 +244,7 @@ $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : 
                 </div>
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="text-2xl font-bold text-slate-800"><?= (int) ($registration['bimbingan_count'] ?? 0) ?> <span class="text-sm font-normal text-slate-500">/ <?= (int) ($registration['min_bimbingan'] ?? 8) ?> kali</span></p>
+                        <p class="text-2xl font-bold text-slate-800"><?= (int) ($registration['bimbingan_count'] ?? 0) ?> <span class="text-sm font-normal text-slate-500">/ <?= (int) ($registration['min_bimbingan'] ?? 10) ?> kali</span></p>
                         <p class="mt-1 text-xs text-slate-500">Bimbingan skripsi yang telah di-ACC pembimbing</p>
                     </div>
                     <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold <?= !empty($registration['bimbingan_cukup']) ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700' ?>">

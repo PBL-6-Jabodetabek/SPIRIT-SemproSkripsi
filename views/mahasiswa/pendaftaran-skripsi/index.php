@@ -14,7 +14,7 @@ $isKelompok = $ta !== null && !empty($ta['kelompok_id']) && count($memberList) >
 
 $statusBimbinganCukup = (bool) ($me['bimbingan_cukup'] ?? false);
 $jumlahBimbingan = (int) ($me['jumlah_bimbingan'] ?? 0);
-$minBimbingan = (int) ($me['min_bimbingan'] ?? 8);
+$minBimbingan = (int) ($me['min_bimbingan'] ?? 10);
 $jumlahPenolakan = (int) ($me['jumlah_penolakan'] ?? 0);
 $jumlahPenolakanDosen = (int) ($me['jumlah_penolakan_dosen'] ?? 0);
 $jumlahPenolakanPenguji = (int) ($me['jumlah_penolakan_penguji'] ?? 0);
