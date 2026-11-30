@@ -198,6 +198,54 @@ $badgeClass = match ($assessmentKey) {
                             </div>
                         </div>
 
+                        <?php if (!empty($member['assessors']) && is_array($member['assessors'])): ?>
+                            <div>
+                                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Rekap Nilai 4 Dosen Penilai (Jumlah ÷ 4)</h3>
+                                <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200">
+                                    <table class="w-full border-collapse text-left text-sm">
+                                        <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
+                                            <tr>
+                                                <th scope="col" class="px-5 py-3">Peran Penilai</th>
+                                                <th scope="col" class="px-5 py-3">Nama Dosen</th>
+                                                <th scope="col" class="px-5 py-3 text-right">Nilai</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            <?php foreach ($member['assessors'] as $a): ?>
+                                                <tr>
+                                                    <td class="px-5 py-3 font-semibold text-slate-700"><?= $escape($a['peran'] ?? '-') ?></td>
+                                                    <td class="px-5 py-3 text-slate-700"><?= $escape($a['nama'] ?? '-') ?></td>
+                                                    <td class="px-5 py-3 text-right font-bold tabular-nums text-slate-800">
+                                                        <?php if (!empty($a['all_filled'])): ?>
+                                                            <?= $escape($formatNumber($a['total_score'] ?? 0)) ?>
+                                                            <span class="text-xs font-normal text-slate-400">/ 100</span>
+                                                        <?php else: ?>
+                                                            <span class="text-xs font-semibold text-amber-700">Belum Mengisi</span>
+                                                        <?php endif; ?>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                        <tfoot class="border-t border-slate-200 bg-slate-50/70">
+                                            <tr>
+                                                <td colspan="2" class="px-5 py-2.5 text-xs font-semibold text-slate-600">Jumlah Nilai 4 Penilai</td>
+                                                <td class="px-5 py-2.5 text-right text-sm font-bold tabular-nums text-slate-800">
+                                                    <?= $escape($formatNumber($member['total_sum_4_assessors'] ?? 0)) ?>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td colspan="2" class="px-5 py-2.5 text-xs font-bold text-slate-800">Nilai Akhir Sidang (Jumlah ÷ 4)</td>
+                                                <td class="px-5 py-2.5 text-right text-base font-extrabold tabular-nums text-primary">
+                                                    <?= $escape($formatNumber($member['assessors_average'] ?? $member['total_score'] ?? 0)) ?>
+                                                    <span class="text-xs font-normal text-slate-400">/ 100</span>
+                                                </td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+
                         <div>
                             <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan Revisi Penguji</h3>
                             <div class="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">

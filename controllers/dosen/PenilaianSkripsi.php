@@ -90,7 +90,7 @@ class PenilaianSkripsi
         $oldRevisions = $oldRevisionsRaw ? (json_decode($oldRevisionsRaw, true) ?: []) : [];
         $oldDecisions = $oldDecisionsRaw ? (json_decode($oldDecisionsRaw, true) ?: []) : [];
 
-        if (!empty($gradingData['isChair']) && empty($gradingData['isClosed']) && (!empty($oldScores) || !empty($oldRevisions) || !empty($oldDecisions))) {
+        if (empty($gradingData['isClosed']) && (!empty($oldScores) || !empty($oldRevisions) || !empty($oldDecisions))) {
             foreach ($gradingData['session']['members'] as &$member) {
                 $taId = (string) $member['tugas_akhir_id'];
                 if (isset($oldScores[$taId]) && is_array($oldScores[$taId])) {
@@ -101,7 +101,7 @@ class PenilaianSkripsi
                 if (isset($oldRevisions[$taId])) {
                     $member['revision'] = (string) $oldRevisions[$taId];
                 }
-                if (isset($oldDecisions[$taId])) {
+                if (!empty($gradingData['isChair']) && isset($oldDecisions[$taId])) {
                     $member['keputusan_final'] = (string) $oldDecisions[$taId];
                 }
             }

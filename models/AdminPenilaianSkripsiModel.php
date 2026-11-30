@@ -256,15 +256,14 @@ class AdminPenilaianSkripsiModel
         $rubrik = $this->fetchSkripsiRubrik((string) $schedule['tahun_akademik_id']);
         $components = $rubrik !== null ? $this->fetchRubrikComponents((string) $rubrik['id']) : [];
 
-        $maxScore = 0.0;
-        foreach ($components as $component) {
-            $maxScore += (float) $component['max_nilai'];
-        }
+        $maxScore = $this->dosenModel->getNormalizedMaxScore($components);
 
         $minSkripsiRaw = $schedule['min_skripsi'] ?? null;
         $minimumScore = ($minSkripsiRaw !== null && $minSkripsiRaw !== '')
             ? (float) $minSkripsiRaw
-            : ($maxScore > 0 ? round($maxScore * 0.8, 2) : 0.0);
+            : round($maxScore * 0.8, 2);
+
+        $panelAssessors = $this->dosenModel->fetchPanelAssessors($schedule, (string) $schedule['tugas_akhir_id']);
 
         $memberRows = $this->dosenModel->fetchSessionMembers($schedule, $jadwalId, $isClosed);
         $closedSnapshots = $isClosed
@@ -283,11 +282,16 @@ class AdminPenilaianSkripsiModel
             $statusHasil = null;
             $keputusanFinal = '';
             $minBimbinganBaru = null;
+            $memberAssessors = [];
+            $assessorsSum = 0.0;
+            $revisions = [];
 
             if ($snapshot !== null) {
                 if (isset($snapshot['scores']) && is_array($snapshot['scores'])) {
                     foreach ($snapshot['scores'] as $compId => $scoreInfo) {
-                        $scores[(string) $compId] = isset($scoreInfo['skor']) ? (string) $scoreInfo['skor'] : (string) $scoreInfo;
+                        $scores[(string) $compId] = is_array($scoreInfo) && isset($scoreInfo['skor'])
+                            ? (string) $scoreInfo['skor']
+                            : (string) $scoreInfo;
                     }
                 }
                 $revision = (string) ($snapshot['catatan_revisi'] ?? '');
@@ -296,16 +300,60 @@ class AdminPenilaianSkripsiModel
                 if (isset($snapshot['min_bimbingan_baru'])) {
                     $minBimbinganBaru = (int) $snapshot['min_bimbingan_baru'];
                 }
+                if (is_array($snapshot['assessors'] ?? null)) {
+                    $memberAssessors = $snapshot['assessors'];
+                    foreach ($memberAssessors as $ma) {
+                        $assessorsSum += (float) ($ma['total_score'] ?? 0);
+                    }
+                }
+                if (isset($snapshot['total_sum_4_assessors'])) {
+                    $assessorsSum = (float) $snapshot['total_sum_4_assessors'];
+                }
+                if (is_array($snapshot['revisions'] ?? null)) {
+                    $revisions = $snapshot['revisions'];
+                }
                 $hasAnyScoreInDb = true;
             } else {
-                $scoreRows = $this->fetchScoresForMember($mTaId, $chairDosenId);
-                foreach ($scoreRows as $row) {
-                    $compId = (string) $row['komponen_penilaian_id'];
-                    $scores[$compId] = (string) $row['skor'];
-                    if (!empty($row['catatan'])) {
-                        $revision = (string) $row['catatan'];
+                $memberPanel = $this->dosenModel->fetchPanelAssessors($schedule, $mTaId, $memberRow);
+                foreach ($memberPanel as $assessor) {
+                    $aDosenId = (string) $assessor['dosen_id'];
+                    $aScoreRows = $this->fetchScoresForMember($mTaId, $aDosenId);
+                    $aScores = [];
+                    $aNote = '';
+
+                    foreach ($aScoreRows as $row) {
+                        $compId = (string) $row['komponen_penilaian_id'];
+                        $aScores[$compId] = (string) $row['skor'];
+                        if ($aNote === '' && !empty($row['catatan'])) {
+                            $aNote = (string) $row['catatan'];
+                        }
+                        $hasAnyScoreInDb = true;
                     }
-                    $hasAnyScoreInDb = true;
+
+                    $aFilled = 0;
+                    foreach ($components as $comp) {
+                        if (isset($aScores[(string) $comp['id']]) && $aScores[(string) $comp['id']] !== '') {
+                            $aFilled++;
+                        }
+                    }
+
+                    $aTotal = $this->dosenModel->calculateWeightedScore($components, $aScores);
+                    $assessorsSum += $aTotal;
+                    $memberAssessors[] = [
+                        'dosen_id'       => $aDosenId,
+                        'nama'           => (string) $assessor['nama'],
+                        'peran'          => (string) $assessor['peran'],
+                        'role_key'       => (string) $assessor['role_key'],
+                        'is_chair'       => !empty($assessor['is_chair']),
+                        'total_score'    => round($aTotal, 2),
+                        'all_filled'     => count($components) > 0 && $aFilled === count($components),
+                        'catatan_revisi' => $aNote,
+                    ];
+
+                    if ($aDosenId === $chairDosenId) {
+                        $scores = $aScores;
+                        $revision = $aNote;
+                    }
                 }
 
                 if ($revision === '') {
@@ -317,15 +365,20 @@ class AdminPenilaianSkripsiModel
                 }
             }
 
-            $totalScore = 0.0;
             $filledCount = 0;
             foreach ($components as $component) {
                 $compId = (string) $component['id'];
                 if (isset($scores[$compId]) && $scores[$compId] !== '') {
-                    $totalScore += (float) $scores[$compId];
                     $filledCount++;
                 }
             }
+            $totalScore = $snapshot !== null && isset($snapshot['total_score'])
+                ? (float) $snapshot['total_score']
+                : $this->dosenModel->calculateWeightedScore($components, $scores);
+            $assessorsSum = round($assessorsSum, 2);
+            $assessorsAverage = $snapshot !== null && isset($snapshot['total_score'])
+                ? (float) $snapshot['total_score']
+                : round($assessorsSum / 4, 2);
 
             $allFilled = count($components) > 0 && $filledCount === count($components);
             if ($statusHasil === null && $isClosed && $allFilled) {
@@ -343,23 +396,27 @@ class AdminPenilaianSkripsiModel
             }
 
             $members[] = [
-                'mahasiswa_id'       => (string) $memberRow['mahasiswa_id'],
-                'tugas_akhir_id'     => $mTaId,
-                'name'               => (string) $memberRow['nama_lengkap'],
-                'nim'                => (string) $memberRow['nim'],
-                'class'              => (string) ($memberRow['kelas'] ?? '-'),
-                'prodi'              => (string) ($memberRow['nama_prodi'] ?? '-'),
-                'status_ta'          => (string) ($memberRow['status_ta'] ?? ''),
-                'scores'             => $scores,
-                'revision'           => $revision,
-                'total_score'        => $totalScore,
-                'filled_count'       => $filledCount,
-                'component_count'    => count($components),
-                'all_filled'         => $allFilled,
-                'meets_minimum'      => $allFilled && $totalScore >= $minimumScore,
-                'status_hasil'       => $statusHasil,
-                'keputusan_final'    => $keputusanFinal,
-                'min_bimbingan_baru' => $minBimbinganBaru,
+                'mahasiswa_id'          => (string) $memberRow['mahasiswa_id'],
+                'tugas_akhir_id'        => $mTaId,
+                'name'                  => (string) $memberRow['nama_lengkap'],
+                'nim'                   => (string) $memberRow['nim'],
+                'class'                 => (string) ($memberRow['kelas'] ?? '-'),
+                'prodi'                 => (string) ($memberRow['nama_prodi'] ?? '-'),
+                'status_ta'             => (string) ($memberRow['status_ta'] ?? ''),
+                'scores'                => $scores,
+                'revision'              => $revision,
+                'revisions'             => $revisions,
+                'assessors'             => $memberAssessors,
+                'total_sum_4_assessors' => $assessorsSum,
+                'assessors_average'     => $assessorsAverage,
+                'total_score'           => $totalScore,
+                'filled_count'          => $filledCount,
+                'component_count'       => count($components),
+                'all_filled'            => $allFilled,
+                'meets_minimum'         => $totalScore >= $minimumScore,
+                'status_hasil'          => $statusHasil,
+                'keputusan_final'       => $keputusanFinal,
+                'min_bimbingan_baru'    => $minBimbinganBaru,
             ];
         }
 
@@ -409,14 +466,7 @@ class AdminPenilaianSkripsiModel
             'can_delete'          => $canDelete,
             'components'          => $components,
             'members'             => $members,
-            'examiners'           => array_map(function (array $ex): array {
-                return [
-                    'dosen_id' => (string) $ex['dosen_id'],
-                    'nama'     => $this->dosenModel->formatDosenName($ex['nama_lengkap'] ?? null, $ex['gelar_depan'] ?? null, $ex['gelar_belakang'] ?? null),
-                    'peran'    => (string) ($ex['peran'] ?? 'Penguji'),
-                    'is_chair' => $this->dosenModel->isChairRole((string) ($ex['peran'] ?? '')),
-                ];
-            }, $examiners),
+            'examiners'           => $panelAssessors,
         ];
     }
 
@@ -476,15 +526,12 @@ class AdminPenilaianSkripsiModel
                 throw new RuntimeException('Rubrik penilaian sidang skripsi belum memiliki komponen penilaian.');
             }
 
-            $maxScore = 0.0;
-            foreach ($components as $component) {
-                $maxScore += (float) $component['max_nilai'];
-            }
+            $maxScore = $this->dosenModel->getNormalizedMaxScore($components);
 
             $minSkripsiRaw = $schedule['min_skripsi'] ?? null;
             $minimumScore = ($minSkripsiRaw !== null && $minSkripsiRaw !== '')
                 ? (float) $minSkripsiRaw
-                : ($maxScore > 0 ? round($maxScore * 0.8, 2) : 0.0);
+                : round($maxScore * 0.8, 2);
 
             $memberRows = $this->dosenModel->fetchSessionMembers($schedule, $jadwalId, $wasClosed);
             if (empty($memberRows)) {
@@ -687,7 +734,7 @@ class AdminPenilaianSkripsiModel
             }
 
             $parsedScores = [];
-            $totalScore = 0.0;
+            $rawScoreMap = [];
 
             foreach ($components as $component) {
                 $compId = (string) $component['id'];
@@ -705,13 +752,15 @@ class AdminPenilaianSkripsiModel
                     'skor'          => $scoreVal,
                     'max_nilai'     => (int) $component['max_nilai'],
                 ];
-                $totalScore += $scoreVal;
+                $rawScoreMap[$compId] = $scoreVal;
             }
+
+            $totalScore = $this->dosenModel->calculateWeightedScore($components, $rawScoreMap);
 
             $validated[$memberTaId] = [
                 'member'        => $member,
                 'scores'        => $parsedScores,
-                'total_score'   => round($totalScore, 2),
+                'total_score'   => $totalScore,
                 'revision_note' => $revisionNote,
                 'decision'      => $decision,
             ];
@@ -777,6 +826,28 @@ class AdminPenilaianSkripsiModel
             }
 
             $prevSnap = $existingSnapshots[$memberTaId] ?? null;
+            $preservePanelBreakdown = false;
+            if ($prevSnap !== null && !empty($prevSnap['assessors']) && is_array($prevSnap['scores'] ?? null)) {
+                $preservePanelBreakdown = true;
+                foreach ($item['scores'] as $compId => $compScore) {
+                    $prevSkor = isset($prevSnap['scores'][$compId]['skor']) ? (float) $prevSnap['scores'][$compId]['skor'] : null;
+                    if ($prevSkor === null || abs($prevSkor - (float) $compScore['skor']) > 0.01) {
+                        $preservePanelBreakdown = false;
+                        break;
+                    }
+                }
+            }
+
+            if ($preservePanelBreakdown) {
+                $total = (float) ($prevSnap['total_score'] ?? $total);
+                if ($decision === '') {
+                    $accepted = $total >= $minimumScore;
+                    $statusLabel = $accepted ? 'Diterima' : 'Tidak Diterima';
+                    $newStatus = $accepted ? 'revisi_skripsi' : 'bimbingan_skripsi';
+                    $keputusanFinal = $accepted ? 'Lulus dengan Revisi' : 'Tidak Lulus';
+                }
+            }
+
             $bimbinganSebelum = ($prevSnap !== null && isset($prevSnap['bimbingan_sebelum']))
                 ? (int) $prevSnap['bimbingan_sebelum']
                 : $this->countBimbinganSkripsi($memberTaId);
@@ -784,7 +855,7 @@ class AdminPenilaianSkripsiModel
 
             $updateTaStmt->execute([$newStatus, $memberTaId]);
 
-            $snapshot = json_encode([
+            $snapshotData = [
                 'event'               => 'session_closed',
                 'jadwal_id'           => $jadwalId,
                 'jadwal_ids'          => $linkedJadwalIds,
@@ -801,7 +872,16 @@ class AdminPenilaianSkripsiModel
                 'closed_by_user_id'   => $adminUserId,
                 'closed_at'           => $prevSnap['closed_at'] ?? $nowIso,
                 'updated_at'          => $nowIso,
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            ];
+            if ($preservePanelBreakdown) {
+                $snapshotData['total_sum_4_assessors'] = $prevSnap['total_sum_4_assessors'] ?? null;
+                $snapshotData['assessor_count'] = $prevSnap['assessor_count'] ?? 4;
+                $snapshotData['assessors'] = $prevSnap['assessors'];
+                if (is_array($prevSnap['revisions'] ?? null)) {
+                    $snapshotData['revisions'] = $prevSnap['revisions'];
+                }
+            }
+            $snapshot = json_encode($snapshotData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
             $aktivitas = $accepted ? self::EVENT_RESULT_ACCEPTED : self::EVENT_RESULT_REJECTED;
             $existingLogId = $wasClosed ? $this->findClosedResultLogId($memberTaId, $jadwalId) : null;

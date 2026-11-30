@@ -41,6 +41,7 @@ class DosenPenjadwalanSkripsiModel extends DosenPenjadwalanModel
                    j.waktu_selesai,
                    ta.judul,
                    ta.mahasiswa_id,
+                   ta.dosen_pembimbing_id,
                    m.nama_lengkap,
                    m.nim,
                    m.kelas,
@@ -53,7 +54,18 @@ class DosenPenjadwalanSkripsiModel extends DosenPenjadwalanModel
                    l.ruangan,
                    l.jenis_pelaksanaan,
                    l.link,
-                   pg.peran AS peran_penguji
+                   pg.peran AS peran_penguji,
+                   (
+                       SELECT COUNT(*)
+                       FROM penguji pg_prev
+                       WHERE pg_prev.tugas_akhir_id = ta.id
+                         AND pg_prev.kategori = CAST(j.type AS TEXT)
+                         AND pg_prev.deleted_at IS NULL
+                         AND LOWER(pg_prev.peran) <> 'pembimbing'
+                         AND LOWER(pg_prev.peran) NOT LIKE '%ketua%'
+                         AND pg.id IS NOT NULL
+                         AND (pg_prev.created_at < pg.created_at OR (pg_prev.created_at = pg.created_at AND pg_prev.id < pg.id))
+                   ) AS anggota_order
             FROM jadwal j
             JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
@@ -61,12 +73,17 @@ class DosenPenjadwalanSkripsiModel extends DosenPenjadwalanModel
             LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
             LEFT JOIN dosen dp ON dp.id = ta.dosen_pembimbing_id AND dp.deleted_at IS NULL
             LEFT JOIN lokasi l ON l.id = j.lokasi_id AND l.deleted_at IS NULL
-            JOIN penguji pg ON pg.tugas_akhir_id = ta.id
-                           AND pg.dosen_id = ?
-                           AND pg.kategori = CAST(j.type AS TEXT)
-                           AND pg.deleted_at IS NULL
+            LEFT JOIN penguji pg ON pg.tugas_akhir_id = ta.id
+                                AND pg.dosen_id = ?
+                                AND pg.kategori = CAST(j.type AS TEXT)
+                                AND LOWER(pg.peran) <> 'pembimbing'
+                                AND pg.deleted_at IS NULL
             WHERE j.deleted_at IS NULL
               AND j.type = ?
+              AND (
+                  pg.id IS NOT NULL
+                  OR ta.dosen_pembimbing_id = ?
+              )
               AND (
                   j.status = TRUE
                   OR EXISTS (
@@ -82,6 +99,7 @@ class DosenPenjadwalanSkripsiModel extends DosenPenjadwalanModel
         $stmt->execute([
             $dosenId,
             self::TYPE,
+            $dosenId,
             DosenPenilaianSkripsiModel::EVENT_RESULT_ACCEPTED,
             DosenPenilaianSkripsiModel::EVENT_RESULT_REJECTED,
         ]);
@@ -97,7 +115,17 @@ class DosenPenjadwalanSkripsiModel extends DosenPenjadwalanModel
             $jadwalId = (string) $schedule['jadwal_id'];
             $sessionInfo = $sessionMap[$jadwalId] ?? ['status' => 'belum_dimulai', 'started_at' => null, 'closed_at' => null];
 
-            $isChair = str_contains(strtolower(trim((string) ($schedule['peran_penguji'] ?? ''))), 'ketua');
+            $rawPeran = trim((string) ($schedule['peran_penguji'] ?? ''));
+            $isChair = $rawPeran !== '' && str_contains(strtolower($rawPeran), 'ketua');
+            $isSupervisor = $rawPeran === '' && (string) ($schedule['dosen_pembimbing_id'] ?? '') === $dosenId;
+            if ($isChair) {
+                $peranLabel = 'Ketua Penguji';
+            } elseif ($isSupervisor) {
+                $peranLabel = 'Dosen Pembimbing';
+            } else {
+                $anggotaNum = (int) ($schedule['anggota_order'] ?? 0) + 2;
+                $peranLabel = 'Penguji ' . $anggotaNum;
+            }
             $isActive = in_array($schedule['jadwal_aktif'] ?? null, [true, 1, '1', 't', 'true', 'TRUE'], true);
 
             $startDt = DateTimeImmutable::createFromFormat(
@@ -121,7 +149,8 @@ class DosenPenjadwalanSkripsiModel extends DosenPenjadwalanModel
             $schedule['mahasiswa'] = $this->getScheduledStudents($schedule);
             $schedule['tipe_label'] = 'Sidang Skripsi';
             $schedule['is_chair'] = $isChair;
-            $schedule['peran_label'] = $isChair ? 'Ketua Penguji' : 'Anggota Penguji';
+            $schedule['is_supervisor'] = $isSupervisor;
+            $schedule['peran_label'] = $peranLabel;
             $schedule['session_status'] = $sessionStatus;
             $schedule['time_reached'] = $timeReached;
             $schedule['can_start'] = $isChair && $isActive && $sessionStatus === 'belum_dimulai' && $timeReached;

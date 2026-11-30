@@ -17,6 +17,8 @@ $members = is_array($session['members'] ?? null) ? $session['members'] : [];
 $examiners = is_array($session['examiners'] ?? null) ? $session['examiners'] : [];
 $components = is_array($components ?? null) ? $components : [];
 $isChair = (bool) ($isChair ?? false);
+$isStarted = (bool) ($isStarted ?? false);
+$canStart = (bool) ($canStart ?? false);
 $examinerRoleLabel = (string) ($examinerRoleLabel ?? ($isChair ? 'Ketua Penguji' : 'Anggota Penguji'));
 $isClosed = (bool) ($session['is_closed'] ?? ($isClosed ?? false));
 $baseActionUrl = (string) ($baseActionUrl ?? (BASE_URL . '/dosen/skripsi/penjadwalan/' . rawurlencode((string) ($session['id'] ?? '')) . '/nilai'));
@@ -120,6 +122,27 @@ $currentMember = $displayMembers[0];
         </div>
     <?php endif; ?>
 
+    <?php if (!$isStarted && !$isClosed): ?>
+        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between shadow-sm" role="status">
+            <div>
+                <p class="font-bold">Sesi Penilaian Belum Dimulai</p>
+                <p class="mt-0.5 text-xs leading-relaxed">
+                    <?= $isChair
+                        ? 'Silakan mulai sesi sidang skripsi terlebih dahulu agar Anda, Penguji 2, Penguji 3, dan Dosen Pembimbing dapat menyimpan nilai.'
+                        : 'Menunggu Ketua Penguji memulai sesi sidang skripsi sebelum nilai Anda dapat disimpan.' ?>
+                </p>
+            </div>
+            <?php if ($canStart): ?>
+                <form method="POST" action="<?= $escape($baseActionUrl . '/mulai') ?>" class="shrink-0">
+                    <?= Auth::csrfField() ?>
+                    <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700">
+                        Mulai Sesi Penilaian
+                    </button>
+                </form>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
     <!-- 1. HEADER: Info Mahasiswa & Indikator 4 Dosen Penilai -->
     <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
@@ -190,7 +213,7 @@ $currentMember = $displayMembers[0];
                             Dewan Penilai (4 Dosen yang Menilai)
                         </span>
                         <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-800">
-                            4 Dosen
+                            <?= !empty($examiners) ? count($examiners) : 4 ?> Dosen
                         </span>
                     </div>
 
@@ -497,6 +520,55 @@ $currentMember = $displayMembers[0];
                             </div>
                         </div>
                     <?php endif; ?>
+                </div>
+
+                <!-- Rekap Penilaian 4 Dosen & Hasil (Jumlah ÷ 4) -->
+                <div class="border-t border-slate-100 pt-5 space-y-3">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Rekap 4 Penilai (Jumlah ÷ 4)</h3>
+                        <p class="mt-0.5 text-xs text-slate-500">Nilai Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing dijumlahkan lalu dibagi 4.</p>
+                    </div>
+                    <?php foreach ($displayMembers as $mItem): ?>
+                        <?php
+                        $memberAssessors = is_array($mItem['assessors'] ?? null) ? $mItem['assessors'] : [];
+                        $sumFour = (float) ($mItem['assessors_sum'] ?? 0);
+                        $avgFour = (float) ($mItem['assessors_average'] ?? 0);
+                        ?>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                            <?php if ($isGroup): ?>
+                                <p class="text-xs font-bold text-slate-800"><?= $escape($mItem['name'] ?? '-') ?></p>
+                            <?php endif; ?>
+                            <?php if (!empty($memberAssessors)): ?>
+                                <ul class="space-y-1.5 text-xs">
+                                    <?php foreach ($memberAssessors as $a): ?>
+                                        <li class="flex items-center justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <span class="font-semibold text-slate-700"><?= $escape($a['peran'] ?? '-') ?></span>
+                                                <span class="block truncate text-slate-500"><?= $escape($a['nama'] ?? '-') ?></span>
+                                            </div>
+                                            <?php if (!empty($a['all_filled'])): ?>
+                                                <span class="shrink-0 font-bold tabular-nums text-slate-800"><?= $escape($formatNumber($a['total_score'] ?? 0)) ?></span>
+                                            <?php else: ?>
+                                                <span class="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">Belum</span>
+                                            <?php endif; ?>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                                <div class="border-t border-slate-200 pt-2 space-y-1 text-xs">
+                                    <div class="flex items-center justify-between text-slate-600">
+                                        <span>Jumlah (4 Penilai)</span>
+                                        <span class="font-bold tabular-nums text-slate-800"><?= $escape($formatNumber($sumFour)) ?></span>
+                                    </div>
+                                    <div class="flex items-center justify-between font-bold text-slate-900">
+                                        <span>Nilai Akhir (÷ 4)</span>
+                                        <span class="tabular-nums text-primary"><?= $escape($formatNumber($avgFour)) ?> / 100</span>
+                                    </div>
+                                </div>
+                            <?php else: ?>
+                                <p class="text-xs text-slate-500">Rekap penilai belum tersedia.</p>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
 
                 <!-- Info Nilai Minimum & Peran Dosen -->

@@ -257,13 +257,32 @@ $initials = static function (string $name): string {
         </div>
         <div class="flex flex-col gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
-                <p class="text-sm font-semibold text-slate-700">Total Nilai Sidang</p>
+                <p class="text-sm font-semibold text-slate-700">Total Nilai Sidang<?= !empty($result['assessors']) ? ' (Rata-rata 4 Penilai ÷ 4)' : '' ?></p>
                 <p class="mt-0.5 text-xs text-slate-500">Nilai ambang batas minimum kelulusan: <?= (float) ($result['minimum_score'] ?? 0) ?></p>
             </div>
             <p class="text-3xl font-bold tabular-nums tracking-tight text-slate-900">
                 <?= $totalScore ?><span class="ml-1 text-base font-semibold text-slate-400">/ <?= (float) ($result['max_score'] ?? 100) ?></span>
             </p>
         </div>
+        <?php if (!empty($result['assessors']) && is_array($result['assessors'])): ?>
+            <div class="border-t border-slate-200 px-5 py-4 sm:px-6">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Rekap Nilai Dewan Penilai (4 Dosen)</h3>
+                <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                    <?php foreach ($result['assessors'] as $a): ?>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                            <p class="text-xs font-bold text-primary"><?= $escape($a['peran'] ?? '-') ?></p>
+                            <p class="mt-0.5 truncate text-xs font-medium text-slate-700"><?= $escape($a['nama'] ?? '-') ?></p>
+                            <p class="mt-1.5 text-base font-extrabold tabular-nums text-slate-900"><?= $escape($a['total_score'] ?? 0) ?> <span class="text-xs font-normal text-slate-400">/ 100</span></p>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php if (isset($result['total_sum_4_assessors'])): ?>
+                    <p class="mt-3 text-xs text-slate-500">
+                        Total jumlah nilai ke-4 penilai: <strong class="text-slate-700"><?= $escape($result['total_sum_4_assessors']) ?></strong> ÷ 4 = <strong class="text-slate-900"><?= $totalScore ?></strong>
+                    </p>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
     </section>
 
     <!-- Card 2: Catatan Revisi Dewan Penguji -->
