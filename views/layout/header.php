@@ -142,36 +142,11 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
     <!-- Brand Logo Section -->
     <div class="px-6 py-4 border-b border-white/10 shrink-0">
       <a href="<?= BASE_URL ?>/dashboard" class="flex items-center gap-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-white/30">
-        <div class="w-11 h-11 rounded-xl bg-white/10 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+        <div class="w-14 h-14 rounded-xl bg-white/10 p-1 flex items-center justify-center shrink-0 overflow-hidden">
           <img src="<?= BASE_URL ?>/assets/img/logo.png" alt="Logo SPIRIT Academic" class="w-full h-full object-contain">
         </div>
         <span class="text-sm font-extrabold tracking-wider text-white uppercase">SPIRIT ACADEMIC</span>
       </a>
-    </div>
-
-    <!-- Profile Card Section -->
-    <div class="p-6 border-b border-white/10 shrink-0">
-      <div class="flex items-center gap-3">
-        <!-- Avatar (Kotak Rounded) -->
-        <div class="w-11 h-11 rounded-xl bg-secondary flex items-center justify-center font-extrabold text-primary text-base shadow-sm shrink-0 overflow-hidden">
-          <?php if (!empty($userPhotoUrl)): ?>
-            <img src="<?= htmlspecialchars($userPhotoUrl) ?>" alt="Avatar" class="w-full h-full object-cover">
-          <?php else: ?>
-            <?= htmlspecialchars($userInitials) ?>
-          <?php endif; ?>
-        </div>
-        <div class="min-w-0">
-          <h2 class="text-sm font-bold text-white leading-tight truncate"><?= htmlspecialchars($userName) ?></h2>
-          <p class="text-xs text-white/60 font-medium truncate mt-0.5"><?= htmlspecialchars($currentUser['email'] ?? 'admin@spirit.ac.id') ?></p>
-        </div>
-      </div>
-      
-      <!-- Role Badge (Background Transparan/Putih Tipis) -->
-      <div class="mt-4">
-        <span class="inline-flex items-center bg-white/15 text-white text-xs font-semibold px-2.5 py-1 rounded-md tracking-wide">
-          <?= htmlspecialchars($roleLabel) ?>
-        </span>
-      </div>
     </div>
 
     <!-- Navigation Menu Section -->
