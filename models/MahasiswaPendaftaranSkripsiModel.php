@@ -264,7 +264,7 @@ class MahasiswaPendaftaranSkripsiModel
         }
 
         $totalPenolakan = $advisorCount + $examinerCount;
-        $minBimbingan = 8 + $totalPenolakan;
+        $minBimbingan = 10 + $totalPenolakan;
 
         return [
             'count'            => $totalPenolakan,
@@ -457,7 +457,7 @@ class MahasiswaPendaftaranSkripsiModel
                     'kelas'                   => (string) ($row['kelas'] ?? '-'),
                     'status_ta'               => null,
                     'jumlah_bimbingan'        => 0,
-                    'min_bimbingan'           => 8,
+                    'min_bimbingan'           => 10,
                     'bimbingan_cukup'         => false,
                     'sertifikat_list'         => $certs,
                     'sertifikat_summary'      => $certSummary,
@@ -487,7 +487,7 @@ class MahasiswaPendaftaranSkripsiModel
             // 2. Histori penolakan
             $rejectionInfo = $this->getRejectionHistory($taId, $taTahunId, $taStatus);
             $jumlahPenolakan = $rejectionInfo['count'];
-            $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (8 + $jumlahPenolakan));
+            $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (10 + $jumlahPenolakan));
             $bimbinganCukup = ($jumlahBimbingan >= $minBimbingan);
 
             // 3. Status persetujuan pembimbing & status registrasi
@@ -709,7 +709,7 @@ class MahasiswaPendaftaranSkripsiModel
                 $bimStmt->execute([$taId, $taTahunId]);
                 $jumlahBimbingan = (int) $bimStmt->fetchColumn();
                 $rejectionInfo = $this->getRejectionHistory($taId, $taTahunId, $currentStatus);
-                $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (8 + $rejectionInfo['count']));
+                $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (10 + $rejectionInfo['count']));
                 $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null);
                 $certSummary = $this->getSertifikatSummary($certs);
                 if ($jumlahBimbingan < $minBimbingan || !$certSummary['has_minimum'] || !$certSummary['is_valid']) {
@@ -825,7 +825,7 @@ class MahasiswaPendaftaranSkripsiModel
                 $bimStmt->execute([$taId, $taTahunId]);
                 $jumlahBimbingan = (int) $bimStmt->fetchColumn();
                 $rejectionInfo = $this->getRejectionHistory($taId, $taTahunId, $currentStatus);
-                $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (8 + $rejectionInfo['count']));
+                $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (10 + $rejectionInfo['count']));
                 $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null);
                 $certSummary = $this->getSertifikatSummary($certs);
 

@@ -21,7 +21,7 @@ $canApprove = !empty($request['can_approve']);
 $canReject = !empty($request['can_reject']);
 $bimbinganList = is_array($request['bimbingan_list'] ?? null) ? $request['bimbingan_list'] : [];
 $bimbinganCount = (int) ($request['bimbingan_count'] ?? 0);
-$minBimbingan = (int) ($request['min_bimbingan'] ?? 8);
+$minBimbingan = (int) ($request['min_bimbingan'] ?? 10);
 $bimbinganCukup = !empty($request['bimbingan_cukup']);
 
 $certList = is_array($request['sertifikat_list'] ?? null) ? $request['sertifikat_list'] : [];

@@ -142,7 +142,7 @@ class DosenPengajuanSkripsiModel
 
             // Histori penolakan
             $rejectionInfo = $this->getRejectionHistory($taId);
-            $minBimbingan = 8 + $rejectionInfo['count'];
+            $minBimbingan = 10 + $rejectionInfo['count'];
 
             // Pengecekan Sertifikat
             $certs = $this->parseSertifikat($row['mahasiswa_sertifikat_raw'] ?? null);
@@ -265,7 +265,7 @@ class DosenPengajuanSkripsiModel
 
         // Histori penolakan
         $rejectionInfo = $this->getRejectionHistory($taId);
-        $minBimbingan = 8 + $rejectionInfo['count'];
+        $minBimbingan = 10 + $rejectionInfo['count'];
 
         // Parse Sertifikat
         $certs = $this->parseSertifikat($row['mahasiswa_sertifikat_raw'] ?? null);
@@ -375,7 +375,7 @@ class DosenPengajuanSkripsiModel
             $jumlahBimbingan = (int) $bimStmt->fetchColumn();
 
             $rejectionInfo = $this->getRejectionHistory($tugasAkhirId);
-            $minBimbingan = 8 + $rejectionInfo['count'];
+            $minBimbingan = 10 + $rejectionInfo['count'];
 
             if ($jumlahBimbingan < $minBimbingan) {
                 throw new RuntimeException("Jumlah bimbingan skripsi mahasiswa belum memenuhi syarat minimum ({$jumlahBimbingan}/{$minBimbingan} kali).");
