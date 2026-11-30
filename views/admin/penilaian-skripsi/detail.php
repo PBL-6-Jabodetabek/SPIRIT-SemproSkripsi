@@ -112,6 +112,10 @@ $badgeClass = match ($assessmentKey) {
                 $memberScores = is_array($member['scores'] ?? null) ? $member['scores'] : [];
                 $statusHasil = $member['status_hasil'] ?? null;
                 $passed = ($statusHasil === 'Diterima');
+                $keputusanFinal = trim((string) ($member['keputusan_final'] ?? ''));
+                if ($keputusanFinal === '' && $statusHasil !== null) {
+                    $keputusanFinal = $passed ? 'Lulus dengan Revisi' : 'Tidak Lulus';
+                }
                 $statusColor = $passed
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                     : ($statusHasil === 'Tidak Diterima' ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-slate-100 text-slate-600');
@@ -126,7 +130,7 @@ $badgeClass = match ($assessmentKey) {
                             <div class="flex items-center gap-3">
                                 <?php if ($statusHasil !== null): ?>
                                     <span class="inline-flex rounded-lg border px-3 py-1 text-xs font-semibold <?= $statusColor ?>">
-                                        <?= $passed ? 'Lulus dengan Revisi' : 'Tidak Lulus' ?>
+                                        <?= $escape($keputusanFinal) ?>
                                     </span>
                                 <?php else: ?>
                                     <span class="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
@@ -194,6 +198,54 @@ $badgeClass = match ($assessmentKey) {
                             </div>
                         </div>
 
+                        <?php if (!empty($member['assessors']) && is_array($member['assessors'])): ?>
+                            <div>
+                                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Rekap Nilai 4 Dosen Penilai (Jumlah ÷ 4)</h3>
+                                <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200">
+                                    <table class="w-full border-collapse text-left text-sm">
+                                        <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
+                                            <tr>
+                                                <th scope="col" class="px-5 py-3">Peran Penilai</th>
+                                                <th scope="col" class="px-5 py-3">Nama Dosen</th>
+                                                <th scope="col" class="px-5 py-3 text-right">Nilai</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            <?php foreach ($member['assessors'] as $a): ?>
+                                                <tr>
+                                                    <td class="px-5 py-3 font-semibold text-slate-700"><?= $escape($a['peran'] ?? '-') ?></td>
+                                                    <td class="px-5 py-3 text-slate-700"><?= $escape($a['nama'] ?? '-') ?></td>
+                                                    <td class="px-5 py-3 text-right font-bold tabular-nums text-slate-800">
+                                                        <?php if (!empty($a['all_filled'])): ?>
+                                                            <?= $escape($formatNumber($a['total_score'] ?? 0)) ?>
+                                                            <span class="text-xs font-normal text-slate-400">/ 100</span>
+                                                        <?php else: ?>
+                                                            <span class="text-xs font-semibold text-amber-700">Belum Mengisi</span>
+                                                        <?php endif; ?>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                        <tfoot class="border-t border-slate-200 bg-slate-50/70">
+                                            <tr>
+                                                <td colspan="2" class="px-5 py-2.5 text-xs font-semibold text-slate-600">Jumlah Nilai 4 Penilai</td>
+                                                <td class="px-5 py-2.5 text-right text-sm font-bold tabular-nums text-slate-800">
+                                                    <?= $escape($formatNumber($member['total_sum_4_assessors'] ?? 0)) ?>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td colspan="2" class="px-5 py-2.5 text-xs font-bold text-slate-800">Nilai Akhir Sidang (Jumlah ÷ 4)</td>
+                                                <td class="px-5 py-2.5 text-right text-base font-extrabold tabular-nums text-primary">
+                                                    <?= $escape($formatNumber($member['assessors_average'] ?? $member['total_score'] ?? 0)) ?>
+                                                    <span class="text-xs font-normal text-slate-400">/ 100</span>
+                                                </td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+
                         <div>
                             <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan Revisi Penguji</h3>
                             <div class="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
@@ -203,11 +255,15 @@ $badgeClass = match ($assessmentKey) {
 
                         <?php if ($statusHasil === 'Tidak Diterima'): ?>
                             <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-900">
-                                <strong>Konsekuensi Akademik:</strong> Nilai sidang skripsi mahasiswa belum memenuhi batas minimum (<?= $escape($formatNumber($minimumScore)) ?>). Status tugas akhir dikembalikan ke tahap <strong>bimbingan_skripsi</strong> dengan target bimbingan tambahan (+1 kali).
+                                <strong>Konsekuensi Akademik:</strong> Mahasiswa dinyatakan <strong>Tidak Lulus</strong> pada sidang skripsi. Status tugas akhir dikembalikan ke tahap <strong>bimbingan_skripsi</strong> dengan target bimbingan tambahan (+1 kali).
                             </div>
                         <?php elseif ($statusHasil === 'Diterima'): ?>
                             <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
-                                <strong>Lulus Sidang Skripsi:</strong> Nilai mahasiswa telah melampaui batas minimum. Status tugas akhir dialihkan ke tahap <strong>revisi_skripsi</strong>.
+                                <?php if ($keputusanFinal === 'Lulus'): ?>
+                                    <strong>Lulus Sidang Skripsi:</strong> Mahasiswa dinyatakan <strong>Lulus</strong> tanpa revisi. Status tugas akhir dialihkan ke tahap <strong>lulus</strong>.
+                                <?php else: ?>
+                                    <strong>Lulus dengan Revisi:</strong> Mahasiswa dinyatakan lulus sidang skripsi dengan revisi. Status tugas akhir dialihkan ke tahap <strong>revisi_skripsi</strong>.
+                                <?php endif; ?>
                             </div>
                         <?php endif; ?>
                     </div>

@@ -336,14 +336,15 @@ class AdminPenjadwalanModel
         $detail = $this->hydrateScheduleRow($row);
 
         // Daftar penguji (jika ada)
-        $pengujiStmt = $this->db->prepare('
+        $pengujiStmt = $this->db->prepare("
             SELECT pg.dosen_id, pg.peran, pg.kategori, d.nama_lengkap, d.gelar_depan, d.gelar_belakang
             FROM penguji pg
             JOIN dosen d ON d.id = pg.dosen_id AND d.deleted_at IS NULL
             WHERE pg.tugas_akhir_id = ?
               AND pg.deleted_at IS NULL
-            ORDER BY CASE WHEN LOWER(pg.peran) LIKE \'%ketua%\' THEN 0 ELSE 1 END, pg.created_at ASC
-        ');
+              AND LOWER(pg.peran) <> 'pembimbing'
+            ORDER BY CASE WHEN LOWER(pg.peran) LIKE '%ketua%' THEN 0 ELSE 1 END, pg.created_at ASC
+        ");
         $pengujiStmt->execute([$row['tugas_akhir_id']]);
         $pengujiRows = $pengujiStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
@@ -821,6 +822,7 @@ class AdminPenjadwalanModel
             FROM penguji
             WHERE tugas_akhir_id = ?
               AND (kategori = ? OR kategori IS NULL)
+              AND LOWER(peran) <> 'pembimbing'
               AND deleted_at IS NULL
             ORDER BY CASE WHEN LOWER(peran) = 'ketua' THEN 0 ELSE 1 END, created_at ASC
         ");
@@ -837,6 +839,7 @@ class AdminPenjadwalanModel
             FROM penguji pg
             JOIN tugas_akhir ta ON ta.id = pg.tugas_akhir_id AND ta.deleted_at IS NULL
             WHERE pg.tugas_akhir_id = ? AND pg.deleted_at IS NULL
+              AND LOWER(pg.peran) <> 'pembimbing'
               AND (ta.dosen_pembimbing_id IS NULL OR pg.dosen_id <> ta.dosen_pembimbing_id)
               AND NOT EXISTS (
                   SELECT 1
@@ -943,14 +946,14 @@ class AdminPenjadwalanModel
             throw new RuntimeException('Salah satu dosen penguji tidak ditemukan atau sudah nonaktif.');
         }
 
-        $currentStmt = $this->db->prepare('SELECT dosen_id FROM penguji WHERE tugas_akhir_id = ? AND kategori = ? AND deleted_at IS NULL');
+        $currentStmt = $this->db->prepare("SELECT dosen_id FROM penguji WHERE tugas_akhir_id = ? AND kategori = ? AND LOWER(peran) <> 'pembimbing' AND deleted_at IS NULL");
         $currentStmt->execute([$taId, $type]);
         $currentIds = array_map('strval', $currentStmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
 
         $removedIds = array_values(array_diff($currentIds, $selectedIds));
         if ($removedIds) {
             $removedPlaceholders = implode(', ', array_fill(0, count($removedIds), '?'));
-            $remove = $this->db->prepare("UPDATE penguji SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE tugas_akhir_id = ? AND kategori = ? AND dosen_id IN ({$removedPlaceholders}) AND deleted_at IS NULL");
+            $remove = $this->db->prepare("UPDATE penguji SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE tugas_akhir_id = ? AND kategori = ? AND LOWER(peran) <> 'pembimbing' AND dosen_id IN ({$removedPlaceholders}) AND deleted_at IS NULL");
             $remove->execute(array_merge([$taId, $type], $removedIds));
         }
 

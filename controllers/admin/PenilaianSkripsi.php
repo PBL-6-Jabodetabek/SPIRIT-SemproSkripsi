@@ -96,9 +96,14 @@ class PenilaianSkripsi
     public function store(): void
     {
         $jadwalId = trim((string) ($_POST['jadwal_id'] ?? ''));
-        $mode = trim((string) ($_POST['mode'] ?? 'final'));
+        $explicitMode = strtolower(trim((string) ($_POST['mode'] ?? '')));
+        $statusPenilaian = strtolower(trim((string) ($_POST['status_penilaian'] ?? 'final')));
+        $mode = in_array($explicitMode, ['draft', 'final'], true)
+            ? $explicitMode
+            : (in_array($statusPenilaian, ['draft', 'final'], true) ? $statusPenilaian : 'final');
         $scoresInput = is_array($_POST['scores'] ?? null) ? $_POST['scores'] : [];
         $revisionsInput = is_array($_POST['revision'] ?? null) ? $_POST['revision'] : [];
+        $decisionsInput = is_array($_POST['keputusan_final'] ?? null) ? $_POST['keputusan_final'] : [];
 
         if ($jadwalId === '' || !Uuid::isValid($jadwalId)) {
             Auth::flash('error', 'Jadwal sidang skripsi wajib dipilih.');
@@ -109,7 +114,7 @@ class PenilaianSkripsi
         $adminUserId = (string) (Auth::user()['id'] ?? '');
 
         try {
-            $this->model->saveAssessment($jadwalId, $adminUserId, $scoresInput, $revisionsInput, $mode, true);
+            $this->model->saveAssessment($jadwalId, $adminUserId, $scoresInput, $revisionsInput, $mode, true, $decisionsInput);
             Auth::flash(
                 'success',
                 $mode === 'draft'
@@ -122,6 +127,8 @@ class PenilaianSkripsi
             Auth::flash('error', $e->getMessage());
             Auth::flash('old_scores', json_encode($scoresInput));
             Auth::flash('old_revisions', json_encode($revisionsInput));
+            Auth::flash('old_decisions', json_encode($decisionsInput));
+            Auth::flash('old_status_penilaian', $mode);
             header('Location: ' . BASE_URL . $this->baseRoute . '/create?jadwal_id=' . rawurlencode($jadwalId));
             exit;
         } catch (Throwable $e) {
@@ -129,6 +136,8 @@ class PenilaianSkripsi
             Auth::flash('error', 'Gagal menyimpan penilaian sidang skripsi. Silakan coba kembali.');
             Auth::flash('old_scores', json_encode($scoresInput));
             Auth::flash('old_revisions', json_encode($revisionsInput));
+            Auth::flash('old_decisions', json_encode($decisionsInput));
+            Auth::flash('old_status_penilaian', $mode);
             header('Location: ' . BASE_URL . $this->baseRoute . '/create?jadwal_id=' . rawurlencode($jadwalId));
             exit;
         }
@@ -204,14 +213,19 @@ class PenilaianSkripsi
             return;
         }
 
-        $mode = trim((string) ($_POST['mode'] ?? 'final'));
+        $explicitMode = strtolower(trim((string) ($_POST['mode'] ?? '')));
+        $statusPenilaian = strtolower(trim((string) ($_POST['status_penilaian'] ?? 'final')));
+        $mode = in_array($explicitMode, ['draft', 'final'], true)
+            ? $explicitMode
+            : (in_array($statusPenilaian, ['draft', 'final'], true) ? $statusPenilaian : 'final');
         $scoresInput = is_array($_POST['scores'] ?? null) ? $_POST['scores'] : [];
         $revisionsInput = is_array($_POST['revision'] ?? null) ? $_POST['revision'] : [];
+        $decisionsInput = is_array($_POST['keputusan_final'] ?? null) ? $_POST['keputusan_final'] : [];
 
         $adminUserId = (string) (Auth::user()['id'] ?? '');
 
         try {
-            $this->model->saveAssessment($id, $adminUserId, $scoresInput, $revisionsInput, $mode, false);
+            $this->model->saveAssessment($id, $adminUserId, $scoresInput, $revisionsInput, $mode, false, $decisionsInput);
             Auth::flash(
                 'success',
                 $mode === 'draft'
@@ -224,6 +238,8 @@ class PenilaianSkripsi
             Auth::flash('error', $e->getMessage());
             Auth::flash('old_scores', json_encode($scoresInput));
             Auth::flash('old_revisions', json_encode($revisionsInput));
+            Auth::flash('old_decisions', json_encode($decisionsInput));
+            Auth::flash('old_status_penilaian', $mode);
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id) . '/edit');
             exit;
         } catch (Throwable $e) {
@@ -231,6 +247,8 @@ class PenilaianSkripsi
             Auth::flash('error', 'Gagal memperbarui penilaian sidang skripsi. Silakan coba kembali.');
             Auth::flash('old_scores', json_encode($scoresInput));
             Auth::flash('old_revisions', json_encode($revisionsInput));
+            Auth::flash('old_decisions', json_encode($decisionsInput));
+            Auth::flash('old_status_penilaian', $mode);
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id) . '/edit');
             exit;
         }
@@ -271,10 +289,17 @@ class PenilaianSkripsi
 
         $oldScoresRaw = Auth::pullFlash('old_scores');
         $oldRevisionsRaw = Auth::pullFlash('old_revisions');
+        $oldDecisionsRaw = Auth::pullFlash('old_decisions');
+        $oldStatusPenilaian = Auth::pullFlash('old_status_penilaian');
         $oldScores = $oldScoresRaw ? (json_decode($oldScoresRaw, true) ?: []) : [];
         $oldRevisions = $oldRevisionsRaw ? (json_decode($oldRevisionsRaw, true) ?: []) : [];
+        $oldDecisions = $oldDecisionsRaw ? (json_decode($oldDecisionsRaw, true) ?: []) : [];
 
-        if (empty($oldScores) && empty($oldRevisions)) {
+        if (is_string($oldStatusPenilaian) && in_array($oldStatusPenilaian, ['draft', 'final'], true)) {
+            $assessment['status_penilaian'] = $oldStatusPenilaian;
+        }
+
+        if (empty($oldScores) && empty($oldRevisions) && empty($oldDecisions)) {
             return;
         }
 
@@ -287,6 +312,9 @@ class PenilaianSkripsi
             }
             if (isset($oldRevisions[$taId])) {
                 $member['revision'] = (string) $oldRevisions[$taId];
+            }
+            if (isset($oldDecisions[$taId])) {
+                $member['keputusan_final'] = (string) $oldDecisions[$taId];
             }
         }
         unset($member);
