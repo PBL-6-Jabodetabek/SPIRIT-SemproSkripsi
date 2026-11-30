@@ -394,9 +394,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       </a>
 
       <!-- 5. Verifikasi Berkas -->
-      <a href="<?= BASE_URL ?>/verifikasi"
+      <a href="<?= BASE_URL ?>/admin/skripsi/pendaftaran"
          class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                <?= str_contains($requestPath, '/verifikasi') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                <?= $isAdminPendaftaranSkripsiPage ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
           <polyline points="14 2 14 8 20 8"></polyline>

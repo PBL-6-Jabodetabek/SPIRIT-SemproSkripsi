@@ -11,7 +11,7 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
-        <a href="<?= BASE_URL ?>/bimbingan" class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+        <a href="<?= BASE_URL ?>/dosen/sempro/bimbingan" class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             <polyline points="14 2 14 8 20 8"></polyline>
@@ -91,7 +91,7 @@
           <h3 class="font-bold text-base text-slate-800">Log Bimbingan Terbaru</h3>
           <p class="text-xs text-slate-400 mt-0.5">Daftar aktivitas bimbingan mahasiswa terbaru.</p>
         </div>
-        <a href="<?= BASE_URL ?>/bimbingan" class="text-xs font-semibold text-primary hover:text-primaryhover transition-colors">Lihat Semua →</a>
+        <a href="<?= BASE_URL ?>/dosen/sempro/bimbingan" class="text-xs font-semibold text-primary hover:text-primaryhover transition-colors">Lihat Semua →</a>
       </div>
 
       <div class="overflow-x-auto flex-1">

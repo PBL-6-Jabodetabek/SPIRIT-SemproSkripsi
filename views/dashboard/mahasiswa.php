@@ -184,7 +184,7 @@
 
         <!-- Footer Link -->
         <div class="pt-6 mt-6 border-t border-slate-100 text-center">
-          <a href="<?= BASE_URL ?>/riwayat" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+          <a href="<?= BASE_URL ?>/mahasiswa/sempro/bimbingan" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
             <span>Lihat Riwayat Selengkapnya</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
           </a>
