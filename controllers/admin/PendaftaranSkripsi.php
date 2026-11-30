@@ -86,54 +86,6 @@ class PendaftaranSkripsi
     }
 
     /**
-     * Memvalidasi sertifikat mahasiswa: Terima (valid) atau Tolak (tidak_valid).
-     */
-    public function verifySertifikat(string $id): void
-    {
-        if (!Uuid::isValid($id)) {
-            http_response_code(404);
-            require __DIR__ . '/../../views/errors/404.php';
-            return;
-        }
-
-        $adminUserId = (string) (Auth::user()['id'] ?? '');
-        $mahasiswaId = trim((string) ($_POST['mahasiswa_id'] ?? ''));
-        $certKey     = trim((string) ($_POST['cert_key'] ?? ''));
-        $status      = trim((string) ($_POST['status'] ?? ''));
-        $catatan     = trim((string) ($_POST['catatan'] ?? ''));
-
-        if (!Uuid::isValid($mahasiswaId) || $certKey === '') {
-            Auth::flash('error', 'Parameter verifikasi sertifikat tidak lengkap.');
-            header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($id));
-            exit;
-        }
-
-        if (!in_array($status, ['valid', 'tidak_valid'], true)) {
-            Auth::flash('error', 'Status verifikasi sertifikat tidak valid. Pilih Terima atau Tolak.');
-            header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($id));
-            exit;
-        }
-
-        if ($status === 'tidak_valid' && $catatan === '') {
-            Auth::flash('error', 'Catatan penolakan sertifikat wajib diisi agar mahasiswa mengetahui alasannya.');
-            header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($id));
-            exit;
-        }
-
-        try {
-            $this->model->verifySertifikat($mahasiswaId, $certKey, $status, $catatan, $adminUserId);
-            $actionLabel = ($status === 'valid') ? 'diterima (valid)' : 'ditolak (tidak valid)';
-            Auth::flash('success', 'Status sertifikat berhasil diperbarui menjadi ' . $actionLabel . '.');
-        } catch (\Throwable $e) {
-            error_log('Admin PendaftaranSkripsi::verifySertifikat error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal memverifikasi sertifikat: ' . $e->getMessage());
-        }
-
-        header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($id));
-        exit;
-    }
-
-    /**
      * Menampilkan form tambah pendaftaran sidang skripsi manual.
      */
     public function create(): void

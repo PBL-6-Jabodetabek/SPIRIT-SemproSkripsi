@@ -383,6 +383,19 @@ Route::group('/admin/skripsi/revisi', function () {
     Route::get('/{id}', 'admin/RevisiSkripsi@detail');
 });
 
+Route::redirect('/verifikasi', '/admin/verifikasi');
+Route::group('/admin/verifikasi', function () {
+    Route::get('/', 'admin/VerifikasiBerkas@index');
+    Route::get('/create', 'admin/VerifikasiBerkas@create');
+    Route::post('/store', 'admin/VerifikasiBerkas@store');
+    Route::get('/{id}/detail', 'admin/VerifikasiBerkas@detail');
+    Route::get('/{id}/edit', 'admin/VerifikasiBerkas@edit');
+    Route::post('/{id}/update', 'admin/VerifikasiBerkas@update');
+    Route::post('/{id}/delete', 'admin/VerifikasiBerkas@delete');
+    Route::post('/{id}/verifikasi-sertifikat', 'admin/VerifikasiBerkas@verifySertifikat');
+    Route::get('/{id}', 'admin/VerifikasiBerkas@detail');
+});
+
 Route::group('/admin/skripsi/pendaftaran', function () {
     Route::get('/', 'admin/PendaftaranSkripsi@index');
     Route::get('/create', 'admin/PendaftaranSkripsi@create');
@@ -392,7 +405,6 @@ Route::group('/admin/skripsi/pendaftaran', function () {
     Route::post('/{id}/delete', 'admin/PendaftaranSkripsi@delete');
     Route::get('/{id}/detail', 'admin/PendaftaranSkripsi@detail');
     Route::get('/{id}', 'admin/PendaftaranSkripsi@detail');
-    Route::post('/{id}/verifikasi-sertifikat', 'admin/PendaftaranSkripsi@verifySertifikat');
 });
 
 Route::group('/admin/skripsi/penjadwalan', function () {
