@@ -40,10 +40,9 @@ class HasilSkripsi
     {
         $user = Auth::user();
         $mahasiswaId = $this->model->mahasiswaIdForUser((string) ($user['id'] ?? ''));
-        $selectedMemberId = trim((string) ($_GET['mahasiswa'] ?? ''));
 
         $data = $mahasiswaId !== null
-            ? $this->model->getStudentSkripsiResult($mahasiswaId, $selectedMemberId !== '' ? $selectedMemberId : null)
+            ? $this->model->getStudentSkripsiResult($mahasiswaId)
             : null;
 
         if ($data === null) {

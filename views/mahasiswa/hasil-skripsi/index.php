@@ -60,24 +60,6 @@ $initials = static function (string $name): string {
         </div>
     <?php endif; ?>
 
-    <?php if (count($members) > 1): ?>
-        <nav class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm" aria-label="Pilih anggota kelompok">
-            <span class="px-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Anggota Kelompok:</span>
-            <?php foreach ($members as $member): ?>
-                <?php
-                $memberId = (string) ($member['id'] ?? '');
-                $isActiveMember = $memberId !== '' && $memberId === $selectedMemberId;
-                ?>
-                <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil?mahasiswa=<?= rawurlencode($memberId) ?>"
-                   class="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-primary/40 <?= $isActiveMember ? 'bg-primary text-white shadow-sm' : 'bg-slate-100 text-slate-800 hover:bg-slate-200' ?>"
-                   <?= $isActiveMember ? 'aria-current="page"' : '' ?>>
-                    <span><?= $escape($member['student'] ?? '-') ?></span>
-                    <span class="opacity-75">(<?= $escape($member['nim'] ?? '-') ?>)</span>
-                </a>
-            <?php endforeach; ?>
-        </nav>
-    <?php endif; ?>
-
     <?php if (!$isWaiting): ?>
         <?php if ($passed): ?>
             <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm" role="status" aria-live="polite">
