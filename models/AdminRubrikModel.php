@@ -18,6 +18,7 @@ class AdminRubrikModel
     public function getAll(?string $search = null): array
     {
         $sql = 'SELECT r.id, r.nama, r.tipe, r.tahun_akademik_id, ta.tahun, ta.semester,
+                       ta.is_active AS tahun_akademik_aktif,
                        COUNT(kp.id) AS total_komponen
                 FROM rubrik r
                 JOIN tahun_akademik ta ON ta.id = r.tahun_akademik_id
@@ -29,7 +30,7 @@ class AdminRubrikModel
             $keyword = '%' . trim($search) . '%';
             $params = [$keyword, $keyword, $keyword];
         }
-        $sql .= ' GROUP BY r.id, ta.tahun, ta.semester ORDER BY ta.tahun DESC, r.tipe, r.nama';
+        $sql .= ' GROUP BY r.id, ta.tahun, ta.semester, ta.is_active ORDER BY ta.is_active DESC, ta.tahun DESC, r.tipe, r.nama';
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

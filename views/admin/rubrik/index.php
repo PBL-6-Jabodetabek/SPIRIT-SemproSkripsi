@@ -43,12 +43,22 @@ $buildPageUrl = static function (int $page) use ($search): string {
         </tr></thead>
         <tbody class="divide-y divide-slate-100">
           <?php if (!$pageRows): ?><tr><td colspan="6" class="py-12 px-6 text-center"><p class="text-sm font-medium text-slate-600">Belum ada rubrik penilaian.</p><p class="text-xs text-slate-400 mt-1">Tambahkan rubrik baru atau ubah kata kunci pencarian.</p></td></tr><?php else: ?>
-            <?php foreach ($pageRows as $index => $rubrik): $isSempro = ($rubrik['tipe'] ?? '') === 'sempro'; ?>
+            <?php foreach ($pageRows as $index => $rubrik): $isSempro = ($rubrik['tipe'] ?? '') === 'sempro'; $isTaActive = !empty($rubrik['tahun_akademik_aktif']); ?>
               <tr class="hover:bg-slate-50/50 transition-colors">
                 <td class="py-4 px-4 text-center text-slate-500 font-medium"><?= ($currentPage - 1) * $perPage + $index + 1 ?></td>
                 <td class="py-4 px-6"><span class="font-semibold text-slate-800"><?= htmlspecialchars($rubrik['nama'] ?? '-') ?></span></td>
                 <td class="py-4 px-6"><span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold <?= $isSempro ? 'bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-600/20' : 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20' ?>"><?= htmlspecialchars(ucfirst((string) ($rubrik['tipe'] ?? '-'))) ?></span></td>
-                <td class="py-4 px-6 text-slate-700 whitespace-nowrap"><?= htmlspecialchars(($rubrik['tahun'] ?? '-') . ' / ' . ucfirst((string) ($rubrik['semester'] ?? '-'))) ?></td>
+                <td class="py-4 px-6 text-slate-700 whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <span><?= htmlspecialchars(($rubrik['tahun'] ?? '-') . ' / ' . ucfirst((string) ($rubrik['semester'] ?? '-'))) ?></span>
+                    <?php if ($isTaActive): ?>
+                      <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                        <svg class="h-3 w-3 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                        Aktif
+                      </span>
+                    <?php endif; ?>
+                  </div>
+                </td>
                 <td class="py-4 px-6 text-center text-slate-700"><?= (int) ($rubrik['total_komponen'] ?? 0) ?></td>
                 <td class="py-4 px-6 text-right whitespace-nowrap"><div class="inline-flex items-center justify-end gap-2">
                   <a href="<?= BASE_URL ?>/admin/rubrik/<?= rawurlencode((string) $rubrik['id']) ?>" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg" title="Detail" aria-label="Detail rubrik"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></a>

@@ -269,8 +269,11 @@ class PengajuanJudul
         ], true)) {
             $errors[] = 'Status pengajuan tidak valid.';
         }
-        if ($data['sub_judul'] === '') $errors[] = 'Subjudul wajib diisi.';
-        elseif (mb_strlen($data['sub_judul']) > 255) $errors[] = 'Subjudul maksimal 255 karakter.';
+        if ($data['sub_judul'] === '') {
+            $data['sub_judul'] = '-';
+        } elseif (mb_strlen($data['sub_judul']) > 255) {
+            $errors[] = 'Subjudul maksimal 255 karakter.';
+        }
         if ($data['abstrak'] === '') $errors[] = 'Abstrak wajib diisi.';
 
         $references = json_decode($data['sumber_referensi'], true);

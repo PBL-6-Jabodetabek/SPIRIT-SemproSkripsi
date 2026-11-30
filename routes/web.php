@@ -99,10 +99,6 @@ Route::get('/mahasiswa/skripsi/revisi', 'mahasiswa/RevisiSkripsi@index');
 Route::post('/mahasiswa/skripsi/revisi/ajukan', 'mahasiswa/RevisiSkripsi@ajukan');
 Route::post('/mahasiswa/skripsi/revisi/store', 'mahasiswa/RevisiSkripsi@ajukan');
 
-// Pendaftaran Sidang Skripsi mahasiswa.
-Route::get('/mahasiswa/skripsi/pendaftaran', 'mahasiswa/PendaftaranSkripsi@index');
-Route::post('/mahasiswa/skripsi/pendaftaran/store', 'mahasiswa/PendaftaranSkripsi@store');
-
 Route::group('/mahasiswa/sempro/bimbingan', function () {
     Route::get('/', 'mahasiswa/BimbinganSempro@index');
     Route::get('/create', 'mahasiswa/BimbinganSempro@create');
