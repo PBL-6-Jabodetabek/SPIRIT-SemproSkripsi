@@ -70,7 +70,8 @@ class PenilaianSkripsi
             return;
         }
 
-        $gradingData = $this->model->getGradingSession($id, $this->dosenId);
+        $viewDosenId = trim((string) ($_GET['penilai'] ?? ''));
+        $gradingData = $this->model->getGradingSession($id, $this->dosenId, $viewDosenId !== '' ? $viewDosenId : null);
         if ($gradingData === null) {
             http_response_code(404);
             require __DIR__ . '/../../views/errors/404.php';
@@ -90,7 +91,7 @@ class PenilaianSkripsi
         $oldRevisions = $oldRevisionsRaw ? (json_decode($oldRevisionsRaw, true) ?: []) : [];
         $oldDecisions = $oldDecisionsRaw ? (json_decode($oldDecisionsRaw, true) ?: []) : [];
 
-        if (empty($gradingData['isClosed']) && (!empty($oldScores) || !empty($oldRevisions) || !empty($oldDecisions))) {
+        if (!empty($gradingData['isViewingOwn']) && empty($gradingData['isClosed']) && (!empty($oldScores) || !empty($oldRevisions) || !empty($oldDecisions))) {
             foreach ($gradingData['session']['members'] as &$member) {
                 $taId = (string) $member['tugas_akhir_id'];
                 if (isset($oldScores[$taId]) && is_array($oldScores[$taId])) {
@@ -113,6 +114,10 @@ class PenilaianSkripsi
             'components'            => $gradingData['components'],
             'isChair'               => $gradingData['isChair'],
             'examinerRoleLabel'     => $gradingData['examinerRoleLabel'],
+            'loggedInDosenId'       => $gradingData['loggedInDosenId'],
+            'activeAssessorDosenId' => $gradingData['activeAssessorDosenId'],
+            'activeAssessor'        => $gradingData['activeAssessor'],
+            'isViewingOwn'          => $gradingData['isViewingOwn'],
             'isStarted'             => $gradingData['isStarted'],
             'isClosed'              => $gradingData['isClosed'],
             'canStart'              => $gradingData['canStart'],

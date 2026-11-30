@@ -59,7 +59,7 @@ class DosenPenilaianSkripsiModel
      * Ambil seluruh data sesi penilaian sidang skripsi untuk halaman form penilaian dosen penguji.
      * Mengembalikan null jika jadwal tidak ditemukan, atau ['authorized' => false] jika dosen bukan penguji.
      */
-    public function getGradingSession(string $jadwalId, string $dosenId): ?array
+    public function getGradingSession(string $jadwalId, string $dosenId, ?string $viewDosenId = null): ?array
     {
         if (!Uuid::isValid($jadwalId) || !Uuid::isValid($dosenId)) {
             return null;
@@ -107,6 +107,31 @@ class DosenPenilaianSkripsiModel
         if ($currentAssessor === null) {
             return ['authorized' => false];
         }
+
+        $activeAssessorDosenId = $dosenId;
+        $activeAssessor = $currentAssessor;
+        if ($viewDosenId !== null && Uuid::isValid($viewDosenId) && $viewDosenId !== $dosenId) {
+            foreach ($panelAssessors as $assessor) {
+                if ((string) $assessor['dosen_id'] === $viewDosenId) {
+                    $activeAssessorDosenId = $viewDosenId;
+                    $activeAssessor = $assessor;
+                    break;
+                }
+            }
+            if ($activeAssessorDosenId !== $viewDosenId) {
+                foreach ($memberRows as $mRow) {
+                    $mAssessors = $this->fetchPanelAssessors($schedule, (string) $mRow['tugas_akhir_id'], $mRow);
+                    foreach ($mAssessors as $assessor) {
+                        if ((string) $assessor['dosen_id'] === $viewDosenId) {
+                            $activeAssessorDosenId = $viewDosenId;
+                            $activeAssessor = $assessor;
+                            break 2;
+                        }
+                    }
+                }
+            }
+        }
+        $isViewingOwn = ($activeAssessorDosenId === $dosenId);
 
         $isChair = !empty($currentAssessor['is_chair']);
 
@@ -176,7 +201,7 @@ class DosenPenilaianSkripsiModel
                             'catatan_revisi' => (string) ($sAssessor['catatan_revisi'] ?? ''),
                         ];
 
-                        if ($sDosenId === $dosenId) {
+                        if ($sDosenId === $activeAssessorDosenId) {
                             $foundSelfInSnap = true;
                             $revision = (string) ($sAssessor['catatan_revisi'] ?? '');
                             if (isset($sAssessor['scores']) && is_array($sAssessor['scores'])) {
@@ -257,7 +282,7 @@ class DosenPenilaianSkripsiModel
                         'catatan_revisi' => $aNote,
                     ];
 
-                    if ($aDosenId === $dosenId) {
+                    if ($aDosenId === $activeAssessorDosenId) {
                         $scores = $aScores;
                         $revision = $aNote;
                     }
@@ -348,6 +373,10 @@ class DosenPenilaianSkripsiModel
             'components'            => $components,
             'isChair'               => $isChair,
             'examinerRoleLabel'     => (string) ($currentAssessor['peran'] ?? ($isChair ? 'Ketua Penguji' : 'Anggota Penguji')),
+            'loggedInDosenId'       => $dosenId,
+            'activeAssessorDosenId' => $activeAssessorDosenId,
+            'activeAssessor'        => $activeAssessor,
+            'isViewingOwn'          => $isViewingOwn,
             'isStarted'             => $isStarted,
             'isClosed'              => $isClosed,
             'canStart'              => $canStart,
