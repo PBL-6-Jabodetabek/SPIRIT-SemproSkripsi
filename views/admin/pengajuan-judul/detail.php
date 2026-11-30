@@ -73,21 +73,21 @@ $decodeReferences = static function ($json): array {
                 <p class="mt-1 text-sm text-slate-500">Informasi lengkap pengajuan judul dan data mahasiswa.</p>
             </div>
         </div>
-        <?php if (!$isGroup): ?>
-            <div class="flex items-center gap-2 self-start sm:self-auto">
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+            <?php if (!$isGroup): ?>
                 <a href="<?= $detailUrl ?>/edit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                     Edit Pengajuan
                 </a>
-                <form action="<?= $detailUrl ?>/delete" method="POST" data-confirm="Yakin ingin menghapus pengajuan ini?">
-                    <?= Auth::csrfField() ?>
-                    <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                        Hapus
-                    </button>
-                </form>
-            </div>
-        <?php endif; ?>
+            <?php endif; ?>
+            <form action="<?= $detailUrl ?>/delete" method="POST" data-confirm="<?= $isGroup ? 'Yakin ingin menghapus seluruh pengajuan judul kelompok ini? Tindakan ini akan menghapus data pengajuan untuk semua anggota kelompok.' : 'Yakin ingin menghapus pengajuan ini?' ?>">
+                <?= Auth::csrfField() ?>
+                <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                    Hapus Pengajuan
+                </button>
+            </form>
+        </div>
     </header>
 
     <?php if (!empty($success)): ?>
@@ -175,13 +175,6 @@ $decodeReferences = static function ($json): array {
                                     <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                                     Edit
                                 </a>
-                                <form action="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $memberSubmissionId ?>/delete" method="POST" data-confirm="Yakin ingin menghapus pengajuan milik <?= $escape($member['mahasiswa_nama'] ?? 'mahasiswa ini') ?>?">
-                                    <?= Auth::csrfField() ?>
-                                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50">
-                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                                        Hapus
-                                    </button>
-                                </form>
                             <?php endif; ?>
                             <?php if ($isGroup && !empty($member['mahasiswa_id'])): ?>
                                 <form action="<?= $detailUrl ?>/anggota/remove" method="POST" data-confirm="Keluarkan <?= $escape($member['mahasiswa_nama'] ?? 'mahasiswa ini') ?> dari tim kelompok?">

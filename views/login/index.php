@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login | SPIRIT Academic</title>
+    <link rel="icon" type="image/png" href="<?= BASE_URL ?>/assets/img/logo.png">
     <link href="<?= BASE_URL ?>/assets/css/style.css" rel="stylesheet">
     <style>
         .dino-stage {

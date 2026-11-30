@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', function () {
     trigger.appendChild(chevron);
 
     var menu = document.createElement('div');
-    menu.className = 'absolute left-0 right-0 z-40 mt-1.5 hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg';
+    menu.className = 'absolute left-0 right-0 z-40 hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg';
 
     var searchWrap = document.createElement('div');
     searchWrap.className = 'border-b border-slate-100 p-2';
@@ -124,6 +124,23 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!wasOpen) {
         searchInput.value = '';
         renderOptions('');
+
+        // Auto drop-up if near bottom of viewport
+        var rect = trigger.getBoundingClientRect();
+        var spaceBelow = window.innerHeight - rect.bottom;
+        var spaceAbove = rect.top;
+        if (spaceBelow < 280 && spaceAbove > spaceBelow) {
+          menu.style.top = 'auto';
+          menu.style.bottom = '100%';
+          menu.style.marginTop = '0';
+          menu.style.marginBottom = '6px';
+        } else {
+          menu.style.bottom = 'auto';
+          menu.style.top = '100%';
+          menu.style.marginTop = '6px';
+          menu.style.marginBottom = '0';
+        }
+
         menu.classList.remove('hidden');
         trigger.setAttribute('aria-expanded', 'true');
         openDropdown = { menu: menu, trigger: trigger };
@@ -241,6 +258,128 @@ document.addEventListener('DOMContentLoaded', function () {
 
     renderPage(1);
   });
+});
+</script>
+
+<!-- Modal Konfirmasi Global -->
+<div id="modalGlobalConfirm" class="fixed inset-0 z-50 hidden overflow-y-auto font-sans" role="dialog" aria-modal="true" aria-labelledby="modal-global-title">
+  <div id="modalGlobalBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"></div>
+
+  <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+    <div class="relative w-full max-w-sm transform overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-xl transition-all space-y-5">
+      <div class="flex items-start gap-4">
+        <div id="modalGlobalIconWrap" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </div>
+        <div>
+          <h3 id="modal-global-title" class="text-base font-bold text-slate-800">Konfirmasi Tindakan</h3>
+          <p id="modalGlobalMessage" class="mt-1 text-xs leading-relaxed text-slate-500">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+        </div>
+      </div>
+
+      <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button id="btnCancelGlobalConfirm" type="button" class="inline-flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 sm:w-auto">
+          Batal
+        </button>
+        <button id="btnProceedGlobalConfirm" type="button" class="inline-flex w-full items-center justify-center rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400 sm:w-auto">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var globalModal = document.getElementById('modalGlobalConfirm');
+  var globalBackdrop = document.getElementById('modalGlobalBackdrop');
+  var globalMsg = document.getElementById('modalGlobalMessage');
+  var btnCancel = document.getElementById('btnCancelGlobalConfirm');
+  var btnProceed = document.getElementById('btnProceedGlobalConfirm');
+  var onConfirmCallback = null;
+  var isGloballyConfirming = false;
+
+  var originalConfirm = window.confirm;
+  window.confirm = function (msg) {
+    if (isGloballyConfirming) {
+      return true;
+    }
+    return originalConfirm(msg);
+  };
+
+  function closeGlobalModal() {
+    if (!globalModal) return;
+    globalModal.classList.add('hidden');
+    onConfirmCallback = null;
+  }
+
+  window.showGlobalConfirm = function (opts, callback) {
+    if (typeof opts === 'string') opts = { message: opts };
+    if (globalMsg) globalMsg.textContent = opts.message || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
+    onConfirmCallback = callback;
+    if (globalModal) globalModal.classList.remove('hidden');
+  };
+
+  if (btnCancel) btnCancel.addEventListener('click', closeGlobalModal);
+  if (globalBackdrop) globalBackdrop.addEventListener('click', closeGlobalModal);
+  if (btnProceed) {
+    btnProceed.addEventListener('click', function () {
+      var cb = onConfirmCallback;
+      closeGlobalModal();
+      if (typeof cb === 'function') cb();
+    });
+  }
+
+  // Intercept form submissions with data-confirm or onsubmit confirm()
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (form._globalConfirmed) {
+      delete form._globalConfirmed;
+      return;
+    }
+
+    var message = form.dataset.confirm || '';
+    if (!message) {
+      var onsubmitAttr = form.getAttribute('onsubmit') || '';
+      if (onsubmitAttr.includes('confirm(')) {
+        var match = onsubmitAttr.match(/confirm\s*\(\s*(['"])(.*?)\1\s*\)/);
+        if (match && match[2]) {
+          message = match[2];
+        }
+      }
+    }
+
+    if (!message && e.submitter && e.submitter.dataset.confirm) {
+      message = e.submitter.dataset.confirm;
+    }
+
+    if (message) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.showGlobalConfirm({ message: message }, function () {
+        form._globalConfirmed = true;
+        isGloballyConfirming = true;
+        var origOnsubmit = form.getAttribute('onsubmit');
+        if (origOnsubmit) form.removeAttribute('onsubmit');
+        try {
+          if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit(e.submitter);
+          } else {
+            form.submit();
+          }
+        } finally {
+          setTimeout(function () {
+            isGloballyConfirming = false;
+            if (origOnsubmit) form.setAttribute('onsubmit', origOnsubmit);
+          }, 100);
+        }
+      });
+    }
+  }, true);
 });
 </script>
 
