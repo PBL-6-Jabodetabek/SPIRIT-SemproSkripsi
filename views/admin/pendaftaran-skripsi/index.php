@@ -47,7 +47,7 @@ $statusStyles = [
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <h1 class="text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Pendaftaran Sidang Skripsi</h1>
-            <p class="mt-1 text-sm text-slate-500">Validasi sertifikat mahasiswa, pantau persetujuan pembimbing, dan kelola antrean pendaftaran sidang skripsi.</p>
+            <p class="mt-1 text-sm text-slate-500">Pantau persetujuan pembimbing dan kelola antrean pendaftaran sidang skripsi.</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
             <div class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500 shadow-sm">
@@ -166,7 +166,7 @@ $statusStyles = [
                                 </td>
                                 <td class="px-6 py-4 text-center">
                                     <div class="flex items-center justify-center gap-1.5">
-                                        <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-primary shadow-2xs hover:bg-slate-50" title="Detail & Validasi Sertifikat">
+                                        <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-primary shadow-2xs hover:bg-slate-50" title="Detail Pendaftaran">
                                             <span>Detail</span>
                                         </a>
                                         <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>/edit" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50" title="Edit Pendaftaran">
