@@ -314,15 +314,29 @@ document.addEventListener('DOMContentLoaded', function () {
   function closeGlobalModal() {
     if (!globalModal) return;
     globalModal.classList.add('hidden');
+    if (btnCancel) btnCancel.classList.remove('hidden');
+    if (btnProceed) btnProceed.textContent = 'Ya, Lanjutkan';
     onConfirmCallback = null;
   }
 
   window.showGlobalConfirm = function (opts, callback) {
     if (typeof opts === 'string') opts = { message: opts };
     if (globalMsg) globalMsg.textContent = opts.message || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
+    if (btnCancel) btnCancel.classList.remove('hidden');
+    if (btnProceed) btnProceed.textContent = 'Ya, Lanjutkan';
     onConfirmCallback = callback;
     if (globalModal) globalModal.classList.remove('hidden');
   };
+
+  window.showGlobalAlert = function (msg) {
+    if (globalMsg) globalMsg.textContent = String(msg || '');
+    if (btnCancel) btnCancel.classList.add('hidden');
+    if (btnProceed) btnProceed.textContent = 'Mengerti';
+    onConfirmCallback = null;
+    if (globalModal) globalModal.classList.remove('hidden');
+  };
+
+  window.alert = window.showGlobalAlert;
 
   if (btnCancel) btnCancel.addEventListener('click', closeGlobalModal);
   if (globalBackdrop) globalBackdrop.addEventListener('click', closeGlobalModal);

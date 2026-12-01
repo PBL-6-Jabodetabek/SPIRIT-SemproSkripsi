@@ -204,7 +204,7 @@ $logs = is_array($request['logs'] ?? null) ? $request['logs'] : [];
                                 <td class="px-4 py-3 font-medium text-slate-800"><?= $escape($bim['topik_bimbingan'] ?? $bim['bab'] ?? '-') ?></td>
                                 <td class="px-4 py-3 max-w-xs truncate" title="<?= $escape($bim['catatan'] ?? '-') ?>"><?= $escape($bim['catatan'] ?? '-') ?></td>
                                 <td class="px-4 py-3">
-                                    <span class="inline-flex rounded-md border px-2 py-0.5 text-2xs font-semibold <?= $bimBadge ?>">
+                                    <span class="inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold <?= $bimBadge ?>">
                                         <?= ucfirst((string) ($bim['status'] ?? '-')) ?>
                                     </span>
                                 </td>

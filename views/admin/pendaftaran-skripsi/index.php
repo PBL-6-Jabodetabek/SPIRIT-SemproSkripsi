@@ -153,11 +153,11 @@ $statusStyles = [
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="text-xs font-semibold text-slate-800"><?= $escape($reg['pembimbing_nama_lengkap'] ?? '-') ?></div>
-                                    <div class="text-2xs text-slate-500">Status: <?= $escape($reg['status_pembimbing'] ?? '-') ?></div>
+                                    <div class="text-xs text-slate-500">Status: <?= $escape($reg['status_pembimbing'] ?? '-') ?></div>
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="text-xs font-semibold text-slate-800"><?= $sertifikatCount ?> Berkas</div>
-                                    <div class="text-2xs text-slate-500"><?= $escape($certLabel) ?></div>
+                                    <div class="text-xs text-slate-500"><?= $escape($certLabel) ?></div>
                                 </td>
                                 <td class="px-6 py-4">
                                     <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold <?= $badgeClass ?>">
