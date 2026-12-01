@@ -130,13 +130,13 @@ $statusClasses = [
                                                 <div class="text-xs text-slate-400 mt-0.5"><?= htmlspecialchars($member['nim'] ?? '-') ?></div>
                                             </div>
                                         <?php endforeach; ?>
-                                        <?php if ($isGroup): ?><span class="inline-flex rounded-md bg-violet-50 px-2 py-1 text-[11px] font-semibold text-violet-700">Kelompok · <?= count($members) ?> mahasiswa</span><?php endif; ?>
+                                        <?php if ($isGroup): ?><span class="inline-flex rounded-md bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-700">Kelompok · <?= count($members) ?> mahasiswa</span><?php endif; ?>
                                     </div>
                                 </td>
                                 <td class="py-4 px-5 text-slate-600"><span class="line-clamp-2 min-w-40"><?= htmlspecialchars($item['topik_dosen_judul'] ?? 'Topik tidak tersedia') ?></span></td>
                                 <td class="py-4 px-5 text-slate-600 whitespace-nowrap"><?= htmlspecialchars(ucwords(str_replace('_', ' ', (string) ($item['type'] ?? '-')))) ?></td>
                                 <td class="py-4 px-5"><span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset <?= $statusClass ?>"><?= htmlspecialchars($statusLabel) ?></span></td>
-                                <td class="py-4 px-5 text-slate-600 whitespace-nowrap"><?= htmlspecialchars(isset($item['tahun']) ? $item['tahun'] . ' / ' . ($item['semester'] ?? '-') : '-') ?></td>
+                                <td class="py-4 px-5 text-slate-600 whitespace-nowrap"><?= htmlspecialchars(isset($item['tahun']) ? $item['tahun'] . ' / ' . ucfirst((string) ($item['semester'] ?? '-')) : '-') ?></td>
                                 <td class="py-4 px-5 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center justify-end gap-2">
                                         <a href="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" title="Lihat Detail" aria-label="Lihat Detail">

@@ -93,7 +93,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
                   <span>
                     <span class="font-medium text-slate-800"><?= htmlspecialchars((string) ($member['nama_lengkap'] ?? '-')) ?></span>
                     <span class="text-xs text-slate-500">(<?= htmlspecialchars((string) ($member['nim'] ?? '-')) ?>)</span>
-                    <?php if ($isSelf): ?><span class="ml-1 rounded bg-white/80 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">Anda</span><?php endif; ?>
+                    <?php if ($isSelf): ?><span class="ml-1 rounded bg-white/80 px-1.5 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">Anda</span><?php endif; ?>
                   </span>
                 </li>
               <?php endforeach; ?>

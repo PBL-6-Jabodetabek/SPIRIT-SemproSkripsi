@@ -51,7 +51,7 @@
 <body class="bg-bg min-h-screen flex items-center justify-center p-4 sm:p-6 text-neutral-dark font-sans">
 
     <!-- Card Container -->
-    <main class="bg-surface rounded-[2rem] p-4 sm:p-6 w-full max-w-[1000px] shadow-sm border border-gray-100">
+    <main class="bg-surface rounded-3xl p-4 sm:p-6 w-full max-w-5xl shadow-sm border border-gray-100">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
 
             <!-- Area maskot, tanpa kartu ungu -->
