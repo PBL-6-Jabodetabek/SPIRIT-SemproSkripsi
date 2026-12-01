@@ -34,8 +34,8 @@
 
   <!-- Stat Cards (4 Kotak) -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between hover:shadow-md transition-shadow">
-      <div>
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between gap-3 hover:shadow-md transition-shadow">
+      <div class="min-w-0 flex-1">
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Bimbingan</p>
         <h3 class="text-3xl font-extrabold text-slate-800 mt-2">12</h3>
       </div>
@@ -46,8 +46,8 @@
       </div>
     </div>
 
-    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between hover:shadow-md transition-shadow">
-      <div>
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between gap-3 hover:shadow-md transition-shadow">
+      <div class="min-w-0 flex-1">
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Log Menunggu Review</p>
         <h3 class="text-3xl font-extrabold text-slate-800 mt-2">4</h3>
       </div>
@@ -58,8 +58,8 @@
       </div>
     </div>
 
-    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between hover:shadow-md transition-shadow">
-      <div>
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between gap-3 hover:shadow-md transition-shadow">
+      <div class="min-w-0 flex-1">
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Jadwal Menguji</p>
         <h3 class="text-3xl font-extrabold text-slate-800 mt-2">3</h3>
       </div>
@@ -70,8 +70,8 @@
       </div>
     </div>
 
-    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between hover:shadow-md transition-shadow">
-      <div>
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between gap-3 hover:shadow-md transition-shadow">
+      <div class="min-w-0 flex-1">
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Mahasiswa Selesai</p>
         <h3 class="text-3xl font-extrabold text-slate-800 mt-2">5</h3>
       </div>

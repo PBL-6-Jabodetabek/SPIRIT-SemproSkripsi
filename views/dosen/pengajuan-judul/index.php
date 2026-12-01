@@ -36,7 +36,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Tabel pengajuan judul">
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[850px] border-collapse text-left text-sm">
+            <table class="w-full min-w-full border-collapse text-left text-sm">
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
                     <tr>
                         <th scope="col" class="w-16 px-4 py-3.5 text-center">No</th>
@@ -88,7 +88,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
                                             <p class="mt-0.5 text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?><?php if (!empty($member['nama_prodi'])): ?> <span class="text-slate-300">·</span> <?= $escape($member['nama_prodi']) ?><?php endif; ?><?php if (!empty($member['kelas'])): ?> <span class="text-slate-300">·</span> <?= $escape($member['kelas']) ?><?php endif; ?></p>
                                         </div>
                                     <?php endforeach; ?>
-                                    <?php if ($isGroup): ?><span class="inline-flex rounded-md bg-violet-50 px-2 py-1 text-[11px] font-semibold text-violet-700">Kelompok · <?= count($members) ?> mahasiswa</span><?php endif; ?>
+                                    <?php if ($isGroup): ?><span class="inline-flex rounded-md bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-700">Kelompok · <?= count($members) ?> mahasiswa</span><?php endif; ?>
                                 </div>
                             </td>
                             <td class="max-w-sm px-5 py-4">

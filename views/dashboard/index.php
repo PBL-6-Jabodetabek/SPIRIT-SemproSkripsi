@@ -36,8 +36,8 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
     
     <!-- Card 1: Total Mahasiswa -->
-    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between hover:shadow-md transition-shadow">
-      <div>
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between gap-3 hover:shadow-md transition-shadow">
+      <div class="min-w-0 flex-1">
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Mahasiswa</p>
         <h3 class="text-3xl font-extrabold text-slate-800 mt-2">128</h3>
       </div>
@@ -50,8 +50,8 @@
     </div>
 
     <!-- Card 2: Dosen Penguji -->
-    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between hover:shadow-md transition-shadow">
-      <div>
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between gap-3 hover:shadow-md transition-shadow">
+      <div class="min-w-0 flex-1">
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Dosen Penguji</p>
         <h3 class="text-3xl font-extrabold text-slate-800 mt-2">34</h3>
       </div>
@@ -65,8 +65,8 @@
     </div>
 
     <!-- Card 3: Menunggu Verifikasi -->
-    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between hover:shadow-md transition-shadow">
-      <div>
+    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start justify-between gap-3 hover:shadow-md transition-shadow">
+      <div class="min-w-0 flex-1">
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Menunggu Verifikasi</p>
         <h3 class="text-3xl font-extrabold text-slate-800 mt-2">14</h3>
       </div>

@@ -133,7 +133,7 @@ $dosenName = static function (array $row): string {
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
                   Tahap <?= $escape($row['tahapan'] ?? '-') ?>
                 </span>
-                <div class="text-[11px] text-slate-400 mt-1"><?= $escape($formatDate($row['tanggal_bimbingan'] ?? null)) ?></div>
+                <div class="text-xs text-slate-400 mt-1"><?= $escape($formatDate($row['tanggal_bimbingan'] ?? null)) ?></div>
               </td>
               <td class="py-4 px-6 whitespace-nowrap">
                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border <?= $statusBadge($status) ?>">

@@ -142,39 +142,39 @@
           </div>
 
           <!-- Vertical Timeline -->
-          <div class="relative pl-6 space-y-6 before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-[2px] before:bg-slate-200">
+          <div class="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
             
             <div class="relative">
-              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
-              <p class="text-[11px] text-slate-400 font-semibold tracking-wide">22:23 | 14 Juni 2026</p>
+              <span class="absolute -left-6 top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
+              <p class="text-xs text-slate-400 font-semibold tracking-wide">22:23 | 14 Juni 2026</p>
               <h4 class="text-xs font-bold text-slate-800 mt-0.5">Hasil Seminar Hasil Diterima</h4>
               <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Koordinator Prodi mengirim hasil Seminar Hasil: Diterima</p>
             </div>
 
             <div class="relative">
-              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
-              <p class="text-[11px] text-slate-400 font-semibold tracking-wide">22:23 | 14 Juni 2026</p>
+              <span class="absolute -left-6 top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
+              <p class="text-xs text-slate-400 font-semibold tracking-wide">22:23 | 14 Juni 2026</p>
               <h4 class="text-xs font-bold text-slate-800 mt-0.5">Penilaian Seminar Hasil</h4>
               <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Pembahas 2 telah memberikan nilai Seminar Hasil</p>
             </div>
 
             <div class="relative">
-              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
-              <p class="text-[11px] text-slate-400 font-semibold tracking-wide">22:22 | 14 Juni 2026</p>
+              <span class="absolute -left-6 top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
+              <p class="text-xs text-slate-400 font-semibold tracking-wide">22:22 | 14 Juni 2026</p>
               <h4 class="text-xs font-bold text-slate-800 mt-0.5">Penilaian Seminar Hasil</h4>
               <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Pembahas 1 telah memberikan nilai Seminar Hasil</p>
             </div>
 
             <div class="relative">
-              <span class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
-              <p class="text-[11px] text-slate-400 font-semibold tracking-wide">22:21 | 14 Juni 2026</p>
+              <span class="absolute -left-6 top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></span>
+              <p class="text-xs text-slate-400 font-semibold tracking-wide">22:21 | 14 Juni 2026</p>
               <h4 class="text-xs font-bold text-slate-800 mt-0.5">Penilaian Seminar Hasil</h4>
               <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Dosen telah memberikan nilai Seminar Hasil</p>
             </div>
 
             <div class="relative">
-              <div class="absolute -left-[23px] top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></div>
-              <p class="text-[11px] text-slate-400 font-semibold tracking-wide">22:18 | 14 Juni 2026</p>
+              <div class="absolute -left-6 top-1 w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-white"></div>
+              <p class="text-xs text-slate-400 font-semibold tracking-wide">22:18 | 14 Juni 2026</p>
               <h4 class="text-xs font-bold text-slate-800 mt-0.5">Koordinator Prodi Menetapkan Jadwal Seminar Hasil</h4>
               <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Koordinator Prodi menetapkan jadwal seminar dan pembahas hasil</p>
             </div>

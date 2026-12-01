@@ -109,7 +109,7 @@ $statusBadgeClass = static function (string $statusKey): string {
                                     <p class="font-semibold text-slate-800"><?= $escape($request['nama']) ?></p>
                                     <p class="mt-0.5 text-xs text-slate-500">NIM <?= $escape($request['nim']) ?></p>
                                     <?php if (!empty($request['pernah_ditolak'])): ?>
-                                        <span class="mt-1 inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                                        <span class="mt-1 inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
                                             Pengajuan Ulang (<?= (int) $request['jumlah_penolakan'] ?>x Ditolak)
                                         </span>
                                     <?php endif; ?>

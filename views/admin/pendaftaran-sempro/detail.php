@@ -212,7 +212,7 @@ $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : 
                             <?php if (!empty($log['keterangan'])): ?>
                                 <p class="mt-1 text-xs text-slate-600"><?= $escape($log['keterangan']) ?></p>
                             <?php endif; ?>
-                            <p class="mt-1 text-[11px] text-slate-400">
+                            <p class="mt-1 text-xs text-slate-400">
                                 Status: <?= $escape($log['status_lama'] ?? '-') ?> &rarr; <?= $escape($log['status_baru'] ?? '-') ?>
                                 <?php if (!empty($log['actor_email'])): ?>
                                     · Oleh <?= $escape($log['actor_email']) ?>
