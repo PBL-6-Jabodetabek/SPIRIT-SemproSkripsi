@@ -164,21 +164,27 @@ $statusBadge = (string) ($certSummary['status_badge_class'] ?? 'border-amber-200
                             </div>
                         </div>
 
-                        <!-- Aksi Verifikasi Terima / Tolak tanpa catatan admin -->
-                        <form action="<?= BASE_URL . $baseRoute ?>/<?= urlencode($id) ?>/verifikasi-sertifikat" method="POST" class="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-200/80 pt-4">
-                            <?= Auth::csrfField() ?>
-                            <input type="hidden" name="cert_key" value="<?= $escape($certKey) ?>">
+                        <!-- Aksi Verifikasi Terima / Tolak (hanya tampil jika masih Menunggu Validasi) -->
+                        <?php if ($certStatus === 'menunggu'): ?>
+                            <form action="<?= BASE_URL . $baseRoute ?>/<?= urlencode($id) ?>/verifikasi-sertifikat" method="POST" class="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-200/80 pt-4">
+                                <?= Auth::csrfField() ?>
+                                <input type="hidden" name="cert_key" value="<?= $escape($certKey) ?>">
 
-                            <button type="submit" name="status" value="tidak_valid" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-700 shadow-xs transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200 <?= $certStatus === 'tidak_valid' ? 'ring-2 ring-red-200 bg-red-50' : '' ?>">
-                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                                <span>Tolak</span>
-                            </button>
+                                <button type="submit" name="status" value="tidak_valid" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-700 shadow-xs transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200">
+                                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                    <span>Tolak</span>
+                                </button>
 
-                            <button type="submit" name="status" value="valid" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 <?= $certStatus === 'valid' ? 'ring-2 ring-emerald-300' : '' ?>">
-                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                <span>Terima</span>
-                            </button>
-                        </form>
+                                <button type="submit" name="status" value="valid" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    <span>Terima</span>
+                                </button>
+                            </form>
+                        <?php else: ?>
+                            <div class="flex items-center justify-between border-t border-slate-200/80 pt-3 text-xs text-slate-500">
+                                <span>Berkas ini telah diverifikasi (<?= $certStatusText ?>).</span>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
             </div>

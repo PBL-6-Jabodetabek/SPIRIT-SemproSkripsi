@@ -467,6 +467,11 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                                     data-id="<?= $escape($row['id']) ?>"
                                     data-short-id="<?= $escape($row['short_id']) ?>"
                                     data-ta-id="<?= $escape($row['tugas_akhir_id']) ?>"
+                                    data-nama="<?= $escape($row['nama'] ?? '') ?>"
+                                    data-nim="<?= $escape($row['nim'] ?? '') ?>"
+                                    data-prodi="<?= $escape($row['prodi'] ?? '') ?>"
+                                    data-judul="<?= $escape($row['judul'] ?? '') ?>"
+                                    data-pembimbing="<?= $escape($row['pembimbing'] ?? '') ?>"
                                     data-search="<?= $escape(strtolower(($row['nama'] ?? '') . ' ' . ($row['nim'] ?? ''))) ?>"
                                     data-tanggal="<?= $escape($row['tanggal']) ?>"
                                     data-mulai="<?= $escape($row['mulai']) ?>"
@@ -765,7 +770,18 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
       if (!row || !scheduleForm) return;
       var id = row.dataset.id || '', shortId = row.dataset.shortId || id;
       scheduleForm.action = (scheduleForm.dataset.updateTemplate || '').replace('__ID__', encodeURIComponent(id));
-      studentSelect.value = row.dataset.taId || '';
+      var taId = row.dataset.taId || '';
+      if (taId && !Array.from(studentSelect.options).some(function (o) { return o.value === taId; })) {
+        var tempOpt = document.createElement('option');
+        tempOpt.value = taId;
+        tempOpt.textContent = (row.dataset.nama || '-') + ' (' + (row.dataset.nim || '-') + ')';
+        tempOpt.dataset.nim = row.dataset.nim || '';
+        tempOpt.dataset.prodi = row.dataset.prodi || '';
+        tempOpt.dataset.judul = row.dataset.judul || '';
+        tempOpt.dataset.pembimbing = row.dataset.pembimbing || '';
+        studentSelect.appendChild(tempOpt);
+      }
+      studentSelect.value = taId;
       studentSelect.dispatchEvent(new Event('change', { bubbles: true }));
       syncStudentFields();
       var examinerIds = [];

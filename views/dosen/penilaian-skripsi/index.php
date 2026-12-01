@@ -498,7 +498,7 @@ $currentMember = $displayMembers[0];
                                 data-keputusan-select="true"
                                 data-member-ta="<?= $escape($memberTaId) ?>"
                                 data-other-sum="<?= $escape((string) $otherAssessorsSum) ?>"
-                                data-assessor-count="<?= max(1, count($memberAssessors)) ?>"
+                                data-assessor-count="<?= max(1, count((array) ($member['assessors'] ?? []))) ?>"
                                 data-others-ready="<?= $otherAssessorsReady ? '1' : '0' ?>"
                                 data-searchable="false"
                                 <?= $memberDecision !== '' ? 'data-user-changed="true"' : '' ?>
