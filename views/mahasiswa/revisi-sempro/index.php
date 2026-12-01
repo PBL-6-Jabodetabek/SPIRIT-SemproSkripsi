@@ -98,7 +98,21 @@ $isWaiting = ($revisi !== null && !$revisi['is_accepted'] && empty($revisi['cata
                     <dd class="mt-1 text-sm font-bold text-slate-800">
                         <?= $escape(trim(($ta['tahun_akademik_tahun'] ?? '') . ' ' . ucfirst((string) ($ta['tahun_akademik_semester'] ?? '')))) ?>
                     </dd>
-                    <p class="mt-0.5 text-xs text-slate-500">Status Tugas Akhir: <span class="font-semibold text-primary uppercase"><?= $escape($statusTa) ?></span></p>
+                    <?php
+                    $statusLabelMap = [
+                        'pengajuan_judul'    => 'Pengajuan Judul',
+                        'bimbingan_proposal' => 'Bimbingan Proposal',
+                        'seminar_proposal'   => 'Seminar Proposal',
+                        'revisi_proposal'    => 'Revisi Proposal',
+                        'bimbingan_skripsi'  => 'Bimbingan Skripsi',
+                        'sidang_skripsi'     => 'Sidang Skripsi',
+                        'revisi_skripsi'     => 'Revisi Skripsi',
+                        'lulus'              => 'Lulus',
+                        'tidak_lulus'        => 'Tidak Lulus',
+                    ];
+                    $readableStatusTa = $statusLabelMap[$statusTa] ?? ($statusTa !== '' ? ucwords(str_replace('_', ' ', $statusTa)) : '-');
+                    ?>
+                    <p class="mt-0.5 text-xs text-slate-500">Status Tugas Akhir: <span class="font-semibold text-primary"><?= $escape($readableStatusTa) ?></span></p>
                 </div>
             </dl>
         </section>

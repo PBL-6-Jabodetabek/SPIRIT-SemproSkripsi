@@ -214,14 +214,14 @@ $currentMember = $displayMembers[0];
                             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                         </svg>
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-800">
-                            Dewan Penilai (4 Dosen yang Menilai)
+                            Dewan Penilai
                         </span>
                         <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-800">
                             <?= !empty($examiners) ? count($examiners) : 4 ?> Dosen
                         </span>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                         <?php if (!empty($examiners)): ?>
                             <?php foreach ($examiners as $index => $examiner): ?>
                                 <?php
@@ -417,7 +417,7 @@ $currentMember = $displayMembers[0];
                                                     data-member-ta="<?= $escape($memberTaId) ?>"
                                                     data-bobot="<?= $escape((string) $compBobot) ?>"
                                                     <?= $canGrade ? '' : 'disabled' ?>
-                                                    class="<?= $inputClass ?> text-right pr-12 font-semibold"
+                                                    class="<?= $inputClass ?> text-right pr-16 font-semibold"
                                                 >
                                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4">
                                                     <span class="text-xs font-bold text-slate-500">/ <?= (int)$compMax ?></span>
@@ -498,7 +498,7 @@ $currentMember = $displayMembers[0];
                                 data-keputusan-select="true"
                                 data-member-ta="<?= $escape($memberTaId) ?>"
                                 data-other-sum="<?= $escape((string) $otherAssessorsSum) ?>"
-                                data-assessor-count="<?= max(1, count($memberAssessors)) ?>"
+                                data-assessor-count="<?= max(1, count((array) ($member['assessors'] ?? []))) ?>"
                                 data-others-ready="<?= $otherAssessorsReady ? '1' : '0' ?>"
                                 data-searchable="false"
                                 <?= $memberDecision !== '' ? 'data-user-changed="true"' : '' ?>

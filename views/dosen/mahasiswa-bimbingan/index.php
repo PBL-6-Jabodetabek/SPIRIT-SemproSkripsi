@@ -76,12 +76,14 @@ foreach ($students as $s) {
                 <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 <input id="filter-q" name="q" type="search" value="<?= $escape($filters['q'] ?? '') ?>" placeholder="Cari nama mahasiswa, NIM, atau judul tugas akhir..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
             </label>
-            <select id="filter-status" name="status" aria-label="Filter tahap tugas akhir" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-56 sm:shrink-0">
-                <option value="">Semua Tahapan</option>
-                <?php foreach ($stageConfig as $slug => $cfg): ?>
-                    <option value="<?= $escape($slug) ?>" <?= ($filters['status'] ?? '') === $slug ? 'selected' : '' ?>><?= $escape($cfg['label']) ?></option>
-                <?php endforeach; ?>
-            </select>
+            <div class="w-full sm:w-56 sm:shrink-0">
+                <select id="filter-status" name="status" aria-label="Filter tahap tugas akhir" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <option value="">Semua Tahapan</option>
+                    <?php foreach ($stageConfig as $slug => $cfg): ?>
+                        <option value="<?= $escape($slug) ?>" <?= ($filters['status'] ?? '') === $slug ? 'selected' : '' ?>><?= $escape($cfg['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <div class="flex justify-end gap-2 sm:shrink-0">
                 <button type="submit" class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 sm:flex-none">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>

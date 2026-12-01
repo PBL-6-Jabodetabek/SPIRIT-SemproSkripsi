@@ -43,7 +43,7 @@ class DosenMahasiswaBimbinganModel
                    ta.sub_judul,
                    ta.type AS topik_type,
                    ta.status AS status_ta,
-                   ta.kelompok_id,
+                   m.kelompok_id,
                    ta.created_at,
                    m.id AS mahasiswa_id,
                    m.nama_lengkap,
@@ -53,7 +53,7 @@ class DosenMahasiswaBimbinganModel
                    p.nama_prodi,
                    tak.tahun AS tahun_akademik,
                    tak.semester AS tahun_semester,
-                   COALESCE(tak.min_bimbingan, 8) AS min_sempro_bimbingan,
+                   8 AS min_sempro_bimbingan,
                    (
                        SELECT COUNT(*)
                        FROM bimbingan b1

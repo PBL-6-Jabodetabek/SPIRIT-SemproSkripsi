@@ -292,7 +292,11 @@ $logs = is_array($request['logs'] ?? null) ? $request['logs'] : [];
                 return '<p class="mt-1 text-slate-600">' . $escape($raw) . '</p>';
             }
             // Hanya tampilkan key yang relevan dan skip key yang sangat panjang/teknikal
-            $skip = ['id', 'tugas_akhir_id', 'user_id', 'created_at', 'updated_at', 'deleted_at'];
+            $skip = [
+                'id', 'tugas_akhir_id', 'user_id', 'created_at', 'updated_at', 'deleted_at',
+                'event', 'jadwal_id', 'jadwal_ids', 'started_by_dosen_id', 'closed_by_dosen_id',
+                'started_at', 'closed_at', 'assessor_count', 'total_sum_4_assessors', 'assessors', 'revisions'
+            ];
             $labelMap = [
                 'event'            => 'Event',
                 'session'          => 'Sesi',
