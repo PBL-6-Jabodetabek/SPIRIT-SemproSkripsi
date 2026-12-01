@@ -123,13 +123,13 @@ $formatDate = static function (?string $date): string {
                                     <div class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold <?= $bimbinganCukup ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' ?>">
                                         <?= $bimbinganCount ?> / <?= $minBimbingan ?> kali
                                     </div>
-                                    <div class="mt-0.5 text-2xs text-slate-400"><?= $bimbinganCukup ? 'Syarat Terpenuhi' : 'Belum Memenuhi' ?></div>
+                                    <div class="mt-0.5 text-xs text-slate-400"><?= $bimbinganCukup ? 'Syarat Terpenuhi' : 'Belum Memenuhi' ?></div>
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="font-semibold text-slate-800 text-xs">
                                         <?= $sertifikatCount ?> Berkas
                                     </div>
-                                    <div class="text-2xs text-slate-500">
+                                    <div class="text-xs text-slate-500">
                                         <?= $escape($item['sertifikat_status_label'] ?? '-') ?>
                                     </div>
                                 </td>
@@ -138,7 +138,7 @@ $formatDate = static function (?string $date): string {
                                         <?= $escape($statusLabel) ?>
                                     </span>
                                     <?php if (!empty($item['submitted_at'])): ?>
-                                        <p class="mt-1 text-2xs text-slate-400">Diajukan: <?= $formatDate((string) $item['submitted_at']) ?></p>
+                                        <p class="mt-1 text-xs text-slate-400">Diajukan: <?= $formatDate((string) $item['submitted_at']) ?></p>
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-6 py-4 text-center">

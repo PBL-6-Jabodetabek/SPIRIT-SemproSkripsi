@@ -144,7 +144,7 @@ $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : 
                 <div class="rounded-2xl border border-purple-200 bg-purple-50/50 p-6 shadow-sm">
                     <div class="mb-3 border-b border-purple-100 pb-2 flex items-center justify-between">
                         <h2 class="text-sm font-bold text-purple-900">Jadwal Sidang Skripsi</h2>
-                        <span class="inline-flex rounded-md bg-purple-100 px-2 py-0.5 text-2xs font-bold text-purple-700">Terjadwal</span>
+                        <span class="inline-flex rounded-md bg-purple-100 px-2 py-0.5 text-xs font-bold text-purple-700">Terjadwal</span>
                     </div>
                     <div class="space-y-2 text-xs text-slate-700">
                         <p><span class="font-semibold">Tanggal:</span> <?= $formatDate((string) ($jadwal['tanggal'] ?? '')) ?></p>

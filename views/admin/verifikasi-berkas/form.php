@@ -107,7 +107,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
 
                                     <div class="grid grid-cols-1 gap-3 border-t border-slate-200/70 pt-3 sm:grid-cols-2 sm:items-center">
                                         <div>
-                                            <label class="block text-2xs font-bold uppercase tracking-wider text-slate-500 mb-1">Status Verifikasi</label>
+                                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Status Verifikasi</label>
                                             <select name="cert_status[<?= $escape($certKey) ?>]" data-searchable="false" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                                                 <option value="menunggu" <?= $currentCertStatus === 'menunggu' ? 'selected' : '' ?>>Menunggu Validasi</option>
                                                 <option value="valid" <?= $currentCertStatus === 'valid' ? 'selected' : '' ?>>Valid (Diterima)</option>
