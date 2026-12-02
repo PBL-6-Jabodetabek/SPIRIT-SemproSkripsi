@@ -13,18 +13,34 @@ $groupContext = $groupContext ?? null;
 $academicYear = $academicYear ?? null;
 
 $oldValue = static fn(string $key, string $default = ''): string => (string) ($old[$key] ?? $default);
-$oldReferences = $old['sumber_referensi'] ?? [''];
-if (!is_array($oldReferences) || $oldReferences === []) $oldReferences = [''];
+$oldReferences = $old['sumber_referensi'] ?? [];
+if (!is_array($oldReferences)) $oldReferences = [];
 $oldReferences = array_values(array_filter($oldReferences, 'is_scalar'));
-if ($oldReferences === []) $oldReferences = [''];
-$referenceItems = [];
+$nasionalItems = [];
+$internasionalItems = [];
 foreach ($oldReferences as $reference) {
     $decodedReference = json_decode((string) $reference, true);
-    $referenceItems[] = is_array($decodedReference)
-        ? ['judul' => (string) ($decodedReference['judul'] ?? ''), 'penulis' => (string) ($decodedReference['penulis'] ?? ''), 'tahun' => (string) ($decodedReference['tahun'] ?? ''), 'doi' => (string) ($decodedReference['doi'] ?? '')]
-        : ['judul' => (string) $reference, 'penulis' => '', 'tahun' => '', 'doi' => ''];
+    $item = is_array($decodedReference)
+        ? [
+            'jenis'   => strtolower(trim((string) ($decodedReference['jenis'] ?? 'nasional'))),
+            'judul'   => (string) ($decodedReference['judul'] ?? ''),
+            'penulis' => (string) ($decodedReference['penulis'] ?? ''),
+            'tahun'   => (string) ($decodedReference['tahun'] ?? ''),
+            'doi'     => (string) ($decodedReference['doi'] ?? ''),
+        ]
+        : ['jenis' => 'nasional', 'judul' => (string) $reference, 'penulis' => '', 'tahun' => '', 'doi' => ''];
+    if ($item['jenis'] === 'internasional') {
+        $internasionalItems[] = $item;
+    } else {
+        $nasionalItems[] = $item;
+    }
 }
-if (!$referenceItems) $referenceItems[] = ['judul' => '', 'penulis' => '', 'tahun' => '', 'doi' => ''];
+while (count($nasionalItems) < 3) {
+    $nasionalItems[] = ['jenis' => 'nasional', 'judul' => '', 'penulis' => '', 'tahun' => '', 'doi' => ''];
+}
+while (count($internasionalItems) < 2) {
+    $internasionalItems[] = ['jenis' => 'internasional', 'judul' => '', 'penulis' => '', 'tahun' => '', 'doi' => ''];
+}
 $oldAdvisors = $old['pembimbing_ids'] ?? [];
 if (!is_array($oldAdvisors)) $oldAdvisors = [];
 $oldMembers = $old['anggota_ids'] ?? [];
@@ -163,7 +179,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
               <?php foreach ($submittedReferences as $index => $reference): ?>
                 <?php $referenceData = is_array($reference) ? $reference : json_decode((string) $reference, true); ?>
                 <?php $referenceDoi = is_array($referenceData) ? trim((string) ($referenceData['doi'] ?? '')) : ''; $doiIsUrl = preg_match('/^https?:\/\//i', $referenceDoi) === 1; ?>
-                <li class="flex gap-3 rounded-lg border border-slate-100 bg-slate-50 p-4"><span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-500 ring-1 ring-slate-200"><?= $index + 1 ?></span><div class="min-w-0"><h3 class="text-sm font-bold text-slate-800"><?= htmlspecialchars(is_array($referenceData) ? (string) ($referenceData['judul'] ?? 'Referensi') : (string) $reference) ?></h3><?php if (is_array($referenceData)): ?><p class="mt-1 text-xs text-slate-500"><?= htmlspecialchars((string) ($referenceData['penulis'] ?? '')) ?><?= !empty($referenceData['tahun']) ? ' · ' . htmlspecialchars((string) $referenceData['tahun']) : '' ?></p><?php if ($referenceDoi !== ''): ?><p class="mt-2 break-all text-xs"><?php if ($doiIsUrl): ?><a href="<?= htmlspecialchars($referenceDoi) ?>" target="_blank" rel="noopener noreferrer" class="font-medium text-primary underline-offset-2 hover:underline"><?= htmlspecialchars($referenceDoi) ?></a><?php else: ?><span class="text-slate-600">DOI: <?= htmlspecialchars($referenceDoi) ?></span><?php endif; ?></p><?php endif; ?><?php endif; ?></div></li>
+                <li class="flex gap-3 rounded-lg border border-slate-100 bg-slate-50 p-4"><span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-500 ring-1 ring-slate-200"><?= $index + 1 ?></span><div class="min-w-0"><?php if (is_array($referenceData) && !empty($referenceData['jenis'])): ?><span class="mb-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold <?= ($referenceData['jenis'] ?? '') === 'internasional' ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20' : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20' ?>"><?= ($referenceData['jenis'] ?? '') === 'internasional' ? 'Jurnal Internasional' : 'Jurnal Nasional' ?></span><?php endif; ?><h3 class="text-sm font-bold text-slate-800"><?= htmlspecialchars(is_array($referenceData) ? (string) ($referenceData['judul'] ?? 'Referensi') : (string) $reference) ?></h3><?php if (is_array($referenceData)): ?><p class="mt-1 text-xs text-slate-500"><?= htmlspecialchars((string) ($referenceData['penulis'] ?? '')) ?><?= !empty($referenceData['tahun']) ? ' · ' . htmlspecialchars((string) $referenceData['tahun']) : '' ?></p><?php if ($referenceDoi !== ''): ?><p class="mt-2 break-all text-xs"><?php if ($doiIsUrl): ?><a href="<?= htmlspecialchars($referenceDoi) ?>" target="_blank" rel="noopener noreferrer" class="font-medium text-primary underline-offset-2 hover:underline"><?= htmlspecialchars($referenceDoi) ?></a><?php else: ?><span class="text-slate-600">DOI: <?= htmlspecialchars($referenceDoi) ?></span><?php endif; ?></p><?php endif; ?><?php endif; ?></div></li>
               <?php endforeach; ?>
             </ol>
           <?php endif; ?>
@@ -284,31 +300,77 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
         </div>
       </section>
 
-      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div class="border-b border-slate-100 pb-4"><h2 class="text-base font-bold text-slate-800">Sumber Referensi</h2><p class="mt-1 text-xs text-slate-500">Tambahkan referensi yang mendukung penelitian.</p></div>
-        <p class="mb-4 mt-4 text-xs text-slate-500">Lengkapi informasi sumber pustaka yang digunakan dalam penelitian.</p>
-        <div id="reference-list">
-          <?php foreach ($referenceItems as $index => $reference): ?>
-            <div class="reference-card relative mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <button type="button" data-remove-reference class="reference-delete absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus referensi" title="Hapus referensi"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
-              <div class="grid grid-cols-1 gap-4 pr-8 md:grid-cols-2">
-                <div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">Judul <span class="text-red-500">*</span></label><input type="text" class="ref-judul <?= $inputClass ?>" value="<?= htmlspecialchars($reference['judul']) ?>" placeholder="Judul buku, artikel, atau publikasi"></div>
-                <div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Penulis</label><input type="text" class="ref-penulis <?= $inputClass ?>" value="<?= htmlspecialchars($reference['penulis']) ?>" placeholder="Nama penulis"></div>
-                <div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Tahun</label><input type="number" min="1000" max="9999" class="ref-tahun <?= $inputClass ?>" value="<?= htmlspecialchars($reference['tahun']) ?>" placeholder="Contoh: 2024"></div>
-                <div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">DOI / Link</label><input type="text" class="ref-doi <?= $inputClass ?>" value="<?= htmlspecialchars($reference['doi']) ?>" placeholder="https://doi.org/... atau tautan sumber"></div>
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+        <div class="border-b border-slate-100 pb-4">
+          <h2 class="text-base font-bold text-slate-800">Sumber Referensi</h2>
+          <p class="mt-1 text-xs text-slate-500">Sertakan minimal <strong>3 Referensi Jurnal Nasional</strong> dan minimal <strong>2 Referensi Jurnal Internasional</strong> yang mendukung penelitian.</p>
+        </div>
+
+        <!-- Referensi Jurnal Nasional (Min. 3) -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Referensi Jurnal Nasional <span class="text-red-500">*</span></h3>
+              <p class="text-xs text-slate-500">Minimal 3 referensi jurnal nasional.</p>
+            </div>
+            <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/20">Min. 3</span>
+          </div>
+          <div id="reference-list-nasional" data-min-cards="3">
+            <?php foreach ($nasionalItems as $reference): ?>
+              <div class="reference-card relative mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4" data-ref-jenis="nasional">
+                <button type="button" data-remove-reference class="reference-delete absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus referensi nasional" title="Hapus referensi"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+                <div class="grid grid-cols-1 gap-4 pr-8 md:grid-cols-2">
+                  <div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">Judul Jurnal Nasional <span class="text-red-500">*</span></label><input type="text" class="ref-judul <?= $inputClass ?>" value="<?= htmlspecialchars($reference['judul']) ?>" placeholder="Judul artikel jurnal nasional"></div>
+                  <div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Penulis</label><input type="text" class="ref-penulis <?= $inputClass ?>" value="<?= htmlspecialchars($reference['penulis']) ?>" placeholder="Nama penulis"></div>
+                  <div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Tahun</label><input type="number" min="1000" max="9999" class="ref-tahun <?= $inputClass ?>" value="<?= htmlspecialchars($reference['tahun']) ?>" placeholder="Contoh: 2024"></div>
+                  <div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">DOI / Link</label><input type="text" class="ref-doi <?= $inputClass ?>" value="<?= htmlspecialchars($reference['doi']) ?>" placeholder="https://doi.org/... atau tautan jurnal"></div>
+                </div>
+                <input type="hidden" name="sumber_referensi[]" class="reference-payload" value="">
               </div>
+            <?php endforeach; ?>
+          </div>
+          <template id="reference-template-nasional">
+            <div class="reference-card relative mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4" data-ref-jenis="nasional">
+              <button type="button" data-remove-reference class="reference-delete absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus referensi nasional" title="Hapus referensi"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+              <div class="grid grid-cols-1 gap-4 pr-8 md:grid-cols-2"><div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">Judul Jurnal Nasional <span class="text-red-500">*</span></label><input type="text" class="ref-judul <?= $inputClass ?>" placeholder="Judul artikel jurnal nasional"></div><div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Penulis</label><input type="text" class="ref-penulis <?= $inputClass ?>" placeholder="Nama penulis"></div><div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Tahun</label><input type="number" min="1000" max="9999" class="ref-tahun <?= $inputClass ?>" placeholder="Contoh: 2024"></div><div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">DOI / Link</label><input type="text" class="ref-doi <?= $inputClass ?>" placeholder="https://doi.org/... atau tautan jurnal"></div></div>
               <input type="hidden" name="sumber_referensi[]" class="reference-payload" value="">
             </div>
-          <?php endforeach; ?>
+          </template>
+          <button id="add-reference-nasional" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><span class="text-lg leading-none">+</span> Tambah Jurnal Nasional</button>
         </div>
-        <template id="reference-template">
-          <div class="reference-card relative mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <button type="button" data-remove-reference class="reference-delete absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus referensi" title="Hapus referensi"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
-            <div class="grid grid-cols-1 gap-4 pr-8 md:grid-cols-2"><div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">Judul <span class="text-red-500">*</span></label><input type="text" class="ref-judul <?= $inputClass ?>" placeholder="Judul buku, artikel, atau publikasi"></div><div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Penulis</label><input type="text" class="ref-penulis <?= $inputClass ?>" placeholder="Nama penulis"></div><div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Tahun</label><input type="number" min="1000" max="9999" class="ref-tahun <?= $inputClass ?>" placeholder="Contoh: 2024"></div><div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">DOI / Link</label><input type="text" class="ref-doi <?= $inputClass ?>" placeholder="https://doi.org/... atau tautan sumber"></div></div>
-            <input type="hidden" name="sumber_referensi[]" class="reference-payload" value="">
+
+        <!-- Referensi Jurnal Internasional (Min. 2) -->
+        <div class="border-t border-slate-100 pt-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Referensi Jurnal Internasional <span class="text-red-500">*</span></h3>
+              <p class="text-xs text-slate-500">Minimal 2 referensi jurnal internasional.</p>
+            </div>
+            <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-600/20">Min. 2</span>
           </div>
-        </template>
-        <button id="add-reference" type="button" class="mt-1 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><span class="text-lg leading-none">+</span> Tambah Referensi</button>
+          <div id="reference-list-internasional" data-min-cards="2">
+            <?php foreach ($internasionalItems as $reference): ?>
+              <div class="reference-card relative mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4" data-ref-jenis="internasional">
+                <button type="button" data-remove-reference class="reference-delete absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus referensi internasional" title="Hapus referensi"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+                <div class="grid grid-cols-1 gap-4 pr-8 md:grid-cols-2">
+                  <div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">Judul Jurnal Internasional <span class="text-red-500">*</span></label><input type="text" class="ref-judul <?= $inputClass ?>" value="<?= htmlspecialchars($reference['judul']) ?>" placeholder="Judul artikel jurnal internasional"></div>
+                  <div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Penulis</label><input type="text" class="ref-penulis <?= $inputClass ?>" value="<?= htmlspecialchars($reference['penulis']) ?>" placeholder="Nama penulis"></div>
+                  <div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Tahun</label><input type="number" min="1000" max="9999" class="ref-tahun <?= $inputClass ?>" value="<?= htmlspecialchars($reference['tahun']) ?>" placeholder="Contoh: 2024"></div>
+                  <div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">DOI / Link</label><input type="text" class="ref-doi <?= $inputClass ?>" value="<?= htmlspecialchars($reference['doi']) ?>" placeholder="https://doi.org/... atau tautan jurnal"></div>
+                </div>
+                <input type="hidden" name="sumber_referensi[]" class="reference-payload" value="">
+              </div>
+            <?php endforeach; ?>
+          </div>
+          <template id="reference-template-internasional">
+            <div class="reference-card relative mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4" data-ref-jenis="internasional">
+              <button type="button" data-remove-reference class="reference-delete absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus referensi internasional" title="Hapus referensi"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>
+              <div class="grid grid-cols-1 gap-4 pr-8 md:grid-cols-2"><div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">Judul Jurnal Internasional <span class="text-red-500">*</span></label><input type="text" class="ref-judul <?= $inputClass ?>" placeholder="Judul artikel jurnal internasional"></div><div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Penulis</label><input type="text" class="ref-penulis <?= $inputClass ?>" placeholder="Nama penulis"></div><div class="flex flex-col gap-1.5"><label class="<?= $labelClass ?>">Tahun</label><input type="number" min="1000" max="9999" class="ref-tahun <?= $inputClass ?>" placeholder="Contoh: 2024"></div><div class="flex flex-col gap-1.5 md:col-span-2"><label class="<?= $labelClass ?>">DOI / Link</label><input type="text" class="ref-doi <?= $inputClass ?>" placeholder="https://doi.org/... atau tautan jurnal"></div></div>
+              <input type="hidden" name="sumber_referensi[]" class="reference-payload" value="">
+            </div>
+          </template>
+          <button id="add-reference-internasional" type="button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><span class="text-lg leading-none">+</span> Tambah Jurnal Internasional</button>
+        </div>
       </section>
 
       <?php if (empty($groupContext)): ?>
@@ -347,41 +409,55 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
 
 <script>
 (() => {
-  const references = document.getElementById('reference-list');
-  const addReference = document.getElementById('add-reference');
-  const referenceTemplate = document.getElementById('reference-template');
+  const refGroups = [
+    {
+      list: document.getElementById('reference-list-nasional'),
+      addBtn: document.getElementById('add-reference-nasional'),
+      template: document.getElementById('reference-template-nasional'),
+      min: 3,
+      label: 'Jurnal Nasional',
+    },
+    {
+      list: document.getElementById('reference-list-internasional'),
+      addBtn: document.getElementById('add-reference-internasional'),
+      template: document.getElementById('reference-template-internasional'),
+      min: 2,
+      label: 'Jurnal Internasional',
+    },
+  ];
   const members = document.getElementById('group-members');
   const addMember = document.getElementById('add-member');
   const form = document.getElementById('student-submission-form');
   const topic = document.getElementById('topik_dosen_id');
   const advisorSelects = [...document.querySelectorAll('[data-advisor-select]')];
 
-  const updateReferenceCards = () => {
-    if (!references) return;
-    const cards = [...references.querySelectorAll('.reference-card')];
+  const updateReferenceCards = (group) => {
+    if (!group.list) return;
+    const cards = [...group.list.querySelectorAll('.reference-card')];
     cards.forEach((card) => {
       const removeButton = card.querySelector('[data-remove-reference]');
       if (removeButton) {
-        removeButton.classList.toggle('hidden', cards.length <= 1);
+        removeButton.classList.toggle('hidden', cards.length <= group.min);
       }
     });
   };
 
-  if (addReference && references && referenceTemplate) {
-    addReference.addEventListener('click', () => {
-      const card = referenceTemplate.content.firstElementChild.cloneNode(true);
-      references.appendChild(card);
-      updateReferenceCards();
+  refGroups.forEach((group) => {
+    if (!group.list || !group.addBtn || !group.template) return;
+    group.addBtn.addEventListener('click', () => {
+      const card = group.template.content.firstElementChild.cloneNode(true);
+      group.list.appendChild(card);
+      updateReferenceCards(group);
       card.querySelector('.ref-judul')?.focus();
     });
-    references.addEventListener('click', (event) => {
+    group.list.addEventListener('click', (event) => {
       const button = event.target.closest('[data-remove-reference]');
-      if (!button || references.querySelectorAll('.reference-card').length <= 1) return;
+      if (!button || group.list.querySelectorAll('.reference-card').length <= group.min) return;
       button.closest('.reference-card').remove();
-      updateReferenceCards();
+      updateReferenceCards(group);
     });
-    updateReferenceCards();
-  }
+    updateReferenceCards(group);
+  });
 
   if (addMember && members) {
     addMember.addEventListener('click', () => {
@@ -469,23 +545,31 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
       }
     }
 
-    const cards = [...(references?.querySelectorAll('.reference-card') ?? [])];
-    for (const [index, card] of cards.entries()) {
-      const judul = card.querySelector('.ref-judul')?.value.trim() ?? '';
-      const penulis = card.querySelector('.ref-penulis')?.value.trim() ?? '';
-      const tahun = card.querySelector('.ref-tahun')?.value.trim() ?? '';
-      const doi = card.querySelector('.ref-doi')?.value.trim() ?? '';
-
-      if (!judul) {
+    for (const group of refGroups) {
+      const cards = [...(group.list?.querySelectorAll('.reference-card') ?? [])];
+      if (cards.length < group.min) {
         event.preventDefault();
-        card.querySelector('.ref-judul')?.focus();
-        alert('Judul referensi ' + (index + 1) + ' wajib diisi.');
+        alert(`Referensi ${group.label} minimal ${group.min}.`);
         return;
       }
+      for (const [index, card] of cards.entries()) {
+        const jenis = card.dataset.refJenis || 'nasional';
+        const judul = card.querySelector('.ref-judul')?.value.trim() ?? '';
+        const penulis = card.querySelector('.ref-penulis')?.value.trim() ?? '';
+        const tahun = card.querySelector('.ref-tahun')?.value.trim() ?? '';
+        const doi = card.querySelector('.ref-doi')?.value.trim() ?? '';
 
-      const payloadInput = card.querySelector('.reference-payload');
-      if (payloadInput) {
-        payloadInput.value = JSON.stringify({ judul, penulis, tahun, doi });
+        if (!judul) {
+          event.preventDefault();
+          card.querySelector('.ref-judul')?.focus();
+          alert(`Judul referensi ${group.label} ke-${index + 1} wajib diisi.`);
+          return;
+        }
+
+        const payloadInput = card.querySelector('.reference-payload');
+        if (payloadInput) {
+          payloadInput.value = JSON.stringify({ jenis, judul, penulis, tahun, doi });
+        }
       }
     }
   });
