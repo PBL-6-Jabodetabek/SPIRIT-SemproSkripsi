@@ -116,11 +116,12 @@ class AdminPendaftaranSkripsiModel
 
         $registrations = [];
         $summary = [
-            'total'                          => 0,
-            'Siap Dijadwalkan'               => 0,
-            'Menunggu Verifikasi Sertifikat' => 0,
-            'Menunggu Persetujuan Pembimbing'=> 0,
-            'Jadwal Ditentukan'              => 0,
+            'total'                           => 0,
+            'Siap Dijadwalkan'                => 0,
+            'Belum Daftar Sidang'             => 0,
+            'Menunggu Verifikasi Sertifikat'  => 0,
+            'Menunggu Persetujuan Pembimbing' => 0,
+            'Jadwal Ditentukan'               => 0,
         ];
 
         $selectedStatus = trim((string) ($filters['status'] ?? ''));
@@ -150,17 +151,7 @@ class AdminPendaftaranSkripsiModel
             $decisionInfo = $this->resolveDecisionInfo($taId, $taStatus);
 
             // Tentukan status tampilan pendaftaran
-            if ($hasActiveJadwal) {
-                $statusPendaftaran = 'Jadwal Ditentukan';
-            } elseif ($certSummary['total'] === 0 || $certSummary['pending_count'] > 0 || ($certSummary['rejected_count'] > 0 && $certSummary['valid_count'] === 0)) {
-                $statusPendaftaran = 'Menunggu Verifikasi Sertifikat';
-            } elseif ($decisionInfo['status_key'] === 'menunggu' || $decisionInfo['status_key'] === 'belum_diajukan') {
-                $statusPendaftaran = 'Menunggu Persetujuan Pembimbing';
-            } elseif ($decisionInfo['status_key'] === 'disetujui' && $certSummary['valid_count'] > 0) {
-                $statusPendaftaran = 'Siap Dijadwalkan';
-            } else {
-                $statusPendaftaran = 'Menunggu Verifikasi';
-            }
+            $statusPendaftaran = $this->resolveDisplayStatus($hasActiveJadwal, $taStatus, $certSummary, $decisionInfo);
 
             $summary['total']++;
             if (isset($summary[$statusPendaftaran])) {
@@ -332,17 +323,7 @@ class AdminPendaftaranSkripsiModel
         }
 
         // Status umum pendaftaran
-        if ($jadwal !== null) {
-            $statusPendaftaran = 'Jadwal Ditentukan';
-        } elseif ($certSummary['total'] === 0 || $certSummary['pending_count'] > 0 || ($certSummary['rejected_count'] > 0 && $certSummary['valid_count'] === 0)) {
-            $statusPendaftaran = 'Menunggu Verifikasi Sertifikat';
-        } elseif ($decisionInfo['status_key'] === 'menunggu' || $decisionInfo['status_key'] === 'belum_diajukan') {
-            $statusPendaftaran = 'Menunggu Persetujuan Pembimbing';
-        } elseif ($decisionInfo['status_key'] === 'disetujui' && $certSummary['valid_count'] > 0) {
-            $statusPendaftaran = 'Siap Dijadwalkan';
-        } else {
-            $statusPendaftaran = 'Menunggu Verifikasi';
-        }
+        $statusPendaftaran = $this->resolveDisplayStatus($jadwal !== null, $statusTa, $certSummary, $decisionInfo);
 
         // Log Aktivitas Skripsi
         $logStmt = $this->db->prepare("
@@ -703,6 +684,30 @@ class AdminPendaftaranSkripsiModel
         }
 
         return ['count' => $count];
+    }
+
+    /**
+     * Tentukan label status pendaftaran sidang skripsi untuk tampilan admin.
+     */
+    private function resolveDisplayStatus(bool $hasActiveJadwal, string $taStatus, array $certSummary, array $decisionInfo): string
+    {
+        if ($hasActiveJadwal || in_array($taStatus, ['revisi_skripsi', 'lulus'], true)) {
+            return 'Jadwal Ditentukan';
+        }
+        if ($taStatus === 'sidang_skripsi') {
+            return 'Siap Dijadwalkan';
+        }
+        if ($certSummary['total'] === 0 || $certSummary['pending_count'] > 0 || ($certSummary['rejected_count'] > 0 && $certSummary['valid_count'] === 0)) {
+            return 'Menunggu Verifikasi Sertifikat';
+        }
+        if ($decisionInfo['status_key'] === 'menunggu' || $decisionInfo['status_key'] === 'belum_diajukan') {
+            return 'Menunggu Persetujuan Pembimbing';
+        }
+        if ($decisionInfo['status_key'] === 'disetujui' && $certSummary['valid_count'] > 0) {
+            return 'Belum Daftar Sidang';
+        }
+
+        return 'Menunggu Verifikasi';
     }
 
     /**

@@ -17,11 +17,12 @@ $formatDate = static function (?string $value): string {
 
 $status = (string) ($registration['status'] ?? 'Menunggu Verifikasi');
 $statusStyles = [
-    'Siap Dijadwalkan'               => 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    'Menunggu Verifikasi Sertifikat' => 'border-amber-200 bg-amber-50 text-amber-800',
-    'Menunggu Persetujuan Pembimbing'=> 'border-blue-200 bg-blue-50 text-blue-800',
-    'Jadwal Ditentukan'              => 'border-purple-200 bg-purple-50 text-purple-700',
-    'Menunggu Verifikasi'            => 'border-slate-200 bg-slate-50 text-slate-700',
+    'Siap Dijadwalkan'                => 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    'Belum Daftar Sidang'             => 'border-sky-200 bg-sky-50 text-sky-800',
+    'Menunggu Verifikasi Sertifikat'  => 'border-amber-200 bg-amber-50 text-amber-800',
+    'Menunggu Persetujuan Pembimbing' => 'border-blue-200 bg-blue-50 text-blue-800',
+    'Jadwal Ditentukan'               => 'border-purple-200 bg-purple-50 text-purple-700',
+    'Menunggu Verifikasi'             => 'border-slate-200 bg-slate-50 text-slate-700',
 ];
 $statusBadge = $statusStyles[$status] ?? 'border-slate-200 bg-slate-50 text-slate-700';
 
