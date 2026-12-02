@@ -141,9 +141,39 @@ class PengajuanJudul
             }
         }
         if ($groupContext === null) $data['type'] = $data['topik_dosen_id'] === '' ? 'topik_sendiri' : 'topik_dosen';
-        $data['sumber_referensi'] = $referencesAreValid
-            ? array_values(array_filter(array_map(static fn($item) => trim((string) $item), $references), static fn($item) => $item !== ''))
-            : [];
+        $normalizedRefs = [];
+        if ($referencesAreValid) {
+            foreach ($references as $item) {
+                $raw = trim((string) $item);
+                if ($raw === '') {
+                    continue;
+                }
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) {
+                    $jenis = strtolower(trim((string) ($decoded['jenis'] ?? 'nasional')));
+                    if (!in_array($jenis, ['nasional', 'internasional'], true)) {
+                        $jenis = 'nasional';
+                    }
+                    $judulRef = trim((string) ($decoded['judul'] ?? ''));
+                    $penulisRef = trim((string) ($decoded['penulis'] ?? ''));
+                    $tahunRef = trim((string) ($decoded['tahun'] ?? ''));
+                    $doiRef = trim((string) ($decoded['doi'] ?? ''));
+                    if ($judulRef === '' && $penulisRef === '' && $tahunRef === '' && $doiRef === '') {
+                        continue;
+                    }
+                    $normalizedRefs[] = [
+                        'jenis'   => $jenis,
+                        'judul'   => $judulRef,
+                        'penulis' => $penulisRef,
+                        'tahun'   => $tahunRef,
+                        'doi'     => $doiRef,
+                    ];
+                } else {
+                    $normalizedRefs[] = $raw;
+                }
+            }
+        }
+        $data['sumber_referensi'] = $normalizedRefs;
 
         $errors = $this->validate($data);
         if ($errors) {
@@ -183,7 +213,34 @@ class PengajuanJudul
         if (mb_strlen($data['sub_judul']) > 255) $errors[] = 'Subjudul maksimal 255 karakter.';
         if (!empty($data['group_id']) && $data['sub_judul'] === '') $errors[] = 'Subjudul wajib diisi untuk anggota kelompok.';
         if ($data['abstrak'] === '') $errors[] = 'Abstrak wajib diisi.';
-        if (!$data['references_valid']) $errors[] = 'Sumber referensi tidak valid.';
+        if (!$data['references_valid']) {
+            $errors[] = 'Sumber referensi tidak valid.';
+        } else {
+            $nasionalCount = 0;
+            $internasionalCount = 0;
+            foreach ($data['sumber_referensi'] as $ref) {
+                if (is_array($ref)) {
+                    $judulRef = trim((string) ($ref['judul'] ?? ''));
+                    if ($judulRef === '') {
+                        $errors[] = 'Setiap referensi yang diisi wajib mencantumkan judul.';
+                        break;
+                    }
+                    if (($ref['jenis'] ?? '') === 'internasional') {
+                        $internasionalCount++;
+                    } else {
+                        $nasionalCount++;
+                    }
+                } elseif (is_string($ref) && trim($ref) !== '') {
+                    $nasionalCount++;
+                }
+            }
+            if ($nasionalCount < 3) {
+                $errors[] = 'Referensi Jurnal Nasional minimal 3.';
+            }
+            if ($internasionalCount < 2) {
+                $errors[] = 'Referensi Jurnal Internasional minimal 2.';
+            }
+        }
         if (!$data['advisors_valid']) $errors[] = 'Pilihan dosen pembimbing tidak valid.';
         if (!$data['members_valid']) $errors[] = 'Pilihan anggota kelompok tidak valid.';
         if (in_array($data['mahasiswa_id'], $data['member_ids'], true)) $errors[] = 'Anda tidak dapat memilih diri sendiri sebagai anggota kelompok.';

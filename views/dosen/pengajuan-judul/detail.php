@@ -133,6 +133,7 @@ $decodeReferences = static function ($json): array {
                             $referenceTitle = is_array($referenceData)
                                 ? trim((string) ($referenceData['judul'] ?? ''))
                                 : trim(is_scalar($reference) ? (string) $reference : '');
+                            $jenis = is_array($referenceData) ? strtolower(trim((string) ($referenceData['jenis'] ?? ''))) : '';
                             $author = is_array($referenceData) ? trim((string) ($referenceData['penulis'] ?? '')) : '';
                             $year = is_array($referenceData) ? trim((string) ($referenceData['tahun'] ?? '')) : '';
                             $doi = is_array($referenceData) ? trim((string) ($referenceData['doi'] ?? '')) : '';
@@ -141,6 +142,11 @@ $decodeReferences = static function ($json): array {
                             <li class="flex gap-3 rounded-lg border border-slate-100 bg-slate-50 p-3">
                                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-slate-500 ring-1 ring-slate-200"><?= $referenceIndex + 1 ?></span>
                                 <div class="min-w-0 flex-1">
+                                    <?php if ($jenis === 'nasional' || $jenis === 'internasional'): ?>
+                                        <span class="mb-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold <?= $jenis === 'internasional' ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20' : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20' ?>">
+                                            <?= $jenis === 'internasional' ? 'Jurnal Internasional' : 'Jurnal Nasional' ?>
+                                        </span>
+                                    <?php endif; ?>
                                     <p class="font-bold text-slate-800"><?= $referenceTitle !== '' ? $escape($referenceTitle) : '-' ?></p>
                                     <?php if ($author !== '' || $year !== ''): ?><p class="mt-1 text-xs text-slate-500"><?= $escape($author !== '' ? $author : '-') ?><?= $year !== '' ? ', ' . $escape($year) : '' ?></p><?php endif; ?>
                                     <?php if ($doiUrl !== ''): ?><a href="<?= $escape($doiUrl) ?>" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block break-all text-xs font-medium text-primary hover:underline"><?= $escape($doi) ?></a><?php endif; ?>
