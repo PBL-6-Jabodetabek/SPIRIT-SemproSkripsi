@@ -75,7 +75,6 @@ $statusBadge = (string) ($certSummary['status_badge_class'] ?? 'border-amber-200
                 <p class="mt-1 text-sm text-slate-500">
                     NIM <?= $escape($mahasiswa['nim'] ?? '-') ?>
                     · <?= $escape($mahasiswa['nama_prodi'] ?? '-') ?>
-                    <?= !empty($mahasiswa['kelas']) ? ' (' . $escape($mahasiswa['kelas']) . ')' : '' ?>
                     · <?= $escape($mahasiswa['email'] ?? '-') ?>
                 </p>
             </div>

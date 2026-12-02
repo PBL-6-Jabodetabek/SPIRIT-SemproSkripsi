@@ -107,8 +107,6 @@ $formatTanggal = function(?string $date): string {
         $akademikFields = [
           ['label' => 'NIM',            'value' => $mahasiswa['nim']           ?? '-'],
           ['label' => 'Program Studi',  'value' => $mahasiswa['nama_prodi']    ?? '-'],
-          ['label' => 'Kelas',          'value' => $mahasiswa['kelas']         ?? '-'],
-          ['label' => 'Angkatan',       'value' => $mahasiswa['angkatan']      ?? '-'],
           ['label' => 'Email Akun',     'value' => $mahasiswa['email']         ?? '-'],
           ['label' => 'Terdaftar Sejak','value' => $formatTanggal($mahasiswa['created_at'] ?? null)],
         ];

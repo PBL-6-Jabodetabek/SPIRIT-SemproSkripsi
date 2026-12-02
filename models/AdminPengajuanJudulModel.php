@@ -113,7 +113,7 @@ class AdminPengajuanJudulModel
                    ta.sub_judul, ta.abstrak,
                    ta.sumber_referensi::TEXT AS sumber_referensi_json,
                    ta.created_at, ta.updated_at,
-                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, m.kelompok_id,
+                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelompok_id,
                    u.email, p.nama_prodi,
                    td.judul AS topik_dosen_judul,
                    d.nama_lengkap AS pembimbing_nama,
@@ -152,7 +152,7 @@ class AdminPengajuanJudulModel
         $row['anggota_kelompok'] = $members->fetchAll(PDO::FETCH_ASSOC);
         if (!empty($row['kelompok_id'])) {
             $memberSubmissions = $this->db->prepare('
-                SELECT m.id AS mahasiswa_id, m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, p.nama_prodi, u.email,
+                SELECT m.id AS mahasiswa_id, m.nama_lengkap AS mahasiswa_nama, m.nim, p.nama_prodi, u.email,
                        ta.id AS pengajuan_id, ta.sub_judul, ta.abstrak,
                        ta.sumber_referensi::TEXT AS sumber_referensi_json, ta.created_at,
                        ta.status AS status_tugas_akhir
@@ -170,7 +170,6 @@ class AdminPengajuanJudulModel
                 'mahasiswa_id' => $row['mahasiswa_id'],
                 'mahasiswa_nama' => $row['mahasiswa_nama'],
                 'nim' => $row['nim'],
-                'kelas' => $row['kelas'],
                 'nama_prodi' => $row['nama_prodi'],
                 'email' => $row['email'],
                 'pengajuan_id' => $row['id'],

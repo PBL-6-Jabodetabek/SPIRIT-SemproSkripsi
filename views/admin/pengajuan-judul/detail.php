@@ -10,7 +10,6 @@ if (!$members && !empty($pengajuan)) {
     $members = [[
         'mahasiswa_nama' => $pengajuan['mahasiswa_nama'] ?? '-',
         'nim' => $pengajuan['nim'] ?? '-',
-        'kelas' => $pengajuan['kelas'] ?? '-',
         'nama_prodi' => $pengajuan['nama_prodi'] ?? '-',
         'email' => $pengajuan['email'] ?? '-',
         'pengajuan_id' => $pengajuan['id'] ?? '',
@@ -192,7 +191,6 @@ $decodeReferences = static function ($json): array {
                         <div><dt class="text-xs font-medium text-slate-400">NIM</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($member['nim'] ?? '-') ?></dd></div>
                         <div><dt class="text-xs font-medium text-slate-400">Email</dt><dd class="mt-1 break-all text-sm font-semibold text-slate-800"><?= $escape($member['email'] ?? '-') ?></dd></div>
                         <div><dt class="text-xs font-medium text-slate-400">Program Studi</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($member['nama_prodi'] ?? '-') ?></dd></div>
-                        <div><dt class="text-xs font-medium text-slate-400">Kelas</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($member['kelas'] ?? '-') ?></dd></div>
                         <div><dt class="text-xs font-medium text-slate-400">Sub-Judul</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($member['sub_judul'] ?? '-') ?></dd></div>
                         <div class="sm:col-span-2">
                             <dt class="text-xs font-medium text-slate-400">Abstrak</dt>

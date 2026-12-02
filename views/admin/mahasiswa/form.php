@@ -148,29 +148,6 @@ require_once __DIR__ . '/../../layout/header.php';
           </select>
         </div>
 
-        <!-- Kelas -->
-        <div class="flex flex-col gap-1.5">
-          <label for="kelas" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-            Kelas <span class="text-red-500">*</span>
-          </label>
-          <input type="text" id="kelas" name="kelas" required
-                 value="<?= htmlspecialchars($values['kelas'] ?? '') ?>"
-                 placeholder="Contoh: TI-4A"
-                 class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
-        </div>
-
-        <!-- Angkatan -->
-        <div class="flex flex-col gap-1.5">
-          <label for="angkatan" class="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-            Angkatan <span class="text-red-500">*</span>
-          </label>
-          <input type="text" id="angkatan" name="angkatan" required
-                 value="<?= htmlspecialchars($values['angkatan'] ?? '') ?>"
-                 placeholder="Contoh: 2022"
-                 maxlength="4"
-                 class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition">
-        </div>
-
       </div>
     </div>
 

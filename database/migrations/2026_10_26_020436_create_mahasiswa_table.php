@@ -13,8 +13,7 @@ return new class {
 
                 nim VARCHAR(20) NOT NULL,
                 nama_lengkap VARCHAR(150) NOT NULL,
-                kelas VARCHAR(20) NOT NULL,
-                angkatan VARCHAR(20) NOT NULL,
+                
                 sertifikat JSONB DEFAULT NULL,
                 alamat TEXT DEFAULT NULL,
                 no_telp VARCHAR(20) DEFAULT NULL,

@@ -32,7 +32,7 @@ class DosenPengajuanJudulModel
                    ta.type,
                    CASE WHEN ta.dosen_pembimbing_id = ? THEN \'diterima\' ELSE \'pending\' END AS status,
                    ta.created_at,
-                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, m.kelompok_id,
+                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelompok_id,
                    u.email, p.nama_prodi,
                    td.judul AS topik_dosen_judul, td.dosen_id AS topik_owner_id
             FROM tugas_akhir ta
@@ -78,7 +78,7 @@ class DosenPengajuanJudulModel
         $stmt->execute([$dosenId, $dosenId, $dosenId, $dosenId]);
         $requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $shownGroups = [];
-        $members = $this->db->prepare('SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, p.nama_prodi FROM mahasiswa m LEFT JOIN prodi p ON p.id = m.prodi_id WHERE m.kelompok_id = ? AND m.deleted_at IS NULL ORDER BY m.nama_lengkap');
+        $members = $this->db->prepare('SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, p.nama_prodi FROM mahasiswa m LEFT JOIN prodi p ON p.id = m.prodi_id WHERE m.kelompok_id = ? AND m.deleted_at IS NULL ORDER BY m.nama_lengkap');
         $uniqueRequests = [];
         foreach ($requests as &$request) {
             if (!empty($request['kelompok_id'])) {
@@ -90,7 +90,6 @@ class DosenPengajuanJudulModel
                 $request['anggota_kelompok'] = [[
                     'mahasiswa_nama' => $request['mahasiswa_nama'],
                     'nim' => $request['nim'],
-                    'kelas' => $request['kelas'],
                     'nama_prodi' => $request['nama_prodi'],
                 ]];
             }
@@ -111,7 +110,7 @@ class DosenPengajuanJudulModel
             $sql = '
                 SELECT ta.id, ta.judul, ta.sub_judul, ta.abstrak, ta.sumber_referensi::TEXT AS sumber_referensi_json,
                        ta.type, ta.status, ta.dosen_pembimbing_id, ta.created_at,
-                       m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, m.kelompok_id,
+                       m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelompok_id,
                        u.email, p.nama_prodi,
                        td.judul AS topik_dosen_judul, td.dosen_id AS topik_owner_id
                 FROM tugas_akhir ta
@@ -151,7 +150,7 @@ class DosenPengajuanJudulModel
         $task['pembimbing_diajukan'] = $advisorStmt->fetchAll(PDO::FETCH_ASSOC);
         if (!empty($task['kelompok_id'])) {
             $memberStmt = $this->db->prepare('
-                SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, p.nama_prodi, u.email,
+                SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, p.nama_prodi, u.email,
                        ta.id AS pengajuan_id, ta.sub_judul, ta.abstrak,
                        ta.sumber_referensi::TEXT AS sumber_referensi_json, ta.created_at,
                        ta.status AS status_tugas_akhir
@@ -167,7 +166,7 @@ class DosenPengajuanJudulModel
         } else {
             $task['anggota_pengajuan'] = [[
                 'mahasiswa_nama' => $task['mahasiswa_nama'], 'nim' => $task['nim'],
-                'kelas' => $task['kelas'], 'nama_prodi' => $task['nama_prodi'], 'email' => $task['email'],
+                'nama_prodi' => $task['nama_prodi'], 'email' => $task['email'],
                 'pengajuan_id' => $task['id'], 'sub_judul' => $task['sub_judul'],
                 'abstrak' => $task['abstrak'], 'sumber_referensi_json' => $task['sumber_referensi_json'],
                 'created_at' => $task['created_at'], 'status_tugas_akhir' => $task['status'],
@@ -181,7 +180,7 @@ class DosenPengajuanJudulModel
         return '
             SELECT ta.id, ta.judul, ta.sub_judul, ta.abstrak, ta.sumber_referensi::TEXT AS sumber_referensi_json,
                    ta.type, ta.status, ta.created_at,
-                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, m.kelompok_id,
+                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelompok_id,
                    u.email, p.nama_prodi,
                    td.judul AS topik_dosen_judul, td.dosen_id AS topik_owner_id
             FROM tugas_akhir ta

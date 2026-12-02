@@ -151,7 +151,7 @@ $formAction = $isEdit
                     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <header class="border-b border-slate-100 bg-slate-50/70 px-6 py-4">
                             <h3 class="text-sm font-bold text-slate-800"><?= $memberIndex + 1 ?>. <?= $escape($member['name'] ?? '-') ?></h3>
-                            <p class="text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?> · Kelas <?= $escape($member['class'] ?? '-') ?></p>
+                            <p class="text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?></p>
                         </header>
 
                         <div class="divide-y divide-slate-100 p-6 space-y-4">

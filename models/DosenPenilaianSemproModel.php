@@ -251,7 +251,6 @@ class DosenPenilaianSemproModel
                 'tugas_akhir_id'           => $memberTaId,
                 'name'                     => (string) $memberRow['nama_lengkap'],
                 'nim'                      => (string) $memberRow['nim'],
-                'class'                    => (string) ($memberRow['kelas'] ?? '-'),
                 'prodi'                    => (string) ($memberRow['nama_prodi'] ?? '-'),
                 'status_ta'                => (string) ($memberRow['status_ta'] ?? ''),
                 'bimbingan_sebelum'        => $bimbinganSebelum,
@@ -1067,7 +1066,7 @@ class DosenPenilaianSemproModel
         }
 
         $mhsStmt = $this->db->prepare("
-            SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelas, m.kelompok_id,
+            SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelompok_id,
                    ta.id AS tugas_akhir_id, ta.judul, ta.tahun_akademik_id, ta.status AS status_ta,
                    tak.tahun AS tahun_akademik_tahun, tak.semester AS tahun_akademik_semester,
                    tak.min_sempro
@@ -1193,7 +1192,6 @@ class DosenPenilaianSemproModel
                 'storage_index'   => (string) $index,
                 'student'         => (string) $memberRow['nama_lengkap'],
                 'nim'             => (string) $memberRow['nim'],
-                'class'           => (string) ($memberRow['kelas'] ?? '-'),
                 'guidance_before' => $bimbinganSebelum,
                 'scores'          => $scoresList,
                 'total'           => $total,
@@ -1475,7 +1473,6 @@ class DosenPenilaianSemproModel
             SELECT m.id AS mahasiswa_id,
                    m.nama_lengkap,
                    m.nim,
-                   m.kelas,
                    p.nama_prodi,
                    ta.id AS tugas_akhir_id,
                    ta.status AS status_ta,

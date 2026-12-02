@@ -85,7 +85,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
                                     <?php foreach ($members as $member): ?>
                                         <div>
                                             <p class="font-semibold text-slate-800"><?= $escape($member['mahasiswa_nama'] ?? '-') ?></p>
-                                            <p class="mt-0.5 text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?><?php if (!empty($member['nama_prodi'])): ?> <span class="text-slate-300">·</span> <?= $escape($member['nama_prodi']) ?><?php endif; ?><?php if (!empty($member['kelas'])): ?> <span class="text-slate-300">·</span> <?= $escape($member['kelas']) ?><?php endif; ?></p>
+                                            <p class="mt-0.5 text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?><?php if (!empty($member['nama_prodi'])): ?> <span class="text-slate-300">·</span> <?= $escape($member['nama_prodi']) ?><?php endif; ?></p>
                                         </div>
                                     <?php endforeach; ?>
                                     <?php if ($isGroup): ?><span class="inline-flex rounded-md bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-700">Kelompok · <?= count($members) ?> mahasiswa</span><?php endif; ?>

@@ -93,8 +93,6 @@ class ProfileModel
                     m.id AS mahasiswa_id,
                     m.nim,
                     m.nama_lengkap,
-                    m.kelas,
-                    m.angkatan,
                     m.alamat,
                     m.no_telp,
                     m.nama_ortu,
@@ -158,8 +156,6 @@ class ProfileModel
                 $user['mahasiswa_id'] = null;
                 $user['nama_lengkap'] = 'Mahasiswa';
                 $user['nim'] = '';
-                $user['kelas'] = '';
-                $user['angkatan'] = '';
                 $user['alamat'] = '';
                 $user['no_telp'] = '';
                 $user['nama_ortu'] = '';

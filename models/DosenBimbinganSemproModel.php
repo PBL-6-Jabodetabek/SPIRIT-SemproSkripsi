@@ -23,7 +23,7 @@ class DosenBimbinganSemproModel
     public function getList(string $dosenId, array $filters = []): array
     {
         $sql = "SELECT b.id, b.tahapan, b.status, b.tanggal_bimbingan, b.lokasi, b.tujuan, b.hasil, b.biaya,
-                       m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, ta.judul AS judul_penelitian
+                       m.nama_lengkap AS mahasiswa_nama, m.nim, ta.judul AS judul_penelitian
                 FROM bimbingan b
                 JOIN pembimbing p ON p.id = b.pembimbing_id AND p.deleted_at IS NULL
                 JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id AND ta.deleted_at IS NULL
@@ -53,7 +53,7 @@ class DosenBimbinganSemproModel
     public function getTasksForDosen(string $dosenId): array
     {
         $stmt = $this->db->prepare("SELECT ta.id, ta.mahasiswa_id, ta.dosen_pembimbing_id, ta.tahun_akademik_id,
-                    ta.judul, m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas
+                    ta.judul, m.nama_lengkap AS mahasiswa_nama, m.nim
             FROM tugas_akhir ta
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             WHERE ta.deleted_at IS NULL
@@ -132,7 +132,7 @@ class DosenBimbinganSemproModel
 
     public function getDetail(string $id, string $dosenId): ?array
     {
-        $stmt = $this->db->prepare("SELECT b.*, m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas,
+        $stmt = $this->db->prepare("SELECT b.*, m.nama_lengkap AS mahasiswa_nama, m.nim,
                     ta.judul AS judul_penelitian
             FROM bimbingan b JOIN pembimbing p ON p.id = b.pembimbing_id AND p.deleted_at IS NULL
             JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id AND ta.deleted_at IS NULL

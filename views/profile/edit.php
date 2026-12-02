@@ -155,34 +155,6 @@ require_once __DIR__ . '/../layout/header.php';
                     <p class="text-xs text-slate-400 mt-1.5">NIM tidak dapat diubah dari halaman ini.</p>
                 </div>
 
-                <!-- Kelas (readonly) -->
-                <div>
-                    <label for="kelas" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Kelas</label>
-                    <input
-                        type="text"
-                        id="kelas"
-                        value="<?= htmlspecialchars($value('kelas')) ?>"
-                        readonly
-                        disabled
-                        class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed"
-                    >
-                    <p class="text-xs text-slate-400 mt-1.5">Kelas tidak dapat diubah dari halaman ini.</p>
-                </div>
-
-                <!-- Angkatan (readonly) -->
-                <div>
-                    <label for="angkatan" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Angkatan</label>
-                    <input
-                        type="text"
-                        id="angkatan"
-                        value="<?= htmlspecialchars($value('angkatan')) ?>"
-                        readonly
-                        disabled
-                        class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed"
-                    >
-                    <p class="text-xs text-slate-400 mt-1.5">Angkatan tidak dapat diubah dari halaman ini.</p>
-                </div>
-
                 <!-- Alamat -->
                 <div class="md:col-span-2">
                     <label for="alamat" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Alamat</label>

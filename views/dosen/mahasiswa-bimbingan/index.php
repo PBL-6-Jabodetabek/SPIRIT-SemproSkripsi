@@ -136,7 +136,7 @@ foreach ($students as $s) {
                                 <td class="px-5 py-4">
                                     <p class="font-semibold text-slate-800"><?= $escape($row['nama_lengkap'] ?? '-') ?></p>
                                     <p class="mt-0.5 text-xs text-slate-500">NIM <?= $escape($row['nim'] ?? '-') ?></p>
-                                    <p class="mt-0.5 text-xs text-slate-400"><?= $escape($row['nama_prodi'] ?? '-') ?><?= !empty($row['kelas']) ? ' (' . $escape($row['kelas']) . ')' : '' ?></p>
+                                    <p class="mt-0.5 text-xs text-slate-400"><?= $escape($row['nama_prodi'] ?? '-') ?></p>
                                 </td>
                                 <td class="max-w-md px-5 py-4">
                                     <p class="font-medium leading-relaxed text-slate-800"><?= $escape($row['judul'] ?? '-') ?></p>

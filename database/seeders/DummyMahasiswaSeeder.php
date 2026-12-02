@@ -26,8 +26,6 @@ class DummyMahasiswaSeeder extends Seeder
                 'kode_prodi'    => 'TI',
                 'nim'           => '2207411001',
                 'nama_lengkap'  => 'Aditya Pratama',
-                'kelas'         => 'TI-4A',
-                'angkatan'      => '2022',
                 'alamat'        => 'Jl. Merdeka No. 10, Bandung',
                 'no_telp'       => '081234567001',
                 'nama_ortu'     => 'Joko Pratama',
@@ -38,8 +36,6 @@ class DummyMahasiswaSeeder extends Seeder
                 'kode_prodi'    => 'TI',
                 'nim'           => '2207411002',
                 'nama_lengkap'  => 'Annisa Putri Maharani',
-                'kelas'         => 'TI-4A',
-                'angkatan'      => '2022',
                 'alamat'        => 'Jl. Sudirman No. 22, Bandung',
                 'no_telp'       => '081234567002',
                 'nama_ortu'     => 'Bambang Sudrajat',
@@ -50,8 +46,6 @@ class DummyMahasiswaSeeder extends Seeder
                 'kode_prodi'    => 'TI',
                 'nim'           => '2207411003',
                 'nama_lengkap'  => 'Bagas Wicaksono',
-                'kelas'         => 'TI-4B',
-                'angkatan'      => '2022',
                 'alamat'        => 'Jl. Asia Afrika No. 5, Bandung',
                 'no_telp'       => '081234567003',
                 'nama_ortu'     => 'Gunawan Wicaksono',
@@ -62,8 +56,6 @@ class DummyMahasiswaSeeder extends Seeder
                 'kode_prodi'    => 'TI',
                 'nim'           => '2207411004',
                 'nama_lengkap'  => 'Cantika Rahmadani',
-                'kelas'         => 'TI-4B',
-                'angkatan'      => '2022',
                 'alamat'        => 'Jl. Diponegoro No. 8, Bandung',
                 'no_telp'       => '081234567004',
                 'nama_ortu'     => 'Rahmat Hidayat',
@@ -74,8 +66,6 @@ class DummyMahasiswaSeeder extends Seeder
                 'kode_prodi'    => 'TMD',
                 'nim'           => '2207421001',
                 'nama_lengkap'  => 'Dimas Arya Setiawan',
-                'kelas'         => 'TMD-4A',
-                'angkatan'      => '2022',
                 'alamat'        => 'Jl. Gatot Subroto No. 15, Bandung',
                 'no_telp'       => '081234567005',
                 'nama_ortu'     => 'Agus Setiawan',
@@ -86,8 +76,6 @@ class DummyMahasiswaSeeder extends Seeder
                 'kode_prodi'    => 'TMD',
                 'nim'           => '2207421002',
                 'nama_lengkap'  => 'Farhan Alamsyah',
-                'kelas'         => 'TMD-4A',
-                'angkatan'      => '2022',
                 'alamat'        => 'Jl. Ahmad Yani No. 30, Bandung',
                 'no_telp'       => '081234567006',
                 'nama_ortu'     => 'Alamsyah Putra',
@@ -98,8 +86,6 @@ class DummyMahasiswaSeeder extends Seeder
                 'kode_prodi'    => 'TMD',
                 'nim'           => '2207421003',
                 'nama_lengkap'  => 'Gita Permata Sari',
-                'kelas'         => 'TMD-4B',
-                'angkatan'      => '2022',
                 'alamat'        => 'Jl. Buah Batu No. 12, Bandung',
                 'no_telp'       => '081234567007',
                 'nama_ortu'     => 'Hendri Susanto',
@@ -110,8 +96,6 @@ class DummyMahasiswaSeeder extends Seeder
                 'kode_prodi'    => 'TMJ',
                 'nim'           => '2207431001',
                 'nama_lengkap'  => 'Hafiz Ramadhan',
-                'kelas'         => 'TMJ-4A',
-                'angkatan'      => '2022',
                 'alamat'        => 'Jl. Soekarno Hatta No. 99, Bandung',
                 'no_telp'       => '081234567008',
                 'nama_ortu'     => 'Ramadhan Syah',
@@ -122,8 +106,6 @@ class DummyMahasiswaSeeder extends Seeder
                 'kode_prodi'    => 'TMJ',
                 'nim'           => '2207431002',
                 'nama_lengkap'  => 'Indah Kusuma Wardani',
-                'kelas'         => 'TMJ-4A',
-                'angkatan'      => '2022',
                 'alamat'        => 'Jl. Kiaracondong No. 44, Bandung',
                 'no_telp'       => '081234567009',
                 'nama_ortu'     => 'Kusuma Wardana',
@@ -134,8 +116,6 @@ class DummyMahasiswaSeeder extends Seeder
                 'kode_prodi'    => 'TMJ',
                 'nim'           => '2207431003',
                 'nama_lengkap'  => 'Kevin Sanjaya',
-                'kelas'         => 'TMJ-4B',
-                'angkatan'      => '2022',
                 'alamat'        => 'Jl. Cibiru No. 7, Bandung',
                 'no_telp'       => '081234567010',
                 'nama_ortu'     => 'Rudi Sanjaya',
@@ -177,8 +157,8 @@ class DummyMahasiswaSeeder extends Seeder
             }
 
             $insertMhs = $pdo->prepare('
-                INSERT INTO mahasiswa (id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, alamat, no_telp, nama_ortu, no_telp_ortu, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                INSERT INTO mahasiswa (id, user_id, prodi_id, nim, nama_lengkap, alamat, no_telp, nama_ortu, no_telp_ortu, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
             
             $insertMhs->execute([
@@ -187,8 +167,6 @@ class DummyMahasiswaSeeder extends Seeder
                 $prodiId,
                 $m['nim'],
                 $m['nama_lengkap'],
-                $m['kelas'],
-                $m['angkatan'],
                 $m['alamat'],
                 $m['no_telp'],
                 $m['nama_ortu'],

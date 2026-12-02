@@ -20,7 +20,6 @@ foreach ($tasksList as $tRow) {
 }
 $infoNama = $isEdit ? ($data['mahasiswa_nama'] ?? '-') : ($selectedTaskRow['mahasiswa_nama'] ?? '-');
 $infoNim = $isEdit ? ($data['nim'] ?? '-') : ($selectedTaskRow['nim'] ?? '-');
-$infoKelas = $isEdit ? ($data['kelas'] ?? '-') : ($selectedTaskRow['kelas'] ?? '-');
 $infoJudul = $isEdit ? ($data['judul_penelitian'] ?? '-') : ($selectedTaskRow['judul'] ?? '-');
 $jenisLabel = $currentTipe === 'skripsi' ? 'Skripsi' : 'Sempro';
 $rawDate = (string) ($old['tanggal_bimbingan'] ?? $data['tanggal_bimbingan'] ?? '');
@@ -68,7 +67,7 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
             <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div class="min-w-0">
                 <p class="font-semibold text-slate-800"><?= $escape($tRow['mahasiswa_nama']) ?></p>
-                <p class="mt-0.5 text-xs text-slate-500">NIM <?= $escape($tRow['nim']) ?> · Kelas <?= $escape($tRow['kelas'] ?? '-') ?></p>
+                <p class="mt-0.5 text-xs text-slate-500">NIM <?= $escape($tRow['nim']) ?></p>
                 <p class="mt-2 text-sm text-slate-700"><?= $escape($tRow['judul']) ?></p>
               </div>
               <span class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-primary">
@@ -109,10 +108,6 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
         <div>
           <p class="<?= $labelClass ?> mb-1.5">NIM</p>
           <p class="text-sm font-medium text-slate-700"><?= $escape($infoNim) ?></p>
-        </div>
-        <div>
-          <p class="<?= $labelClass ?> mb-1.5">Kelas</p>
-          <p class="text-sm font-medium text-slate-700"><?= $escape($infoKelas) ?></p>
         </div>
         <div class="md:col-span-2">
           <p class="<?= $labelClass ?> mb-1.5">Judul Penelitian</p>

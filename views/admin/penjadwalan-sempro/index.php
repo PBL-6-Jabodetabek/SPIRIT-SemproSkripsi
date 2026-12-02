@@ -490,7 +490,6 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-700"><?= $escape($row['nim']) ?></td>
                                     <td class="px-5 py-4">
                                         <p class="font-medium text-slate-700"><?= $escape($row['prodi']) ?></p>
-                                        <p class="mt-0.5 text-xs text-slate-500"><?= $escape($row['kelas']) ?></p>
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-700"><?= $escape($row['pembimbing']) ?></td>
                                     <td class="whitespace-nowrap px-5 py-4">

@@ -115,7 +115,6 @@ class AdminPenilaianSkripsiModel
                 'tugas_akhir_id' => (string) $m['tugas_akhir_id'],
                 'nama'           => (string) $m['nama_lengkap'],
                 'nim'            => (string) $m['nim'],
-                'kelas'          => (string) ($m['kelas'] ?? '-'),
                 'prodi'          => (string) ($m['nama_prodi'] ?? '-'),
             ], $members);
 
@@ -400,7 +399,6 @@ class AdminPenilaianSkripsiModel
                 'tugas_akhir_id'        => $mTaId,
                 'name'                  => (string) $memberRow['nama_lengkap'],
                 'nim'                   => (string) $memberRow['nim'],
-                'class'                 => (string) ($memberRow['kelas'] ?? '-'),
                 'prodi'                 => (string) ($memberRow['nama_prodi'] ?? '-'),
                 'status_ta'             => (string) ($memberRow['status_ta'] ?? ''),
                 'scores'                => $scores,

@@ -41,7 +41,7 @@ $isAccepted = !empty($rev['is_accepted']);
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Detail Revisi Proposal</p>
                 <h1 id="admin-rev-detail" class="mt-1 text-lg font-bold text-slate-800"><?= $escape($rev['nama_mahasiswa'] ?? 'Mahasiswa') ?></h1>
-                <p class="text-xs text-slate-500">NIM: <?= $escape($rev['nim'] ?? '-') ?> · Prodi: <?= $escape($rev['nama_prodi'] ?? '-') ?> · Kelas: <?= $escape($rev['kelas'] ?? '-') ?></p>
+                <p class="text-xs text-slate-500">NIM: <?= $escape($rev['nim'] ?? '-') ?> · Prodi: <?= $escape($rev['nama_prodi'] ?? '-') ?></p>
             </div>
             <span class="inline-flex rounded-lg border px-3 py-1.5 text-xs font-semibold <?= $isAccepted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : (!empty($rev['catatan_dosen']) ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-800') ?>">
                 <?= $isAccepted ? 'Diterima' : (!empty($rev['catatan_dosen']) ? 'Perlu Perbaikan' : 'Menunggu Review') ?>

@@ -136,7 +136,7 @@ $jenisLabel = $currentTipe === 'skripsi' ? 'Skripsi' : 'Proposal';
                 <td class="py-4 px-4 text-center text-slate-500 font-medium"><?= $index + 1 ?></td>
                 <td class="py-4 px-6">
                   <div class="font-semibold text-slate-800"><?= $escape($row['mahasiswa_nama'] ?? '-') ?></div>
-                  <div class="text-xs text-slate-400 mt-0.5">NIM <?= $escape($row['nim'] ?? '-') ?><?= !empty($row['kelas']) ? ' · ' . $escape($row['kelas']) : '' ?></div>
+                  <div class="text-xs text-slate-400 mt-0.5">NIM <?= $escape($row['nim'] ?? '-') ?></div>
                 </td>
                 <td class="py-4 px-6 max-w-xs">
                   <p class="text-slate-700 truncate" title="<?= $escape($tujuan) ?>"><?= $escape($tujuan ?: '-') ?></p>

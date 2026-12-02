@@ -48,7 +48,6 @@ class MahasiswaRevisiSkripsiModel
                    m.id AS mahasiswa_id,
                    m.nim,
                    m.nama_lengkap AS nama_mahasiswa,
-                   m.kelas,
                    p.nama_prodi,
                    d.id AS pembimbing_id,
                    d.nama_lengkap AS pembimbing_nama,

@@ -54,7 +54,6 @@ class DosenRevisiSemproModel
                    m.id AS mahasiswa_id,
                    m.nama_lengkap AS nama_mahasiswa,
                    m.nim,
-                   m.kelas,
                    p.nama_prodi
             FROM revisi_sempro r
             JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
@@ -145,7 +144,6 @@ class DosenRevisiSemproModel
                    m.id AS mahasiswa_id,
                    m.nama_lengkap AS nama_mahasiswa,
                    m.nim,
-                   m.kelas,
                    p.nama_prodi
             FROM revisi_sempro r
             JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL

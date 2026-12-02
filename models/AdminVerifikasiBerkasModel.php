@@ -84,8 +84,6 @@ class AdminVerifikasiBerkasModel
             SELECT m.id,
                    m.nim,
                    m.nama_lengkap,
-                   m.kelas,
-                   m.angkatan,
                    m.sertifikat AS sertifikat_raw,
                    m.updated_at,
                    u.email,
@@ -170,8 +168,6 @@ class AdminVerifikasiBerkasModel
                    m.user_id,
                    m.nim,
                    m.nama_lengkap,
-                   m.kelas,
-                   m.angkatan,
                    m.sertifikat AS sertifikat_raw,
                    m.updated_at,
                    u.email,
@@ -210,7 +206,6 @@ class AdminVerifikasiBerkasModel
             SELECT m.id,
                    m.nim,
                    m.nama_lengkap,
-                   m.kelas,
                    p.nama_prodi,
                    CASE
                        WHEN m.sertifikat IS NOT NULL AND jsonb_typeof(m.sertifikat) = 'array'

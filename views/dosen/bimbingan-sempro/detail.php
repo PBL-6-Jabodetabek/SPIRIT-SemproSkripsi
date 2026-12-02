@@ -84,9 +84,6 @@ $inisial = $inisial !== '' ? $inisial : 'MH';
             <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
             NIM <?= $escape($data['nim'] ?? '-') ?>
           </span>
-          <?php if (!empty($data['kelas'])): ?>
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md">Kelas <?= $escape($data['kelas']) ?></span>
-          <?php endif; ?>
         </div>
         <?php if (!empty($data['judul_penelitian'])): ?>
           <p class="mt-4 text-sm text-slate-500 leading-relaxed"><?= $escape($data['judul_penelitian']) ?></p>

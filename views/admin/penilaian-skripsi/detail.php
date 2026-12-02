@@ -125,7 +125,7 @@ $badgeClass = match ($assessmentKey) {
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <h2 class="text-base font-bold text-slate-800"><?= $escape($member['name'] ?? '-') ?></h2>
-                                <p class="text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?> · Kelas <?= $escape($member['class'] ?? '-') ?> · <?= $escape($member['prodi'] ?? '-') ?></p>
+                                <p class="text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?> · <?= $escape($member['prodi'] ?? '-') ?></p>
                             </div>
                             <div class="flex items-center gap-3">
                                 <?php if ($statusHasil !== null): ?>

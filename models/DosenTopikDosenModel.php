@@ -56,7 +56,7 @@ class DosenTopikDosenModel
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($row === false) return null;
         $students = $this->db->prepare('
-            SELECT DISTINCT m.id, m.nama_lengkap, m.nim, m.kelas, p.nama_prodi
+            SELECT DISTINCT m.id, m.nama_lengkap, m.nim, p.nama_prodi
             FROM kuota_topik kt
             JOIN mahasiswa m ON m.id = kt.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN prodi p ON p.id = m.prodi_id

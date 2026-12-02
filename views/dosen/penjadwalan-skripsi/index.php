@@ -106,7 +106,6 @@ $now = new DateTimeImmutable('now', $timezone);
                                         <p class="font-semibold text-slate-800"><?= $escape($member['nama'] ?? '-') ?></p>
                                         <dl class="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-slate-600 sm:grid-cols-2">
                                             <div><dt class="inline font-semibold">NIM: </dt><dd class="inline"><?= $escape($member['nim'] ?? '-') ?></dd></div>
-                                            <div><dt class="inline font-semibold">Kelas: </dt><dd class="inline"><?= $escape($member['kelas'] ?? '-') ?></dd></div>
                                             <div><dt class="inline font-semibold">Program studi: </dt><dd class="inline"><?= $escape($member['prodi'] ?? '-') ?></dd></div>
                                             <div><dt class="inline font-semibold">Email: </dt><dd class="inline break-all"><?= $escape($member['email'] ?? '-') ?></dd></div>
                                         </dl>

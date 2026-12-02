@@ -116,8 +116,6 @@ class Mahasiswa
         $nim         = trim((string)($_POST['nim'] ?? ''));
         $namaLengkap = trim((string)($_POST['nama_lengkap'] ?? ''));
         $prodiId     = trim((string)($_POST['prodi_id'] ?? ''));
-        $kelas       = trim((string)($_POST['kelas'] ?? ''));
-        $angkatan    = trim((string)($_POST['angkatan'] ?? ''));
         $alamat      = trim((string)($_POST['alamat'] ?? ''));
         $noTelp      = trim((string)($_POST['no_telp'] ?? ''));
         $namaOrtu    = trim((string)($_POST['nama_ortu'] ?? ''));
@@ -163,20 +161,6 @@ class Mahasiswa
             $errors[] = 'Program Studi wajib dipilih.';
         }
 
-        // Validasi Kelas
-        if ($kelas === '') {
-            $errors[] = 'Kelas wajib diisi.';
-        } elseif (strlen($kelas) > 20) {
-            $errors[] = 'Kelas maksimal 20 karakter.';
-        }
-
-        // Validasi Angkatan
-        if ($angkatan === '') {
-            $errors[] = 'Angkatan wajib diisi.';
-        } elseif (strlen($angkatan) > 20) {
-            $errors[] = 'Angkatan maksimal 20 karakter.';
-        }
-
         // Validasi No Telepon Mahasiswa jika diisi
         if ($noTelp !== '' && !preg_match('/^[0-9]{12,13}$/', $noTelp)) {
             $errors[] = 'Nomor telepon mahasiswa harus terdiri dari 12 hingga 13 digit angka.';
@@ -211,8 +195,6 @@ class Mahasiswa
                 'nim'          => $nim,
                 'nama_lengkap' => $namaLengkap,
                 'prodi_id'     => $prodiId,
-                'kelas'        => $kelas,
-                'angkatan'     => $angkatan,
                 'alamat'       => $alamat,
                 'no_telp'      => $noTelp,
                 'nama_ortu'    => $namaOrtu,
@@ -280,8 +262,6 @@ class Mahasiswa
         $nim         = trim((string)($_POST['nim'] ?? ''));
         $namaLengkap = trim((string)($_POST['nama_lengkap'] ?? ''));
         $prodiId     = trim((string)($_POST['prodi_id'] ?? ''));
-        $kelas       = trim((string)($_POST['kelas'] ?? ''));
-        $angkatan    = trim((string)($_POST['angkatan'] ?? ''));
         $alamat      = trim((string)($_POST['alamat'] ?? ''));
         $noTelp      = trim((string)($_POST['no_telp'] ?? ''));
         $namaOrtu    = trim((string)($_POST['nama_ortu'] ?? ''));
@@ -325,20 +305,6 @@ class Mahasiswa
             $errors[] = 'Program Studi wajib dipilih.';
         }
 
-        // Validasi Kelas
-        if ($kelas === '') {
-            $errors[] = 'Kelas wajib diisi.';
-        } elseif (strlen($kelas) > 20) {
-            $errors[] = 'Kelas maksimal 20 karakter.';
-        }
-
-        // Validasi Angkatan
-        if ($angkatan === '') {
-            $errors[] = 'Angkatan wajib diisi.';
-        } elseif (strlen($angkatan) > 20) {
-            $errors[] = 'Angkatan maksimal 20 karakter.';
-        }
-
         // Validasi No Telepon Mahasiswa jika diisi
         if ($noTelp !== '' && !preg_match('/^[0-9]{12,13}$/', $noTelp)) {
             $errors[] = 'Nomor telepon mahasiswa harus terdiri dari 12 hingga 13 digit angka.';
@@ -373,8 +339,6 @@ class Mahasiswa
                 'nim'          => $nim,
                 'nama_lengkap' => $namaLengkap,
                 'prodi_id'     => $prodiId,
-                'kelas'        => $kelas,
-                'angkatan'     => $angkatan,
                 'alamat'       => $alamat,
                 'no_telp'      => $noTelp,
                 'nama_ortu'    => $namaOrtu,

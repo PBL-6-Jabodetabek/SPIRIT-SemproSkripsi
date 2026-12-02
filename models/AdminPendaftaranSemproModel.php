@@ -44,7 +44,6 @@ class AdminPendaftaranSemproModel
                    ta.updated_at,
                    m.nim,
                    m.nama_lengkap AS nama,
-                   m.kelas,
                    m.kelompok_id,
                    tak.tahun AS tahun_akademik_tahun,
                    tak.semester AS tahun_akademik_semester,
@@ -193,7 +192,6 @@ class AdminPendaftaranSemproModel
                    ta.status AS status_ta,
                    m.nim,
                    m.nama_lengkap AS nama,
-                   m.kelas,
                    m.kelompok_id,
                    p.nama_prodi,
                    tak.tahun AS tahun_akademik_tahun,
@@ -232,7 +230,6 @@ class AdminPendaftaranSemproModel
 
         $detail = $this->hydrateRow($row);
         $detail['nama_prodi'] = (string) ($row['nama_prodi'] ?? '-');
-        $detail['kelas'] = (string) ($row['kelas'] ?? '-');
         $detail['sub_judul'] = (string) ($row['sub_judul'] ?? '');
         $detail['topik_judul'] = (string) ($row['topik_judul'] ?? '');
         $detail['dosen_pembimbing_id'] = !empty($row['dosen_pembimbing_id']) ? (string) $row['dosen_pembimbing_id'] : '';
@@ -259,7 +256,6 @@ class AdminPendaftaranSemproModel
                 SELECT m.id AS mahasiswa_id,
                        m.nama_lengkap AS nama,
                        m.nim,
-                       m.kelas,
                        ta.id AS tugas_akhir_id,
                        ta.status AS status_ta
                 FROM mahasiswa m

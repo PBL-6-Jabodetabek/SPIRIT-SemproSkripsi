@@ -25,8 +25,6 @@ class MahasiswaModel
                 m.id,
                 m.nim,
                 m.nama_lengkap,
-                m.kelas,
-                m.angkatan,
                 m.alamat,
                 m.no_telp,
                 m.nama_ortu,
@@ -56,14 +54,12 @@ class MahasiswaModel
             $sql .= ' AND (
                 m.nama_lengkap ILIKE ? OR
                 m.nim ILIKE ? OR
-                m.kelas ILIKE ? OR
-                m.angkatan ILIKE ? OR
                 m.nama_ortu ILIKE ? OR
                 m.no_telp_ortu ILIKE ? OR
                 u.email ILIKE ? OR
                 p.nama_prodi ILIKE ?
             )';
-            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
+            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
         }
 
         $sql .= ' ORDER BY m.nama_lengkap ASC';
@@ -93,14 +89,12 @@ class MahasiswaModel
             $sql .= ' AND (
                 m.nama_lengkap ILIKE ? OR
                 m.nim ILIKE ? OR
-                m.kelas ILIKE ? OR
-                m.angkatan ILIKE ? OR
                 m.nama_ortu ILIKE ? OR
                 m.no_telp_ortu ILIKE ? OR
                 u.email ILIKE ? OR
                 p.nama_prodi ILIKE ?
             )';
-            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
+            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
         }
 
         $stmt = $this->db->prepare($sql);
@@ -120,8 +114,6 @@ class MahasiswaModel
                 m.id,
                 m.nim,
                 m.nama_lengkap,
-                m.kelas,
-                m.angkatan,
                 m.alamat,
                 m.no_telp,
                 m.nama_ortu,
@@ -151,14 +143,12 @@ class MahasiswaModel
             $sql .= ' AND (
                 m.nama_lengkap ILIKE ? OR
                 m.nim ILIKE ? OR
-                m.kelas ILIKE ? OR
-                m.angkatan ILIKE ? OR
                 m.nama_ortu ILIKE ? OR
                 m.no_telp_ortu ILIKE ? OR
                 u.email ILIKE ? OR
                 p.nama_prodi ILIKE ?
             )';
-            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
+            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
         }
 
         $sql .= ' ORDER BY m.nama_lengkap ASC LIMIT ' . (int)$perPage . ' OFFSET ' . (int)$offset;
@@ -181,8 +171,6 @@ class MahasiswaModel
                 m.id,
                 m.nim,
                 m.nama_lengkap,
-                m.kelas,
-                m.angkatan,
                 m.alamat,
                 m.no_telp,
                 m.nama_ortu,
@@ -311,8 +299,8 @@ class MahasiswaModel
             $mahasiswaId = Uuid::uuid4()->toString();
             $mahasiswaStmt = $this->db->prepare('
                 INSERT INTO mahasiswa (
-                    id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, alamat, no_telp, nama_ortu, no_telp_ortu, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    id, user_id, prodi_id, nim, nama_lengkap, alamat, no_telp, nama_ortu, no_telp_ortu, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
             $mahasiswaStmt->execute([
                 $mahasiswaId,
@@ -320,8 +308,6 @@ class MahasiswaModel
                 $data['prodi_id'],
                 trim($data['nim']),
                 trim($data['nama_lengkap']),
-                trim($data['kelas']),
-                trim($data['angkatan']),
                 isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
                 isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
                 trim($data['nama_ortu']),
@@ -341,8 +327,6 @@ class MahasiswaModel
                 'prodi_id'     => $data['prodi_id'],
                 'nim'          => trim($data['nim']),
                 'nama_lengkap' => trim($data['nama_lengkap']),
-                'kelas'        => trim($data['kelas']),
-                'angkatan'     => trim($data['angkatan']),
                 'alamat'       => isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
                 'no_telp'      => isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
                 'nama_ortu'    => trim($data['nama_ortu']),
@@ -383,8 +367,6 @@ class MahasiswaModel
                 SET prodi_id = ?,
                     nim = ?,
                     nama_lengkap = ?,
-                    kelas = ?,
-                    angkatan = ?,
                     alamat = ?,
                     no_telp = ?,
                     nama_ortu = ?,
@@ -396,8 +378,6 @@ class MahasiswaModel
                 $data['prodi_id'],
                 trim($data['nim']),
                 trim($data['nama_lengkap']),
-                trim($data['kelas']),
-                trim($data['angkatan']),
                 isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
                 isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
                 trim($data['nama_ortu']),
@@ -444,8 +424,6 @@ class MahasiswaModel
                 'prodi_id'     => $data['prodi_id'],
                 'nim'          => trim($data['nim']),
                 'nama_lengkap' => trim($data['nama_lengkap']),
-                'kelas'        => trim($data['kelas']),
-                'angkatan'     => trim($data['angkatan']),
                 'alamat'       => isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
                 'no_telp'      => isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
                 'nama_ortu'    => trim($data['nama_ortu']),
@@ -455,8 +433,6 @@ class MahasiswaModel
                 'prodi_id'     => $current['prodi_id'],
                 'nim'          => $current['nim'],
                 'nama_lengkap' => $current['nama_lengkap'],
-                'kelas'        => $current['kelas'],
-                'angkatan'     => $current['angkatan'],
                 'alamat'       => $current['alamat'],
                 'no_telp'      => $current['no_telp'],
                 'nama_ortu'    => $current['nama_ortu'],
