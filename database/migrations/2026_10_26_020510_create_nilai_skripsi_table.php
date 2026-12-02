@@ -10,7 +10,9 @@ return new class {
                 komponen_penilaian_id UUID NOT NULL,
 
                 catatan TEXT DEFAULT NULL,
+                komponen_nilai_skripsi JSONB NOT NULL,
                 skor NUMERIC(5,2) NOT NULL CHECK (skor >= 0),
+                skor_rata NUMERIC(5,2) NOT NULL CHECK (skor_Rata >= 0),
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
