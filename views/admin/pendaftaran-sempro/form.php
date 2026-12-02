@@ -94,12 +94,19 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'
                 <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <div class="flex flex-col gap-1.5">
                         <label for="dosen_pembimbing_id" class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-700">Dosen Pembimbing</label>
-                        <select id="dosen_pembimbing_id" name="dosen_pembimbing_id" class="<?= $inputClass ?>">
+                        <select id="dosen_pembimbing_id" name="dosen_pembimbing_id" data-advisor-select data-searchable="true" class="<?= $inputClass ?>">
                             <option value="">Gunakan pembimbing saat ini / belum ditetapkan</option>
                             <?php foreach ($dosenOptions as $dosen): ?>
-                                <?php $dId = (string) ($dosen['id'] ?? ''); ?>
-                                <option value="<?= $escape($dId) ?>" <?= $valDosenId === $dId ? 'selected' : '' ?>>
-                                    <?= $escape($dosen['label'] ?? '-') ?> (NIDN <?= $escape($dosen['nidn'] ?? '-') ?>)
+                                <?php
+                                $dId = (string) ($dosen['id'] ?? '');
+                                $dosenName = (string) ($dosen['label'] ?? '-');
+                                $quotaUsed = (int) ($dosen['bimbingan_terpakai'] ?? 0);
+                                $quotaMax = (int) ($dosen['kuota_bimbingan'] ?? 0);
+                                $dosenIdentity = 'NIDN ' . (!empty($dosen['nidn']) ? $dosen['nidn'] : '—');
+                                $quotaSuffix = $quotaMax > 0 ? " ({$quotaUsed}/{$quotaMax})" : '';
+                                ?>
+                                <option value="<?= $escape($dId) ?>" data-advisor-name="<?= $escape($dosenName) ?>" data-advisor-identity="<?= $escape($dosenIdentity) ?>" data-quota-used="<?= $quotaMax > 0 ? $quotaUsed : '' ?>" data-quota-max="<?= $quotaMax > 0 ? $quotaMax : '' ?>" <?= $valDosenId === $dId ? 'selected' : '' ?>>
+                                    <?= $escape($dosenName . $quotaSuffix . ' — ' . $dosenIdentity) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>

@@ -75,7 +75,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
                 <label for="dosen_pembimbing_id" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                     Dosen Pembimbing
                 </label>
-                <select id="dosen_pembimbing_id" name="dosen_pembimbing_id" class="block w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <select id="dosen_pembimbing_id" name="dosen_pembimbing_id" data-advisor-select data-searchable="true" class="block w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                     <option value="">-- Tetapkan / Ubah Pembimbing (Opsional) --</option>
                     <?php foreach ($dosenOptions as $d): ?>
                         <?php
@@ -83,9 +83,13 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
                         $dDepan = trim((string) ($d['gelar_depan'] ?? ''));
                         $dBelakang = trim((string) ($d['gelar_belakang'] ?? ''));
                         $dFull = ($dDepan !== '' ? $dDepan . ' ' : '') . $dNama . ($dBelakang !== '' ? ', ' . $dBelakang : '');
+                        $quotaUsed = (int) ($d['bimbingan_terpakai'] ?? 0);
+                        $quotaMax = (int) ($d['kuota_bimbingan'] ?? 0);
+                        $dosenIdentity = 'NIDN ' . (!empty($d['nidn']) ? $d['nidn'] : '—');
+                        $quotaSuffix = $quotaMax > 0 ? " ({$quotaUsed}/{$quotaMax})" : '';
                         ?>
-                        <option value="<?= $escape($d['id']) ?>" <?= $selectedDosenId === (string) $d['id'] ? 'selected' : '' ?>>
-                            <?= $escape($dFull) ?>
+                        <option value="<?= $escape($d['id']) ?>" data-advisor-name="<?= $escape($dFull) ?>" data-advisor-identity="<?= $escape($dosenIdentity) ?>" data-quota-used="<?= $quotaMax > 0 ? $quotaUsed : '' ?>" data-quota-max="<?= $quotaMax > 0 ? $quotaMax : '' ?>" <?= $selectedDosenId === (string) $d['id'] ? 'selected' : '' ?>>
+                            <?= $escape($dFull . $quotaSuffix . ' — ' . $dosenIdentity) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>

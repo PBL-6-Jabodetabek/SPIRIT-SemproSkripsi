@@ -568,10 +568,29 @@ class AdminPendaftaranSkripsiModel
     public function getDosenOptions(): array
     {
         $stmt = $this->db->query("
-            SELECT id, nama_lengkap, gelar_depan, gelar_belakang, nip
-            FROM dosen
-            WHERE deleted_at IS NULL
-            ORDER BY nama_lengkap ASC
+            SELECT d.id,
+                   d.nama_lengkap,
+                   d.gelar_depan,
+                   d.gelar_belakang,
+                   d.nidn,
+                   COALESCE(ay.kuota_bimbingan_dosen, 0) AS kuota_bimbingan,
+                   COUNT(DISTINCT ta.mahasiswa_id) AS bimbingan_terpakai
+            FROM dosen d
+            LEFT JOIN (
+                SELECT id, kuota_bimbingan_dosen
+                FROM tahun_akademik
+                WHERE is_active = TRUE AND deleted_at IS NULL
+                ORDER BY tahun DESC
+                LIMIT 1
+            ) ay ON TRUE
+            LEFT JOIN tugas_akhir ta
+                ON ta.dosen_pembimbing_id = d.id
+                AND ta.tahun_akademik_id = ay.id
+                AND ta.deleted_at IS NULL
+                AND ta.status NOT IN ('lulus', 'tidak_lulus')
+            WHERE d.deleted_at IS NULL
+            GROUP BY d.id, d.nama_lengkap, d.gelar_depan, d.gelar_belakang, d.nidn, ay.kuota_bimbingan_dosen
+            ORDER BY d.nama_lengkap ASC
         ");
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
