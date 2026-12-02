@@ -175,7 +175,7 @@ class AdminHasilPenilaianSempro
         }
 
         $components = $this->getComponentsForTahun((string) ($row['tahun_akademik_id'] ?? ''));
-        $assessors = $this->getAssessorsAndScores($taId);
+        $assessors = $this->getAssessorsAndScores($taId, $components);
 
         $totalNilai = 0.0;
         $jumlahNilai = 0;
@@ -237,15 +237,11 @@ class AdminHasilPenilaianSempro
 
         $this->db->beginTransaction();
         try {
-            $findStmt = $this->db->prepare('SELECT id FROM nilai_sempro WHERE penguji_id = ? AND komponen_penilaian_id = ? AND deleted_at IS NULL LIMIT 1');
-            $updStmt = $this->db->prepare('UPDATE nilai_sempro SET skor = ?, catatan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-            $insStmt = $this->db->prepare('INSERT INTO nilai_sempro (id, penguji_id, komponen_penilaian_id, skor, catatan, created_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)');
-
             foreach ($assessors as $assessor) {
                 $pgId = $assessor['penguji_id'];
                 $pgScores = is_array($scoresInput[$pgId] ?? null) ? $scoresInput[$pgId] : [];
                 $pgNote = trim((string) ($notesInput[$pgId] ?? ''));
-                $firstComp = true;
+                $scoredByCompId = [];
 
                 foreach ($compMap as $compId => $comp) {
                     if (!array_key_exists($compId, $pgScores) || trim((string) $pgScores[$compId]) === '') {
@@ -259,17 +255,11 @@ class AdminHasilPenilaianSempro
                     if ($score < 0 || $score > (float) $comp['max_nilai']) {
                         throw new \InvalidArgumentException("Nilai komponen {$comp['nama']} harus di antara 0 dan {$comp['max_nilai']}.");
                     }
+                    $scoredByCompId[(string) $compId] = $score;
+                }
 
-                    $catatanVal = $firstComp && $pgNote !== '' ? $pgNote : null;
-                    $firstComp = false;
-
-                    $findStmt->execute([$pgId, $compId]);
-                    $existingId = $findStmt->fetchColumn();
-                    if ($existingId !== false) {
-                        $updStmt->execute([$score, $catatanVal, (string) $existingId]);
-                    } else {
-                        $insStmt->execute([Uuid::uuid4()->toString(), $pgId, $compId, $score, $catatanVal]);
-                    }
+                if (!empty($scoredByCompId)) {
+                    $this->saveSingleScoreRow($pgId, $components, $scoredByCompId, $pgNote);
                 }
             }
 
@@ -339,7 +329,7 @@ class AdminHasilPenilaianSempro
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
-    private function getAssessorsAndScores(string $taId): array
+    private function getAssessorsAndScores(string $taId, array $components = []): array
     {
         $pgStmt = $this->db->prepare("
             SELECT pg.id AS penguji_id, pg.peran, d.nama_lengkap, d.gelar_depan, d.gelar_belakang
@@ -361,9 +351,10 @@ class AdminHasilPenilaianSempro
         $pgRows = $pgStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         $scoreStmt = $this->db->prepare('
-            SELECT komponen_penilaian_id, skor, catatan
+            SELECT komponen_penilaian_id, komponen_nilai_sempro, skor, catatan
             FROM nilai_sempro
             WHERE penguji_id = ? AND deleted_at IS NULL
+            ORDER BY COALESCE(updated_at, created_at) DESC
         ');
 
         $result = [];
@@ -372,17 +363,12 @@ class AdminHasilPenilaianSempro
             $scoreStmt->execute([$pgId]);
             $scoreRows = $scoreStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-            $scores = [];
-            $subtotal = 0.0;
-            $catatan = '';
-            foreach ($scoreRows as $sr) {
-                $val = (float) $sr['skor'];
-                $scores[(string) $sr['komponen_penilaian_id']] = $val;
-                $subtotal += $val;
-                if ($catatan === '' && trim((string) ($sr['catatan'] ?? '')) !== '') {
-                    $catatan = trim((string) $sr['catatan']);
-                }
-            }
+            $extracted = $this->extractSimpleScoresFromRows($scoreRows, $components);
+            $scores = $extracted['scores'];
+            $catatan = $extracted['note'];
+            $subtotal = !empty($scores)
+                ? round(array_sum($scores), 2)
+                : (!empty($scoreRows) ? (float) ($scoreRows[0]['skor'] ?? 0) : 0.0);
 
             $result[] = [
                 'penguji_id'  => $pgId,
@@ -451,5 +437,121 @@ class AdminHasilPenilaianSempro
             return '-';
         }
         return trim((!empty($depan) ? $depan . ' ' : '') . $nama . (!empty($belakang) ? ', ' . $belakang : ''));
+    }
+
+    private function saveSingleScoreRow(string $pengujiId, array $components, array $scoresByCompId, string $catatan): void
+    {
+        $items = [];
+        $primaryKomponenId = null;
+        $sumSkor = 0.0;
+
+        foreach ($components as $comp) {
+            $compId = (string) ($comp['id'] ?? '');
+            if ($compId === '' || !isset($scoresByCompId[$compId]) || $scoresByCompId[$compId] === '') {
+                continue;
+            }
+            $val = round((float) $scoresByCompId[$compId], 2);
+            if ($primaryKomponenId === null) {
+                $primaryKomponenId = $compId;
+            }
+            $items[] = [
+                'nama' => (string) ($comp['nama'] ?? 'Komponen'),
+                'skor' => $val,
+            ];
+            $sumSkor += $val;
+        }
+
+        if ($primaryKomponenId === null || empty($items)) {
+            return;
+        }
+
+        $skor = round($sumSkor, 2);
+        $skorRata = round($skor / 4, 2);
+        $jsonPayload = json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
+        $normalizedNote = $catatan !== '' ? $catatan : null;
+
+        $findStmt = $this->db->prepare('
+            SELECT id
+            FROM nilai_sempro
+            WHERE penguji_id = ?
+              AND deleted_at IS NULL
+            ORDER BY COALESCE(updated_at, created_at) DESC
+        ');
+        $findStmt->execute([$pengujiId]);
+        $existingIds = $findStmt->fetchAll(PDO::FETCH_COLUMN) ?: [];
+
+        if (!empty($existingIds)) {
+            $keepId = (string) $existingIds[0];
+            if (count($existingIds) > 1) {
+                $cleanupStmt = $this->db->prepare('
+                    UPDATE nilai_sempro
+                    SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                    WHERE penguji_id = ? AND id <> ? AND deleted_at IS NULL
+                ');
+                $cleanupStmt->execute([$pengujiId, $keepId]);
+            }
+
+            $updStmt = $this->db->prepare('
+                UPDATE nilai_sempro
+                SET komponen_penilaian_id = ?,
+                    komponen_nilai_sempro = ?,
+                    skor = ?,
+                    skor_rata = ?,
+                    catatan = ?,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ');
+            $updStmt->execute([$primaryKomponenId, $jsonPayload, $skor, $skorRata, $normalizedNote, $keepId]);
+            return;
+        }
+
+        $insStmt = $this->db->prepare('
+            INSERT INTO nilai_sempro (
+                id, penguji_id, komponen_penilaian_id, catatan, komponen_nilai_sempro, skor, skor_rata, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ');
+        $insStmt->execute([Uuid::uuid4()->toString(), $pengujiId, $primaryKomponenId, $normalizedNote, $jsonPayload, $skor, $skorRata]);
+    }
+
+    private function extractSimpleScoresFromRows(array $scoreRows, array $components): array
+    {
+        $compIdByName = [];
+        foreach ($components as $comp) {
+            $id = (string) ($comp['id'] ?? '');
+            $nameKey = strtolower(trim((string) ($comp['nama'] ?? '')));
+            if ($id !== '' && $nameKey !== '' && !isset($compIdByName[$nameKey])) {
+                $compIdByName[$nameKey] = $id;
+            }
+        }
+
+        $scores = [];
+        $note = '';
+        foreach ($scoreRows as $row) {
+            if ($note === '' && isset($row['catatan']) && trim((string) $row['catatan']) !== '') {
+                $note = trim((string) $row['catatan']);
+            }
+            $rawJson = $row['komponen_nilai_sempro'] ?? null;
+            $decoded = is_string($rawJson) ? json_decode($rawJson, true) : (is_array($rawJson) ? $rawJson : null);
+            if (is_array($decoded) && !empty($decoded)) {
+                foreach ($decoded as $entry) {
+                    if (!is_array($entry)) {
+                        continue;
+                    }
+                    $compId = !empty($entry['komponen_penilaian_id'])
+                        ? (string) $entry['komponen_penilaian_id']
+                        : ($compIdByName[strtolower(trim((string) ($entry['nama'] ?? '')))] ?? '');
+                    if ($compId !== '' && array_key_exists('skor', $entry) && !isset($scores[$compId])) {
+                        $scores[$compId] = (float) $entry['skor'];
+                    }
+                }
+                continue;
+            }
+            $compId = (string) ($row['komponen_penilaian_id'] ?? '');
+            if ($compId !== '' && !isset($scores[$compId])) {
+                $scores[$compId] = (float) ($row['skor'] ?? 0);
+            }
+        }
+
+        return ['scores' => $scores, 'note' => $note];
     }
 }

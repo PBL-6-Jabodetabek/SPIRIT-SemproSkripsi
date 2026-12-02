@@ -126,7 +126,7 @@ $initials = static function (string $name): string {
                     <div class="space-y-1 text-sm">
                         <p class="font-bold text-red-900">Hasil Sidang Skripsi: Tidak Lulus</p>
                         <p class="leading-relaxed text-red-800">
-                            Total nilai yang diperoleh (<?= $totalScore ?>) belum mencapai ambang batas minimum kelulusan skripsi (<?= (float) ($result['minimum_score'] ?? 0) ?>). Sesuai ketentuan akademik, Anda diwajibkan mengulang sesi bimbingan tambahan (+1 kali) dengan dosen pembimbing sebelum dapat mendaftar sidang skripsi kembali.
+                            Total nilai yang diperoleh (<?= (float) ($result['total_sum_4_assessors'] ?? $totalScore) ?>) belum mencapai ambang batas minimum kelulusan skripsi (<?= (float) ($result['minimum_score'] ?? 0) ?>). Sesuai ketentuan akademik, Anda diwajibkan mengulang sesi bimbingan tambahan (+1 kali) dengan dosen pembimbing sebelum dapat mendaftar sidang skripsi kembali.
                         </p>
                     </div>
                 </div>

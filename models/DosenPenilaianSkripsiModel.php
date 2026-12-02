@@ -250,17 +250,13 @@ class DosenPenilaianSkripsiModel
                 foreach ($memberPanelAssessors as $assessor) {
                     $aDosenId = (string) $assessor['dosen_id'];
                     $aScoreRows = $this->fetchScoresForMember($memberTaId, $aDosenId);
+                    $extracted = $this->extractSimpleScoresFromRows($aScoreRows, $components);
                     $aScores = [];
-                    $aNote = '';
-                    $aFilledCount = 0;
-
-                    foreach ($aScoreRows as $row) {
-                        $cId = (string) $row['komponen_penilaian_id'];
-                        $aScores[$cId] = (string) $row['skor'];
-                        if ($aNote === '' && !empty($row['catatan'])) {
-                            $aNote = (string) $row['catatan'];
-                        }
+                    foreach ($extracted['scores'] as $cId => $val) {
+                        $aScores[(string) $cId] = (string) $val;
                     }
+                    $aNote = $extracted['note'];
+                    $aFilledCount = 0;
 
                     foreach ($components as $comp) {
                         $cId = (string) $comp['id'];
@@ -316,7 +312,7 @@ class DosenPenilaianSkripsiModel
             $allFilled = count($components) > 0 && $filledCount === count($components);
 
             if ($statusHasil === null && $isClosed && $allFilled) {
-                $statusHasil = $assessorsAverage >= $minimumScore ? 'Diterima' : 'Tidak Diterima';
+                $statusHasil = $assessorsSum >= $minimumScore ? 'Diterima' : 'Tidak Diterima';
                 if ($statusHasil === 'Tidak Diterima') {
                     $minBimbinganBaru = $bimbinganSebelum + 1;
                 }
@@ -343,7 +339,7 @@ class DosenPenilaianSkripsiModel
                 'filled_count'             => $filledCount,
                 'component_count'          => count($components),
                 'all_filled'               => $allFilled,
-                'meets_minimum'            => ($allAssessorsFilled ? $assessorsAverage : $totalScore) >= $minimumScore,
+                'meets_minimum'            => ($allAssessorsFilled ? $assessorsSum : $totalScore) >= $minimumScore,
                 'status_hasil'             => $statusHasil,
                 'keputusan_final'          => $keputusanFinal,
             ];
@@ -568,20 +564,27 @@ class DosenPenilaianSkripsiModel
                 $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
 
                 $filledCount = 0;
+                $scoredByCompId = [];
                 foreach ($components as $component) {
                     $compId = (string) $component['id'];
                     $maxNilai = (float) $component['max_nilai'];
                     $raw = isset($memberScores[$compId]) ? trim((string) $memberScores[$compId]) : '';
 
                     if ($raw === '') {
-                        $this->softDeleteScoreRow($myPengujiId, $compId);
                         continue;
                     }
 
                     $scoreValue = $this->parseValidatedScore($raw, $maxNilai, $memberName, (string) $component['nama']);
-                    $this->upsertScoreRow($myPengujiId, $compId, $scoreValue, $revisionNote);
+                    $scoredByCompId[$compId] = $scoreValue;
                     $filledCount++;
                 }
+
+                $this->saveSingleScoreRow(
+                    $myPengujiId,
+                    $components,
+                    $scoredByCompId,
+                    $revisionNote
+                );
 
                 if ($filledCount === 0 && $revisionNote !== '') {
                     $latestDraftNote = $this->fetchLatestDraftNote($memberTaId, $jadwalId, $dosenId);
@@ -740,13 +743,9 @@ class DosenPenilaianSkripsiModel
                         $aNote = $revisionNote;
                     } else {
                         $aScoreRows = $this->fetchScoresForMember($memberTaId, $aDosenId);
-                        foreach ($aScoreRows as $sr) {
-                            $cId = (string) $sr['komponen_penilaian_id'];
-                            $aScoreMap[$cId] = (float) $sr['skor'];
-                            if ($aNote === '' && !empty($sr['catatan'])) {
-                                $aNote = trim((string) $sr['catatan']);
-                            }
-                        }
+                        $extracted = $this->extractSimpleScoresFromRows($aScoreRows, $components);
+                        $aScoreMap = $extracted['scores'];
+                        $aNote = $extracted['note'];
                         if ($aNote === '') {
                             $draftNote = $this->fetchLatestDraftNote($memberTaId, $jadwalId, $aDosenId);
                             if ($draftNote !== null) {
@@ -861,13 +860,21 @@ class DosenPenilaianSkripsiModel
                 $memberTahunId = (string) ($lockedTa['tahun_akademik_id'] ?: $schedule['tahun_akademik_id']);
                 $chairPengujiId = $this->syncExaminersForMember($memberTaId, $examiners, $dosenId);
 
+                $scoredByCompId = [];
                 foreach ($item['chair_scores'] as $compId => $compScore) {
-                    $this->upsertScoreRow($chairPengujiId, $compId, (float) $compScore['skor'], $item['chair_revision_note']);
+                    $scoredByCompId[(string) $compId] = (float) $compScore['skor'];
                 }
+                $this->saveSingleScoreRow(
+                    $chairPengujiId,
+                    $components,
+                    $scoredByCompId,
+                    $item['chair_revision_note']
+                );
 
                 $totalScore = (float) $item['total_score'];
+                $totalSum = (float) ($item['total_sum'] ?? $totalScore);
                 $decision = (string) ($item['decision'] ?? '');
-                if ($totalScore < $minimumScore) {
+                if ($totalSum < $minimumScore) {
                     $accepted = false;
                     $statusLabel = 'Tidak Diterima';
                     $newStatus = 'bimbingan_skripsi';
@@ -2205,7 +2212,9 @@ class DosenPenilaianSkripsiModel
 
         $sql = "
             SELECT ns.komponen_penilaian_id,
+                   ns.komponen_nilai_skripsi,
                    ns.skor,
+                   ns.skor_rata,
                    ns.catatan,
                    ns.updated_at,
                    peng.dosen_id
@@ -2364,44 +2373,6 @@ class DosenPenilaianSkripsiModel
         }
 
         return $chairPengujiId;
-    }
-
-    private function upsertScoreRow(string $pengujiId, string $komponenId, float $score, string $catatan): void
-    {
-        $stmt = $this->db->prepare('SELECT id FROM nilai_skripsi WHERE penguji_id = ? AND komponen_penilaian_id = ? LIMIT 1');
-        $stmt->execute([$pengujiId, $komponenId]);
-        $existingId = $stmt->fetchColumn();
-
-        if ($existingId) {
-            $update = $this->db->prepare("
-                UPDATE nilai_skripsi
-                SET skor = ?, catatan = ?, deleted_at = NULL, updated_at = CURRENT_TIMESTAMP
-                WHERE id = ?
-            ");
-            $update->execute([$score, $catatan, $existingId]);
-        } else {
-            $insert = $this->db->prepare("
-                INSERT INTO nilai_skripsi (id, penguji_id, komponen_penilaian_id, skor, catatan, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-            ");
-            $insert->execute([
-                Uuid::uuid4()->toString(),
-                $pengujiId,
-                $komponenId,
-                $score,
-                $catatan,
-            ]);
-        }
-    }
-
-    private function softDeleteScoreRow(string $pengujiId, string $komponenId): void
-    {
-        $stmt = $this->db->prepare("
-            UPDATE nilai_skripsi
-            SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-            WHERE penguji_id = ? AND komponen_penilaian_id = ? AND deleted_at IS NULL
-        ");
-        $stmt->execute([$pengujiId, $komponenId]);
     }
 
     private function softDeleteStaleScores(string $pengujiId): void
@@ -2646,5 +2617,150 @@ class DosenPenilaianSkripsiModel
             error_log('confirmStudentSkripsiResult error: ' . $e->getMessage());
             return ['success' => false, 'message' => 'Terjadi kesalahan sistem saat memproses konfirmasi hasil sidang.'];
         }
+    }
+
+    private function saveSingleScoreRow(string $pengujiId, array $components, array $scoresByCompId, string $catatan): void
+    {
+        $items = [];
+        $primaryKomponenId = null;
+        $sumSkor = 0.0;
+
+        foreach ($components as $comp) {
+            $compId = (string) ($comp['id'] ?? '');
+            if ($compId === '' || !isset($scoresByCompId[$compId]) || $scoresByCompId[$compId] === '') {
+                continue;
+            }
+            $val = round((float) $scoresByCompId[$compId], 2);
+            if ($primaryKomponenId === null) {
+                $primaryKomponenId = $compId;
+            }
+            $items[] = [
+                'nama' => (string) ($comp['nama'] ?? 'Komponen'),
+                'skor' => $val,
+            ];
+            $sumSkor += $val;
+        }
+
+        if ($primaryKomponenId === null || empty($items)) {
+            $this->softDeleteStaleScores($pengujiId);
+            return;
+        }
+
+        $skor = round($sumSkor, 2);
+        $skorRata = round($skor / 4, 2);
+        $jsonPayload = json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
+
+        $findStmt = $this->db->prepare('
+            SELECT id, komponen_penilaian_id, komponen_nilai_skripsi AS komponen_json, skor, skor_rata, catatan
+            FROM nilai_skripsi
+            WHERE penguji_id = ?
+              AND deleted_at IS NULL
+            ORDER BY COALESCE(updated_at, created_at) DESC
+        ');
+        $findStmt->execute([$pengujiId]);
+        $existingRows = $findStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        if (!empty($existingRows)) {
+            $keepRow = $existingRows[0];
+            $keepId = (string) $keepRow['id'];
+
+            if (count($existingRows) > 1) {
+                $cleanupStmt = $this->db->prepare('
+                    UPDATE nilai_skripsi
+                    SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                    WHERE penguji_id = ? AND id <> ? AND deleted_at IS NULL
+                ');
+                $cleanupStmt->execute([$pengujiId, $keepId]);
+            }
+
+            $existingJsonDecoded = json_decode((string) ($keepRow['komponen_json'] ?? '[]'), true);
+            $sameJson = is_array($existingJsonDecoded)
+                && $this->normalizeScoreItems($existingJsonDecoded) === $this->normalizeScoreItems($items);
+            $samePrimary = (string) ($keepRow['komponen_penilaian_id'] ?? '') === $primaryKomponenId;
+            $sameSkor = abs((float) ($keepRow['skor'] ?? -1) - $skor) < 0.005;
+            $sameRata = abs((float) ($keepRow['skor_rata'] ?? -1) - $skorRata) < 0.005;
+            $sameNote = ($keepRow['catatan'] ?? null) === $catatan;
+
+            if ($sameJson && $samePrimary && $sameSkor && $sameRata && $sameNote) {
+                return;
+            }
+
+            $updStmt = $this->db->prepare('
+                UPDATE nilai_skripsi
+                SET komponen_penilaian_id = ?,
+                    komponen_nilai_skripsi = ?,
+                    skor = ?,
+                    skor_rata = ?,
+                    catatan = ?,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ');
+            $updStmt->execute([$primaryKomponenId, $jsonPayload, $skor, $skorRata, $catatan, $keepId]);
+            return;
+        }
+
+        $insStmt = $this->db->prepare('
+            INSERT INTO nilai_skripsi (
+                id, penguji_id, komponen_penilaian_id, catatan, komponen_nilai_skripsi, skor, skor_rata, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        ');
+        $insStmt->execute([Uuid::uuid4()->toString(), $pengujiId, $primaryKomponenId, $catatan, $jsonPayload, $skor, $skorRata]);
+    }
+
+    private function extractSimpleScoresFromRows(array $scoreRows, array $components): array
+    {
+        $compIdByName = [];
+        foreach ($components as $comp) {
+            $id = (string) ($comp['id'] ?? '');
+            $nameKey = strtolower(trim((string) ($comp['nama'] ?? '')));
+            if ($id !== '' && $nameKey !== '' && !isset($compIdByName[$nameKey])) {
+                $compIdByName[$nameKey] = $id;
+            }
+        }
+
+        $scores = [];
+        $note = '';
+        foreach ($scoreRows as $row) {
+            if ($note === '' && isset($row['catatan']) && trim((string) $row['catatan']) !== '') {
+                $note = trim((string) $row['catatan']);
+            }
+            $rawJson = $row['komponen_nilai_skripsi'] ?? null;
+            $decoded = is_string($rawJson) ? json_decode($rawJson, true) : (is_array($rawJson) ? $rawJson : null);
+            if (is_array($decoded) && !empty($decoded)) {
+                foreach ($decoded as $entry) {
+                    if (!is_array($entry)) {
+                        continue;
+                    }
+                    $compId = !empty($entry['komponen_penilaian_id'])
+                        ? (string) $entry['komponen_penilaian_id']
+                        : ($compIdByName[strtolower(trim((string) ($entry['nama'] ?? '')))] ?? '');
+                    if ($compId !== '' && array_key_exists('skor', $entry) && !isset($scores[$compId])) {
+                        $scores[$compId] = (float) $entry['skor'];
+                    }
+                }
+                continue;
+            }
+            $compId = (string) ($row['komponen_penilaian_id'] ?? '');
+            if ($compId !== '' && !isset($scores[$compId])) {
+                $scores[$compId] = (float) ($row['skor'] ?? 0);
+            }
+        }
+
+        return ['scores' => $scores, 'note' => $note];
+    }
+
+    private function normalizeScoreItems(array $items): array
+    {
+        $out = [];
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $out[] = [
+                'nama' => (string) ($item['nama'] ?? ''),
+                'skor' => number_format((float) ($item['skor'] ?? 0), 2, '.', ''),
+            ];
+        }
+        return $out;
     }
 }
