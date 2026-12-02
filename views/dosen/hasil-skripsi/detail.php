@@ -1,0 +1,97 @@
+<?php
+$page = 'dosen-hasil-skripsi';
+$title = 'Preview Hasil Sidang Skripsi - SPIRIT Academic';
+$baseRoute = rtrim((string) ($baseRoute ?? '/dosen/skripsi/hasil'), '/');
+require_once __DIR__ . '/../../layout/header.php';
+
+$escape = static fn ($v): string => htmlspecialchars((string) ($v ?? '-'), ENT_QUOTES, 'UTF-8');
+$detail = is_array($detail ?? null) ? $detail : [];
+$components = is_array($detail['components'] ?? null) ? $detail['components'] : [];
+$assessors = is_array($detail['assessors'] ?? null) ? $detail['assessors'] : [];
+$status = (string) ($detail['status_hasil'] ?? 'Belum Dinilai');
+$badgeClass = match ($status) {
+    'Lulus'       => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    'Tidak Lulus' => 'border-red-200 bg-red-50 text-red-700',
+    default       => 'border-amber-200 bg-amber-50 text-amber-700',
+};
+?>
+<main class="mx-auto max-w-6xl space-y-6 font-sans">
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
+        <span>Kembali ke Daftar Hasil Skripsi</span>
+      </a>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800">Preview Hasil Sidang Skripsi</h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+        <?= $escape($detail['kategori'] ?? '-') ?> · <?= $escape($detail['peran_label'] ?? '-') ?>
+      </span>
+      <span class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold <?= $badgeClass ?>"><?= $escape($status) ?></span>
+    </div>
+  </header>
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <h2 class="text-base font-bold text-slate-800">Informasi Mahasiswa &amp; Sidang</h2>
+    <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">Nama Mahasiswa</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['mahasiswa_nama']) ?></dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">NIM</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['nim']) ?></dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">Program Studi</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['nama_prodi']) ?></dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">Kategori</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['kategori'] ?? '-') ?></dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">Peran Anda</dt><dd class="mt-1 text-sm font-semibold text-primary"><?= $escape($detail['peran_label'] ?? '-') ?></dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">Tanggal &amp; Waktu</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['tanggal_sidang']) ?> (<?= $escape($detail['waktu_sidang']) ?>)</dd></div>
+      <div class="sm:col-span-3"><dt class="text-xs font-semibold uppercase text-slate-400">Judul Skripsi</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['judul']) ?></dd></div>
+    </dl>
+  </section>
+
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase text-slate-400">Total Nilai Gabungan</p>
+      <p class="mt-2 text-2xl font-bold text-slate-800"><?= number_format((float) ($detail['total_nilai'] ?? 0), 2) ?></p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase text-slate-400">Nilai Minimum Kelulusan</p>
+      <p class="mt-2 text-2xl font-bold text-slate-800"><?= number_format((float) ($detail['min_skripsi'] ?? 0), 2) ?></p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase text-slate-400">Status Kelulusan</p>
+      <p class="mt-2"><span class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold <?= $badgeClass ?>"><?= $escape($status) ?></span></p>
+    </div>
+  </section>
+
+  <?php foreach ($assessors as $assessor): ?>
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="flex flex-col justify-between gap-2 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center">
+        <h3 class="text-sm font-bold text-slate-800"><?= $escape($assessor['peran_label']) ?> — <?= $escape($assessor['dosen_nama']) ?></h3>
+        <span class="text-sm font-bold text-primary">Subtotal: <?= number_format((float) $assessor['subtotal'], 2) ?></span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+            <tr>
+              <th scope="col" class="px-6 py-3">Komponen Penilaian</th>
+              <th scope="col" class="px-6 py-3 text-center">Nilai Maksimal</th>
+              <th scope="col" class="px-6 py-3 text-right">Skor</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <?php foreach ($components as $comp): $cid = (string) $comp['id']; ?>
+              <tr>
+                <td class="px-6 py-3 font-medium text-slate-800"><?= $escape($comp['nama']) ?></td>
+                <td class="px-6 py-3 text-center text-slate-500"><?= (int) $comp['max_nilai'] ?></td>
+                <td class="px-6 py-3 text-right font-bold text-slate-800"><?= isset($assessor['scores'][$cid]) ? number_format((float) $assessor['scores'][$cid], 2) : '-' ?></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <?php if (!empty($assessor['catatan'])): ?>
+        <div class="border-t border-slate-100 bg-slate-50 px-6 py-3 text-xs text-slate-600">
+          <span class="font-semibold text-slate-700">Catatan:</span> <?= nl2br($escape($assessor['catatan'])) ?>
+        </div>
+      <?php endif; ?>
+    </section>
+  <?php endforeach; ?>
+</main>
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>

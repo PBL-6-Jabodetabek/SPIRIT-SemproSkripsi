@@ -1,0 +1,132 @@
+<?php
+$page = 'hasil-seminar';
+$title = 'Detail Hasil Seminar Proposal - SPIRIT Academic';
+$baseRoute = rtrim((string) ($baseRoute ?? '/admin/sempro/hasil'), '/');
+require_once __DIR__ . '/../../layout/header.php';
+
+$escape = static fn ($v): string => htmlspecialchars((string) ($v ?? '-'), ENT_QUOTES, 'UTF-8');
+$detail = is_array($detail ?? null) ? $detail : [];
+$id = (string) ($detail['tugas_akhir_id'] ?? '');
+$components = is_array($detail['components'] ?? null) ? $detail['components'] : [];
+$assessors = is_array($detail['assessors'] ?? null) ? $detail['assessors'] : [];
+$status = (string) ($detail['status_hasil'] ?? 'Belum Dinilai');
+$badgeClass = match ($status) {
+    'Lulus'       => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    'Tidak Lulus' => 'border-red-200 bg-red-50 text-red-700',
+    default       => 'border-amber-200 bg-amber-50 text-amber-700',
+};
+?>
+<main class="mx-auto max-w-6xl space-y-6 font-sans">
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
+        <span>Kembali ke Daftar Hasil Sempro</span>
+      </a>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800">Detail Hasil Seminar Proposal</h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold <?= $badgeClass ?>"><?= $escape($status) ?></span>
+      <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>/edit" class="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primaryhover">Edit Nilai</a>
+      <?php if ((int) ($detail['jumlah_nilai'] ?? 0) > 0): ?>
+        <form method="post" action="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>/delete" class="inline" onsubmit="return confirm('Hapus seluruh nilai hasil sempro mahasiswa ini?')">
+          <?= Auth::csrfField() ?>
+          <button type="submit" class="rounded-lg border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50">Hapus Nilai</button>
+        </form>
+      <?php endif; ?>
+    </div>
+  </header>
+
+  <?php if (!empty($success)): ?>
+    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800" role="status"><?= $escape($success) ?></div>
+  <?php endif; ?>
+  <?php if (!empty($error)): ?>
+    <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800" role="alert"><?= $escape($error) ?></div>
+  <?php endif; ?>
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <h2 class="text-base font-bold text-slate-800">Informasi Mahasiswa &amp; Seminar</h2>
+    <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">Nama Mahasiswa</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['mahasiswa_nama']) ?></dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">NIM</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['nim']) ?></dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">Program Studi</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['nama_prodi']) ?></dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">Dosen Pembimbing</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['pembimbing_nama']) ?></dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">Tanggal &amp; Waktu</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['tanggal_sidang']) ?> (<?= $escape($detail['waktu_sidang']) ?>)</dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-400">Lokasi</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['lokasi'] ?? '-') ?></dd></div>
+      <div class="sm:col-span-3"><dt class="text-xs font-semibold uppercase text-slate-400">Judul Penelitian</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($detail['judul']) ?></dd></div>
+    </dl>
+  </section>
+
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase text-slate-400">Total Nilai Sempro</p>
+      <p class="mt-2 text-2xl font-bold text-slate-800"><?= number_format((float) ($detail['total_nilai'] ?? 0), 2) ?></p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase text-slate-400">Nilai Minimum Kelulusan</p>
+      <p class="mt-2 text-2xl font-bold text-slate-800"><?= number_format((float) ($detail['min_sempro'] ?? 0), 2) ?></p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase text-slate-400">Status Kelulusan</p>
+      <p class="mt-2"><span class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold <?= $badgeClass ?>"><?= $escape($status) ?></span></p>
+    </div>
+  </section>
+
+  <?php $ketuaAssessor = is_array($detail['ketua_assessor'] ?? null) ? $detail['ketua_assessor'] : null; ?>
+  <?php if ($ketuaAssessor !== null): ?>
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="flex flex-col justify-between gap-2 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">Komponen Penilaian — <?= $escape($ketuaAssessor['peran_label']) ?> (<?= $escape($ketuaAssessor['dosen_nama']) ?>)</h2>
+        </div>
+        <span class="text-sm font-bold text-primary">Total: <?= number_format((float) $ketuaAssessor['subtotal'], 2) ?></span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+            <tr>
+              <th scope="col" class="px-6 py-3">Komponen Penilaian</th>
+              <th scope="col" class="px-6 py-3 text-center">Nilai Maksimal</th>
+              <th scope="col" class="px-6 py-3 text-right">Skor</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <?php foreach ($components as $comp): $cid = (string) $comp['id']; ?>
+              <tr>
+                <td class="px-6 py-3 font-medium text-slate-800"><?= $escape($comp['nama']) ?></td>
+                <td class="px-6 py-3 text-center text-slate-500"><?= (int) $comp['max_nilai'] ?></td>
+                <td class="px-6 py-3 text-right font-bold text-slate-800">
+                  <?= isset($ketuaAssessor['scores'][$cid]) ? number_format((float) $ketuaAssessor['scores'][$cid], 2) : '-' ?>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <?php if (!empty($ketuaAssessor['catatan'])): ?>
+        <div class="border-t border-slate-100 bg-slate-50 px-6 py-3 text-xs text-slate-600">
+          <span class="font-semibold text-slate-700">Catatan Ketua Penguji:</span> <?= nl2br($escape($ketuaAssessor['catatan'])) ?>
+        </div>
+      <?php endif; ?>
+    </section>
+  <?php endif; ?>
+
+  <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="border-b border-slate-100 px-6 py-4">
+      <h2 class="text-sm font-bold text-slate-800">Daftar Penguji &amp; Dosen Pembimbing</h2>
+    </div>
+    <div class="divide-y divide-slate-100">
+      <div class="flex items-center justify-between px-6 py-3.5 text-sm">
+        <span class="font-semibold text-slate-800"><?= $escape($detail['pembimbing_nama']) ?></span>
+        <span class="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700">Dosen Pembimbing</span>
+      </div>
+      <?php foreach ($assessors as $assessor): ?>
+        <div class="flex items-center justify-between px-6 py-3.5 text-sm">
+          <span class="font-semibold text-slate-800"><?= $escape($assessor['dosen_nama']) ?></span>
+          <span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700"><?= $escape($assessor['peran_label']) ?></span>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </section>
+</main>
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
