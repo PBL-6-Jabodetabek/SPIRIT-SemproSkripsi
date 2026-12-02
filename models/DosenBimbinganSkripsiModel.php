@@ -22,7 +22,7 @@ class DosenBimbinganSkripsiModel
 
     public function getList(string $dosenId, array $filters = []): array
     {
-        $sql = "SELECT b.id, b.tahapan, b.status, b.tanggal_bimbingan, b.topik_bimbingan, b.catatan,
+        $sql = "SELECT b.id, b.tahapan, b.status, b.tanggal_bimbingan, b.lokasi, b.tujuan, b.hasil, b.biaya,
                        m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, ta.judul AS judul_penelitian
                 FROM bimbingan b JOIN pembimbing p ON p.id = b.pembimbing_id AND p.deleted_at IS NULL
                 JOIN tugas_akhir ta ON ta.id = b.tugas_akhir_id AND ta.deleted_at IS NULL
@@ -49,6 +49,86 @@ class DosenBimbinganSkripsiModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
+    public function getTasksForDosen(string $dosenId): array
+    {
+        $stmt = $this->db->prepare("SELECT ta.id, ta.mahasiswa_id, ta.dosen_pembimbing_id, ta.tahun_akademik_id,
+                    ta.judul, m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE ta.deleted_at IS NULL
+              AND (
+                  ta.dosen_pembimbing_id = ?
+                  OR EXISTS (
+                      SELECT 1 FROM pembimbing p
+                      WHERE p.mahasiswa_id = ta.mahasiswa_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                  )
+              )
+            ORDER BY m.nama_lengkap, ta.created_at DESC");
+        $stmt->execute([$dosenId, $dosenId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function getNextTahapan(string $taId): int
+    {
+        if (!\Ramsey\Uuid\Uuid::isValid($taId)) return 1;
+        $stmt = $this->db->prepare("SELECT COALESCE(MAX(tahapan), 0) + 1 FROM bimbingan WHERE tugas_akhir_id = ? AND tipe = 'skripsi' AND deleted_at IS NULL");
+        $stmt->execute([$taId]);
+        return max(1, (int) $stmt->fetchColumn());
+    }
+
+    public function create(string $dosenId, array $data): string
+    {
+        $taId = (string) ($data['tugas_akhir_id'] ?? '');
+        if (!\Ramsey\Uuid\Uuid::isValid($taId)) {
+            throw new \InvalidArgumentException('Tugas akhir tidak valid.');
+        }
+        $taStmt = $this->db->prepare("SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE ta.id = ? AND ta.deleted_at IS NULL
+              AND (
+                  ta.dosen_pembimbing_id = ?
+                  OR EXISTS (
+                      SELECT 1 FROM pembimbing p
+                      WHERE p.mahasiswa_id = ta.mahasiswa_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                  )
+              )
+            LIMIT 1");
+        $taStmt->execute([$taId, $dosenId, $dosenId]);
+        $task = $taStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$task) {
+            throw new \InvalidArgumentException('Tugas akhir tidak ditemukan atau bukan bimbingan Anda.');
+        }
+
+        $pStmt = $this->db->prepare('SELECT id FROM pembimbing WHERE mahasiswa_id = ? AND dosen_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1');
+        $pStmt->execute([$task['mahasiswa_id'], $dosenId]);
+        $pembimbingId = $pStmt->fetchColumn();
+        if ($pembimbingId === false) {
+            $pembimbingId = \Ramsey\Uuid\Uuid::uuid4()->toString();
+            $insP = $this->db->prepare('INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)');
+            $insP->execute([$pembimbingId, $dosenId, $task['mahasiswa_id']]);
+        }
+
+        $id = \Ramsey\Uuid\Uuid::uuid4()->toString();
+        $nextTahapan = $this->getNextTahapan((string) $task['id']);
+        $stmt = $this->db->prepare("INSERT INTO bimbingan
+            (id, pembimbing_id, tugas_akhir_id, tahun_akademik_id, tahapan, status, tipe, tanggal_bimbingan, lokasi, tujuan, hasil, biaya, created_at)
+            VALUES (?, ?, ?, ?, ?, 'diterima'::enum_status_bimbingan, 'skripsi'::enum_type_bimbingan, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)");
+        $stmt->execute([
+            $id,
+            (string) $pembimbingId,
+            $task['id'],
+            $task['tahun_akademik_id'],
+            $nextTahapan,
+            $data['tanggal_bimbingan'],
+            $data['lokasi'],
+            $data['tujuan'],
+            $data['hasil'],
+            $data['biaya'],
+        ]);
+        return $id;
+    }
+
     public function getDetail(string $id, string $dosenId): ?array
     {
         $stmt = $this->db->prepare("SELECT b.*, m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas,
@@ -62,9 +142,28 @@ class DosenBimbinganSkripsiModel
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    public function decide(string $id, string $dosenId, string $status, ?string $catatan = null): bool
+    public function decide(string $id, string $dosenId, string $status, ?array $data = null): bool
     {
-        $stmt = $this->db->prepare("UPDATE bimbingan SET status = ?, catatan = ?, updated_at = CURRENT_TIMESTAMP
+        if (!in_array($status, ['diterima', 'pending'], true)) {
+            return false;
+        }
+        $setClause = 'status = ?, updated_at = CURRENT_TIMESTAMP';
+        $params = [$status];
+        if ($data !== null) {
+            $setClause = 'tanggal_bimbingan = ?, lokasi = ?, tujuan = ?, hasil = ?, biaya = ?, ' . $setClause;
+            $params = [
+                $data['tanggal_bimbingan'],
+                $data['lokasi'],
+                $data['tujuan'],
+                $data['hasil'],
+                $data['biaya'],
+                $status,
+            ];
+        }
+        $params[] = $id;
+        $params[] = $dosenId;
+
+        $stmt = $this->db->prepare("UPDATE bimbingan SET {$setClause}
             WHERE id = ? AND tipe = 'skripsi' AND deleted_at IS NULL AND status = 'pending'
               AND EXISTS (
                   SELECT 1 FROM pembimbing p
@@ -72,7 +171,61 @@ class DosenBimbinganSkripsiModel
                   WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL
                     AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)
               )");
-        $stmt->execute([$status, $catatan, $id, $dosenId]);
+        $stmt->execute($params);
+        return $stmt->rowCount() > 0;
+    }
+
+    public function update(string $id, string $dosenId, array $data): bool
+    {
+        $status = (string) ($data['status'] ?? 'pending');
+        if (!in_array($status, ['pending', 'diterima'], true)) {
+            return false;
+        }
+        $statusLiteral = $status === 'diterima' ? 'diterima' : 'pending';
+        $stmt = $this->db->prepare("UPDATE bimbingan
+            SET tahapan = ?,
+                tanggal_bimbingan = ?,
+                lokasi = ?,
+                tujuan = ?,
+                hasil = ?,
+                biaya = ?,
+                status = '{$statusLiteral}'::enum_status_bimbingan,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND tipe = 'skripsi' AND deleted_at IS NULL
+              AND EXISTS (
+                  SELECT 1 FROM pembimbing p
+                  JOIN tugas_akhir ta ON ta.id = bimbingan.tugas_akhir_id AND ta.deleted_at IS NULL
+                  WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                    AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)
+              )");
+        $stmt->execute([
+            (int) $data['tahapan'],
+            $data['tanggal_bimbingan'],
+            $data['lokasi'],
+            $data['tujuan'],
+            $data['hasil'],
+            $data['biaya'],
+            $id,
+            $dosenId,
+        ]);
+        return $stmt->rowCount() > 0;
+    }
+
+    public function delete(string $id, string $dosenId): bool
+    {
+        if (!\Ramsey\Uuid\Uuid::isValid($id)) {
+            return false;
+        }
+        $stmt = $this->db->prepare("UPDATE bimbingan
+            SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND tipe = 'skripsi' AND deleted_at IS NULL
+              AND EXISTS (
+                  SELECT 1 FROM pembimbing p
+                  JOIN tugas_akhir ta ON ta.id = bimbingan.tugas_akhir_id AND ta.deleted_at IS NULL
+                  WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                    AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)
+              )");
+        $stmt->execute([$id, $dosenId]);
         return $stmt->rowCount() > 0;
     }
 }

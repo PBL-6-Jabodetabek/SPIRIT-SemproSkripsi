@@ -241,7 +241,7 @@ class DosenPengajuanSkripsiModel
         $bimStmt = $this->db->prepare("
             SELECT b.*,
                    b.tanggal_bimbingan AS tanggal,
-                   b.topik_bimbingan AS bab,
+                   b.tujuan AS bab,
                    d.nama_lengkap AS dosen_nama,
                    d.gelar_depan,
                    d.gelar_belakang

@@ -19,7 +19,7 @@ class AdminBimbinganSemproModel
 
     public function getList(array $filters = []): array
     {
-        $sql = "SELECT b.id, b.tahapan, b.status, b.tanggal_bimbingan, b.topik_bimbingan, b.catatan,
+        $sql = "SELECT b.id, b.tahapan, b.status, b.tanggal_bimbingan, b.lokasi, b.tujuan, b.hasil, b.biaya,
                        m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, ta.judul AS judul_penelitian,
                        d.nama_lengkap AS dosen_nama, d.gelar_depan, d.gelar_belakang
                 FROM bimbingan b
@@ -30,7 +30,8 @@ class AdminBimbinganSemproModel
                 WHERE b.tipe = ? AND b.deleted_at IS NULL";
         $params = [$this->type()];
         if (($filters['nama'] ?? '') !== '') {
-            $sql .= ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ?)';
+            $sql .= ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ? OR d.nama_lengkap ILIKE ?)';
+            $params[] = '%' . $filters['nama'] . '%';
             $params[] = '%' . $filters['nama'] . '%';
             $params[] = '%' . $filters['nama'] . '%';
         }
@@ -99,15 +100,36 @@ class AdminBimbinganSemproModel
         return $id;
     }
 
+    public function getNextTahapan(string $taId): int
+    {
+        if (!Uuid::isValid($taId)) return 1;
+        $stmt = $this->db->prepare('SELECT COALESCE(MAX(tahapan), 0) + 1 FROM bimbingan WHERE tugas_akhir_id = ? AND tipe = ? AND deleted_at IS NULL');
+        $stmt->execute([$taId, $this->type()]);
+        return max(1, (int) $stmt->fetchColumn());
+    }
+
     public function create(array $data): string
     {
         $task = $this->resolveTask($data['tugas_akhir_id']);
         if (!$task) throw new InvalidArgumentException('Tugas akhir tidak memiliki dosen pembimbing aktif.');
         $id = Uuid::uuid4()->toString();
+        $nextTahapan = $this->getNextTahapan((string) $task['id']);
         $stmt = $this->db->prepare("INSERT INTO bimbingan
-            (id, pembimbing_id, tugas_akhir_id, tahun_akademik_id, tahapan, status, tipe, tanggal_bimbingan, topik_bimbingan, created_at)
-            VALUES (?, ?, ?, ?, ?, 'pending', ?::enum_type_bimbingan, ?, ?, CURRENT_TIMESTAMP)");
-        $stmt->execute([$id, $this->ensurePembimbing($task), $task['id'], $task['tahun_akademik_id'], (int) $data['tahapan'], $this->type(), $data['tanggal_bimbingan'], $data['topik_bimbingan']]);
+            (id, pembimbing_id, tugas_akhir_id, tahun_akademik_id, tahapan, status, tipe, tanggal_bimbingan, lokasi, tujuan, hasil, biaya, created_at)
+            VALUES (?, ?, ?, ?, ?, 'pending', ?::enum_type_bimbingan, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)");
+        $stmt->execute([
+            $id,
+            $this->ensurePembimbing($task),
+            $task['id'],
+            $task['tahun_akademik_id'],
+            $nextTahapan,
+            $this->type(),
+            $data['tanggal_bimbingan'],
+            $data['lokasi'],
+            $data['tujuan'],
+            $data['hasil'],
+            $data['biaya'],
+        ]);
         return $id;
     }
 
@@ -118,16 +140,22 @@ class AdminBimbinganSemproModel
         $task = $this->resolveTask($data['tugas_akhir_id']);
         if (!$current || !$task) return false;
         $status = $data['status'] ?? (string) $current['status'];
-        if (!in_array($status, ['pending', 'diterima', 'ditolak'], true)) return false;
-        if ($status === 'ditolak') {
-            $catatan = trim((string) ($data['catatan'] ?? ''));
-            if ($catatan === '') return false;
-            $stmt = $this->db->prepare("UPDATE bimbingan SET pembimbing_id = ?, tugas_akhir_id = ?, tahun_akademik_id = ?, tahapan = ?, tanggal_bimbingan = ?, topik_bimbingan = ?, status = 'ditolak'::status_bimbingan, catatan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tipe = ? AND deleted_at IS NULL");
-            return $stmt->execute([$this->ensurePembimbing($task), $task['id'], $task['tahun_akademik_id'], (int) $data['tahapan'], $data['tanggal_bimbingan'], $data['topik_bimbingan'], $catatan, $id, $this->type()]);
-        }
+        if (!in_array($status, ['pending', 'diterima'], true)) return false;
         $statusLiteral = $status === 'diterima' ? 'diterima' : 'pending';
-        $stmt = $this->db->prepare("UPDATE bimbingan SET pembimbing_id = ?, tugas_akhir_id = ?, tahun_akademik_id = ?, tahapan = ?, tanggal_bimbingan = ?, topik_bimbingan = ?, status = '{$statusLiteral}'::status_bimbingan, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tipe = ? AND deleted_at IS NULL");
-        return $stmt->execute([$this->ensurePembimbing($task), $task['id'], $task['tahun_akademik_id'], (int) $data['tahapan'], $data['tanggal_bimbingan'], $data['topik_bimbingan'], $id, $this->type()]);
+        $stmt = $this->db->prepare("UPDATE bimbingan SET pembimbing_id = ?, tugas_akhir_id = ?, tahun_akademik_id = ?, tahapan = ?, tanggal_bimbingan = ?, lokasi = ?, tujuan = ?, hasil = ?, biaya = ?, status = '{$statusLiteral}'::enum_status_bimbingan, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tipe = ? AND deleted_at IS NULL");
+        return $stmt->execute([
+            $this->ensurePembimbing($task),
+            $task['id'],
+            $task['tahun_akademik_id'],
+            (int) $data['tahapan'],
+            $data['tanggal_bimbingan'],
+            $data['lokasi'],
+            $data['tujuan'],
+            $data['hasil'],
+            $data['biaya'],
+            $id,
+            $this->type(),
+        ]);
     }
 
     public function delete(string $id): bool

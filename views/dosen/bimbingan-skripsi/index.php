@@ -11,10 +11,8 @@ $filters = is_array($filters ?? null) ? $filters : [];
 
 $statusBadge = static function (string $status): string {
     return match (strtolower($status)) {
-        'diterima'  => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        'ditolak'   => 'bg-red-50 text-red-700 border-red-200',
-        'dibatalkan'=> 'bg-slate-100 text-slate-500 border-slate-200',
-        default     => 'bg-amber-50 text-amber-700 border-amber-200',
+        'diterima' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        default    => 'bg-amber-50 text-amber-700 border-amber-200',
     };
 };
 $statusLabel = static fn (string $status): string => ucfirst(strtolower($status ?: 'pending'));
@@ -41,9 +39,15 @@ $jenisLabel = 'Skripsi';
         <p class="text-sm text-slate-500 mt-0.5">Daftar bimbingan mahasiswa di bawah bimbingan Anda.</p>
       </div>
     </div>
-    <span class="inline-flex items-center gap-2 self-start sm:self-auto text-xs font-semibold text-slate-500 bg-white px-3 py-2 rounded-lg border border-slate-200 shadow-sm">
-      Total: <b class="text-slate-800"><?= count($rows) ?></b> bimbingan
-    </span>
+    <div class="flex items-center gap-3 self-start sm:self-auto">
+      <span class="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 bg-white px-3 py-2 rounded-lg border border-slate-200 shadow-sm">
+        Total: <b class="text-slate-800"><?= count($rows) ?></b> bimbingan
+      </span>
+      <a href="<?= BASE_URL . $routePath ?>/create" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold rounded-lg px-4 py-2.5 shadow-sm transition-colors duration-150 shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/50">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <span>Tambah Bimbingan</span>
+      </a>
+    </div>
   </div>
 
   <!-- 2. Flash Messages -->
@@ -101,7 +105,7 @@ $jenisLabel = 'Skripsi';
           <tr>
             <th scope="col" class="py-3.5 px-4 text-center font-semibold w-16">No</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Mahasiswa</th>
-            <th scope="col" class="py-3.5 px-6 font-semibold">Topik</th>
+            <th scope="col" class="py-3.5 px-6 font-semibold">Tujuan &amp; Lokasi</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Tanggal</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Status</th>
             <th scope="col" class="py-3.5 px-6 font-semibold text-right w-32">Aksi</th>
@@ -123,7 +127,8 @@ $jenisLabel = 'Skripsi';
               <?php
                 $status = (string) ($row['status'] ?? 'pending');
                 $id = (string) ($row['id'] ?? '');
-                $topik = (string) ($row['topik_bimbingan'] ?? '');
+                $tujuan = (string) ($row['tujuan'] ?? '');
+                $lokasi = (string) ($row['lokasi'] ?? '');
                 $judul = (string) ($row['judul_penelitian'] ?? '');
               ?>
               <tr class="hover:bg-slate-50/60 transition-colors">
@@ -133,8 +138,8 @@ $jenisLabel = 'Skripsi';
                   <div class="text-xs text-slate-400 mt-0.5">NIM <?= $escape($row['nim'] ?? '-') ?><?= !empty($row['kelas']) ? ' · ' . $escape($row['kelas']) : '' ?></div>
                 </td>
                 <td class="py-4 px-6 max-w-xs">
-                  <p class="text-slate-700 truncate" title="<?= $escape($topik) ?>"><?= $escape($topik ?: '-') ?></p>
-                  <?php if ($judul !== ''): ?><p class="text-xs text-slate-400 mt-0.5 truncate" title="<?= $escape($judul) ?>"><?= $escape($judul) ?></p><?php endif; ?>
+                  <p class="text-slate-700 truncate" title="<?= $escape($tujuan) ?>"><?= $escape($tujuan ?: '-') ?></p>
+                  <?php if ($lokasi !== ''): ?><p class="text-xs text-slate-400 mt-0.5 truncate" title="<?= $escape($lokasi) ?>">Lokasi: <?= $escape($lokasi) ?></p><?php elseif ($judul !== ''): ?><p class="text-xs text-slate-400 mt-0.5 truncate" title="<?= $escape($judul) ?>"><?= $escape($judul) ?></p><?php endif; ?>
                 </td>
                 <td class="py-4 px-6 text-slate-600 whitespace-nowrap"><?= $escape($formatDate($row['tanggal_bimbingan'] ?? null)) ?></td>
                 <td class="py-4 px-6 whitespace-nowrap">
@@ -144,11 +149,27 @@ $jenisLabel = 'Skripsi';
                 </td>
                 <td class="py-4 px-6 text-right whitespace-nowrap">
                   <?php if ($id !== ''): ?>
-                    <a href="<?= BASE_URL . $routePath . '/' . rawurlencode($id) ?>"
-                       class="inline-flex items-center gap-1.5 bg-primary hover:bg-primaryhover text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors">
-                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                      Review
-                    </a>
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <a href="<?= BASE_URL . $routePath . '/' . rawurlencode($id) ?>"
+                         class="inline-flex items-center gap-1.5 bg-primary hover:bg-primaryhover text-white text-xs font-semibold px-3 py-2 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        <?= $status === 'pending' ? 'Preview' : 'Review' ?>
+                      </a>
+                      <?php if ($status !== 'pending'): ?>
+                        <a href="<?= BASE_URL . $routePath . '/' . rawurlencode($id) ?>/edit"
+                           class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-300 transition-colors" title="Edit Bimbingan">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                          Edit
+                        </a>
+                      <?php endif; ?>
+                      <form action="<?= BASE_URL . $routePath . '/' . rawurlencode($id) ?>/delete" method="POST" class="inline" onsubmit="return confirm('Hapus bimbingan ini?')">
+                        <?= Auth::csrfField() ?>
+                        <button type="submit" class="inline-flex items-center gap-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-semibold px-3 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-200 transition-colors" title="Hapus Bimbingan">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                          Hapus
+                        </button>
+                      </form>
+                    </div>
                   <?php else: ?>
                     <span class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-400 text-xs font-semibold px-3.5 py-2 rounded-lg cursor-not-allowed">Review</span>
                   <?php endif; ?>

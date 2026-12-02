@@ -4,7 +4,7 @@ return new class {
     public function up(PDO $pdo): void
     {
         $pdo->exec("
-            CREATE TYPE status_bimbingan AS ENUM ( 'diterima', 'pending', 'ditolak' );
+            CREATE TYPE enum_status_bimbingan AS ENUM ( 'diterima', 'pending' );
             CREATE TYPE enum_type_bimbingan AS ENUM ( 'sempro', 'skripsi' );
 
             CREATE TABLE bimbingan (
@@ -15,11 +15,14 @@ return new class {
                 tahun_akademik_id UUID NOT NULL,
 
                 tahapan INTEGER NOT NULL CHECK (tahapan >= 1),
-                status status_bimbingan NOT NULL DEFAULT 'pending',
+                status enum_status_bimbingan NOT NULL DEFAULT 'pending',
                 tipe enum_type_bimbingan NOT NULL DEFAULT 'sempro',
                 tanggal_bimbingan TIMESTAMP NOT NULL,
-                topik_bimbingan VARCHAR(255) NOT NULL,
-                catatan TEXT DEFAULT NULL,
+
+                lokasi VARCHAR(255) NOT NULL,
+                tujuan TEXT NOT NULL,
+                hasil TEXT NOT NULL,
+                biaya NUMERIC(12, 2) NOT NULL DEFAULT 0,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
@@ -55,7 +58,7 @@ return new class {
     public function down(PDO $pdo): void
     {
         $pdo->exec("DROP TABLE IF EXISTS bimbingan");
-        $pdo->exec('DROP TYPE IF EXISTS status_bimbingan');
+        $pdo->exec('DROP TYPE IF EXISTS enum_status_bimbingan');
         $pdo->exec('DROP TYPE IF EXISTS enum_type_bimbingan');
     }
 };

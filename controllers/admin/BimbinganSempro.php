@@ -51,9 +51,9 @@ class BimbinganSempro
     public function store(): void
     {
         $data = $this->submittedData();
-        $errors = $this->validateData($data);
+        $errors = $this->validateData($data, false);
         if ($errors) {
-            $this->flashFormErrors($errors, $data, '/admin/sempro/bimbingan/create');
+            $this->flashFormErrors($errors, $data, '/admin/sempro/bimbingan/create' . ($data['tugas_akhir_id'] !== '' ? '?tugas_akhir_id=' . rawurlencode($data['tugas_akhir_id']) : ''));
         }
         try {
             $id = $this->model->create($data);
@@ -128,6 +128,8 @@ class BimbinganSempro
     {
         $oldJson = Auth::pullFlash('old');
         $errorsJson = Auth::pullFlash('errors');
+        $selectedTaskId = trim((string) ($_GET['tugas_akhir_id'] ?? ''));
+        $nextTahapan = (!$isEdit && $selectedTaskId !== '') ? $this->model->getNextTahapan($selectedTaskId) : 1;
         $this->load->view('views/admin/bimbingan-sempro/form.php', [
             'title' => ($isEdit ? 'Edit ' : 'Tambah ') . 'Bimbingan Sempro',
             'basePath' => '/admin/sempro/bimbingan',
@@ -136,7 +138,8 @@ class BimbinganSempro
             'old' => $oldJson ? (json_decode($oldJson, true) ?: []) : [],
             'errors' => $errorsJson ? (json_decode($errorsJson, true) ?: []) : [],
             'options' => $this->model->getOptions(),
-            'selectedTaskId' => trim((string) ($_GET['tugas_akhir_id'] ?? '')),
+            'selectedTaskId' => $selectedTaskId,
+            'nextTahapan' => $nextTahapan,
             'currentUser' => Auth::user(),
         ]);
     }
@@ -145,27 +148,37 @@ class BimbinganSempro
     {
         $date = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
         $parsed = DateTime::createFromFormat('Y-m-d\TH:i', $date);
+        $biayaRaw = trim((string) ($_POST['biaya'] ?? ''));
+        if ($biayaRaw === '') {
+            $biayaRaw = '0';
+        }
         return [
             'tugas_akhir_id' => trim((string) ($_POST['tugas_akhir_id'] ?? '')),
             'tahun_akademik_id' => trim((string) ($_POST['tahun_akademik_id'] ?? '')),
             'tahapan' => trim((string) ($_POST['tahapan'] ?? '')),
             'status' => trim((string) ($_POST['status'] ?? 'pending')),
-            'catatan' => trim((string) ($_POST['catatan'] ?? '')),
             'tanggal_bimbingan' => $parsed ? $parsed->format('Y-m-d H:i:s') : $date,
             'tanggal_input' => $date,
-            'topik_bimbingan' => trim((string) ($_POST['topik_bimbingan'] ?? '')),
+            'lokasi' => trim((string) ($_POST['lokasi'] ?? '')),
+            'tujuan' => trim((string) ($_POST['tujuan'] ?? '')),
+            'hasil' => trim((string) ($_POST['hasil'] ?? '')),
+            'biaya' => is_numeric($biayaRaw) ? number_format((float) $biayaRaw, 2, '.', '') : $biayaRaw,
         ];
     }
 
-    private function validateData(array $data): array
+    private function validateData(array $data, bool $isEdit = true): array
     {
         $errors = [];
         if ($data['tugas_akhir_id'] === '') $errors[] = 'Mahasiswa dan tugas akhir wajib dipilih.';
         if ($data['tanggal_bimbingan'] === '' || !strtotime($data['tanggal_bimbingan'])) $errors[] = 'Tanggal bimbingan wajib diisi dengan benar.';
-        if (!ctype_digit($data['tahapan']) || (int) $data['tahapan'] < 1) $errors[] = 'Tahapan harus berupa angka minimal 1.';
-        if ($data['topik_bimbingan'] === '' || mb_strlen($data['topik_bimbingan']) > 255) $errors[] = 'Topik bimbingan wajib diisi maksimal 255 karakter.';
-        if (!in_array($data['status'], ['pending', 'diterima', 'ditolak'], true)) $errors[] = 'Status bimbingan tidak valid.';
-        if ($data['status'] === 'ditolak' && $data['catatan'] === '') $errors[] = 'Catatan dosen pembimbing wajib diisi jika status ditolak.';
+        if ($isEdit && (!ctype_digit($data['tahapan']) || (int) $data['tahapan'] < 1)) $errors[] = 'Tahapan harus berupa angka minimal 1.';
+        if ($data['lokasi'] === '' || mb_strlen($data['lokasi']) > 255) $errors[] = 'Lokasi bimbingan wajib diisi maksimal 255 karakter.';
+        if ($data['tujuan'] === '') $errors[] = 'Tujuan bimbingan wajib diisi.';
+        if ($data['hasil'] === '') $errors[] = 'Hasil bimbingan wajib diisi.';
+        if ($data['biaya'] === '' || !is_numeric($data['biaya']) || (float) $data['biaya'] < 0 || (float) $data['biaya'] > 9999999999.99) {
+            $errors[] = 'Biaya bimbingan wajib diisi dengan angka valid (minimal 0).';
+        }
+        if (!in_array($data['status'], ['pending', 'diterima'], true)) $errors[] = 'Status bimbingan tidak valid.';
         return $errors;
     }
 

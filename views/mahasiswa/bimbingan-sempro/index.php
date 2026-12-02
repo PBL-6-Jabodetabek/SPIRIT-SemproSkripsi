@@ -33,17 +33,13 @@ $formatTanggal = static function (?string $value): string {
 };
 
 $statusLabels = [
-    'pending'    => 'Menunggu',
-    'diterima'   => 'Diterima',
-    'ditolak'    => 'Ditolak',
-    'dibatalkan' => 'Dibatalkan',
+    'pending'  => 'Menunggu',
+    'diterima' => 'Diterima',
 ];
 $statusBadge = static function (string $status): string {
     return match (strtolower($status)) {
-        'diterima'   => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-        'ditolak'    => 'bg-red-50 text-red-700 ring-red-600/20',
-        'dibatalkan' => 'bg-slate-100 text-slate-500 ring-slate-500/20',
-        default      => 'bg-amber-50 text-amber-700 ring-amber-600/20',
+        'diterima' => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+        default    => 'bg-amber-50 text-amber-700 ring-amber-600/20',
     };
 };
 
@@ -113,27 +109,15 @@ $unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['
 
     <!-- Banner Peringatan jika Ada Log Belum Diterima -->
     <?php if ($hasUnaccepted): ?>
-        <?php if ($unacceptedStatus === 'ditolak'): ?>
-            <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800 shadow-sm" role="alert">
-                <svg class="h-5 w-5 shrink-0 text-red-500 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
-                </svg>
-                <div class="text-sm">
-                    <p class="font-semibold">Log bimbingan tahap <?= htmlspecialchars((string) ($unacceptedBimbingan['tahapan'] ?? '')) ?> ditolak oleh dosen pembimbing.</p>
-                    <p class="mt-0.5 text-red-700">Anda belum dapat menambah bimbingan baru. Silakan periksa catatan dosen dan lakukan perbaikan (edit) pada bimbingan tersebut.</p>
-                </div>
+        <div class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800 shadow-sm" role="alert">
+            <svg class="h-5 w-5 shrink-0 text-amber-500 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+            </svg>
+            <div class="text-sm">
+                <p class="font-semibold">Log bimbingan sebelumnya masih menunggu persetujuan (Menunggu).</p>
+                <p class="mt-0.5 text-amber-700">Anda baru dapat menambahkan log bimbingan berikutnya setelah dosen pembimbing menyetujui (ACC) log bimbingan sebelumnya.</p>
             </div>
-        <?php else: ?>
-            <div class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800 shadow-sm" role="alert">
-                <svg class="h-5 w-5 shrink-0 text-amber-500 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-                </svg>
-                <div class="text-sm">
-                    <p class="font-semibold">Log bimbingan sebelumnya masih menunggu persetujuan (Menunggu).</p>
-                    <p class="mt-0.5 text-amber-700">Anda baru dapat menambahkan log bimbingan berikutnya setelah dosen pembimbing menyetujui (ACC) log bimbingan sebelumnya.</p>
-                </div>
-            </div>
-        <?php endif; ?>
+        </div>
     <?php endif; ?>
 
     <!-- Full-Width Card: Riwayat Bimbingan (Table / List) -->
@@ -152,7 +136,7 @@ $unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['
             <div>
                 <?php if ($hasUnaccepted): ?>
                     <button type="button" disabled
-                            title="<?= $unacceptedStatus === 'ditolak' ? 'Bimbingan sebelumnya ditolak, silakan edit bimbingan tersebut terlebih dahulu' : 'Bimbingan sebelumnya masih berstatus Menunggu' ?>"
+                            title="Bimbingan sebelumnya masih berstatus Menunggu"
                             class="inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-500 shadow-sm opacity-80">
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -202,9 +186,9 @@ $unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                         <tr>
                             <th scope="col" class="px-6 py-3.5">Ke-</th>
-                            <th scope="col" class="px-6 py-3.5">Waktu Pelaksanaan</th>
-                            <th scope="col" class="px-6 py-3.5">Topik Pembahasan</th>
-                            <th scope="col" class="px-6 py-3.5">Catatan Dosen</th>
+                            <th scope="col" class="px-6 py-3.5">Waktu &amp; Lokasi</th>
+                            <th scope="col" class="px-6 py-3.5">Tujuan Bimbingan</th>
+                            <th scope="col" class="px-6 py-3.5">Hasil Bimbingan</th>
                             <th scope="col" class="px-6 py-3.5 text-center">Status</th>
                             <th scope="col" class="px-6 py-3.5 text-right">Aksi</th>
                         </tr>
@@ -214,7 +198,9 @@ $unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['
                             <?php
                             $status = strtolower((string) ($item['status'] ?? 'pending'));
                             $itemId = (string) ($item['id'] ?? '');
-                            $catatan = trim((string) ($item['catatan'] ?? ''));
+                            $tujuan = trim((string) ($item['tujuan'] ?? ''));
+                            $hasil = trim((string) ($item['hasil'] ?? ''));
+                            $lokasi = trim((string) ($item['lokasi'] ?? ''));
                             $dosenItem = trim(
                                 (!empty($item['gelar_depan']) ? $item['gelar_depan'] . ' ' : '')
                                 . ($item['dosen_nama'] ?? '')
@@ -228,23 +214,22 @@ $unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4">
                                     <div class="font-medium text-slate-800"><?= htmlspecialchars($formatTanggal($item['tanggal_bimbingan'] ?? null)) ?></div>
+                                    <?php if ($lokasi !== ''): ?>
+                                        <div class="mt-0.5 text-xs text-slate-500">Lokasi: <?= htmlspecialchars($lokasi) ?></div>
+                                    <?php endif; ?>
                                     <?php if ($dosenItem !== ''): ?>
                                         <div class="mt-0.5 text-xs text-slate-400">Pembimbing: <?= htmlspecialchars($dosenItem) ?></div>
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <div class="max-w-md line-clamp-2 leading-relaxed text-slate-700" title="<?= htmlspecialchars((string) ($item['topik_bimbingan'] ?? '')) ?>">
-                                        <?= htmlspecialchars((string) ($item['topik_bimbingan'] ?? '-')) ?>
+                                    <div class="max-w-md line-clamp-2 leading-relaxed text-slate-700" title="<?= htmlspecialchars($tujuan) ?>">
+                                        <?= htmlspecialchars($tujuan !== '' ? $tujuan : '-') ?>
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">
-                                    <?php if ($catatan !== ''): ?>
-                                        <div class="max-w-xs line-clamp-2 text-xs italic text-slate-600" title="<?= htmlspecialchars($catatan) ?>">
-                                            "<?= htmlspecialchars($catatan) ?>"
-                                        </div>
-                                    <?php else: ?>
-                                        <span class="text-xs text-slate-400 italic">Belum ada catatan</span>
-                                    <?php endif; ?>
+                                    <div class="max-w-xs line-clamp-2 text-xs text-slate-600" title="<?= htmlspecialchars($hasil) ?>">
+                                        <?= htmlspecialchars($hasil !== '' ? $hasil : '-') ?>
+                                    </div>
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4 text-center">
                                     <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset <?= $statusBadge($status) ?>">
