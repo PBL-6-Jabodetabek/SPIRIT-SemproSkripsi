@@ -1,4 +1,4 @@
-    </main> <!-- End Main Content Container -->
+</main> <!-- End Main Content Container -->
 
   </div> <!-- End Main Area Wrapper -->
 
@@ -98,7 +98,8 @@ document.addEventListener('DOMContentLoaded', function () {
         dosenName.textContent = selectedOpt.dataset.advisorName || selectedOpt.dataset.dosenName || selectedOpt.textContent.trim();
 
         var quota = document.createElement('span');
-        quota.className = 'shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary';
+        // PERBAIKAN 1: Label kuota di dropdown terpilih
+        quota.className = 'inline-flex h-5 shrink-0 items-center justify-center rounded-full bg-primary/10 px-2 text-xs font-bold whitespace-nowrap text-primary';
         quota.textContent = '(' + quotaUsed + '/' + quotaMax + ')';
         quota.setAttribute('aria-label', 'Kuota terpakai ' + quotaUsed + ' dari ' + quotaMax);
 
@@ -154,7 +155,7 @@ document.addEventListener('DOMContentLoaded', function () {
           name.textContent = opt.dataset.advisorName || opt.dataset.dosenName || text;
           details.appendChild(name);
 
-          if (opt.dataset.advisorIdentity || opt.dataset.dosenIdentity) {
+          if (opt.dataset.advisorIdentity) {
             var identity = document.createElement('span');
             identity.className = 'truncate text-xs text-slate-500';
             identity.textContent = opt.dataset.advisorIdentity || opt.dataset.dosenIdentity;
@@ -162,7 +163,8 @@ document.addEventListener('DOMContentLoaded', function () {
           }
 
           var quota = document.createElement('span');
-          quota.className = 'shrink-0 rounded-full px-2 py-1 text-xs font-bold '
+          // PERBAIKAN 2: Label kuota di dalam list dropdown
+          quota.className = 'inline-flex h-6 shrink-0 items-center justify-center rounded-full px-2.5 text-xs font-bold whitespace-nowrap '
             + (opt.disabled
               ? 'bg-slate-50 text-slate-700'
               : 'bg-primary text-white');
