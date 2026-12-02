@@ -145,8 +145,8 @@ class Mahasiswa
         // Validasi NIM
         if ($nim === '') {
             $errors[] = 'NIM wajib diisi.';
-        } elseif (strlen($nim) > 20) {
-            $errors[] = 'NIM maksimal 20 karakter.';
+        } elseif (strlen($nim) > 10) {
+            $errors[] = 'NIM maksimal 10 karakter.';
         } elseif ($this->model->isNimExists($nim)) {
             $errors[] = 'NIM sudah terdaftar.';
         }
@@ -178,8 +178,8 @@ class Mahasiswa
         }
 
         // Validasi No Telepon Mahasiswa jika diisi
-        if ($noTelp !== '' && strlen($noTelp) > 20) {
-            $errors[] = 'Nomor telepon mahasiswa maksimal 20 karakter.';
+        if ($noTelp !== '' && !preg_match('/^[0-9]{12,13}$/', $noTelp)) {
+            $errors[] = 'Nomor telepon mahasiswa harus terdiri dari 12 hingga 13 digit angka.';
         }
 
         // Validasi Nama Orang Tua
@@ -307,8 +307,8 @@ class Mahasiswa
         // Validasi NIM (exclude mahasiswa id saat ini)
         if ($nim === '') {
             $errors[] = 'NIM wajib diisi.';
-        } elseif (strlen($nim) > 20) {
-            $errors[] = 'NIM maksimal 20 karakter.';
+        } elseif (strlen($nim) > 10) {
+            $errors[] = 'NIM maksimal 10 karakter.';
         } elseif ($this->model->isNimExists($nim, $id)) {
             $errors[] = 'NIM sudah digunakan oleh mahasiswa lain.';
         }
@@ -340,8 +340,8 @@ class Mahasiswa
         }
 
         // Validasi No Telepon Mahasiswa jika diisi
-        if ($noTelp !== '' && strlen($noTelp) > 20) {
-            $errors[] = 'Nomor telepon mahasiswa maksimal 20 karakter.';
+        if ($noTelp !== '' && !preg_match('/^[0-9]{12,13}$/', $noTelp)) {
+            $errors[] = 'Nomor telepon mahasiswa harus terdiri dari 12 hingga 13 digit angka.';
         }
 
         // Validasi Nama Orang Tua
