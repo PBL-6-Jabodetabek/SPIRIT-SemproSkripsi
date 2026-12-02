@@ -156,7 +156,7 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                     <div class="space-y-3">
                         <div>
                             <label for="student-name" class="mb-1 block text-xs font-semibold text-slate-600">Nama Lengkap</label>
-                            <select id="student-name" name="tugas_akhir_id" required class="<?= $inputClass ?>">
+                            <select id="student-name" name="tugas_akhir_id" data-searchable="true" required class="<?= $inputClass ?>">
                                 <option value="">-- Pilih Mahasiswa --</option>
                                 <?php foreach ($studentOptions as $opt): ?>
                                     <?php $taId = (string) ($opt['tugas_akhir_id'] ?? ''); ?>
@@ -280,7 +280,7 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                         </div>
                         <div>
                             <label for="input-lokasi" class="mb-1 block text-xs font-semibold text-slate-600">Ruangan (Luring)</label>
-                            <select id="input-lokasi" name="lokasi_id" required class="<?= $inputClass ?>">
+                            <select id="input-lokasi" name="lokasi_id" data-searchable="true" required class="<?= $inputClass ?>">
                                 <option value="">-- Pilih Ruangan --</option>
                                 <?php foreach ($lokasiOptions as $lokasi): ?>
                                     <?php $lokasiId = (int) ($lokasi['id'] ?? 0); ?>
@@ -316,7 +316,7 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                     <?php foreach (['Penguji 1 (Ketua)', 'Penguji 2', 'Penguji 3'] as $index => $label): ?>
                         <div>
                             <label for="examiner-<?= $index + 1 ?>" class="mb-1 block text-xs font-semibold text-slate-600"><?= $label ?></label>
-                            <select id="examiner-<?= $index + 1 ?>" name="penguji_ids[]" data-examiner-select required class="<?= $inputClass ?>">
+                            <select id="examiner-<?= $index + 1 ?>" name="penguji_ids[]" data-examiner-select data-searchable="true" required class="<?= $inputClass ?>">
                                 <option value="">-- Pilih Dosen Penguji --</option>
                                 <?php foreach ($examinerOptions as $examiner): ?>
                                     <?php $examinerId = (string) ($examiner['id'] ?? ''); ?>
