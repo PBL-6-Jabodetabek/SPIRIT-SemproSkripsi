@@ -165,31 +165,6 @@ if (!empty($old['tanggal_bimbingan'])) {
       </div>
     </section>
 
-    <!-- Card 3: Status (Hanya saat Edit) -->
-    <?php if ($isEdit): ?>
-      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 20h9"></path>
-              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-            </svg>
-          </div>
-          <h2 class="text-sm font-bold text-slate-800">Status Bimbingan</h2>
-        </div>
-        <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div>
-            <label for="status-display" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Status</label>
-            <select id="status-display" disabled
-                    class="block w-full bg-slate-50 border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-600 disabled:cursor-not-allowed">
-              <option selected><?= htmlspecialchars(ucfirst((string)($bimbingan['status'] ?? 'pending'))) ?></option>
-            </select>
-            <p class="mt-1.5 text-xs text-slate-400">Status hanya dapat diubah oleh dosen pembimbing.</p>
-          </div>
-        </div>
-      </section>
-    <?php endif; ?>
-
     <!-- Tombol Aksi -->
     <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
       <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan"

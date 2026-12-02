@@ -62,12 +62,28 @@ class DosenBimbinganSkripsiModel
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    public function decide(string $id, string $dosenId, string $status): bool
+    public function decide(string $id, string $dosenId, string $status, ?array $data = null): bool
     {
         if (!in_array($status, ['diterima', 'pending'], true)) {
             return false;
         }
-        $stmt = $this->db->prepare("UPDATE bimbingan SET status = ?, updated_at = CURRENT_TIMESTAMP
+        $setClause = 'status = ?, updated_at = CURRENT_TIMESTAMP';
+        $params = [$status];
+        if ($data !== null) {
+            $setClause = 'tanggal_bimbingan = ?, lokasi = ?, tujuan = ?, hasil = ?, biaya = ?, ' . $setClause;
+            $params = [
+                $data['tanggal_bimbingan'],
+                $data['lokasi'],
+                $data['tujuan'],
+                $data['hasil'],
+                $data['biaya'],
+                $status,
+            ];
+        }
+        $params[] = $id;
+        $params[] = $dosenId;
+
+        $stmt = $this->db->prepare("UPDATE bimbingan SET {$setClause}
             WHERE id = ? AND tipe = 'skripsi' AND deleted_at IS NULL AND status = 'pending'
               AND EXISTS (
                   SELECT 1 FROM pembimbing p
@@ -75,7 +91,43 @@ class DosenBimbinganSkripsiModel
                   WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL
                     AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)
               )");
-        $stmt->execute([$status, $id, $dosenId]);
+        $stmt->execute($params);
+        return $stmt->rowCount() > 0;
+    }
+
+    public function update(string $id, string $dosenId, array $data): bool
+    {
+        $status = (string) ($data['status'] ?? 'pending');
+        if (!in_array($status, ['pending', 'diterima'], true)) {
+            return false;
+        }
+        $statusLiteral = $status === 'diterima' ? 'diterima' : 'pending';
+        $stmt = $this->db->prepare("UPDATE bimbingan
+            SET tahapan = ?,
+                tanggal_bimbingan = ?,
+                lokasi = ?,
+                tujuan = ?,
+                hasil = ?,
+                biaya = ?,
+                status = '{$statusLiteral}'::enum_status_bimbingan,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND tipe = 'skripsi' AND deleted_at IS NULL
+              AND EXISTS (
+                  SELECT 1 FROM pembimbing p
+                  JOIN tugas_akhir ta ON ta.id = bimbingan.tugas_akhir_id AND ta.deleted_at IS NULL
+                  WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                    AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)
+              )");
+        $stmt->execute([
+            (int) $data['tahapan'],
+            $data['tanggal_bimbingan'],
+            $data['lokasi'],
+            $data['tujuan'],
+            $data['hasil'],
+            $data['biaya'],
+            $id,
+            $dosenId,
+        ]);
         return $stmt->rowCount() > 0;
     }
 }

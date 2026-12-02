@@ -35,10 +35,16 @@ $inisial = $inisial !== '' ? $inisial : 'MH';
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
       <span>Kembali ke Daftar</span>
     </a>
-    <span class="inline-flex items-center gap-2 self-start sm:self-auto px-2.5 py-1 rounded-full text-xs font-semibold border <?= $statusClass ?>">
-      <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-      <?= $escape(ucfirst($status ?: 'pending')) ?>
-    </span>
+    <div class="flex items-center gap-2.5 self-start sm:self-auto">
+      <span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold border <?= $statusClass ?>">
+        <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+        <?= $escape(ucfirst($status ?: 'pending')) ?>
+      </span>
+      <a href="<?= BASE_URL . $routePath . '/' . rawurlencode((string) ($data['id'] ?? '')) ?>/edit" class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+        Edit
+      </a>
+    </div>
   </div>
 
   <!-- Flash Messages -->
@@ -123,31 +129,57 @@ $inisial = $inisial !== '' ? $inisial : 'MH';
         <h2 class="text-sm font-bold text-slate-800">Tujuan, Hasil &amp; Keputusan</h2>
       </div>
       <div class="p-6 space-y-4">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Tujuan Bimbingan</p>
-          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-700 leading-relaxed">
-            <?= !empty($data['tujuan']) ? nl2br($escape($data['tujuan'])) : '<span class="text-slate-400 italic">-</span>' ?>
-          </div>
-        </div>
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Hasil Bimbingan</p>
-          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-700 leading-relaxed">
-            <?= !empty($data['hasil']) ? nl2br($escape($data['hasil'])) : '<span class="text-slate-400 italic">-</span>' ?>
-          </div>
-        </div>
-
         <?php if ($status === 'pending'): ?>
-          <div class="pt-4 border-t border-slate-100">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Review Bimbingan</p>
-            <form method="post" action="<?= BASE_URL . $routePath . '/' . rawurlencode((string) ($data['id'] ?? '')) . '/terima' ?>">
-              <?= Auth::csrfField() ?>
+          <?php
+            $rawTgl = (string) ($data['tanggal_bimbingan'] ?? '');
+            $tglInputVal = $rawTgl !== '' ? date('Y-m-d\TH:i', strtotime($rawTgl)) : date('Y-m-d\TH:i');
+            $biayaInputVal = isset($data['biaya']) && $data['biaya'] !== '' ? (string) $data['biaya'] : '0';
+          ?>
+          <form method="post" action="<?= BASE_URL . $routePath . '/' . rawurlencode((string) ($data['id'] ?? '')) . '/terima' ?>" class="space-y-4">
+            <?= Auth::csrfField() ?>
+            <p class="text-xs text-slate-500">Anda dapat mengubah data bimbingan di bawah ini sebelum menerima. Baik diubah maupun tidak, status bimbingan akan menjadi <strong>Diterima</strong>.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="review-tanggal" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Tanggal &amp; Waktu <span class="text-red-500">*</span></label>
+                <input id="review-tanggal" type="datetime-local" name="tanggal_bimbingan" required value="<?= $escape($tglInputVal) ?>" class="block w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              </div>
+              <div>
+                <label for="review-biaya" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Biaya (Rp)</label>
+                <input id="review-biaya" type="number" step="0.01" min="0" name="biaya" value="<?= $escape($biayaInputVal) ?>" class="block w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              </div>
+            </div>
+            <div>
+              <label for="review-lokasi" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Lokasi Bimbingan <span class="text-red-500">*</span></label>
+              <input id="review-lokasi" type="text" maxlength="255" name="lokasi" required value="<?= $escape($data['lokasi'] ?? '') ?>" class="block w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+            </div>
+            <div>
+              <label for="review-tujuan" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Tujuan Bimbingan <span class="text-red-500">*</span></label>
+              <textarea id="review-tujuan" name="tujuan" rows="3" required class="block w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"><?= $escape($data['tujuan'] ?? '') ?></textarea>
+            </div>
+            <div>
+              <label for="review-hasil" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Hasil Bimbingan <span class="text-red-500">*</span></label>
+              <textarea id="review-hasil" name="hasil" rows="3" required class="block w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"><?= $escape($data['hasil'] ?? '') ?></textarea>
+            </div>
+            <div class="pt-2 border-t border-slate-100">
               <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 Terima Bimbingan
               </button>
-            </form>
-          </div>
+            </div>
+          </form>
         <?php else: ?>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Tujuan Bimbingan</p>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-700 leading-relaxed">
+              <?= !empty($data['tujuan']) ? nl2br($escape($data['tujuan'])) : '<span class="text-slate-400 italic">-</span>' ?>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Hasil Bimbingan</p>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-700 leading-relaxed">
+              <?= !empty($data['hasil']) ? nl2br($escape($data['hasil'])) : '<span class="text-slate-400 italic">-</span>' ?>
+            </div>
+          </div>
           <div class="mt-5 pt-5 border-t border-slate-100">
             <p class="text-xs text-slate-500">Bimbingan ini sudah direview dengan status <span class="font-semibold text-slate-700"><?= $escape(ucfirst($status)) ?></span>.</p>
           </div>

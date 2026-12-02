@@ -189,10 +189,14 @@ Route::group('/dosen/skripsi/pengajuan', function () {
 
 Route::get('/dosen/mahasiswa-bimbingan', 'dosen/MahasiswaBimbingan@index');
 Route::get('/dosen/sempro/bimbingan', 'dosen/BimbinganSempro@index');
+Route::get('/dosen/sempro/bimbingan/{id}/edit', 'dosen/BimbinganSempro@edit');
+Route::post('/dosen/sempro/bimbingan/{id}/update', 'dosen/BimbinganSempro@update');
 Route::get('/dosen/sempro/bimbingan/{id}', 'dosen/BimbinganSempro@detail');
 Route::post('/dosen/sempro/bimbingan/{id}/terima', 'dosen/BimbinganSempro@accept');
 Route::post('/dosen/sempro/bimbingan/{id}/tolak', 'dosen/BimbinganSempro@reject');
 Route::get('/dosen/skripsi/bimbingan', 'dosen/BimbinganSkripsi@index');
+Route::get('/dosen/skripsi/bimbingan/{id}/edit', 'dosen/BimbinganSkripsi@edit');
+Route::post('/dosen/skripsi/bimbingan/{id}/update', 'dosen/BimbinganSkripsi@update');
 Route::get('/dosen/skripsi/bimbingan/{id}', 'dosen/BimbinganSkripsi@detail');
 Route::post('/dosen/skripsi/bimbingan/{id}/terima', 'dosen/BimbinganSkripsi@accept');
 Route::post('/dosen/skripsi/bimbingan/{id}/tolak', 'dosen/BimbinganSkripsi@reject');

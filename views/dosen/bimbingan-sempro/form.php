@@ -126,7 +126,6 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
             <option value="diterima" <?= $status === 'diterima' ? 'selected' : '' ?>>Diterima</option>
           </select>
         </div>
-        </div>
       </div>
       <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
         <a href="<?= BASE_URL . $routePath ?>" class="inline-flex items-center justify-center px-5 py-2.5 bg-white border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 transition">Batal</a>
