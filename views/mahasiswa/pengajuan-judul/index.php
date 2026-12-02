@@ -388,10 +388,11 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
                     $terpakai = (int) ($dosen['bimbingan_terpakai'] ?? 0);
                     $kuota = (int) ($dosen['kuota_bimbingan'] ?? 0);
                     $isFull = !empty($dosen['is_full']);
+                    $advisorIdentity = !empty($dosen['nidn']) ? 'NIDN ' . $dosen['nidn'] : (!empty($dosen['nip']) ? 'NIP ' . $dosen['nip'] : '');
                     $quotaSuffix = $kuota > 0 ? " ({$terpakai}/{$kuota})" : '';
-                    $advisorLabel = trim($namaGelar . $quotaSuffix . (!empty($dosen['nidn']) ? ' — NIDN ' . $dosen['nidn'] : (!empty($dosen['nip']) ? ' — NIP ' . $dosen['nip'] : '')));
+                    $advisorLabel = trim($namaGelar . $quotaSuffix . ($advisorIdentity !== '' ? ' — ' . $advisorIdentity : ''));
                     ?>
-                    <option value="<?= htmlspecialchars($dosen['id']) ?>" <?= $isFull ? 'disabled' : '' ?> <?= (!$isFull && ($oldAdvisors[$i] ?? '') === $dosen['id']) ? 'selected' : '' ?>><?= htmlspecialchars($advisorLabel) ?></option>
+                    <option value="<?= htmlspecialchars($dosen['id']) ?>" data-advisor-name="<?= htmlspecialchars($namaGelar) ?>" data-advisor-identity="<?= htmlspecialchars($advisorIdentity) ?>" data-quota-used="<?= $terpakai ?>" data-quota-max="<?= $kuota ?>" <?= $isFull ? 'disabled' : '' ?> <?= (!$isFull && ($oldAdvisors[$i] ?? '') === $dosen['id']) ? 'selected' : '' ?>><?= htmlspecialchars($advisorLabel) ?></option>
                   <?php endforeach; ?>
                 </select>
               </div>

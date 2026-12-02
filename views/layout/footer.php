@@ -91,16 +91,55 @@ document.addEventListener('DOMContentLoaded', function () {
         var li = document.createElement('li');
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.textContent = text;
         btn.disabled = opt.disabled;
 
         var isSelected = opt.value === select.value;
-        btn.className = 'flex w-full items-center px-3.5 py-2 text-left text-xs transition '
-          + (opt.disabled
-            ? 'cursor-not-allowed text-slate-300 bg-slate-50/50'
-            : (isSelected
-              ? 'bg-primary/10 font-semibold text-primary'
-              : 'text-slate-700 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none'));
+        var hasAdvisorQuota = select.hasAttribute('data-advisor-select')
+          && Number(opt.dataset.quotaMax) > 0;
+
+        if (hasAdvisorQuota) {
+          btn.className = 'flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-xs transition '
+            + (opt.disabled
+              ? 'cursor-not-allowed bg-slate-50/50'
+              : (isSelected
+                ? 'bg-primary/10 text-primary'
+                : 'text-slate-700 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none'));
+
+          // Advisor option layout: name and identifier on the left, quota badge on the right.
+          var details = document.createElement('span');
+          details.className = 'flex min-w-0 flex-col gap-1';
+
+          var name = document.createElement('span');
+          name.className = 'truncate font-semibold ' + (opt.disabled ? 'text-slate-400' : '');
+          name.textContent = opt.dataset.advisorName || text;
+          details.appendChild(name);
+
+          if (opt.dataset.advisorIdentity) {
+            var identity = document.createElement('span');
+            identity.className = 'truncate text-xs text-slate-500';
+            identity.textContent = opt.dataset.advisorIdentity;
+            details.appendChild(identity);
+          }
+
+          var quota = document.createElement('span');
+          quota.className = 'shrink-0 rounded-full px-2 py-1 text-xs font-bold '
+            + (opt.disabled
+              ? 'bg-slate-50 text-slate-700'
+              : 'bg-primary text-white');
+          quota.textContent = 'Kuota ' + opt.dataset.quotaUsed + '/' + opt.dataset.quotaMax;
+          quota.setAttribute('aria-label', 'Kuota terpakai ' + opt.dataset.quotaUsed + ' dari ' + opt.dataset.quotaMax);
+
+          btn.appendChild(details);
+          btn.appendChild(quota);
+        } else {
+          btn.textContent = text;
+          btn.className = 'flex w-full items-center px-3.5 py-2 text-left text-xs transition '
+            + (opt.disabled
+              ? 'cursor-not-allowed text-slate-300 bg-slate-50/50'
+              : (isSelected
+                ? 'bg-primary/10 font-semibold text-primary'
+                : 'text-slate-700 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none'));
+        }
 
         btn.addEventListener('click', function () {
           if (opt.disabled) return;
