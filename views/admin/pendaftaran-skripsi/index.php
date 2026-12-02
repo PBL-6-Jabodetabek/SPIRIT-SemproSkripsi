@@ -6,20 +6,22 @@ require_once __DIR__ . '/../../layout/header.php';
 
 $registrations = is_array($registrations ?? null) ? $registrations : [];
 $summary = is_array($summary ?? null) ? $summary : [
-    'total'                          => count($registrations),
-    'Siap Dijadwalkan'               => 0,
-    'Menunggu Verifikasi Sertifikat' => 0,
-    'Menunggu Persetujuan Pembimbing'=> 0,
-    'Jadwal Ditentukan'              => 0,
+    'total'                           => count($registrations),
+    'Siap Dijadwalkan'                => 0,
+    'Belum Daftar Sidang'             => 0,
+    'Menunggu Verifikasi Sertifikat'  => 0,
+    'Menunggu Persetujuan Pembimbing' => 0,
+    'Jadwal Ditentukan'               => 0,
 ];
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
 $statusStyles = [
-    'Siap Dijadwalkan'               => 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    'Menunggu Verifikasi Sertifikat' => 'border-amber-200 bg-amber-50 text-amber-800',
-    'Menunggu Persetujuan Pembimbing'=> 'border-blue-200 bg-blue-50 text-blue-800',
-    'Jadwal Ditentukan'              => 'border-purple-200 bg-purple-50 text-purple-700',
-    'Menunggu Verifikasi'            => 'border-slate-200 bg-slate-50 text-slate-700',
+    'Siap Dijadwalkan'                => 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    'Belum Daftar Sidang'             => 'border-sky-200 bg-sky-50 text-sky-800',
+    'Menunggu Verifikasi Sertifikat'  => 'border-amber-200 bg-amber-50 text-amber-800',
+    'Menunggu Persetujuan Pembimbing' => 'border-blue-200 bg-blue-50 text-blue-800',
+    'Jadwal Ditentukan'               => 'border-purple-200 bg-purple-50 text-purple-700',
+    'Menunggu Verifikasi'             => 'border-slate-200 bg-slate-50 text-slate-700',
 ];
 ?>
 
