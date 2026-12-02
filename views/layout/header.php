@@ -908,7 +908,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                   $nUrl = $notifTargetUrl((string) ($nItem['tipe'] ?? ''), $role);
                   ?>
                   <li>
-                    <a href="<?= htmlspecialchars($nUrl, ENT_QUOTES, 'UTF-8') ?>" class="flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus:bg-slate-50 focus:outline-none">
+                    <a href="<?= htmlspecialchars($nUrl, ENT_QUOTES, 'UTF-8') ?>"
+                       data-notif-id="<?= htmlspecialchars((string) ($nItem['id'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                       class="flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus:bg-slate-50 focus:outline-none">
                       <span class="notif-item-dot mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary"></span>
                       <div class="min-w-0 flex-1">
                         <p class="text-xs font-semibold text-slate-800 leading-snug">
@@ -935,15 +937,44 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
           var dot = document.getElementById('notifBadgeDot');
           var countPill = document.getElementById('notifCountPill');
           var markReadBtn = document.getElementById('btnMarkAllNotifRead');
-          var storageKey = 'spirit_notif_read_<?= htmlspecialchars((string) ($currentUser['id'] ?? 'guest'), ENT_QUOTES, 'UTF-8') ?>';
+          var storageKey = 'spirit_notif_read_ids_<?= htmlspecialchars((string) ($currentUser['id'] ?? 'guest'), ENT_QUOTES, 'UTF-8') ?>';
 
           if (!wrapper || !toggleBtn || !popover) return;
 
-          if (localStorage.getItem(storageKey) === '1') {
-            if (dot) dot.classList.add('hidden');
-            if (countPill) countPill.classList.add('hidden');
-            popover.querySelectorAll('.notif-item-dot').forEach(function (el) { el.classList.add('opacity-25'); });
+          function getReadIds() {
+            try {
+              var parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
+              return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+              return [];
+            }
           }
+
+          function saveReadIds(ids) {
+            localStorage.setItem(storageKey, JSON.stringify(ids));
+          }
+
+          function syncNotificationState() {
+            var readIds = getReadIds();
+            var links = Array.from(popover.querySelectorAll('a[data-notif-id]'));
+            var unreadCount = 0;
+
+            links.forEach(function (link) {
+              var id = link.dataset.notifId || '';
+              var isRead = id !== '' && readIds.indexOf(id) !== -1;
+              var itemDot = link.querySelector('.notif-item-dot');
+              if (itemDot) itemDot.classList.toggle('opacity-25', isRead);
+              if (!isRead) unreadCount++;
+            });
+
+            if (dot) dot.classList.toggle('hidden', unreadCount === 0);
+            if (countPill) {
+              countPill.textContent = String(unreadCount);
+              countPill.classList.toggle('hidden', unreadCount === 0);
+            }
+          }
+
+          syncNotificationState();
 
           toggleBtn.addEventListener('click', function (e) {
             e.stopPropagation();
@@ -954,12 +985,29 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
 
           if (markReadBtn) {
             markReadBtn.addEventListener('click', function () {
-              localStorage.setItem(storageKey, '1');
-              if (dot) dot.classList.add('hidden');
-              if (countPill) countPill.classList.add('hidden');
-              popover.querySelectorAll('.notif-item-dot').forEach(function (el) { el.classList.add('opacity-25'); });
+              var readIds = getReadIds();
+              popover.querySelectorAll('a[data-notif-id]').forEach(function (link) {
+                var id = link.dataset.notifId || '';
+                if (id !== '' && readIds.indexOf(id) === -1) readIds.push(id);
+              });
+              saveReadIds(readIds);
+              syncNotificationState();
             });
           }
+
+          popover.querySelectorAll('a[data-notif-id]').forEach(function (link) {
+            link.addEventListener('click', function () {
+              var id = link.dataset.notifId || '';
+              if (id !== '') {
+                var readIds = getReadIds();
+                if (readIds.indexOf(id) === -1) {
+                  readIds.push(id);
+                  saveReadIds(readIds);
+                }
+              }
+              syncNotificationState();
+            });
+          });
 
           document.addEventListener('click', function (e) {
             if (!wrapper.contains(e.target)) {
