@@ -29,7 +29,7 @@ $buildPageUrl = function (int $targetPage) use ($search, $perPageValue): string 
         <div class="flex items-center gap-3">
             <h1 class="text-xl font-bold text-slate-800 tracking-tight">Program Studi</h1>
             <span class="text-sm text-slate-400 pl-3.5 border-l border-slate-200 font-medium hidden sm:inline-block">
-                Semester Ganjil 2025/2026
+                <?= htmlspecialchars($activeTaText ?? 'Data Master', ENT_QUOTES, 'UTF-8') ?>
             </span>
         </div>
 

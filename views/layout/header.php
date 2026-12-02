@@ -788,10 +788,23 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
     <header class="h-20 bg-white border-b border-slate-200 px-6 lg:px-8 flex items-center justify-between shrink-0 shadow-sm z-10">
       
       <!-- Left: Title & Subtitle -->
+      <?php
+      global $conn;
+      $activeTaText = 'Portal Tugas Akhir';
+      if (isset($conn) && $conn instanceof PDO) {
+          try {
+              $taHdrStmt = $conn->query('SELECT tahun, semester FROM tahun_akademik WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY tahun DESC LIMIT 1');
+              $taHdrRow = $taHdrStmt ? $taHdrStmt->fetch(PDO::FETCH_ASSOC) : false;
+              if (is_array($taHdrRow) && !empty($taHdrRow['tahun'])) {
+                  $activeTaText = 'Tahun Akademik ' . (string) $taHdrRow['tahun'] . ' / ' . ucfirst((string) ($taHdrRow['semester'] ?? ''));
+              }
+          } catch (Throwable $e) {}
+      }
+      ?>
       <div class="flex items-center gap-4">
         <h1 class="text-xl font-bold text-slate-800 tracking-tight"><?= htmlspecialchars($pageTitle) ?></h1>
         <span class="text-sm text-slate-400 pl-4 border-l-2 border-slate-200 font-medium hidden sm:inline-block">
-          Tahun Akademik 2025/2026
+          <?= htmlspecialchars($activeTaText, ENT_QUOTES, 'UTF-8') ?>
         </span>
       </div>
       

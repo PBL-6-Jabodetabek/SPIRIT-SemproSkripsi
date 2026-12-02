@@ -4,12 +4,7 @@ $title = 'Hasil Seminar Proposal - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
-$results = [
-    ['nama' => 'Bagas Wicaksono', 'nim' => '2307411001', 'judul' => 'Sistem Rekomendasi Topik Tugas Akhir Berbasis Web', 'jadwal' => '23 Nov 2026 · 09.00 WIB', 'nilai' => 425, 'status' => 'Lulus dengan Revisi', 'tahun' => '2026/2027', 'catatan' => 'Perjelas rumusan masalah pada Bab I dan lengkapi sumber primer.'],
-    ['nama' => 'Nadia Putri', 'nim' => '2307411008', 'judul' => 'Analisis Sentimen Ulasan Layanan Akademik', 'jadwal' => '21 Nov 2026 · 13.00 WIB', 'nilai' => 380, 'status' => 'Tidak Lulus', 'tahun' => '2026/2027', 'catatan' => 'Perkuat landasan teori dan sesuaikan metode pengujian dengan tujuan penelitian.'],
-    ['nama' => 'Rizky Pratama', 'nim' => '2207411012', 'judul' => 'Aplikasi Monitoring Bimbingan Tugas Akhir', 'jadwal' => '18 Nov 2026 · 10.00 WIB', 'nilai' => 445, 'status' => 'Lulus dengan Revisi', 'tahun' => '2026/2027', 'catatan' => 'Tambahkan penjelasan batasan sistem dan dokumentasi alur utama.'],
-    ['nama' => 'Siti Rahmawati', 'nim' => '2207411020', 'judul' => 'Klasifikasi Dokumen Akademik Menggunakan NLP', 'jadwal' => '12 Okt 2026 · 09.00 WIB', 'nilai' => 410, 'status' => 'Lulus dengan Revisi', 'tahun' => '2025/2026', 'catatan' => 'Jelaskan proses prapemrosesan data dan alasan pemilihan model.'],
-];
+$results = is_array($results ?? null) ? $results : [];
 $statusClass = static fn (string $status): string => $status === 'Lulus dengan Revisi' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800';
 ?>
 
