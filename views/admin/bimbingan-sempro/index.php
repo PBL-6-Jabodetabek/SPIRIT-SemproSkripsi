@@ -65,19 +65,43 @@ $dosenName = static function (array $row): string {
     </div>
   <?php endif; ?>
 
-  <!-- 3. Search & Summary -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div class="relative w-full sm:w-80">
-      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-      </span>
-      <input id="bimbingan-search" type="search" placeholder="Cari mahasiswa atau dosen..."
-             class="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
+  <!-- 3. Filter Card -->
+  <form method="get" action="<?= BASE_URL . $bimbinganRoute ?>" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="lg:col-span-2">
+        <label for="filter-nama" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mahasiswa / Dosen</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          </span>
+          <input id="filter-nama" type="search" name="nama" value="<?= $escape($filters['nama'] ?? '') ?>" placeholder="Cari nama mahasiswa, NIM, atau dosen..."
+                 class="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
+        </div>
+      </div>
+      <div>
+        <label for="filter-tanggal" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tanggal</label>
+        <input id="filter-tanggal" type="date" name="tanggal" value="<?= $escape($filters['tanggal'] ?? '') ?>"
+               class="block w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
+      </div>
+      <div>
+        <label for="filter-tahapan" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tahapan</label>
+        <input id="filter-tahapan" type="number" min="1" name="tahapan" value="<?= $escape($filters['tahapan'] ?? '') ?>" placeholder="Semua"
+               class="block w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
+      </div>
     </div>
-    <span class="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs font-semibold text-slate-500 bg-white px-3 py-2 rounded-lg border border-slate-200 shadow-sm">
-      Total Data: <b class="text-slate-800"><?= count($rows) ?></b> bimbingan
-    </span>
-  </div>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-4 border-t border-slate-100">
+      <span class="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs font-semibold text-slate-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+        Total Data: <b class="text-slate-800"><?= count($rows) ?></b> bimbingan
+      </span>
+      <div class="flex items-center justify-end gap-2">
+        <a href="<?= BASE_URL . $bimbinganRoute ?>" class="inline-flex items-center justify-center px-4 py-2.5 bg-white border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 transition">Reset</a>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-primary hover:bg-primaryhover text-white text-sm font-semibold rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+          Terapkan Filter
+        </button>
+      </div>
+    </div>
+  </form>
 
   <!-- 4. Table Card -->
   <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
@@ -179,35 +203,5 @@ $dosenName = static function (array $row): string {
   </div>
 
 </div>
-
-<script>
-(() => {
-  const search = document.getElementById('bimbingan-search');
-  const rows = Array.from(document.querySelectorAll('[data-bimbingan-row]'));
-  const empty = document.getElementById('empty-row');
-  const info = document.getElementById('pagination-info');
-  if (!search || !rows.length) return;
-
-  const render = () => {
-    const query = search.value.trim().toLowerCase();
-    let visible = 0;
-    rows.forEach((row) => {
-      const match = (row.dataset.search || '').toLowerCase().includes(query);
-      row.classList.toggle('hidden', !match);
-      if (match) {
-        visible++;
-        const number = row.querySelector('[data-row-number]');
-        if (number) number.textContent = String(visible);
-      }
-    });
-    empty.classList.toggle('hidden', visible > 0);
-    info.textContent = visible
-      ? `Menampilkan ${visible} data bimbingan.`
-      : 'Menampilkan 0 data bimbingan.';
-  };
-
-  search.addEventListener('input', render);
-})();
-</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

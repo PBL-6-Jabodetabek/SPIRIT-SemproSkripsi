@@ -30,7 +30,8 @@ class AdminBimbinganSemproModel
                 WHERE b.tipe = ? AND b.deleted_at IS NULL";
         $params = [$this->type()];
         if (($filters['nama'] ?? '') !== '') {
-            $sql .= ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ?)';
+            $sql .= ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ? OR d.nama_lengkap ILIKE ?)';
+            $params[] = '%' . $filters['nama'] . '%';
             $params[] = '%' . $filters['nama'] . '%';
             $params[] = '%' . $filters['nama'] . '%';
         }
