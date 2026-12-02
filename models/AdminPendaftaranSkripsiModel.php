@@ -323,7 +323,7 @@ class AdminPendaftaranSkripsiModel
         }
 
         // Status umum pendaftaran
-        $statusPendaftaran = $this->resolveDisplayStatus($jadwal !== null, $statusTa, $certSummary, $decisionInfo);
+        $statusPendaftaran = $this->resolveDisplayStatus($jadwal !== null, (string) ($row['status'] ?? ''), $certSummary, $decisionInfo);
 
         // Log Aktivitas Skripsi
         $logStmt = $this->db->prepare("
