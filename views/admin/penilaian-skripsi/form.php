@@ -206,16 +206,46 @@ $formAction = $isEdit
                         </div>
 
                         <div class="border-t border-slate-100 px-6 py-5 space-y-4">
-                            <div>
-                                <label for="revision-<?= $memberIndex ?>" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Catatan Revisi</label>
-                                <textarea
-                                    id="revision-<?= $memberIndex ?>"
-                                    name="revision[<?= $escape($memberTaId) ?>]"
-                                    rows="3"
-                                    placeholder="Tuliskan catatan revisi untuk mahasiswa ini..."
-                                    class="<?= $inputClass ?> resize-y"
-                                ><?= $escape($member['revision'] ?? '') ?></textarea>
-                            </div>
+                            <?php if (!empty($member['assessors'])): ?>
+                                <div class="space-y-3">
+                                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-600">Catatan Penguji &amp; Pembimbing</p>
+                                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                        <?php foreach ($member['assessors'] as $aIdx => $assessor): ?>
+                                            <?php
+                                            $aDosenId = (string) ($assessor['dosen_id'] ?? '');
+                                            $aNote = (string) ($assessor['catatan_revisi'] ?? '');
+                                            if ($aNote === '' && !empty($assessor['is_chair'])) {
+                                                $aNote = (string) ($member['revision'] ?? '');
+                                            }
+                                            ?>
+                                            <div>
+                                                <label for="assessor-rev-<?= $memberIndex ?>-<?= $aIdx ?>" class="mb-1.5 block text-xs font-semibold text-slate-700">
+                                                    <?= $escape($assessor['peran'] ?? '-') ?>
+                                                    <span class="font-normal text-slate-500">(<?= $escape($assessor['nama'] ?? '-') ?>)</span>
+                                                </label>
+                                                <textarea
+                                                    id="assessor-rev-<?= $memberIndex ?>-<?= $aIdx ?>"
+                                                    name="assessor_revisions[<?= $escape($memberTaId) ?>][<?= $escape($aDosenId) ?>]"
+                                                    rows="3"
+                                                    placeholder="Tuliskan catatan <?= $escape(strtolower((string) ($assessor['peran'] ?? 'penguji'))) ?>..."
+                                                    class="<?= $inputClass ?> resize-y"
+                                                ><?= $escape($aNote) ?></textarea>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            <?php else: ?>
+                                <div>
+                                    <label for="revision-<?= $memberIndex ?>" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Catatan Revisi</label>
+                                    <textarea
+                                        id="revision-<?= $memberIndex ?>"
+                                        name="revision[<?= $escape($memberTaId) ?>]"
+                                        rows="3"
+                                        placeholder="Tuliskan catatan revisi untuk mahasiswa ini..."
+                                        class="<?= $inputClass ?> resize-y"
+                                    ><?= $escape($member['revision'] ?? '') ?></textarea>
+                                </div>
+                            <?php endif; ?>
                             <?php $memberDecision = trim((string) ($member['keputusan_final'] ?? '')); ?>
                             <div>
                                 <label for="decision-<?= $memberIndex ?>" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Keputusan Sidang (Saat Status Final)</label>

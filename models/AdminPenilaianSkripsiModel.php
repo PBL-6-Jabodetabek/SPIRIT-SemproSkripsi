@@ -478,7 +478,8 @@ class AdminPenilaianSkripsiModel
         array $revisionsInput,
         string $mode = 'final',
         bool $isCreate = false,
-        array $decisionsInput = []
+        array $decisionsInput = [],
+        array $assessorRevisionsInput = []
     ): void {
         if (!Uuid::isValid($jadwalId) || !Uuid::isValid($adminUserId)) {
             throw new RuntimeException('Data penilaian tidak valid.');
@@ -581,9 +582,9 @@ class AdminPenilaianSkripsiModel
             ];
 
             if ($mode === 'final') {
-                $this->saveFinalAssessmentByAdmin($context, $adminUserId, $chairDosenId, $examiners, $scoresInput, $revisionsInput, $decisionsInput);
+                $this->saveFinalAssessmentByAdmin($context, $adminUserId, $chairDosenId, $examiners, $scoresInput, $revisionsInput, $decisionsInput, $assessorRevisionsInput);
             } else {
-                $this->saveDraftAssessmentByAdmin($context, $adminUserId, $chairDosenId, $examiners, $scoresInput, $revisionsInput);
+                $this->saveDraftAssessmentByAdmin($context, $adminUserId, $chairDosenId, $examiners, $scoresInput, $revisionsInput, $assessorRevisionsInput);
                 if ($wasClosed) {
                     $this->reopenClosedSessionToDraft($jadwalId, $memberRows, $adminUserId);
                 }
@@ -606,7 +607,8 @@ class AdminPenilaianSkripsiModel
         string $chairDosenId,
         array $examiners,
         array $scoresInput,
-        array $revisionsInput
+        array $revisionsInput,
+        array $assessorRevisionsInput = []
     ): void {
         $schedule = $context['schedule'];
         $jadwalId = (string) $schedule['jadwal_id'];
@@ -620,7 +622,11 @@ class AdminPenilaianSkripsiModel
             $chairPengujiId = $this->syncExaminersForMember($memberTaId, $examiners, $chairDosenId);
 
             $memberScores = is_array($scoresInput[$memberTaId] ?? null) ? $scoresInput[$memberTaId] : [];
+            $memberAssessorNotes = is_array($assessorRevisionsInput[$memberTaId] ?? null) ? $assessorRevisionsInput[$memberTaId] : [];
             $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
+            if ($revisionNote === '' && isset($memberAssessorNotes[$chairDosenId])) {
+                $revisionNote = trim((string) $memberAssessorNotes[$chairDosenId]);
+            }
 
             $filledCount = 0;
             foreach ($components as $component) {
@@ -702,7 +708,8 @@ class AdminPenilaianSkripsiModel
         array $examiners,
         array $scoresInput,
         array $revisionsInput,
-        array $decisionsInput = []
+        array $decisionsInput = [],
+        array $assessorRevisionsInput = []
     ): void {
         $schedule = $context['schedule'];
         $jadwalId = (string) $schedule['jadwal_id'];
@@ -723,7 +730,11 @@ class AdminPenilaianSkripsiModel
             $memberTaId = (string) $member['tugas_akhir_id'];
             $memberName = (string) $member['nama_lengkap'];
             $memberScores = is_array($scoresInput[$memberTaId] ?? null) ? $scoresInput[$memberTaId] : [];
+            $memberAssessorNotes = is_array($assessorRevisionsInput[$memberTaId] ?? null) ? $assessorRevisionsInput[$memberTaId] : [];
             $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
+            if ($revisionNote === '' && isset($memberAssessorNotes[$chairDosenId])) {
+                $revisionNote = trim((string) $memberAssessorNotes[$chairDosenId]);
+            }
             $decision = trim((string) ($decisionsInput[$memberTaId] ?? ''));
 
             $allowedDecisions = ['', 'Lulus', 'Lulus dengan Revisi', 'Tidak Lulus'];
@@ -874,7 +885,18 @@ class AdminPenilaianSkripsiModel
             if ($preservePanelBreakdown) {
                 $snapshotData['total_sum_4_assessors'] = $prevSnap['total_sum_4_assessors'] ?? null;
                 $snapshotData['assessor_count'] = $prevSnap['assessor_count'] ?? 4;
-                $snapshotData['assessors'] = $prevSnap['assessors'];
+                $memberAssessorNotes = is_array($assessorRevisionsInput[$memberTaId] ?? null) ? $assessorRevisionsInput[$memberTaId] : [];
+                $updatedAssessors = $prevSnap['assessors'];
+                if (!empty($memberAssessorNotes)) {
+                    foreach ($updatedAssessors as &$ua) {
+                        $uaDosenId = (string) ($ua['dosen_id'] ?? '');
+                        if ($uaDosenId !== '' && array_key_exists($uaDosenId, $memberAssessorNotes)) {
+                            $ua['catatan_revisi'] = trim((string) $memberAssessorNotes[$uaDosenId]);
+                        }
+                    }
+                    unset($ua);
+                }
+                $snapshotData['assessors'] = $updatedAssessors;
                 if (is_array($prevSnap['revisions'] ?? null)) {
                     $snapshotData['revisions'] = $prevSnap['revisions'];
                 }

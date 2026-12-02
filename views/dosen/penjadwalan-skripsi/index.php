@@ -157,9 +157,15 @@ $now = new DateTimeImmutable('now', $timezone);
                                         <button type="submit" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:ring-offset-2">Mulai Sesi Penilaian</button>
                                     </form>
                                 <?php endif; ?>
-                                <a href="<?= $escape($nilaiUrl) ?>" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2">
-                                    <?= $sessionStatus === 'ditutup' ? 'Lihat Hasil Penilaian' : ($sessionStatus === 'berlangsung' ? 'Lanjutkan Penilaian' : 'Buka Penilaian') ?>
-                                </a>
+                                <?php if ($sessionStatus === 'belum_dimulai' || $sessionStatus === 'dibatalkan'): ?>
+                                    <button type="button" disabled class="inline-flex min-h-10 cursor-not-allowed items-center justify-center rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-400" title="Sesi penilaian belum dimulai">
+                                        Buka Penilaian
+                                    </button>
+                                <?php else: ?>
+                                    <a href="<?= $escape($nilaiUrl) ?>" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2">
+                                        <?= $sessionStatus === 'ditutup' ? 'Lihat Hasil Penilaian' : 'Lanjutkan Penilaian' ?>
+                                    </a>
+                                <?php endif; ?>
                             </div>
                             <?php if ($isChair && $sessionStatus === 'belum_dimulai' && !$isPast && $isActive): ?>
                                 <p class="text-xs text-slate-500">Sesi sidang baru dapat dimulai pada <?= $escape($schedule['tanggal'] ?? '-') ?> pukul <?= $escape($schedule['waktu_mulai'] ?? '-') ?> WIB.</p>

@@ -103,6 +103,7 @@ class PenilaianSkripsi
             : (in_array($statusPenilaian, ['draft', 'final'], true) ? $statusPenilaian : 'final');
         $scoresInput = is_array($_POST['scores'] ?? null) ? $_POST['scores'] : [];
         $revisionsInput = is_array($_POST['revision'] ?? null) ? $_POST['revision'] : [];
+        $assessorRevisionsInput = is_array($_POST['assessor_revisions'] ?? null) ? $_POST['assessor_revisions'] : [];
         $decisionsInput = is_array($_POST['keputusan_final'] ?? null) ? $_POST['keputusan_final'] : [];
 
         if ($jadwalId === '' || !Uuid::isValid($jadwalId)) {
@@ -114,7 +115,7 @@ class PenilaianSkripsi
         $adminUserId = (string) (Auth::user()['id'] ?? '');
 
         try {
-            $this->model->saveAssessment($jadwalId, $adminUserId, $scoresInput, $revisionsInput, $mode, true, $decisionsInput);
+            $this->model->saveAssessment($jadwalId, $adminUserId, $scoresInput, $revisionsInput, $mode, true, $decisionsInput, $assessorRevisionsInput);
             Auth::flash(
                 'success',
                 $mode === 'draft'
@@ -220,12 +221,13 @@ class PenilaianSkripsi
             : (in_array($statusPenilaian, ['draft', 'final'], true) ? $statusPenilaian : 'final');
         $scoresInput = is_array($_POST['scores'] ?? null) ? $_POST['scores'] : [];
         $revisionsInput = is_array($_POST['revision'] ?? null) ? $_POST['revision'] : [];
+        $assessorRevisionsInput = is_array($_POST['assessor_revisions'] ?? null) ? $_POST['assessor_revisions'] : [];
         $decisionsInput = is_array($_POST['keputusan_final'] ?? null) ? $_POST['keputusan_final'] : [];
 
         $adminUserId = (string) (Auth::user()['id'] ?? '');
 
         try {
-            $this->model->saveAssessment($id, $adminUserId, $scoresInput, $revisionsInput, $mode, false, $decisionsInput);
+            $this->model->saveAssessment($id, $adminUserId, $scoresInput, $revisionsInput, $mode, false, $decisionsInput, $assessorRevisionsInput);
             Auth::flash(
                 'success',
                 $mode === 'draft'

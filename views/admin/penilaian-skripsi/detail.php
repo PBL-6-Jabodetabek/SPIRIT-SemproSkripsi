@@ -247,10 +247,27 @@ $badgeClass = match ($assessmentKey) {
                         <?php endif; ?>
 
                         <div>
-                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan Revisi Penguji</h3>
-                            <div class="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
-                                <?= !empty($member['revision']) ? nl2br($escape($member['revision'])) : '<span class="italic text-slate-400">Tidak ada catatan revisi.</span>' ?>
-                            </div>
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan Penguji &amp; Pembimbing</h3>
+                            <?php if (!empty($member['assessors'])): ?>
+                                <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <?php foreach ($member['assessors'] as $assessor): ?>
+                                        <?php $note = trim((string) ($assessor['catatan_revisi'] ?? '')); ?>
+                                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
+                                            <p class="text-xs font-semibold text-slate-800">
+                                                <?= $escape($assessor['peran'] ?? '-') ?>
+                                                <span class="font-normal text-slate-500">(<?= $escape($assessor['nama'] ?? '-') ?>)</span>
+                                            </p>
+                                            <p class="mt-1.5 text-sm text-slate-700">
+                                                <?= $note !== '' ? nl2br($escape($note)) : '<span class="italic text-slate-400">Tidak ada catatan.</span>' ?>
+                                            </p>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php else: ?>
+                                <div class="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
+                                    <?= !empty($member['revision']) ? nl2br($escape($member['revision'])) : '<span class="italic text-slate-400">Tidak ada catatan revisi.</span>' ?>
+                                </div>
+                            <?php endif; ?>
                         </div>
 
                         <?php if ($statusHasil === 'Tidak Diterima'): ?>
