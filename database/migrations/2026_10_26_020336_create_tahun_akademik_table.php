@@ -17,8 +17,10 @@ return new class {
                 open_skripsi TIMESTAMP DEFAULT NULL,
                 close_skripsi TIMESTAMP DEFAULT NULL,
 
-                min_sempro INTEGER DEFAULT NULL CHECK (min_sempro IS NULL OR min_sempro >= 0),
-                min_skripsi FLOAT DEFAULT NULL CHECK (min_skripsi IS NULL OR min_skripsi >= 0),
+                kuota_bimbingan_dosen INTEGER NOT NULL,
+
+                min_sempro INTEGER NOT NULL CHECK (min_sempro >= 0),
+                min_skripsi FLOAT NOT NULL CHECK (min_skripsi >= 0),
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,

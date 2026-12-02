@@ -321,8 +321,15 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
                 <select id="pembimbing_<?= $i + 1 ?>" name="pembimbing_ids[]" data-advisor-select required class="<?= $inputClass ?>">
                   <option value="">Pilih dosen</option>
                   <?php foreach ($dosenOptions as $dosen): ?>
-                    <?php $advisorLabel = trim(($dosen['nama_lengkap'] ?? '') . (!empty($dosen['nidn']) ? ' — NIDN ' . $dosen['nidn'] : (!empty($dosen['nip']) ? ' — NIP ' . $dosen['nip'] : ''))); ?>
-                    <option value="<?= htmlspecialchars($dosen['id']) ?>" <?= ($oldAdvisors[$i] ?? '') === $dosen['id'] ? 'selected' : '' ?>><?= htmlspecialchars($advisorLabel) ?></option>
+                    <?php
+                    $namaGelar = trim((string) ($dosen['nama_gelar'] ?? $dosen['nama_lengkap'] ?? ''));
+                    $terpakai = (int) ($dosen['bimbingan_terpakai'] ?? 0);
+                    $kuota = (int) ($dosen['kuota_bimbingan'] ?? 0);
+                    $isFull = !empty($dosen['is_full']);
+                    $quotaSuffix = $kuota > 0 ? " ({$terpakai}/{$kuota})" : '';
+                    $advisorLabel = trim($namaGelar . $quotaSuffix . (!empty($dosen['nidn']) ? ' — NIDN ' . $dosen['nidn'] : (!empty($dosen['nip']) ? ' — NIP ' . $dosen['nip'] : '')));
+                    ?>
+                    <option value="<?= htmlspecialchars($dosen['id']) ?>" <?= $isFull ? 'disabled' : '' ?> <?= (!$isFull && ($oldAdvisors[$i] ?? '') === $dosen['id']) ? 'selected' : '' ?>><?= htmlspecialchars($advisorLabel) ?></option>
                   <?php endforeach; ?>
                 </select>
               </div>

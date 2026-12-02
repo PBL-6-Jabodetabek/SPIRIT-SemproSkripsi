@@ -50,7 +50,10 @@ class PengajuanJudul
             'submission' => $submission,
             'academicYear' => $year,
             'topics' => $year ? $this->model->getTopics($year['id']) : [],
-            'dosenOptions' => $this->model->getDosen(),
+            'dosenOptions' => $this->model->getDosen(
+                $year['id'] ?? null,
+                (int) ($year['kuota_bimbingan_dosen'] ?? 0)
+            ),
             'mahasiswaOptions' => $this->model->getMahasiswaOptions($mahasiswaId),
             'groupMembers' => $this->model->getGroupMembers($mahasiswaId),
             'groupContext' => $groupContext,
@@ -209,6 +212,10 @@ class PengajuanJudul
         foreach ($data['pembimbing_ids'] as $advisorId) {
             if (!$this->model->dosenExists($advisorId)) {
                 $errors[] = 'Pilihan dosen pembimbing tidak valid.';
+                break;
+            }
+            if (empty($data['group_id']) && $this->model->isDosenQuotaFull($advisorId, (string) $data['tahun_akademik_id'])) {
+                $errors[] = 'Salah satu dosen pembimbing yang dipilih sudah memenuhi kuota bimbingan pada tahun akademik ini.';
                 break;
             }
         }

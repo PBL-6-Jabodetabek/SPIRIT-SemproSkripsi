@@ -105,6 +105,7 @@ $rubrikSkripsi = $ta['rubrik_skripsi'] ?? ($ta['rubrik_skripsi_id'] ?? null);
       <dl class="space-y-4">
         <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tahun Akademik</dt><dd class="mt-1 text-sm font-bold text-slate-800"><?= $display($labelTahun) ?></dd></div>
         <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Semester</dt><dd class="mt-1 text-sm font-bold text-slate-800"><?= $display($semester !== null ? ucfirst((string) $semester) : null) ?></dd></div>
+        <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Kuota Bimbingan Dosen</dt><dd class="mt-1 text-sm font-bold text-slate-800"><?= isset($ta['kuota_bimbingan_dosen']) ? htmlspecialchars((string) $ta['kuota_bimbingan_dosen']) . ' Mahasiswa' : '-' ?></dd></div>
         <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Status Aktif</dt><dd class="mt-1 text-sm font-bold text-slate-800"><?= array_key_exists('is_active', $ta) ? (!empty($ta['is_active']) ? 'Aktif' : 'Nonaktif') : '-' ?></dd></div>
       </dl>
     </section>

@@ -28,7 +28,7 @@ class MahasiswaPengajuanJudulModel
 
     public function getCurrentAcademicYear(): ?array
     {
-        $stmt = $this->db->query('SELECT id, tahun, semester FROM tahun_akademik WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY tahun DESC LIMIT 1');
+        $stmt = $this->db->query('SELECT id, tahun, semester, kuota_bimbingan_dosen FROM tahun_akademik WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY tahun DESC LIMIT 1');
         $year = $stmt->fetch(PDO::FETCH_ASSOC);
         return $year === false ? null : $year;
     }
@@ -59,15 +59,81 @@ class MahasiswaPengajuanJudulModel
         return $row === false ? null : $row;
     }
 
-    public function getDosen(): array
+    public function getDosen(?string $academicYearId = null, int $kuotaBimbingan = 0): array
     {
-        return $this->db->query('
-            SELECT d.id, d.nama_lengkap, d.nip, d.nidn
-            FROM dosen d
-            JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL
-            WHERE d.deleted_at IS NULL
-            ORDER BY d.nama_lengkap
-        ')->fetchAll(PDO::FETCH_ASSOC);
+        if ($academicYearId !== null && Uuid::isValid($academicYearId)) {
+            $stmt = $this->db->prepare("
+                SELECT d.id,
+                       d.nama_lengkap,
+                       d.gelar_depan,
+                       d.gelar_belakang,
+                       d.nip,
+                       d.nidn,
+                       (
+                           SELECT COUNT(DISTINCT ta.mahasiswa_id)
+                           FROM tugas_akhir ta
+                           WHERE ta.dosen_pembimbing_id = d.id
+                             AND ta.tahun_akademik_id = ?
+                             AND ta.deleted_at IS NULL
+                             AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                       ) AS bimbingan_terpakai
+                FROM dosen d
+                JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL
+                WHERE d.deleted_at IS NULL
+                ORDER BY d.nama_lengkap
+            ");
+            $stmt->execute([$academicYearId]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } else {
+            $rows = $this->db->query('
+                SELECT d.id, d.nama_lengkap, d.gelar_depan, d.gelar_belakang, d.nip, d.nidn, 0 AS bimbingan_terpakai
+                FROM dosen d
+                JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL
+                WHERE d.deleted_at IS NULL
+                ORDER BY d.nama_lengkap
+            ')->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        foreach ($rows as &$row) {
+            $terpakai = (int) ($row['bimbingan_terpakai'] ?? 0);
+            $row['bimbingan_terpakai'] = $terpakai;
+            $row['kuota_bimbingan'] = $kuotaBimbingan;
+            $row['is_full'] = $kuotaBimbingan > 0 && $terpakai >= $kuotaBimbingan;
+            $row['nama_gelar'] = trim(
+                (!empty($row['gelar_depan']) ? trim((string) $row['gelar_depan']) . ' ' : '')
+                . trim((string) ($row['nama_lengkap'] ?? ''))
+                . (!empty($row['gelar_belakang']) ? ', ' . trim((string) $row['gelar_belakang']) : '')
+            );
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    public function isDosenQuotaFull(string $dosenId, string $academicYearId): bool
+    {
+        if (!Uuid::isValid($dosenId) || !Uuid::isValid($academicYearId)) {
+            return false;
+        }
+
+        $quotaStmt = $this->db->prepare('SELECT kuota_bimbingan_dosen FROM tahun_akademik WHERE id = ? AND deleted_at IS NULL LIMIT 1');
+        $quotaStmt->execute([$academicYearId]);
+        $kuota = (int) ($quotaStmt->fetchColumn() ?: 0);
+        if ($kuota <= 0) {
+            return false;
+        }
+
+        $countStmt = $this->db->prepare("
+            SELECT COUNT(DISTINCT ta.mahasiswa_id)
+            FROM tugas_akhir ta
+            WHERE ta.dosen_pembimbing_id = ?
+              AND ta.tahun_akademik_id = ?
+              AND ta.deleted_at IS NULL
+              AND ta.status NOT IN ('lulus', 'tidak_lulus')
+        ");
+        $countStmt->execute([$dosenId, $academicYearId]);
+
+        return (int) $countStmt->fetchColumn() >= $kuota;
     }
 
     public function getMahasiswaOptions(string $currentId): array
