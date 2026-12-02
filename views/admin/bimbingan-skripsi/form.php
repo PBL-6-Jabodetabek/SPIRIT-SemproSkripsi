@@ -105,7 +105,13 @@ $action = BASE_URL . $bimbinganRoute . ($isEdit ? '/' . rawurlencode((string) $r
           </div>
           <div>
             <label for="tahapan-bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Tahapan</label>
-            <input id="tahapan-bimbingan" required type="number" min="1" name="tahapan" value="<?= $escape($old['tahapan'] ?? $request['tahapan'] ?? '1') ?>" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            <?php if ($isEdit): ?>
+              <input id="tahapan-bimbingan" required type="number" min="1" name="tahapan" value="<?= $escape($old['tahapan'] ?? $request['tahapan'] ?? '1') ?>" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            <?php else: ?>
+              <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700">
+                Tahap <?= (int) ($nextTahapan ?? 1) ?> <span class="font-normal text-slate-500">(Otomatis)</span>
+              </div>
+            <?php endif; ?>
           </div>
           <div>
             <label for="lokasi-bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Lokasi Bimbingan</label>

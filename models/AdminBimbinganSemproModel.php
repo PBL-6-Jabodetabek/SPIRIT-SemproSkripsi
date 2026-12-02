@@ -99,11 +99,20 @@ class AdminBimbinganSemproModel
         return $id;
     }
 
+    public function getNextTahapan(string $taId): int
+    {
+        if (!Uuid::isValid($taId)) return 1;
+        $stmt = $this->db->prepare('SELECT COALESCE(MAX(tahapan), 0) + 1 FROM bimbingan WHERE tugas_akhir_id = ? AND tipe = ? AND deleted_at IS NULL');
+        $stmt->execute([$taId, $this->type()]);
+        return max(1, (int) $stmt->fetchColumn());
+    }
+
     public function create(array $data): string
     {
         $task = $this->resolveTask($data['tugas_akhir_id']);
         if (!$task) throw new InvalidArgumentException('Tugas akhir tidak memiliki dosen pembimbing aktif.');
         $id = Uuid::uuid4()->toString();
+        $nextTahapan = $this->getNextTahapan((string) $task['id']);
         $stmt = $this->db->prepare("INSERT INTO bimbingan
             (id, pembimbing_id, tugas_akhir_id, tahun_akademik_id, tahapan, status, tipe, tanggal_bimbingan, lokasi, tujuan, hasil, biaya, created_at)
             VALUES (?, ?, ?, ?, ?, 'pending', ?::enum_type_bimbingan, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)");
@@ -112,7 +121,7 @@ class AdminBimbinganSemproModel
             $this->ensurePembimbing($task),
             $task['id'],
             $task['tahun_akademik_id'],
-            (int) $data['tahapan'],
+            $nextTahapan,
             $this->type(),
             $data['tanggal_bimbingan'],
             $data['lokasi'],

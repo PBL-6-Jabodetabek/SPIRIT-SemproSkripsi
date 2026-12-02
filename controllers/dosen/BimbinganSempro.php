@@ -25,6 +25,76 @@ class BimbinganSempro
         $this->load->view('views/dosen/bimbingan-sempro/index.php', ['tipe' => 'sempro', 'title' => 'Bimbingan Sempro', 'basePath' => '/dosen/sempro/bimbingan', 'filters' => $filters, 'requests' => $this->model->getList($this->dosenId, $filters), 'success' => Auth::pullFlash('success'), 'error' => Auth::pullFlash('error'), 'currentUser' => Auth::user()]);
     }
 
+    public function create(): void
+    {
+        $tasks = $this->model->getTasksForDosen($this->dosenId);
+        $selectedTaskId = trim((string) ($_GET['tugas_akhir_id'] ?? ''));
+        $nextTahapan = $selectedTaskId !== '' ? $this->model->getNextTahapan($selectedTaskId) : 1;
+        $oldJson = Auth::pullFlash('old');
+        $errorsJson = Auth::pullFlash('errors');
+        $this->load->view('views/dosen/bimbingan-sempro/form.php', [
+            'title' => 'Tambah Bimbingan Sempro',
+            'basePath' => '/dosen/sempro/bimbingan',
+            'tasks' => $tasks,
+            'selectedTaskId' => $selectedTaskId,
+            'nextTahapan' => $nextTahapan,
+            'request' => [],
+            'old' => $oldJson ? (json_decode($oldJson, true) ?: []) : [],
+            'errors' => $errorsJson ? (json_decode($errorsJson, true) ?: []) : [],
+            'currentUser' => Auth::user(),
+        ]);
+    }
+
+    public function store(): void
+    {
+        $taId = trim((string) ($_POST['tugas_akhir_id'] ?? ''));
+        $date = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
+        $parsed = DateTime::createFromFormat('Y-m-d\TH:i', $date);
+        $biayaRaw = trim((string) ($_POST['biaya'] ?? ''));
+        if ($biayaRaw === '') {
+            $biayaRaw = '0';
+        }
+        $data = [
+            'tugas_akhir_id' => $taId,
+            'tanggal_bimbingan' => $parsed ? $parsed->format('Y-m-d H:i:s') : $date,
+            'lokasi' => trim((string) ($_POST['lokasi'] ?? '')),
+            'tujuan' => trim((string) ($_POST['tujuan'] ?? '')),
+            'hasil' => trim((string) ($_POST['hasil'] ?? '')),
+            'biaya' => is_numeric($biayaRaw) ? number_format((float) $biayaRaw, 2, '.', '') : $biayaRaw,
+        ];
+
+        $errors = [];
+        if ($taId === '') $errors[] = 'Mahasiswa dan tugas akhir wajib dipilih.';
+        if ($data['tanggal_bimbingan'] === '' || !strtotime($data['tanggal_bimbingan'])) $errors[] = 'Tanggal bimbingan wajib diisi dengan benar.';
+        if ($data['lokasi'] === '' || mb_strlen($data['lokasi']) > 255) $errors[] = 'Lokasi bimbingan wajib diisi maksimal 255 karakter.';
+        if ($data['tujuan'] === '') $errors[] = 'Tujuan bimbingan wajib diisi.';
+        if ($data['hasil'] === '') $errors[] = 'Hasil bimbingan wajib diisi.';
+        if (!is_numeric($data['biaya']) || (float) $data['biaya'] < 0 || (float) $data['biaya'] > 9999999999.99) {
+            $errors[] = 'Biaya bimbingan harus berupa angka valid (minimal 0).';
+        }
+
+        $redirectBack = '/dosen/sempro/bimbingan/create' . ($taId !== '' ? '?tugas_akhir_id=' . rawurlencode($taId) : '');
+        if ($errors) {
+            Auth::flash('errors', json_encode($errors, JSON_UNESCAPED_UNICODE));
+            Auth::flash('old', json_encode($_POST, JSON_UNESCAPED_UNICODE));
+            header('Location: ' . BASE_URL . $redirectBack);
+            exit;
+        }
+
+        try {
+            $id = $this->model->create($this->dosenId, $data);
+            Auth::flash('success', 'Bimbingan berhasil ditambahkan dengan status diterima.');
+            header('Location: ' . BASE_URL . '/dosen/sempro/bimbingan/' . rawurlencode($id));
+            exit;
+        } catch (Throwable $e) {
+            error_log('BimbinganSempro::store: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Bimbingan gagal ditambahkan. Pastikan mahasiswa termasuk bimbingan Anda.'], JSON_UNESCAPED_UNICODE));
+            Auth::flash('old', json_encode($_POST, JSON_UNESCAPED_UNICODE));
+            header('Location: ' . BASE_URL . $redirectBack);
+            exit;
+        }
+    }
+
     public function detail(string $id): void
     {
         $request = $this->model->getDetail($id, $this->dosenId);

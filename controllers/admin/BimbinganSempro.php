@@ -51,9 +51,9 @@ class BimbinganSempro
     public function store(): void
     {
         $data = $this->submittedData();
-        $errors = $this->validateData($data);
+        $errors = $this->validateData($data, false);
         if ($errors) {
-            $this->flashFormErrors($errors, $data, '/admin/sempro/bimbingan/create');
+            $this->flashFormErrors($errors, $data, '/admin/sempro/bimbingan/create' . ($data['tugas_akhir_id'] !== '' ? '?tugas_akhir_id=' . rawurlencode($data['tugas_akhir_id']) : ''));
         }
         try {
             $id = $this->model->create($data);
@@ -128,6 +128,8 @@ class BimbinganSempro
     {
         $oldJson = Auth::pullFlash('old');
         $errorsJson = Auth::pullFlash('errors');
+        $selectedTaskId = trim((string) ($_GET['tugas_akhir_id'] ?? ''));
+        $nextTahapan = (!$isEdit && $selectedTaskId !== '') ? $this->model->getNextTahapan($selectedTaskId) : 1;
         $this->load->view('views/admin/bimbingan-sempro/form.php', [
             'title' => ($isEdit ? 'Edit ' : 'Tambah ') . 'Bimbingan Sempro',
             'basePath' => '/admin/sempro/bimbingan',
@@ -136,7 +138,8 @@ class BimbinganSempro
             'old' => $oldJson ? (json_decode($oldJson, true) ?: []) : [],
             'errors' => $errorsJson ? (json_decode($errorsJson, true) ?: []) : [],
             'options' => $this->model->getOptions(),
-            'selectedTaskId' => trim((string) ($_GET['tugas_akhir_id'] ?? '')),
+            'selectedTaskId' => $selectedTaskId,
+            'nextTahapan' => $nextTahapan,
             'currentUser' => Auth::user(),
         ]);
     }
@@ -163,12 +166,12 @@ class BimbinganSempro
         ];
     }
 
-    private function validateData(array $data): array
+    private function validateData(array $data, bool $isEdit = true): array
     {
         $errors = [];
         if ($data['tugas_akhir_id'] === '') $errors[] = 'Mahasiswa dan tugas akhir wajib dipilih.';
         if ($data['tanggal_bimbingan'] === '' || !strtotime($data['tanggal_bimbingan'])) $errors[] = 'Tanggal bimbingan wajib diisi dengan benar.';
-        if (!ctype_digit($data['tahapan']) || (int) $data['tahapan'] < 1) $errors[] = 'Tahapan harus berupa angka minimal 1.';
+        if ($isEdit && (!ctype_digit($data['tahapan']) || (int) $data['tahapan'] < 1)) $errors[] = 'Tahapan harus berupa angka minimal 1.';
         if ($data['lokasi'] === '' || mb_strlen($data['lokasi']) > 255) $errors[] = 'Lokasi bimbingan wajib diisi maksimal 255 karakter.';
         if ($data['tujuan'] === '') $errors[] = 'Tujuan bimbingan wajib diisi.';
         if ($data['hasil'] === '') $errors[] = 'Hasil bimbingan wajib diisi.';
