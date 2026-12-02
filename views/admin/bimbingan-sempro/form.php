@@ -96,7 +96,7 @@ $action = BASE_URL . $bimbinganRoute . ($isEdit ? '/' . rawurlencode((string) $r
       <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="border-b border-slate-100 px-6 py-5">
           <h2 class="text-lg font-bold text-slate-800">Detail Bimbingan</h2>
-          <p class="mt-1 text-sm text-slate-500">Lengkapi waktu, tahapan, dan catatan bimbingan.</p>
+          <p class="mt-1 text-sm text-slate-500">Lengkapi waktu, tahapan, lokasi, tujuan, hasil, dan biaya bimbingan.</p>
         </div>
         <div class="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
           <div>
@@ -107,9 +107,21 @@ $action = BASE_URL . $bimbinganRoute . ($isEdit ? '/' . rawurlencode((string) $r
             <label for="tahapan-bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Tahapan</label>
             <input id="tahapan-bimbingan" required type="number" min="1" name="tahapan" value="<?= $escape($old['tahapan'] ?? $request['tahapan'] ?? '1') ?>" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
           </div>
+          <div>
+            <label for="lokasi-bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Lokasi Bimbingan</label>
+            <input id="lokasi-bimbingan" required type="text" maxlength="255" name="lokasi" value="<?= $escape($old['lokasi'] ?? $request['lokasi'] ?? '') ?>" placeholder="Contoh: Ruang Dosen / Zoom Meeting" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+          </div>
+          <div>
+            <label for="biaya-bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Biaya (Rp)</label>
+            <input id="biaya-bimbingan" type="number" step="0.01" min="0" name="biaya" value="<?= $escape(($old['biaya'] ?? $request['biaya'] ?? '0') !== '' ? ($old['biaya'] ?? $request['biaya'] ?? '0') : '0') ?>" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+          </div>
           <div class="sm:col-span-2">
-            <label for="topik-bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Topik Bimbingan</label>
-            <textarea id="topik-bimbingan" required maxlength="255" rows="4" name="topik_bimbingan" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $escape($old['topik_bimbingan'] ?? $request['topik_bimbingan'] ?? '') ?></textarea>
+            <label for="tujuan-bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Tujuan Bimbingan</label>
+            <textarea id="tujuan-bimbingan" required rows="3" name="tujuan" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $escape($old['tujuan'] ?? $request['tujuan'] ?? '') ?></textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="hasil-bimbingan" class="mb-1.5 block text-sm font-semibold text-slate-700">Hasil Bimbingan</label>
+            <textarea id="hasil-bimbingan" required rows="3" name="hasil" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $escape($old['hasil'] ?? $request['hasil'] ?? '') ?></textarea>
           </div>
           <?php if ($isEdit): ?>
             <div>
@@ -117,13 +129,7 @@ $action = BASE_URL . $bimbinganRoute . ($isEdit ? '/' . rawurlencode((string) $r
               <select id="status-select" name="status" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 <option value="pending" <?= $selectedStatus === 'pending' ? 'selected' : '' ?>>Pending</option>
                 <option value="diterima" <?= $selectedStatus === 'diterima' ? 'selected' : '' ?>>Diterima</option>
-                <option value="ditolak" <?= $selectedStatus === 'ditolak' ? 'selected' : '' ?>>Ditolak</option>
               </select>
-            </div>
-            <div class="sm:col-span-2">
-              <label for="status-note" class="mb-1.5 block text-sm font-semibold text-slate-700">Catatan Dosen Pembimbing</label>
-              <textarea id="status-note" name="catatan" rows="3" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $escape($old['catatan'] ?? $request['catatan'] ?? '') ?></textarea>
-              <span class="mt-1 block text-xs text-slate-500">Wajib diisi jika status bimbingan ditolak.</span>
             </div>
           <?php endif; ?>
         </div>
@@ -135,7 +141,4 @@ $action = BASE_URL . $bimbinganRoute . ($isEdit ? '/' . rawurlencode((string) $r
     </form>
   <?php endif; ?>
 </main>
-<script>
-(() => { const status=document.getElementById('status-select'),note=document.getElementById('status-note');if(status&&note){const syncNote=()=>{note.required=status.value==='ditolak'};status.addEventListener('change',syncNote);syncNote()} })();
-</script>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

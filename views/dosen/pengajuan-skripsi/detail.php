@@ -187,8 +187,8 @@ $logs = is_array($request['logs'] ?? null) ? $request['logs'] : [];
                         <tr>
                             <th scope="col" class="px-4 py-3">Sesi</th>
                             <th scope="col" class="px-4 py-3">Tanggal</th>
-                            <th scope="col" class="px-4 py-3">Bab / Tahapan</th>
-                            <th scope="col" class="px-4 py-3">Catatan / Pembahasan</th>
+                            <th scope="col" class="px-4 py-3">Tujuan Bimbingan</th>
+                            <th scope="col" class="px-4 py-3">Hasil Bimbingan</th>
                             <th scope="col" class="px-4 py-3">Status</th>
                         </tr>
                     </thead>
@@ -201,8 +201,8 @@ $logs = is_array($request['logs'] ?? null) ? $request['logs'] : [];
                             <tr class="hover:bg-slate-50/60">
                                 <td class="px-4 py-3 font-bold text-slate-800">#<?= (int) ($bim['tahapan'] ?? 1) ?></td>
                                 <td class="px-4 py-3"><?= $formatDate($bim['tanggal_bimbingan'] ?? $bim['tanggal'] ?? null) ?></td>
-                                <td class="px-4 py-3 font-medium text-slate-800"><?= $escape($bim['topik_bimbingan'] ?? $bim['bab'] ?? '-') ?></td>
-                                <td class="px-4 py-3 max-w-xs truncate" title="<?= $escape($bim['catatan'] ?? '-') ?>"><?= $escape($bim['catatan'] ?? '-') ?></td>
+                                <td class="px-4 py-3 font-medium text-slate-800"><?= $escape($bim['tujuan'] ?? $bim['bab'] ?? '-') ?></td>
+                                <td class="px-4 py-3 max-w-xs truncate" title="<?= $escape($bim['hasil'] ?? '-') ?>"><?= $escape($bim['hasil'] ?? '-') ?></td>
                                 <td class="px-4 py-3">
                                     <span class="inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold <?= $bimBadge ?>">
                                         <?= ucfirst((string) ($bim['status'] ?? '-')) ?>

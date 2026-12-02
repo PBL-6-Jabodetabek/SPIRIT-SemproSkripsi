@@ -12,10 +12,8 @@ $rows = is_array($requests ?? null) ? $requests : [];
 
 $statusBadge = static function (string $status): string {
     return match (strtolower($status)) {
-        'diterima'   => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        'ditolak'    => 'bg-red-50 text-red-700 border-red-200',
-        'dibatalkan' => 'bg-slate-100 text-slate-500 border-slate-200',
-        default      => 'bg-amber-50 text-amber-700 border-amber-200',
+        'diterima' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        default    => 'bg-amber-50 text-amber-700 border-amber-200',
     };
 };
 $statusLabel = static fn (string $status): string => ucfirst(strtolower($status ?: 'pending'));
@@ -115,7 +113,9 @@ $dosenName = static function (array $row): string {
                   (string) ($row['mahasiswa_nama'] ?? ''),
                   (string) ($row['nim'] ?? ''),
                   (string) ($row['dosen_nama'] ?? ''),
-                  (string) ($row['topik_bimbingan'] ?? ''),
+                  (string) ($row['lokasi'] ?? ''),
+                  (string) ($row['tujuan'] ?? ''),
+                  (string) ($row['hasil'] ?? ''),
                   (string) ($row['judul_penelitian'] ?? ''),
               ]);
             ?>

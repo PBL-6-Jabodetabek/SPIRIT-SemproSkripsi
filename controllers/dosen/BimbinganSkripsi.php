@@ -34,14 +34,19 @@ class BimbinganSkripsi
     }
 
     public function accept(string $id): void { $this->decide($id, 'diterima'); }
-    public function reject(string $id): void { $this->decide($id, 'ditolak'); }
+    public function reject(string $id): void
+    {
+        Auth::flash('error', 'Penolakan bimbingan sudah tidak tersedia.');
+        header('Location: ' . BASE_URL . '/dosen/skripsi/bimbingan');
+        exit;
+    }
 
     private function decide(string $id, string $status): void
     {
-        $note = trim((string) ($_POST['catatan'] ?? ''));
-        if ($status === 'ditolak' && $note === '') { Auth::flash('error', 'Catatan dosen wajib diisi untuk menolak bimbingan.'); }
-        else {
-            try { $ok = $this->model->decide($id, $this->dosenId, $status, $status === 'ditolak' ? $note : null); Auth::flash($ok ? 'success' : 'error', $ok ? 'Bimbingan berhasil ' . $status . '.' : 'Bimbingan tidak tersedia atau sudah diproses.'); }
+        if ($status !== 'diterima') {
+            Auth::flash('error', 'Status bimbingan tidak valid.');
+        } else {
+            try { $ok = $this->model->decide($id, $this->dosenId, $status); Auth::flash($ok ? 'success' : 'error', $ok ? 'Bimbingan berhasil diterima.' : 'Bimbingan tidak tersedia atau sudah diproses.'); }
             catch (Throwable $e) { error_log('BimbinganSkripsi::decide: ' . $e->getMessage()); Auth::flash('error', 'Bimbingan gagal diproses.'); }
         }
         header('Location: ' . BASE_URL . '/dosen/skripsi/bimbingan'); exit;

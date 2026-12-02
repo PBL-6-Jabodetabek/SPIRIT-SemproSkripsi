@@ -7,8 +7,6 @@ $st = (string)($bimbingan['status'] ?? 'pending');
 $statusLabels = [
     'pending'   => 'Menunggu Persetujuan',
     'diterima'  => 'Diterima',
-    'ditolak'   => 'Ditolak',
-    'dibatalkan'=> 'Dibatalkan',
 ];
 $badgeLabel = $statusLabels[$st] ?? ucfirst($st);
 
@@ -46,7 +44,7 @@ $dosenGelar = trim(($bimbingan['gelar_depan'] ? $bimbingan['gelar_depan'] . ' ' 
       </svg>
       <span>Kembali ke Daftar Bimbingan</span>
     </a>
-    <span class="inline-flex items-center gap-2 self-start sm:self-auto px-2.5 py-1 rounded-full text-xs font-semibold border <?= $st === 'diterima' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ($st === 'ditolak' ? 'bg-red-50 text-red-700 border-red-200' : ($st === 'dibatalkan' ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-amber-50 text-amber-700 border-amber-200')) ?>">
+    <span class="inline-flex items-center gap-2 self-start sm:self-auto px-2.5 py-1 rounded-full text-xs font-semibold border <?= $st === 'diterima' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200' ?>">
       <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
       <?= htmlspecialchars($badgeLabel) ?>
     </span>
@@ -102,21 +100,27 @@ $dosenGelar = trim(($bimbingan['gelar_depan'] ? $bimbingan['gelar_depan'] . ' ' 
           <h2 class="text-sm font-bold text-slate-800">Detail Bimbingan</h2>
         </div>
         <div class="p-6 space-y-5">
-          <div class="pb-5 border-b border-slate-100">
-            <p class="text-xs text-slate-500 font-medium">Tanggal &amp; Waktu</p>
-            <p class="mt-1 text-sm text-slate-800 font-medium"><?= formatTanggalIndoBimbingan($bimbingan['tanggal_bimbingan'] ?? null) ?></p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pb-5 border-b border-slate-100">
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Tanggal &amp; Waktu</p>
+              <p class="mt-1 text-sm text-slate-800 font-medium"><?= formatTanggalIndoBimbingan($bimbingan['tanggal_bimbingan'] ?? null) ?></p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Lokasi Bimbingan</p>
+              <p class="mt-1 text-sm text-slate-800 font-medium"><?= htmlspecialchars((string) ($bimbingan['lokasi'] ?? '-')) ?></p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Biaya</p>
+              <p class="mt-1 text-sm text-slate-800 font-medium">Rp <?= number_format((float) ($bimbingan['biaya'] ?? 0), 2, ',', '.') ?></p>
+            </div>
           </div>
           <div class="pb-5 border-b border-slate-100">
-            <p class="text-xs text-slate-500 font-medium">Topik Bimbingan</p>
-            <p class="mt-1 text-sm text-slate-800 leading-relaxed whitespace-pre-line"><?= htmlspecialchars($bimbingan['topik_bimbingan'] ?? '-') ?></p>
+            <p class="text-xs text-slate-500 font-medium">Tujuan Bimbingan</p>
+            <p class="mt-1 text-sm text-slate-800 leading-relaxed whitespace-pre-line"><?= htmlspecialchars((string) ($bimbingan['tujuan'] ?? '-')) ?></p>
           </div>
           <div class="pb-5 border-b border-slate-100">
-            <p class="text-xs text-slate-500 font-medium">Catatan Dosen Pembimbing</p>
-            <?php if (!empty($bimbingan['catatan'])): ?>
-              <p class="mt-1 text-sm text-slate-800 leading-relaxed whitespace-pre-line"><?= htmlspecialchars($bimbingan['catatan']) ?></p>
-            <?php else: ?>
-              <p class="mt-1 text-sm text-slate-400 italic">Belum ada catatan atau revisi dari dosen pembimbing.</p>
-            <?php endif; ?>
+            <p class="text-xs text-slate-500 font-medium">Hasil Bimbingan</p>
+            <p class="mt-1 text-sm text-slate-800 leading-relaxed whitespace-pre-line"><?= htmlspecialchars((string) ($bimbingan['hasil'] ?? '-')) ?></p>
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs text-slate-400">
             <span>Diajukan pada: <span class="text-slate-600 font-medium"><?= formatTanggalIndoBimbingan($bimbingan['created_at'] ?? null) ?></span></span>
@@ -144,7 +148,7 @@ $dosenGelar = trim(($bimbingan['gelar_depan'] ? $bimbingan['gelar_depan'] . ' ' 
         <div class="p-6 space-y-5">
           <div>
             <p class="text-xs text-slate-500 font-medium">Status Saat Ini</p>
-            <span class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border <?= $st === 'diterima' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : ($st === 'ditolak' ? 'bg-red-50 text-red-700 border-red-200' : ($st === 'dibatalkan' ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-amber-50 text-amber-700 border-amber-200')) ?>">
+            <span class="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border <?= $st === 'diterima' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200' ?>">
               <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
               <?= htmlspecialchars($badgeLabel) ?>
             </span>

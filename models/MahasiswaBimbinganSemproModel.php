@@ -192,9 +192,12 @@ class MahasiswaBimbinganSemproModel
                 status,
                 tipe,
                 tanggal_bimbingan,
-                topik_bimbingan,
+                lokasi,
+                tujuan,
+                hasil,
+                biaya,
                 created_at
-            ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, CURRENT_TIMESTAMP)
+            ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         ");
         $stmt->execute([
             $id,
@@ -204,14 +207,16 @@ class MahasiswaBimbinganSemproModel
             $data['tahapan'],
             $data['tipe'],
             $data['tanggal_bimbingan'],
-            $data['topik_bimbingan'],
+            $data['lokasi'],
+            $data['tujuan'],
+            $data['hasil'],
+            $data['biaya'],
         ]);
         return $id;
     }
 
     /**
-     * Update data bimbingan.
-     * Aturan: Jika status saat ini adalah 'ditolak', setelah update otomatis kembali menjadi 'pending'.
+     * Update data bimbingan (hanya jika status masih 'pending').
      */
     public function update(string $id, array $data, string $currentStatus): bool
     {
@@ -219,18 +224,22 @@ class MahasiswaBimbinganSemproModel
             return false;
         }
 
-        $newStatus = ($currentStatus === 'ditolak') ? 'pending' : $currentStatus;
-
         $fields = [
-            'topik_bimbingan = ?',
+            'lokasi = ?',
+            'tujuan = ?',
+            'hasil = ?',
+            'biaya = ?',
             'tanggal_bimbingan = ?',
             'status = ?',
             'updated_at = CURRENT_TIMESTAMP',
         ];
         $params = [
-            $data['topik_bimbingan'],
+            $data['lokasi'],
+            $data['tujuan'],
+            $data['hasil'],
+            $data['biaya'],
             $data['tanggal_bimbingan'],
-            $newStatus,
+            $currentStatus,
         ];
 
         $params[] = $id;
@@ -264,7 +273,7 @@ class MahasiswaBimbinganSemproModel
     public function getUnacceptedBimbingan(string $tugasAkhirId, string $tipe): ?array
     {
         $stmt = $this->db->prepare("
-            SELECT id, tahapan, status, topik_bimbingan, tanggal_bimbingan, catatan
+            SELECT id, tahapan, status, lokasi, tujuan, hasil, biaya, tanggal_bimbingan
             FROM bimbingan
             WHERE tugas_akhir_id = ?
               AND tipe = ?

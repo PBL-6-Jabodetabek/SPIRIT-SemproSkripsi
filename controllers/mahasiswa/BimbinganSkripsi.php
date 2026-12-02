@@ -108,14 +108,10 @@ class BimbinganSkripsi
             exit;
         }
 
-        // Cek apakah ada bimbingan sebelumnya yang belum diterima (pending atau ditolak)
+        // Cek apakah ada bimbingan sebelumnya yang belum diterima (status pending)
         $unaccepted = $this->model->getUnacceptedBimbingan((string) $tugasAkhir['id'], $this->tipe);
         if ($unaccepted !== null) {
-            if ($unaccepted['status'] === 'ditolak') {
-                Auth::flash('error', 'Bimbingan ke-' . $unaccepted['tahapan'] . ' ditolak oleh dosen pembimbing. Silakan edit bimbingan tersebut terlebih dahulu sebelum mengajukan bimbingan baru.');
-            } else {
-                Auth::flash('error', 'Bimbingan sebelumnya masih menunggu persetujuan dosen pembimbing. Anda baru dapat menambah bimbingan setelah bimbingan sebelumnya diterima.');
-            }
+            Auth::flash('error', 'Bimbingan sebelumnya masih menunggu persetujuan dosen pembimbing. Anda baru dapat menambah bimbingan setelah bimbingan sebelumnya diterima.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
@@ -161,27 +157,42 @@ class BimbinganSkripsi
             exit;
         }
 
-        // Cek apakah ada bimbingan sebelumnya yang belum diterima (pending atau ditolak)
+        // Cek apakah ada bimbingan sebelumnya yang belum diterima (status pending)
         $unaccepted = $this->model->getUnacceptedBimbingan((string) $tugasAkhir['id'], $this->tipe);
         if ($unaccepted !== null) {
-            if ($unaccepted['status'] === 'ditolak') {
-                Auth::flash('error', 'Bimbingan ke-' . $unaccepted['tahapan'] . ' ditolak oleh dosen pembimbing. Silakan edit bimbingan tersebut terlebih dahulu sebelum mengajukan bimbingan baru.');
-            } else {
-                Auth::flash('error', 'Bimbingan sebelumnya masih menunggu persetujuan dosen pembimbing. Anda baru dapat menambah bimbingan setelah bimbingan sebelumnya diterima.');
-            }
+            Auth::flash('error', 'Bimbingan sebelumnya masih menunggu persetujuan dosen pembimbing. Anda baru dapat menambah bimbingan setelah bimbingan sebelumnya diterima.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
 
-        $topikBimbingan   = trim((string) ($_POST['topik_bimbingan'] ?? ''));
+        $lokasi           = trim((string) ($_POST['lokasi'] ?? ''));
+        $tujuan           = trim((string) ($_POST['tujuan'] ?? ''));
+        $hasil            = trim((string) ($_POST['hasil'] ?? ''));
+        $biayaRaw         = trim((string) ($_POST['biaya'] ?? ''));
+        if ($biayaRaw === '') {
+            $biayaRaw = '0';
+        }
         $tanggalBimbingan = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
 
         $errors = [];
-        if ($topikBimbingan === '') {
-            $errors[] = 'Topik bimbingan wajib diisi.';
-        } elseif (mb_strlen($topikBimbingan) > 255) {
-            $errors[] = 'Topik bimbingan maksimal 255 karakter.';
+        if ($lokasi === '') {
+            $errors[] = 'Lokasi bimbingan wajib diisi.';
+        } elseif (mb_strlen($lokasi) > 255) {
+            $errors[] = 'Lokasi bimbingan maksimal 255 karakter.';
         }
+
+        if ($tujuan === '') {
+            $errors[] = 'Tujuan bimbingan wajib diisi.';
+        }
+
+        if ($hasil === '') {
+            $errors[] = 'Hasil bimbingan wajib diisi.';
+        }
+
+        if ($biayaRaw === '' || !is_numeric($biayaRaw) || (float) $biayaRaw < 0 || (float) $biayaRaw > 9999999999.99) {
+            $errors[] = 'Biaya bimbingan wajib diisi dengan angka valid (minimal 0).';
+        }
+        $biaya = is_numeric($biayaRaw) ? number_format((float) $biayaRaw, 2, '.', '') : '0.00';
 
         if ($tanggalBimbingan === '') {
             $errors[] = 'Tanggal bimbingan wajib diisi.';
@@ -218,7 +229,10 @@ class BimbinganSkripsi
                 'tahapan'           => $nextTahapan,
                 'tipe'              => $this->tipe,
                 'tanggal_bimbingan' => $tanggalBimbingan,
-                'topik_bimbingan'   => $topikBimbingan,
+                'lokasi'            => $lokasi,
+                'tujuan'            => $tujuan,
+                'hasil'             => $hasil,
+                'biaya'             => $biaya,
             ]);
 
             Auth::flash('success', 'Bimbingan skripsi berhasil diajukan.');
@@ -325,15 +339,34 @@ class BimbinganSkripsi
             exit;
         }
 
-        $topikBimbingan   = trim((string) ($_POST['topik_bimbingan'] ?? ''));
+        $lokasi           = trim((string) ($_POST['lokasi'] ?? ''));
+        $tujuan           = trim((string) ($_POST['tujuan'] ?? ''));
+        $hasil            = trim((string) ($_POST['hasil'] ?? ''));
+        $biayaRaw         = trim((string) ($_POST['biaya'] ?? ''));
+        if ($biayaRaw === '') {
+            $biayaRaw = '0';
+        }
         $tanggalBimbingan = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
 
         $errors = [];
-        if ($topikBimbingan === '') {
-            $errors[] = 'Topik bimbingan wajib diisi.';
-        } elseif (mb_strlen($topikBimbingan) > 255) {
-            $errors[] = 'Topik bimbingan maksimal 255 karakter.';
+        if ($lokasi === '') {
+            $errors[] = 'Lokasi bimbingan wajib diisi.';
+        } elseif (mb_strlen($lokasi) > 255) {
+            $errors[] = 'Lokasi bimbingan maksimal 255 karakter.';
         }
+
+        if ($tujuan === '') {
+            $errors[] = 'Tujuan bimbingan wajib diisi.';
+        }
+
+        if ($hasil === '') {
+            $errors[] = 'Hasil bimbingan wajib diisi.';
+        }
+
+        if ($biayaRaw === '' || !is_numeric($biayaRaw) || (float) $biayaRaw < 0 || (float) $biayaRaw > 9999999999.99) {
+            $errors[] = 'Biaya bimbingan wajib diisi dengan angka valid (minimal 0).';
+        }
+        $biaya = is_numeric($biayaRaw) ? number_format((float) $biayaRaw, 2, '.', '') : '0.00';
 
         if ($tanggalBimbingan === '') {
             $errors[] = 'Tanggal bimbingan wajib diisi.';
@@ -348,16 +381,19 @@ class BimbinganSkripsi
 
         if (!empty($errors)) {
             Auth::flash('errors', json_encode($errors));
+            Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . $id . '/edit');
             exit;
         }
 
         try {
             $updateData = [
-                'topik_bimbingan'   => $topikBimbingan,
+                'lokasi'            => $lokasi,
+                'tujuan'            => $tujuan,
+                'hasil'             => $hasil,
+                'biaya'             => $biaya,
                 'tanggal_bimbingan' => $tanggalBimbingan,
             ];
-            // Jika status ditolak, otomatis pending kembali
             $this->model->update($id, $updateData, (string) $bimbingan['status']);
 
             Auth::flash('success', 'Bimbingan skripsi berhasil diperbarui.');
@@ -394,13 +430,6 @@ class BimbinganSkripsi
         // Aturan: Jika status sudah diterima, tidak bisa dihapus
         if ((string) $bimbingan['status'] === 'diterima') {
             Auth::flash('error', 'Bimbingan yang sudah diterima tidak dapat dihapus.');
-            header('Location: ' . BASE_URL . $this->baseRoute);
-            exit;
-        }
-
-        // Aturan: Jika status ditolak, tidak bisa dihapus melainkan harus diedit
-        if ((string) $bimbingan['status'] === 'ditolak') {
-            Auth::flash('error', 'Bimbingan yang ditolak tidak dapat dihapus. Silakan lakukan perbaikan melalui fitur edit bimbingan.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }

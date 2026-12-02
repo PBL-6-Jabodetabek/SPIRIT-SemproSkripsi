@@ -91,20 +91,32 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
           <label for="tahapan" class="<?= $labelClass ?>">Tahapan <span class="text-red-500">*</span></label>
           <input id="tahapan" type="number" min="1" name="tahapan" required value="<?= $escape($old['tahapan'] ?? $data['tahapan'] ?? '1') ?>" class="<?= $inputClass ?>">
         </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="lokasi" class="<?= $labelClass ?>">Lokasi Bimbingan <span class="text-red-500">*</span></label>
+          <input id="lokasi" type="text" maxlength="255" name="lokasi" required value="<?= $escape($old['lokasi'] ?? $data['lokasi'] ?? '') ?>" placeholder="Contoh: Ruang Dosen / Zoom Meeting" class="<?= $inputClass ?>">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="biaya" class="<?= $labelClass ?>">Biaya (Rp)</label>
+          <input id="biaya" type="number" step="0.01" min="0" name="biaya" value="<?= $escape(($old['biaya'] ?? $data['biaya'] ?? '0') !== '' ? ($old['biaya'] ?? $data['biaya'] ?? '0') : '0') ?>" class="<?= $inputClass ?>">
+        </div>
         <div class="md:col-span-2 flex flex-col gap-1.5">
-          <label for="topik_bimbingan" class="<?= $labelClass ?>">Topik Bimbingan <span class="text-red-500">*</span></label>
-          <textarea id="topik_bimbingan" name="topik_bimbingan" rows="4" maxlength="255" required placeholder="Tuliskan topik yang dibahas..." class="<?= $inputClass ?>"><?= $escape($old['topik_bimbingan'] ?? $data['topik_bimbingan'] ?? '') ?></textarea>
+          <label for="tujuan" class="<?= $labelClass ?>">Tujuan Bimbingan <span class="text-red-500">*</span></label>
+          <textarea id="tujuan" name="tujuan" rows="3" required placeholder="Tuliskan tujuan bimbingan..." class="<?= $inputClass ?>"><?= $escape($old['tujuan'] ?? $data['tujuan'] ?? '') ?></textarea>
+        </div>
+        <div class="md:col-span-2 flex flex-col gap-1.5">
+          <label for="hasil" class="<?= $labelClass ?>">Hasil Bimbingan <span class="text-red-500">*</span></label>
+          <textarea id="hasil" name="hasil" rows="3" required placeholder="Tuliskan hasil bimbingan..." class="<?= $inputClass ?>"><?= $escape($old['hasil'] ?? $data['hasil'] ?? '') ?></textarea>
         </div>
       </div>
     </section>
 
-    <!-- Card 3: Status & Catatan -->
+    <!-- Card 3: Status -->
     <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
         <div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
         </div>
-        <h2 class="text-sm font-bold text-slate-800">Status & Catatan</h2>
+        <h2 class="text-sm font-bold text-slate-800">Status Bimbingan</h2>
       </div>
       <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
         <div class="flex flex-col gap-1.5">
@@ -112,12 +124,8 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
           <select id="status" name="status" class="<?= $inputClass ?>">
             <option value="pending" <?= $status === 'pending' ? 'selected' : '' ?>>Menunggu</option>
             <option value="diterima" <?= $status === 'diterima' ? 'selected' : '' ?>>Diterima</option>
-            <option value="ditolak" <?= $status === 'ditolak' ? 'selected' : '' ?>>Ditolak</option>
           </select>
         </div>
-        <div class="md:col-span-2 flex flex-col gap-1.5">
-          <label for="catatan" class="<?= $labelClass ?>">Catatan Dosen</label>
-          <textarea id="catatan" name="catatan" rows="3" placeholder="Opsional, wajib diisi jika menolak bimbingan..." class="<?= $inputClass ?>"><?= $escape($old['catatan'] ?? $data['catatan'] ?? '') ?></textarea>
         </div>
       </div>
       <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">

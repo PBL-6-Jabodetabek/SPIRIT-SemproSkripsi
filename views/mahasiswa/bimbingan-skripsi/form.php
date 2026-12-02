@@ -6,7 +6,10 @@ require_once __DIR__ . '/../../layout/header.php';
 
 $oldValue = static fn(string $key, string $default = ''): string => (string) ($old[$key] ?? $default);
 
-$topikVal = $oldValue('topik_bimbingan', $bimbingan['topik_bimbingan'] ?? '');
+$lokasiVal = $oldValue('lokasi', $bimbingan['lokasi'] ?? '');
+$tujuanVal = $oldValue('tujuan', $bimbingan['tujuan'] ?? '');
+$hasilVal  = $oldValue('hasil', $bimbingan['hasil'] ?? '');
+$biayaVal  = $oldValue('biaya', isset($bimbingan['biaya']) ? (string) $bimbingan['biaya'] : '0');
 
 $tglVal = '';
 if (!empty($old['tanggal_bimbingan'])) {
@@ -67,21 +70,6 @@ if (!empty($old['tanggal_bimbingan'])) {
     </div>
   <?php endif; ?>
 
-  <?php if ($isEdit && ($bimbingan['status'] ?? '') === 'ditolak'): ?>
-    <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm shadow-sm flex items-start gap-3" role="alert">
-      <svg class="w-5 h-5 text-amber-500 shrink-0 mt-0.5" viewBox="0 0 20 20" fill="currentColor">
-        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-      </svg>
-      <div class="space-y-1">
-        <p class="font-semibold">Bimbingan ini sebelumnya ditolak oleh Dosen.</p>
-        <p>Jika Anda memperbarui bimbingan ini, status akan otomatis kembali menjadi <strong>Menunggu (Pending)</strong> untuk ditinjau ulang oleh Dosen Pembimbing.</p>
-        <?php if (!empty($bimbingan['catatan'])): ?>
-          <p><strong>Catatan Dosen:</strong> <?= htmlspecialchars($bimbingan['catatan']) ?></p>
-        <?php endif; ?>
-      </div>
-    </div>
-  <?php endif; ?>
-
   <form action="<?= $isEdit ? BASE_URL . '/mahasiswa/skripsi/bimbingan/' . $bimbingan['id'] . '/update' : BASE_URL . '/mahasiswa/skripsi/bimbingan/store' ?>" method="POST" class="space-y-6">
     <?= Auth::csrfField() ?>
 
@@ -135,26 +123,49 @@ if (!empty($old['tanggal_bimbingan'])) {
         <h2 class="text-sm font-bold text-slate-800">Detail Bimbingan</h2>
       </div>
       <div class="p-6 space-y-5">
-        <div>
-          <label for="tanggal_bimbingan" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-            Tanggal &amp; Waktu Bimbingan <span class="text-red-500">*</span>
-          </label>
-          <input type="datetime-local" id="tanggal_bimbingan" name="tanggal_bimbingan" required value="<?= htmlspecialchars($tglVal) ?>"
-                 class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition">
-          <p class="mt-1.5 text-xs text-slate-400">Waktu pelaksanaan pertemuan bimbingan dengan dosen pembimbing.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label for="tanggal_bimbingan" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+              Tanggal &amp; Waktu Bimbingan <span class="text-red-500">*</span>
+            </label>
+            <input type="datetime-local" id="tanggal_bimbingan" name="tanggal_bimbingan" required value="<?= htmlspecialchars($tglVal) ?>"
+                   class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition">
+            <p class="mt-1.5 text-xs text-slate-400">Waktu pelaksanaan pertemuan bimbingan.</p>
+          </div>
+          <div>
+            <label for="biaya" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+              Biaya (Rp)
+            </label>
+            <input type="number" id="biaya" name="biaya" step="0.01" min="0" value="<?= htmlspecialchars($biayaVal !== '' ? $biayaVal : '0') ?>"
+                   class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition">
+            <p class="mt-1.5 text-xs text-slate-400">Default 0 jika tidak diisi atau tidak ada biaya.</p>
+          </div>
         </div>
         <div>
-          <label for="topik_bimbingan" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-            Topik Bimbingan <span class="text-red-500">*</span>
+          <label for="lokasi" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+            Lokasi Bimbingan <span class="text-red-500">*</span>
           </label>
-          <textarea id="topik_bimbingan" name="topik_bimbingan" rows="4" required maxlength="255" placeholder="Tuliskan pokok bahasan atau materi yang dibahas dalam bimbingan skripsi ini..."
-                    class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"><?= htmlspecialchars($topikVal) ?></textarea>
-          <p class="mt-1.5 text-xs text-slate-400">Ringkasan pokok bahasan bimbingan skripsi (maksimal 255 karakter).</p>
+          <input type="text" id="lokasi" name="lokasi" required maxlength="255" value="<?= htmlspecialchars($lokasiVal) ?>" placeholder="Contoh: Ruang Dosen / Zoom Meeting"
+                 class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition">
+        </div>
+        <div>
+          <label for="tujuan" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+            Tujuan Bimbingan <span class="text-red-500">*</span>
+          </label>
+          <textarea id="tujuan" name="tujuan" rows="3" required placeholder="Tuliskan tujuan atau materi yang ingin dikonsultasikan..."
+                    class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"><?= htmlspecialchars($tujuanVal) ?></textarea>
+        </div>
+        <div>
+          <label for="hasil" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+            Hasil Bimbingan <span class="text-red-500">*</span>
+          </label>
+          <textarea id="hasil" name="hasil" rows="3" required placeholder="Tuliskan hasil atau kesimpulan dari sesi bimbingan ini..."
+                    class="block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"><?= htmlspecialchars($hasilVal) ?></textarea>
         </div>
       </div>
     </section>
 
-    <!-- Card 3: Status & Catatan (Hanya saat Edit) -->
+    <!-- Card 3: Status (Hanya saat Edit) -->
     <?php if ($isEdit): ?>
       <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
@@ -164,7 +175,7 @@ if (!empty($old['tanggal_bimbingan'])) {
               <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
             </svg>
           </div>
-          <h2 class="text-sm font-bold text-slate-800">Status &amp; Catatan</h2>
+          <h2 class="text-sm font-bold text-slate-800">Status Bimbingan</h2>
         </div>
         <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div>
@@ -174,12 +185,6 @@ if (!empty($old['tanggal_bimbingan'])) {
               <option selected><?= htmlspecialchars(ucfirst((string)($bimbingan['status'] ?? 'pending'))) ?></option>
             </select>
             <p class="mt-1.5 text-xs text-slate-400">Status hanya dapat diubah oleh dosen pembimbing.</p>
-          </div>
-          <div class="sm:col-span-2">
-            <label for="catatan-display" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Catatan Dosen</label>
-            <textarea id="catatan-display" rows="4" readonly placeholder="Belum ada catatan dari dosen pembimbing."
-                      class="block w-full bg-slate-50 border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none resize-none"><?= htmlspecialchars((string)($bimbingan['catatan'] ?? '')) ?></textarea>
-            <p class="mt-1.5 text-xs text-slate-400">Catatan diisi oleh dosen pembimbing.</p>
           </div>
         </div>
       </section>

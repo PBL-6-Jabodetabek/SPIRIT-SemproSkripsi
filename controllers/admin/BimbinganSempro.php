@@ -145,15 +145,21 @@ class BimbinganSempro
     {
         $date = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
         $parsed = DateTime::createFromFormat('Y-m-d\TH:i', $date);
+        $biayaRaw = trim((string) ($_POST['biaya'] ?? ''));
+        if ($biayaRaw === '') {
+            $biayaRaw = '0';
+        }
         return [
             'tugas_akhir_id' => trim((string) ($_POST['tugas_akhir_id'] ?? '')),
             'tahun_akademik_id' => trim((string) ($_POST['tahun_akademik_id'] ?? '')),
             'tahapan' => trim((string) ($_POST['tahapan'] ?? '')),
             'status' => trim((string) ($_POST['status'] ?? 'pending')),
-            'catatan' => trim((string) ($_POST['catatan'] ?? '')),
             'tanggal_bimbingan' => $parsed ? $parsed->format('Y-m-d H:i:s') : $date,
             'tanggal_input' => $date,
-            'topik_bimbingan' => trim((string) ($_POST['topik_bimbingan'] ?? '')),
+            'lokasi' => trim((string) ($_POST['lokasi'] ?? '')),
+            'tujuan' => trim((string) ($_POST['tujuan'] ?? '')),
+            'hasil' => trim((string) ($_POST['hasil'] ?? '')),
+            'biaya' => is_numeric($biayaRaw) ? number_format((float) $biayaRaw, 2, '.', '') : $biayaRaw,
         ];
     }
 
@@ -163,9 +169,13 @@ class BimbinganSempro
         if ($data['tugas_akhir_id'] === '') $errors[] = 'Mahasiswa dan tugas akhir wajib dipilih.';
         if ($data['tanggal_bimbingan'] === '' || !strtotime($data['tanggal_bimbingan'])) $errors[] = 'Tanggal bimbingan wajib diisi dengan benar.';
         if (!ctype_digit($data['tahapan']) || (int) $data['tahapan'] < 1) $errors[] = 'Tahapan harus berupa angka minimal 1.';
-        if ($data['topik_bimbingan'] === '' || mb_strlen($data['topik_bimbingan']) > 255) $errors[] = 'Topik bimbingan wajib diisi maksimal 255 karakter.';
-        if (!in_array($data['status'], ['pending', 'diterima', 'ditolak'], true)) $errors[] = 'Status bimbingan tidak valid.';
-        if ($data['status'] === 'ditolak' && $data['catatan'] === '') $errors[] = 'Catatan dosen pembimbing wajib diisi jika status ditolak.';
+        if ($data['lokasi'] === '' || mb_strlen($data['lokasi']) > 255) $errors[] = 'Lokasi bimbingan wajib diisi maksimal 255 karakter.';
+        if ($data['tujuan'] === '') $errors[] = 'Tujuan bimbingan wajib diisi.';
+        if ($data['hasil'] === '') $errors[] = 'Hasil bimbingan wajib diisi.';
+        if ($data['biaya'] === '' || !is_numeric($data['biaya']) || (float) $data['biaya'] < 0 || (float) $data['biaya'] > 9999999999.99) {
+            $errors[] = 'Biaya bimbingan wajib diisi dengan angka valid (minimal 0).';
+        }
+        if (!in_array($data['status'], ['pending', 'diterima'], true)) $errors[] = 'Status bimbingan tidak valid.';
         return $errors;
     }
 
