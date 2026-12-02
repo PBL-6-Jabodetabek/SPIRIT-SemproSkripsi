@@ -76,7 +76,36 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function syncLabel() {
       var selectedOpt = select.options[select.selectedIndex];
-      triggerLabel.textContent = selectedOpt ? selectedOpt.textContent.trim() : '-- Pilih --';
+      var advisorQuotaUsed = Number(selectedOpt && selectedOpt.dataset.quotaUsed);
+      var advisorQuotaMax = Number(selectedOpt && selectedOpt.dataset.quotaMax);
+      var hasAdvisorQuota = select.hasAttribute('data-advisor-select')
+        && selectedOpt
+        && selectedOpt.value !== ''
+        && selectedOpt.dataset.quotaUsed !== ''
+        && selectedOpt.dataset.quotaMax !== ''
+        && Number.isFinite(advisorQuotaUsed)
+        && Number.isFinite(advisorQuotaMax)
+        && advisorQuotaMax > 0;
+
+      triggerLabel.replaceChildren();
+      triggerLabel.className = 'truncate';
+      if (hasAdvisorQuota) {
+        triggerLabel.className = 'flex min-w-0 items-center gap-2';
+
+        var advisorName = document.createElement('span');
+        advisorName.className = 'truncate';
+        advisorName.textContent = selectedOpt.dataset.advisorName || selectedOpt.textContent.trim();
+
+        var quota = document.createElement('span');
+        quota.className = 'shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary';
+        quota.textContent = '(' + advisorQuotaUsed + '/' + advisorQuotaMax + ')';
+        quota.setAttribute('aria-label', 'Kuota terpakai ' + advisorQuotaUsed + ' dari ' + advisorQuotaMax);
+
+        triggerLabel.appendChild(advisorName);
+        triggerLabel.appendChild(quota);
+      } else {
+        triggerLabel.textContent = selectedOpt ? selectedOpt.textContent.trim() : '-- Pilih --';
+      }
       triggerLabel.classList.toggle('text-slate-400', !select.value);
       trigger.disabled = select.disabled;
     }
@@ -101,6 +130,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var advisorQuotaMax = Number(opt.dataset.quotaMax);
         var hasAdvisorQuota = select.hasAttribute('data-advisor-select')
           && opt.value !== ''
+          && opt.dataset.quotaUsed !== ''
+          && opt.dataset.quotaMax !== ''
           && Number.isFinite(advisorQuotaUsed)
           && Number.isFinite(advisorQuotaMax)
           && advisorQuotaMax > 0;
