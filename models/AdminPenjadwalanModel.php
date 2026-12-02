@@ -512,6 +512,7 @@ class AdminPenjadwalanModel
             ]);
 
             $this->saveExaminers($taId, $type, (array) ($data['penguji_ids'] ?? []), false);
+            $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $id);
 
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
@@ -627,6 +628,7 @@ class AdminPenjadwalanModel
             ]);
 
             $this->saveExaminers($taId, $type, (array) ($data['penguji_ids'] ?? []), true);
+            $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $id);
 
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
@@ -1103,6 +1105,115 @@ class AdminPenjadwalanModel
         }
 
         return $ta;
+    }
+
+    /**
+     * Memastikan tidak ada dosen pembimbing maupun penguji yang bentrok jadwal
+     * pada tanggal dan rentang waktu yang sama (termasuk di lokasi berbeda),
+     * kecuali untuk mahasiswa dalam kelompok yang sama.
+     */
+    private function assertNoDosenScheduleConflicts(
+        string $taId,
+        string $type,
+        string $tanggal,
+        string $waktuMulai,
+        string $waktuSelesai,
+        ?string $excludeJadwalId = null
+    ): void {
+        $dosenIds = array_values(array_unique(array_filter(
+            array_merge(
+                $this->getAdvisorIdsForTugasAkhir($taId),
+                $this->getScheduleExaminerIds($taId, $type)
+            ),
+            static fn($v): bool => trim((string) $v) !== ''
+        )));
+
+        if (empty($dosenIds)) {
+            return;
+        }
+
+        $kelompokStmt = $this->db->prepare('
+            SELECT m.kelompok_id
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE ta.id = ? AND ta.deleted_at IS NULL
+            LIMIT 1
+        ');
+        $kelompokStmt->execute([$taId]);
+        $kelompokId = $kelompokStmt->fetchColumn();
+
+        $placeholders = implode(', ', array_fill(0, count($dosenIds), '?'));
+        $params = array_merge($dosenIds, [$tanggal, $waktuSelesai, $waktuMulai]);
+
+        $sql = "
+            SELECT
+                d.nama_lengkap,
+                d.gelar_depan,
+                d.gelar_belakang,
+                j.type AS conflict_type,
+                j.tanggal,
+                j.waktu_mulai,
+                j.waktu_selesai
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            JOIN dosen d ON d.deleted_at IS NULL
+                AND d.id IN ({$placeholders})
+                AND (
+                    ta.dosen_pembimbing_id = d.id
+                    OR EXISTS (
+                        SELECT 1 FROM pembimbing pb
+                        WHERE pb.mahasiswa_id = ta.mahasiswa_id
+                          AND pb.dosen_id = d.id
+                          AND pb.deleted_at IS NULL
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM penguji pg
+                        WHERE pg.tugas_akhir_id = ta.id
+                          AND pg.kategori = CAST(j.type AS TEXT)
+                          AND LOWER(pg.peran) <> 'pembimbing'
+                          AND pg.dosen_id = d.id
+                          AND pg.deleted_at IS NULL
+                    )
+                )
+            WHERE j.status = TRUE
+              AND j.deleted_at IS NULL
+              AND j.tanggal = ?
+              AND j.waktu_mulai < ?
+              AND j.waktu_selesai > ?
+        ";
+
+        if ($excludeJadwalId !== null && trim($excludeJadwalId) !== '') {
+            $sql .= ' AND j.id <> ?';
+            $params[] = $excludeJadwalId;
+        }
+
+        if ($kelompokId !== false && $kelompokId !== null && trim((string) $kelompokId) !== '') {
+            $sql .= ' AND (m.kelompok_id IS NULL OR m.kelompok_id <> ?)';
+            $params[] = (string) $kelompokId;
+        }
+
+        $sql .= ' LIMIT 1';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $conflict = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($conflict) {
+            $dosenName = $this->formatDosenName(
+                $conflict['nama_lengkap'] ?? null,
+                $conflict['gelar_depan'] ?? null,
+                $conflict['gelar_belakang'] ?? null
+            );
+            $conflictTypeLabel = strtolower((string) ($conflict['conflict_type'] ?? '')) === 'skripsi'
+                ? 'Sidang Skripsi'
+                : 'Seminar Proposal';
+
+            throw new \RuntimeException(
+                "Bentrok jadwal dosen {$dosenName} yang sudah terjadwal pada {$conflictTypeLabel} "
+                . "tanggal {$conflict['tanggal']} ({$conflict['waktu_mulai']}-{$conflict['waktu_selesai']})."
+            );
+        }
     }
 
     private function hydrateScheduleRow(array $row): array
