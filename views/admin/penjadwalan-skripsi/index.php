@@ -305,8 +305,17 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                             <select id="examiner-<?= $index + 1 ?>" name="penguji_ids[]" data-examiner-select data-searchable="true" required class="<?= $inputClass ?>">
                                 <option value="">-- Pilih Dosen Penguji --</option>
                                 <?php foreach ($examinerOptions as $examiner): ?>
-                                    <?php $examinerId = (string) ($examiner['id'] ?? ''); ?>
-                                    <option value="<?= $escape($examinerId) ?>" <?= ($selectedExaminerIds[$index] ?? '') === $examinerId ? 'selected' : '' ?>><?= $escape($examiner['nama'] ?? '') ?></option>
+                                    <?php
+                                    $examinerId = (string) ($examiner['id'] ?? '');
+                                    $examinerName = (string) ($examiner['nama'] ?? '');
+                                    $quotaUsed = (int) ($examiner['bimbingan_terpakai'] ?? 0);
+                                    $quotaMax = (int) ($examiner['kuota_bimbingan'] ?? 0);
+                                    $examinerIdentity = 'NIDN ' . (!empty($examiner['nidn']) ? $examiner['nidn'] : '—');
+                                    $quotaSuffix = $quotaMax > 0 ? " ({$quotaUsed}/{$quotaMax})" : '';
+                                    ?>
+                                    <option value="<?= $escape($examinerId) ?>" data-dosen-name="<?= $escape($examinerName) ?>" data-dosen-identity="<?= $escape($examinerIdentity) ?>" data-quota-used="<?= $quotaMax > 0 ? $quotaUsed : '' ?>" data-quota-max="<?= $quotaMax > 0 ? $quotaMax : '' ?>" <?= ($selectedExaminerIds[$index] ?? '') === $examinerId ? 'selected' : '' ?>>
+                                        <?= $escape($examinerName . $quotaSuffix . ' — ' . $examinerIdentity) ?>
+                                    </option>
                                 <?php endforeach; ?>
                             </select>
                         </div>

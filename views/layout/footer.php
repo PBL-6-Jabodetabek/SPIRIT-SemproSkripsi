@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (select.dataset.searchable !== 'true' && nonEmptyCount <= 5) return;
 
     select.dataset.searchableEnhanced = '1';
+    var hasQuotaSelect = select.hasAttribute('data-advisor-select') || select.hasAttribute('data-examiner-select');
     select.classList.add('sr-only');
     select.tabIndex = -1;
 
@@ -76,32 +77,32 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function syncLabel() {
       var selectedOpt = select.options[select.selectedIndex];
-      var advisorQuotaUsed = Number(selectedOpt && selectedOpt.dataset.quotaUsed);
-      var advisorQuotaMax = Number(selectedOpt && selectedOpt.dataset.quotaMax);
-      var hasAdvisorQuota = select.hasAttribute('data-advisor-select')
+      var quotaUsed = Number(selectedOpt && selectedOpt.dataset.quotaUsed);
+      var quotaMax = Number(selectedOpt && selectedOpt.dataset.quotaMax);
+      var hasQuota = hasQuotaSelect
         && selectedOpt
         && selectedOpt.value !== ''
         && selectedOpt.dataset.quotaUsed !== ''
         && selectedOpt.dataset.quotaMax !== ''
-        && Number.isFinite(advisorQuotaUsed)
-        && Number.isFinite(advisorQuotaMax)
-        && advisorQuotaMax > 0;
+        && Number.isFinite(quotaUsed)
+        && Number.isFinite(quotaMax)
+        && quotaMax > 0;
 
       triggerLabel.replaceChildren();
       triggerLabel.className = 'truncate';
-      if (hasAdvisorQuota) {
+      if (hasQuota) {
         triggerLabel.className = 'flex min-w-0 items-center gap-2';
 
-        var advisorName = document.createElement('span');
-        advisorName.className = 'truncate';
-        advisorName.textContent = selectedOpt.dataset.advisorName || selectedOpt.textContent.trim();
+        var dosenName = document.createElement('span');
+        dosenName.className = 'truncate';
+        dosenName.textContent = selectedOpt.dataset.advisorName || selectedOpt.dataset.dosenName || selectedOpt.textContent.trim();
 
         var quota = document.createElement('span');
         quota.className = 'shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary';
-        quota.textContent = '(' + advisorQuotaUsed + '/' + advisorQuotaMax + ')';
-        quota.setAttribute('aria-label', 'Kuota terpakai ' + advisorQuotaUsed + ' dari ' + advisorQuotaMax);
+        quota.textContent = '(' + quotaUsed + '/' + quotaMax + ')';
+        quota.setAttribute('aria-label', 'Kuota terpakai ' + quotaUsed + ' dari ' + quotaMax);
 
-        triggerLabel.appendChild(advisorName);
+        triggerLabel.appendChild(dosenName);
         triggerLabel.appendChild(quota);
       } else {
         triggerLabel.textContent = selectedOpt ? selectedOpt.textContent.trim() : '-- Pilih --';
@@ -126,17 +127,17 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.disabled = opt.disabled;
 
         var isSelected = opt.value === select.value;
-        var advisorQuotaUsed = Number(opt.dataset.quotaUsed);
-        var advisorQuotaMax = Number(opt.dataset.quotaMax);
-        var hasAdvisorQuota = select.hasAttribute('data-advisor-select')
+        var quotaUsed = Number(opt.dataset.quotaUsed);
+        var quotaMax = Number(opt.dataset.quotaMax);
+        var hasQuota = hasQuotaSelect
           && opt.value !== ''
           && opt.dataset.quotaUsed !== ''
           && opt.dataset.quotaMax !== ''
-          && Number.isFinite(advisorQuotaUsed)
-          && Number.isFinite(advisorQuotaMax)
-          && advisorQuotaMax > 0;
+          && Number.isFinite(quotaUsed)
+          && Number.isFinite(quotaMax)
+          && quotaMax > 0;
 
-        if (hasAdvisorQuota) {
+        if (hasQuota) {
           btn.className = 'flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-xs transition '
             + (opt.disabled
               ? 'cursor-not-allowed bg-slate-50/50'
@@ -144,19 +145,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 ? 'bg-primary/10 text-primary'
                 : 'text-slate-700 hover:bg-slate-50 focus:bg-slate-50 focus:outline-none'));
 
-          // Advisor option layout: name and identifier on the left, quota badge on the right.
+          // Lecturer option layout: name and identifier on the left, quota badge on the right.
           var details = document.createElement('span');
           details.className = 'flex min-w-0 flex-col gap-1';
 
           var name = document.createElement('span');
           name.className = 'truncate font-semibold ' + (opt.disabled ? 'text-slate-400' : '');
-          name.textContent = opt.dataset.advisorName || text;
+          name.textContent = opt.dataset.advisorName || opt.dataset.dosenName || text;
           details.appendChild(name);
 
-          if (opt.dataset.advisorIdentity) {
+          if (opt.dataset.advisorIdentity || opt.dataset.dosenIdentity) {
             var identity = document.createElement('span');
             identity.className = 'truncate text-xs text-slate-500';
-            identity.textContent = opt.dataset.advisorIdentity;
+            identity.textContent = opt.dataset.advisorIdentity || opt.dataset.dosenIdentity;
             details.appendChild(identity);
           }
 
@@ -165,8 +166,8 @@ document.addEventListener('DOMContentLoaded', function () {
             + (opt.disabled
               ? 'bg-slate-50 text-slate-700'
               : 'bg-primary text-white');
-          quota.textContent = '(' + advisorQuotaUsed + '/' + advisorQuotaMax + ')';
-          quota.setAttribute('aria-label', 'Kuota terpakai ' + advisorQuotaUsed + ' dari ' + advisorQuotaMax);
+          quota.textContent = '(' + quotaUsed + '/' + quotaMax + ')';
+          quota.setAttribute('aria-label', 'Kuota terpakai ' + quotaUsed + ' dari ' + quotaMax);
 
           btn.appendChild(details);
           btn.appendChild(quota);

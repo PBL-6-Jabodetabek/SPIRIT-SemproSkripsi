@@ -37,18 +37,51 @@ class AdminPenjadwalanModel
 
     public function getDosenOptions(): array
     {
+        $yearStmt = $this->db->query('
+            SELECT id, kuota_bimbingan_dosen
+            FROM tahun_akademik
+            WHERE is_active = TRUE AND deleted_at IS NULL
+            ORDER BY tahun DESC
+            LIMIT 1
+        ');
+        $activeYear = $yearStmt->fetch(PDO::FETCH_ASSOC);
+        $quotaMax = (int) ($activeYear['kuota_bimbingan_dosen'] ?? 0);
+
         $stmt = $this->db->query('
-            SELECT id, nama_lengkap, gelar_depan, gelar_belakang
+            SELECT id, nama_lengkap, gelar_depan, gelar_belakang, nidn
             FROM dosen
             WHERE deleted_at IS NULL
             ORDER BY nama_lengkap ASC
         ');
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-        return array_map(fn (array $row): array => [
-            'id' => (string) $row['id'],
-            'nama' => $this->formatDosenName($row['nama_lengkap'] ?? null, $row['gelar_depan'] ?? null, $row['gelar_belakang'] ?? null),
-        ], $rows);
+        $usageByDosen = [];
+        if ($activeYear !== false && $quotaMax > 0) {
+            $usageStmt = $this->db->prepare("
+                SELECT dosen_pembimbing_id, COUNT(DISTINCT mahasiswa_id) AS bimbingan_terpakai
+                FROM tugas_akhir
+                WHERE tahun_akademik_id = ?
+                  AND deleted_at IS NULL
+                  AND status NOT IN ('lulus', 'tidak_lulus')
+                  AND dosen_pembimbing_id IS NOT NULL
+                GROUP BY dosen_pembimbing_id
+            ");
+            $usageStmt->execute([(string) $activeYear['id']]);
+            foreach ($usageStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $usage) {
+                $usageByDosen[(string) $usage['dosen_pembimbing_id']] = (int) $usage['bimbingan_terpakai'];
+            }
+        }
+
+        return array_map(function (array $row) use ($quotaMax, $usageByDosen): array {
+            $id = (string) $row['id'];
+            return [
+                'id' => $id,
+                'nama' => $this->formatDosenName($row['nama_lengkap'] ?? null, $row['gelar_depan'] ?? null, $row['gelar_belakang'] ?? null),
+                'nidn' => (string) ($row['nidn'] ?? ''),
+                'bimbingan_terpakai' => $usageByDosen[$id] ?? 0,
+                'kuota_bimbingan' => $quotaMax,
+            ];
+        }, $rows);
     }
 
     /**
