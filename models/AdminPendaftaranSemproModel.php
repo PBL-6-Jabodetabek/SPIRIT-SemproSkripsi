@@ -121,6 +121,7 @@ class AdminPendaftaranSemproModel
         $summary = [
             'total'               => 0,
             'Siap Dijadwalkan'    => 0,
+            'Belum Daftar Sempro' => 0,
             'Menunggu Verifikasi' => 0,
             'Jadwal Ditentukan'   => 0,
         ];
@@ -158,8 +159,9 @@ class AdminPendaftaranSemproModel
 
         $priority = [
             'Siap Dijadwalkan'    => 0,
-            'Menunggu Verifikasi' => 1,
-            'Jadwal Ditentukan'   => 2,
+            'Belum Daftar Sempro' => 1,
+            'Menunggu Verifikasi' => 2,
+            'Jadwal Ditentukan'   => 3,
         ];
 
         usort($filtered, static function (array $a, array $b) use ($priority): int {
@@ -782,11 +784,10 @@ class AdminPendaftaranSemproModel
 
         if ($hasActiveJadwal || in_array($taStatus, ['revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus'], true)) {
             $displayStatus = 'Jadwal Ditentukan';
-        } elseif (
-            $taStatus === 'seminar_proposal'
-            || ($taStatus === 'pengajuan_seminar' && $statusPersetujuanDosen === 'disetujui' && $bimbinganCukup && $draftTersedia && $draftTerbaru)
-        ) {
+        } elseif ($taStatus === 'seminar_proposal') {
             $displayStatus = 'Siap Dijadwalkan';
+        } elseif ($taStatus === 'pengajuan_seminar' && $statusPersetujuanDosen === 'disetujui' && $bimbinganCukup && $draftTersedia && $draftTerbaru) {
+            $displayStatus = 'Belum Daftar Sempro';
         } else {
             $displayStatus = 'Menunggu Verifikasi';
         }

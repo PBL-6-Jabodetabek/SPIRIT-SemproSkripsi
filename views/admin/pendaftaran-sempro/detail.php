@@ -17,9 +17,10 @@ $displayDate = static function (?string $value): string {
 
 $status = (string) ($registration['status'] ?? 'Menunggu Verifikasi');
 $statusClass = match ($status) {
-    'Siap Dijadwalkan'  => 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    'Jadwal Ditentukan' => 'border-primary/20 bg-primary/10 text-primary',
-    default             => 'border-amber-200 bg-amber-50 text-amber-800',
+    'Siap Dijadwalkan'    => 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    'Belum Daftar Sempro' => 'border-sky-200 bg-sky-50 text-sky-800',
+    'Jadwal Ditentukan'   => 'border-primary/20 bg-primary/10 text-primary',
+    default               => 'border-amber-200 bg-amber-50 text-amber-800',
 };
 
 $hasActiveJadwal = !empty($registration['has_active_jadwal']);

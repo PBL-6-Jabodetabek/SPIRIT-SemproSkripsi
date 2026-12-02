@@ -8,6 +8,7 @@ $registrations = is_array($registrations ?? null) ? $registrations : [];
 $summary = is_array($summary ?? null) ? $summary : [
     'total'               => count($registrations),
     'Siap Dijadwalkan'    => count(array_filter($registrations, static fn ($item) => ($item['status'] ?? '') === 'Siap Dijadwalkan')),
+    'Belum Daftar Sempro' => count(array_filter($registrations, static fn ($item) => ($item['status'] ?? '') === 'Belum Daftar Sempro')),
     'Menunggu Verifikasi' => count(array_filter($registrations, static fn ($item) => ($item['status'] ?? '') === 'Menunggu Verifikasi')),
     'Jadwal Ditentukan'   => count(array_filter($registrations, static fn ($item) => ($item['status'] ?? '') === 'Jadwal Ditentukan')),
 ];
@@ -15,6 +16,7 @@ $summary = is_array($summary ?? null) ? $summary : [
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
 $statusStyles = [
     'Siap Dijadwalkan'    => 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    'Belum Daftar Sempro' => 'border-sky-200 bg-sky-50 text-sky-800',
     'Menunggu Verifikasi' => 'border-amber-200 bg-amber-50 text-amber-800',
     'Jadwal Ditentukan'   => 'border-primary/20 bg-primary/10 text-primary',
 ];
@@ -58,11 +60,16 @@ $statusStyles = [
     </header>
 
     <!-- Ringkasan status -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Siap Dijadwalkan</p>
             <p class="mt-2 text-2xl font-bold text-slate-800"><?= (int) ($summary['Siap Dijadwalkan'] ?? 0) ?></p>
-            <p class="mt-1 text-xs text-slate-500">Verifikasi sistem dan persetujuan pembimbing lengkap</p>
+            <p class="mt-1 text-xs text-slate-500">Mahasiswa sudah klik Daftar Sempro</p>
+        </section>
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Belum Daftar Sempro</p>
+            <p class="mt-2 text-2xl font-bold text-slate-800"><?= (int) ($summary['Belum Daftar Sempro'] ?? 0) ?></p>
+            <p class="mt-1 text-xs text-slate-500">Syarat terpenuhi, menunggu mahasiswa klik Daftar</p>
         </section>
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Menunggu Verifikasi</p>
