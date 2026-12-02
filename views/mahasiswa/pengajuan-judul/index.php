@@ -464,9 +464,18 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
       const rows = members.querySelectorAll('.group-member-row');
       if (rows.length > 0) {
         const row = rows[0].cloneNode(true);
+        row.querySelectorAll('.searchable-select-wrapper').forEach((el) => el.remove());
         const select = row.querySelector('select');
-        if (select) select.value = '';
+        if (select) {
+          select.classList.remove('sr-only');
+          delete select.dataset.searchableEnhanced;
+          select.tabIndex = 0;
+          select.value = '';
+        }
         members.appendChild(row);
+        if (select && typeof window.enhanceSearchableSelect === 'function') {
+          window.enhanceSearchableSelect(select);
+        }
       }
     });
     members.addEventListener('click', (event) => {
