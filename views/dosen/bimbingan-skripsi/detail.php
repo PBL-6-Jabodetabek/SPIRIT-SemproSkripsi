@@ -40,10 +40,19 @@ $inisial = $inisial !== '' ? $inisial : 'MH';
         <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
         <?= $escape(ucfirst($status ?: 'pending')) ?>
       </span>
-      <a href="<?= BASE_URL . $routePath . '/' . rawurlencode((string) ($data['id'] ?? '')) ?>/edit" class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
-        Edit
-      </a>
+      <?php if ($status !== 'pending'): ?>
+        <a href="<?= BASE_URL . $routePath . '/' . rawurlencode((string) ($data['id'] ?? '')) ?>/edit" class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+          Edit
+        </a>
+      <?php endif; ?>
+      <form method="post" action="<?= BASE_URL . $routePath . '/' . rawurlencode((string) ($data['id'] ?? '')) ?>/delete" onsubmit="return confirm('Hapus bimbingan ini?')" class="inline">
+        <?= Auth::csrfField() ?>
+        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          Hapus
+        </button>
+      </form>
     </div>
   </div>
 

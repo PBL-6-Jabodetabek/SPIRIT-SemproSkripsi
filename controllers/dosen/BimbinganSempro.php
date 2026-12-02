@@ -168,6 +168,14 @@ class BimbinganSempro
         exit;
     }
 
+    public function delete(string $id): void
+    {
+        $ok = $this->model->delete($id, $this->dosenId);
+        Auth::flash($ok ? 'success' : 'error', $ok ? 'Bimbingan berhasil dihapus.' : 'Bimbingan tidak ditemukan.');
+        header('Location: ' . BASE_URL . '/dosen/sempro/bimbingan');
+        exit;
+    }
+
     public function accept(string $id): void { $this->decide($id, 'diterima'); }
     public function reject(string $id): void
     {

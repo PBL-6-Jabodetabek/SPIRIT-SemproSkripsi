@@ -210,4 +210,22 @@ class DosenBimbinganSkripsiModel
         ]);
         return $stmt->rowCount() > 0;
     }
+
+    public function delete(string $id, string $dosenId): bool
+    {
+        if (!\Ramsey\Uuid\Uuid::isValid($id)) {
+            return false;
+        }
+        $stmt = $this->db->prepare("UPDATE bimbingan
+            SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND tipe = 'skripsi' AND deleted_at IS NULL
+              AND EXISTS (
+                  SELECT 1 FROM pembimbing p
+                  JOIN tugas_akhir ta ON ta.id = bimbingan.tugas_akhir_id AND ta.deleted_at IS NULL
+                  WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                    AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)
+              )");
+        $stmt->execute([$id, $dosenId]);
+        return $stmt->rowCount() > 0;
+    }
 }
