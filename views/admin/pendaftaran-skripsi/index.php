@@ -174,6 +174,15 @@ $statusStyles = [
                                         <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>/edit" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50" title="Edit Pendaftaran">
                                             <span>Edit</span>
                                         </a>
+                                        <?php if ($status === 'Siap Dijadwalkan'): ?>
+                                            <a href="<?= BASE_URL ?>/admin/skripsi/penjadwalan" class="inline-flex items-center justify-center rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover">
+                                                Atur Jadwal
+                                            </a>
+                                        <?php elseif ($status === 'Jadwal Ditentukan'): ?>
+                                            <a href="<?= BASE_URL ?>/admin/skripsi/penjadwalan" class="inline-flex items-center justify-center rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20">
+                                                Lihat Jadwal
+                                            </a>
+                                        <?php endif; ?>
                                         <?php if (empty($reg['has_active_jadwal'])): ?>
                                             <form action="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>/delete" method="POST" class="inline">
                                                 <?= Auth::csrfField() ?>
