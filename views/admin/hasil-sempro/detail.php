@@ -72,13 +72,14 @@ $badgeClass = match ($status) {
     </div>
   </section>
 
-  <?php foreach ($assessors as $assessor): ?>
+  <?php $ketuaAssessor = is_array($detail['ketua_assessor'] ?? null) ? $detail['ketua_assessor'] : null; ?>
+  <?php if ($ketuaAssessor !== null): ?>
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div class="flex flex-col justify-between gap-2 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center">
         <div>
-          <h3 class="text-sm font-bold text-slate-800"><?= $escape($assessor['peran_label']) ?> — <?= $escape($assessor['dosen_nama']) ?></h3>
+          <h2 class="text-sm font-bold text-slate-800">Komponen Penilaian — <?= $escape($ketuaAssessor['peran_label']) ?> (<?= $escape($ketuaAssessor['dosen_nama']) ?>)</h2>
         </div>
-        <span class="text-sm font-bold text-primary">Subtotal: <?= number_format((float) $assessor['subtotal'], 2) ?></span>
+        <span class="text-sm font-bold text-primary">Total: <?= number_format((float) $ketuaAssessor['subtotal'], 2) ?></span>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -95,19 +96,37 @@ $badgeClass = match ($status) {
                 <td class="px-6 py-3 font-medium text-slate-800"><?= $escape($comp['nama']) ?></td>
                 <td class="px-6 py-3 text-center text-slate-500"><?= (int) $comp['max_nilai'] ?></td>
                 <td class="px-6 py-3 text-right font-bold text-slate-800">
-                  <?= isset($assessor['scores'][$cid]) ? number_format((float) $assessor['scores'][$cid], 2) : '-' ?>
+                  <?= isset($ketuaAssessor['scores'][$cid]) ? number_format((float) $ketuaAssessor['scores'][$cid], 2) : '-' ?>
                 </td>
               </tr>
             <?php endforeach; ?>
           </tbody>
         </table>
       </div>
-      <?php if (!empty($assessor['catatan'])): ?>
+      <?php if (!empty($ketuaAssessor['catatan'])): ?>
         <div class="border-t border-slate-100 bg-slate-50 px-6 py-3 text-xs text-slate-600">
-          <span class="font-semibold text-slate-700">Catatan:</span> <?= nl2br($escape($assessor['catatan'])) ?>
+          <span class="font-semibold text-slate-700">Catatan Ketua Penguji:</span> <?= nl2br($escape($ketuaAssessor['catatan'])) ?>
         </div>
       <?php endif; ?>
     </section>
-  <?php endforeach; ?>
+  <?php endif; ?>
+
+  <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="border-b border-slate-100 px-6 py-4">
+      <h2 class="text-sm font-bold text-slate-800">Daftar Penguji &amp; Dosen Pembimbing</h2>
+    </div>
+    <div class="divide-y divide-slate-100">
+      <div class="flex items-center justify-between px-6 py-3.5 text-sm">
+        <span class="font-semibold text-slate-800"><?= $escape($detail['pembimbing_nama']) ?></span>
+        <span class="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700">Dosen Pembimbing</span>
+      </div>
+      <?php foreach ($assessors as $assessor): ?>
+        <div class="flex items-center justify-between px-6 py-3.5 text-sm">
+          <span class="font-semibold text-slate-800"><?= $escape($assessor['dosen_nama']) ?></span>
+          <span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700"><?= $escape($assessor['peran_label']) ?></span>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </section>
 </main>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

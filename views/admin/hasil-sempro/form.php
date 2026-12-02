@@ -54,10 +54,11 @@ $action = BASE_URL . $baseRoute . ($isEdit ? '/' . rawurlencode($selectedTaId) .
         <p class="mt-2 text-xs text-slate-500">Nilai Minimum Kelulusan: <strong><?= number_format((float) ($detail['min_sempro'] ?? 0), 2) ?></strong></p>
       </section>
 
-      <?php foreach (($detail['assessors'] ?? []) as $assessor): $pgId = (string) $assessor['penguji_id']; ?>
+      <?php $ketuaAssessor = is_array($detail['ketua_assessor'] ?? null) ? $detail['ketua_assessor'] : null; ?>
+      <?php if ($ketuaAssessor !== null): $pgId = (string) $ketuaAssessor['penguji_id']; ?>
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div class="border-b border-slate-100 px-6 py-4">
-            <h3 class="text-sm font-bold text-slate-800"><?= $escape($assessor['peran_label']) ?> — <?= $escape($assessor['dosen_nama']) ?></h3>
+            <h3 class="text-sm font-bold text-slate-800"><?= $escape($ketuaAssessor['peran_label']) ?> — <?= $escape($ketuaAssessor['dosen_nama']) ?></h3>
           </div>
           <div class="space-y-4 p-6">
             <?php foreach (($detail['components'] ?? []) as $comp): $cid = (string) $comp['id']; ?>
@@ -65,16 +66,16 @@ $action = BASE_URL . $baseRoute . ($isEdit ? '/' . rawurlencode($selectedTaId) .
                 <label for="score-<?= $escape($pgId . '-' . $cid) ?>" class="sm:col-span-2 text-sm font-medium text-slate-700">
                   <?= $escape($comp['nama']) ?> <span class="text-xs text-slate-400">(Maks: <?= (int) $comp['max_nilai'] ?>)</span>
                 </label>
-                <input id="score-<?= $escape($pgId . '-' . $cid) ?>" type="number" step="0.01" min="0" max="<?= (int) $comp['max_nilai'] ?>" name="scores[<?= $escape($pgId) ?>][<?= $escape($cid) ?>]" value="<?= isset($assessor['scores'][$cid]) ? $escape((string) $assessor['scores'][$cid]) : '' ?>" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <input id="score-<?= $escape($pgId . '-' . $cid) ?>" type="number" step="0.01" min="0" max="<?= (int) $comp['max_nilai'] ?>" name="scores[<?= $escape($pgId) ?>][<?= $escape($cid) ?>]" value="<?= isset($ketuaAssessor['scores'][$cid]) ? $escape((string) $ketuaAssessor['scores'][$cid]) : '' ?>" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
               </div>
             <?php endforeach; ?>
             <div class="pt-3 border-t border-slate-100">
               <label for="note-<?= $escape($pgId) ?>" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan / Revisi</label>
-              <textarea id="note-<?= $escape($pgId) ?>" name="notes[<?= $escape($pgId) ?>]" rows="2" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $escape($assessor['catatan'] ?? '') ?></textarea>
+              <textarea id="note-<?= $escape($pgId) ?>" name="notes[<?= $escape($pgId) ?>]" rows="2" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $escape($ketuaAssessor['catatan'] ?? '') ?></textarea>
             </div>
           </div>
         </section>
-      <?php endforeach; ?>
+      <?php endif; ?>
 
       <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <label for="keputusan" class="mb-1.5 block text-sm font-semibold text-slate-700">Keputusan Kelulusan (Opsional)</label>

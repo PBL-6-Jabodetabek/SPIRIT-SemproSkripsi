@@ -192,11 +192,23 @@ class AdminHasilPenilaianSempro
         $row['jumlah_nilai'] = $jumlahNilai;
         $row['catatan_terakhir'] = implode("\n", $catatanList);
 
+        $ketuaAssessor = null;
+        foreach ($assessors as $a) {
+            if (in_array(strtolower(trim((string) $a['peran'])), ['ketua', 'ketua penguji'], true)) {
+                $ketuaAssessor = $a;
+                break;
+            }
+        }
+        if ($ketuaAssessor === null && !empty($assessors)) {
+            $ketuaAssessor = $assessors[0];
+        }
+
         $detail = $this->hydrateRow($row);
         $detail['sub_judul'] = (string) ($row['sub_judul'] ?? '');
         $detail['lokasi'] = trim((string) ($row['gedung'] ?? '') . ' - ' . (string) ($row['ruangan'] ?? ''), ' -') ?: '-';
         $detail['components'] = $components;
         $detail['assessors'] = $assessors;
+        $detail['ketua_assessor'] = $ketuaAssessor;
         $detail['max_score'] = array_reduce($components, static fn (float $c, array $k): float => $c + (float) $k['max_nilai'], 0.0);
 
         return $detail;
