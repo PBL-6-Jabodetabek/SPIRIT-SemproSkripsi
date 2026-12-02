@@ -811,15 +811,220 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       <!-- Right: Action & Profile (Bersih Tanpa Tombol Keluar) -->
       <div class="flex items-center gap-4 lg:gap-6">
         
-        <!-- Notification Button -->
-        <button type="button" aria-label="Notifikasi" class="relative w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
-          <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-          <!-- Red Notification Dot -->
-          <span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 bg-red-500 rounded-full ring-2 ring-white"></span>
-        </button>
+        <!-- Notification Dropdown -->
+        <?php
+        $notifItems = is_array($notifications ?? null) ? $notifications : [];
+        if (empty($notifItems) && isset($conn) && $conn instanceof PDO && !empty($currentUser['id'])) {
+            try {
+                $uid = (string) $currentUser['id'];
+                if ($role === 'admin') {
+                    $nStmt = $conn->query("
+                        SELECT l.id, l.aktivitas, l.tipe, l.created_at, m.nama_lengkap AS mhs_nama
+                        FROM log_tugas_akhir l
+                        JOIN tugas_akhir ta ON ta.id = l.tugas_akhir_id AND ta.deleted_at IS NULL
+                        JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                        ORDER BY l.created_at DESC
+                        LIMIT 6
+                    ");
+                    $notifItems = $nStmt ? ($nStmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+                } elseif ($role === 'dosen') {
+                    $nStmt = $conn->prepare("
+                        SELECT l.id, l.aktivitas, l.tipe, l.created_at, m.nama_lengkap AS mhs_nama
+                        FROM log_tugas_akhir l
+                        JOIN tugas_akhir ta ON ta.id = l.tugas_akhir_id AND ta.deleted_at IS NULL
+                        JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                        JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+                        WHERE d.user_id = ?
+                        ORDER BY l.created_at DESC
+                        LIMIT 6
+                    ");
+                    $nStmt->execute([$uid]);
+                    $notifItems = $nStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                } elseif ($role === 'mahasiswa') {
+                    $nStmt = $conn->prepare("
+                        SELECT l.id, l.aktivitas, l.tipe, l.created_at
+                        FROM log_tugas_akhir l
+                        JOIN tugas_akhir ta ON ta.id = l.tugas_akhir_id AND ta.deleted_at IS NULL
+                        JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                        WHERE m.user_id = ?
+                        ORDER BY l.created_at DESC
+                        LIMIT 6
+                    ");
+                    $nStmt->execute([$uid]);
+                    $notifItems = $nStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                }
+            } catch (Throwable $e) {
+                $notifItems = [];
+            }
+        }
+        $notifCount = count($notifItems);
+        $notifTargetUrl = static function (string $tipe, string $r): string {
+            if ($r === 'admin') {
+                return $tipe === 'skripsi' ? BASE_URL . '/admin/skripsi/pendaftaran' : BASE_URL . '/admin/sempro/pendaftaran';
+            }
+            if ($r === 'dosen') {
+                return $tipe === 'skripsi' ? BASE_URL . '/dosen/skripsi/pengajuan' : BASE_URL . '/dosen/sempro/pengajuan';
+            }
+            return $tipe === 'skripsi' ? BASE_URL . '/mahasiswa/skripsi/bimbingan' : BASE_URL . '/mahasiswa/sempro/bimbingan';
+        };
+        ?>
+        <div id="notificationWrapper" class="relative">
+          <button id="btnNotificationToggle" type="button" aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false"
+                  class="relative w-11 h-11 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors">
+            <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <?php if ($notifCount > 0): ?>
+              <span id="notifBadgeDot" class="absolute top-2.5 right-2.5 w-2.5 h-2.5 bg-red-500 rounded-full ring-2 ring-white"></span>
+            <?php endif; ?>
+          </button>
+
+          <div id="notificationPopover" class="hidden absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden font-sans" role="region" aria-label="Daftar Notifikasi">
+            <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3 bg-slate-50/70">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-slate-800">Notifikasi</h2>
+                <?php if ($notifCount > 0): ?>
+                  <span id="notifCountPill" class="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary"><?= $notifCount ?></span>
+                <?php endif; ?>
+              </div>
+              <?php if ($notifCount > 0): ?>
+                <button id="btnMarkAllNotifRead" type="button" class="text-xs font-semibold text-primary hover:text-primaryhover focus:outline-none focus:underline">
+                  Tandai dibaca
+                </button>
+              <?php endif; ?>
+            </div>
+
+            <?php if (empty($notifItems)): ?>
+              <div class="px-4 py-8 text-center">
+                <svg class="mx-auto h-8 w-8 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                <p class="mt-2 text-xs font-medium text-slate-500">Belum ada notifikasi terbaru.</p>
+              </div>
+            <?php else: ?>
+              <ul class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                <?php foreach ($notifItems as $nItem): ?>
+                  <?php
+                  $nTime = !empty($nItem['created_at']) ? date('d M Y, H:i', strtotime((string) $nItem['created_at'])) . ' WIB' : '-';
+                  $nUrl = $notifTargetUrl((string) ($nItem['tipe'] ?? ''), $role);
+                  ?>
+                  <li>
+                    <a href="<?= htmlspecialchars($nUrl, ENT_QUOTES, 'UTF-8') ?>"
+                       data-notif-id="<?= htmlspecialchars((string) ($nItem['id'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                       class="flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus:bg-slate-50 focus:outline-none">
+                      <span class="notif-item-dot mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary"></span>
+                      <div class="min-w-0 flex-1">
+                        <p class="text-xs font-semibold text-slate-800 leading-snug">
+                          <?= htmlspecialchars((string) ($nItem['aktivitas'] ?? 'Aktivitas baru'), ENT_QUOTES, 'UTF-8') ?>
+                        </p>
+                        <?php if (!empty($nItem['mhs_nama'])): ?>
+                          <p class="mt-0.5 text-xs text-slate-500 truncate"><?= htmlspecialchars((string) $nItem['mhs_nama'], ENT_QUOTES, 'UTF-8') ?></p>
+                        <?php endif; ?>
+                        <p class="mt-1 text-xs text-slate-400"><?= htmlspecialchars($nTime, ENT_QUOTES, 'UTF-8') ?></p>
+                      </div>
+                    </a>
+                  </li>
+                <?php endforeach; ?>
+              </ul>
+            <?php endif; ?>
+          </div>
+        </div>
+
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+          var wrapper = document.getElementById('notificationWrapper');
+          var toggleBtn = document.getElementById('btnNotificationToggle');
+          var popover = document.getElementById('notificationPopover');
+          var dot = document.getElementById('notifBadgeDot');
+          var countPill = document.getElementById('notifCountPill');
+          var markReadBtn = document.getElementById('btnMarkAllNotifRead');
+          var storageKey = 'spirit_notif_read_ids_<?= htmlspecialchars((string) ($currentUser['id'] ?? 'guest'), ENT_QUOTES, 'UTF-8') ?>';
+
+          if (!wrapper || !toggleBtn || !popover) return;
+
+          function getReadIds() {
+            try {
+              var parsed = JSON.parse(localStorage.getItem(storageKey) || '[]');
+              return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+              return [];
+            }
+          }
+
+          function saveReadIds(ids) {
+            localStorage.setItem(storageKey, JSON.stringify(ids));
+          }
+
+          function syncNotificationState() {
+            var readIds = getReadIds();
+            var links = Array.from(popover.querySelectorAll('a[data-notif-id]'));
+            var unreadCount = 0;
+
+            links.forEach(function (link) {
+              var id = link.dataset.notifId || '';
+              var isRead = id !== '' && readIds.indexOf(id) !== -1;
+              var itemDot = link.querySelector('.notif-item-dot');
+              if (itemDot) itemDot.classList.toggle('opacity-25', isRead);
+              if (!isRead) unreadCount++;
+            });
+
+            if (dot) dot.classList.toggle('hidden', unreadCount === 0);
+            if (countPill) {
+              countPill.textContent = String(unreadCount);
+              countPill.classList.toggle('hidden', unreadCount === 0);
+            }
+          }
+
+          syncNotificationState();
+
+          toggleBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var isOpen = !popover.classList.contains('hidden');
+            popover.classList.toggle('hidden', isOpen);
+            toggleBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+          });
+
+          if (markReadBtn) {
+            markReadBtn.addEventListener('click', function () {
+              var readIds = getReadIds();
+              popover.querySelectorAll('a[data-notif-id]').forEach(function (link) {
+                var id = link.dataset.notifId || '';
+                if (id !== '' && readIds.indexOf(id) === -1) readIds.push(id);
+              });
+              saveReadIds(readIds);
+              syncNotificationState();
+            });
+          }
+
+          popover.querySelectorAll('a[data-notif-id]').forEach(function (link) {
+            link.addEventListener('click', function () {
+              var id = link.dataset.notifId || '';
+              if (id !== '') {
+                var readIds = getReadIds();
+                if (readIds.indexOf(id) === -1) {
+                  readIds.push(id);
+                  saveReadIds(readIds);
+                }
+              }
+              syncNotificationState();
+            });
+          });
+
+          document.addEventListener('click', function (e) {
+            if (!wrapper.contains(e.target)) {
+              popover.classList.add('hidden');
+              toggleBtn.setAttribute('aria-expanded', 'false');
+            }
+          });
+
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && !popover.classList.contains('hidden')) {
+              popover.classList.add('hidden');
+              toggleBtn.setAttribute('aria-expanded', 'false');
+              toggleBtn.focus();
+            }
+          });
+        });
+        </script>
         
         <!-- Profile Info & Avatar -->
         <div class="flex items-center gap-3.5 text-right pl-3 border-l border-slate-200">
