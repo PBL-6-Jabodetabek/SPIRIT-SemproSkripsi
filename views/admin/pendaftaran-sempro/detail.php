@@ -81,7 +81,7 @@ $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : 
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Mahasiswa Pendaftar</p>
                 <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800"><?= $escape($registration['nama'] ?? '-') ?></h1>
                 <p class="mt-1 text-sm text-slate-500">
-                    NIM <?= $escape($registration['nim'] ?? '-') ?> · <?= $escape($registration['nama_prodi'] ?? '-') ?> (<?= $escape($registration['kelas'] ?? '-') ?>) · Tahun Akademik <?= $escape($registration['tahun_akademik'] ?? '-') ?>
+                    NIM <?= $escape($registration['nim'] ?? '-') ?> · <?= $escape($registration['nama_prodi'] ?? '-') ?> · Tahun Akademik <?= $escape($registration['tahun_akademik'] ?? '-') ?>
                 </p>
             </div>
             <span class="inline-flex shrink-0 self-start rounded-full border px-3 py-1.5 text-xs font-semibold <?= $statusClass ?>">

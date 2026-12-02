@@ -152,7 +152,7 @@ $formAction = $isEdit
                                         Mahasiswa<?= count($members) > 1 ? ' · ' . ($memberIndex + 1) . ' dari ' . count($members) : '' ?>
                                     </p>
                                     <h3 class="mt-0.5 text-base font-bold text-slate-800"><?= $escape($member['nama'] ?? '-') ?></h3>
-                                    <p class="text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?> · <?= $escape($member['kelas'] ?? '-') ?> · <?= $escape($member['prodi'] ?? '-') ?></p>
+                                    <p class="text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?> · <?= $escape($member['prodi'] ?? '-') ?></p>
                                 </div>
                                 <span class="inline-flex rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600">
                                     Bimbingan sebelum seminar: <strong class="ml-1 text-slate-800"><?= (int) ($member['bimbingan_sebelum'] ?? 0) ?> kali</strong>

@@ -231,7 +231,7 @@ class Profile
         $newCertObjects = [];
         $deletedCertKeys = [];
 
-        // Validasi khusus Role Mahasiswa (NIM, kelas, dan angkatan bersifat read-only dan tidak boleh diubah pengguna)
+        // Validasi khusus Role Mahasiswa (NIM bersifat read-only dan tidak boleh diubah pengguna)
         if ($role === 'mahasiswa') {
             if (empty($profile['mahasiswa_id'])) {
                 $errors[] = 'Profil mahasiswa tidak ditemukan atau telah dinonaktifkan.';
@@ -380,7 +380,7 @@ class Profile
             }
 
             $oldSafe = $_POST;
-            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn'], $oldSafe['kelas'], $oldSafe['angkatan']);
+            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn']);
             Auth::flash('errors', json_encode($errors));
             Auth::flash('old', json_encode($oldSafe));
             header('Location: ' . $redirectBack);
@@ -440,7 +440,7 @@ class Profile
             }
 
             $oldSafe = $_POST;
-            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn'], $oldSafe['kelas'], $oldSafe['angkatan']);
+            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn']);
             error_log('Profile::update database error: ' . $e->getMessage());
             Auth::flash('errors', json_encode(['Gagal memperbarui profil. Silakan coba kembali.']));
             Auth::flash('old', json_encode($oldSafe));

@@ -47,7 +47,7 @@ $statusClass = match ($status) {
           <p class="mt-1 text-sm text-slate-500">Identitas mahasiswa dan informasi tugas akhirnya.</p>
         </div>
         <dl class="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
-          <?php foreach (['mahasiswa_nama'=>'Nama Mahasiswa','nim'=>'NIM','kelas'=>'Kelas','judul_penelitian'=>'Judul Penelitian'] as $key => $label): ?>
+          <?php foreach (['mahasiswa_nama'=>'Nama Mahasiswa','nim'=>'NIM','judul_penelitian'=>'Judul Penelitian'] as $key => $label): ?>
             <div class="<?= $key === 'judul_penelitian' ? 'sm:col-span-2' : '' ?>">
               <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500"><?= $label ?></dt>
               <dd class="mt-1.5 break-words text-sm font-semibold leading-relaxed text-slate-800"><?= nl2br($escape($request[$key] ?? '-')) ?></dd>

@@ -20,7 +20,7 @@ class AdminBimbinganSemproModel
     public function getList(array $filters = []): array
     {
         $sql = "SELECT b.id, b.tahapan, b.status, b.tanggal_bimbingan, b.lokasi, b.tujuan, b.hasil, b.biaya,
-                       m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, ta.judul AS judul_penelitian,
+                       m.nama_lengkap AS mahasiswa_nama, m.nim, ta.judul AS judul_penelitian,
                        d.nama_lengkap AS dosen_nama, d.gelar_depan, d.gelar_belakang
                 FROM bimbingan b
                 JOIN pembimbing p ON p.id = b.pembimbing_id AND p.deleted_at IS NULL
@@ -52,7 +52,7 @@ class AdminBimbinganSemproModel
     public function getById(string $id): ?array
     {
         if (!Uuid::isValid($id)) return null;
-        $stmt = $this->db->prepare("SELECT b.*, m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas,
+        $stmt = $this->db->prepare("SELECT b.*, m.nama_lengkap AS mahasiswa_nama, m.nim,
                     ta.judul AS judul_penelitian, ta.mahasiswa_id, ta.dosen_pembimbing_id,
                     d.nama_lengkap AS dosen_nama, d.gelar_depan, d.gelar_belakang
             FROM bimbingan b

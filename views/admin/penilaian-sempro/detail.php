@@ -122,7 +122,7 @@ $badgeClass = match ($assessmentKey) {
                         </p>
                         <h2 class="mt-1 text-lg font-bold text-slate-800"><?= $escape($member['nama'] ?? '-') ?></h2>
                         <p class="mt-0.5 text-sm text-slate-500">
-                            NIM <?= $escape($member['nim'] ?? '-') ?> · <?= $escape($member['kelas'] ?? '-') ?> · <?= $escape($member['prodi'] ?? '-') ?>
+                            NIM <?= $escape($member['nim'] ?? '-') ?> · <?= $escape($member['prodi'] ?? '-') ?>
                         </p>
                     </div>
                     <div class="flex flex-col items-start gap-2 sm:items-end">

@@ -39,7 +39,6 @@ class DosenPenjadwalanModel
                    ta.mahasiswa_id,
                    m.nama_lengkap,
                    m.nim,
-                   m.kelas,
                    m.kelompok_id,
                    p.nama_prodi,
                    dp.nama_lengkap AS pembimbing_nama,
@@ -101,7 +100,6 @@ class DosenPenjadwalanModel
                    ta.mahasiswa_id,
                    m.nama_lengkap,
                    m.nim,
-                   m.kelas,
                    m.kelompok_id,
                    p.nama_prodi,
                    dp.nama_lengkap AS pembimbing_nama,
@@ -149,7 +147,7 @@ class DosenPenjadwalanModel
     protected function getScheduledStudents(array $schedule): array
     {
         $studentSql = "
-            SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelas, u.email,
+            SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, u.email,
                    p.nama_prodi, ta.id AS tugas_akhir_id, ta.status
             FROM mahasiswa m
             JOIN tugas_akhir ta ON ta.mahasiswa_id = m.id AND ta.deleted_at IS NULL
@@ -193,7 +191,6 @@ class DosenPenjadwalanModel
             return [
                 'nama' => (string) $member['nama_lengkap'],
                 'nim' => (string) $member['nim'],
-                'kelas' => (string) $member['kelas'],
                 'email' => (string) ($member['email'] ?? ''),
                 'prodi' => (string) ($member['nama_prodi'] ?? '-'),
             ];

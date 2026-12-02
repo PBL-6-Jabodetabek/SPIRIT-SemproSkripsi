@@ -72,7 +72,7 @@ $logs = is_array($request['logs'] ?? null) ? $request['logs'] : [];
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Mahasiswa Bimbingan</p>
                 <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800"><?= $escape($request['nama'] ?? '-') ?></h1>
                 <p class="mt-1 text-sm text-slate-500">
-                    NIM <?= $escape($request['nim'] ?? '-') ?> · <?= $escape($request['nama_prodi'] ?? '-') ?> (<?= $escape($request['kelas'] ?? '-') ?>)
+                    NIM <?= $escape($request['nim'] ?? '-') ?> · <?= $escape($request['nama_prodi'] ?? '-') ?>
                     · No Telp: <?= $escape($request['no_telp'] ?? '-') ?>
                 </p>
             </div>

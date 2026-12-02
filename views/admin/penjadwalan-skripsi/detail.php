@@ -72,8 +72,6 @@ $scheduleId = (string) ($schedule['id'] ?? '');
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Email</dt><dd class="mt-1 break-words text-sm font-medium text-slate-800"><?= $escape($schedule['email'] ?? null) ?></dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nama Lengkap</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['nama'] ?? null) ?></dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">NIM</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['nim'] ?? null) ?></dd></div>
-            <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kelas</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['kelas'] ?? null) ?></dd></div>
-            <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Angkatan</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['angkatan'] ?? null) ?></dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Program Studi</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['prodi'] ?? null) ?></dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Judul Skripsi</dt><dd class="mt-1 text-sm font-medium leading-relaxed text-slate-800"><?= $escape($schedule['judul'] ?? null) ?></dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Pembimbing</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['pembimbing'] ?? null) ?></dd></div>

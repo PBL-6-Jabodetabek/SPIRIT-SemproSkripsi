@@ -75,10 +75,6 @@ $dosenGelar = trim(($bimbingan['gelar_depan'] ? $bimbingan['gelar_depan'] . ' ' 
             <p class="text-xs text-slate-500 font-medium">NIM</p>
             <p class="mt-1 text-sm text-slate-800"><?= htmlspecialchars((string)($bimbingan['nim'] ?? '-')) ?></p>
           </div>
-          <div>
-            <p class="text-xs text-slate-500 font-medium">Kelas</p>
-            <p class="mt-1 text-sm text-slate-800"><?= htmlspecialchars((string)($bimbingan['kelas'] ?? '-')) ?></p>
-          </div>
           <div class="sm:col-span-2 pt-5 border-t border-slate-100">
             <p class="text-xs text-slate-500 font-medium">Judul Penelitian</p>
             <p class="mt-1 text-sm text-slate-800 font-medium leading-relaxed"><?= htmlspecialchars((string)($bimbingan['tugas_akhir_judul'] ?? '-')) ?></p>

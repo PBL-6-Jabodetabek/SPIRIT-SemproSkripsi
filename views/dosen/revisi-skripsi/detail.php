@@ -32,7 +32,7 @@ $isAccepted = (bool) ($rev['revisi_status'] ?? false);
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-primary">Review Hasil Revisi Skripsi</p>
                 <h1 class="mt-1 text-xl font-bold tracking-tight text-slate-800 sm:text-2xl"><?= $escape($rev['nama_mahasiswa'] ?? 'Mahasiswa') ?></h1>
-                <p class="mt-0.5 text-xs text-slate-500">NIM: <?= $escape($rev['nim'] ?? '-') ?> · Prodi: <?= $escape($rev['nama_prodi'] ?? '-') ?> · Kelas: <?= $escape($rev['kelas'] ?? '-') ?></p>
+                <p class="mt-0.5 text-xs text-slate-500">NIM: <?= $escape($rev['nim'] ?? '-') ?> · Prodi: <?= $escape($rev['nama_prodi'] ?? '-') ?></p>
             </div>
             <span class="inline-flex self-start rounded-lg border px-3 py-1.5 text-xs font-semibold <?= $rev['status_badge'] ?? 'border-slate-200 bg-slate-50' ?> sm:self-center">
                 <?= $escape($rev['status_label'] ?? 'Status') ?>

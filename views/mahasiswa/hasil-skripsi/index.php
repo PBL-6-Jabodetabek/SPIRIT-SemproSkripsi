@@ -155,7 +155,7 @@ $initials = static function (string $name): string {
                 </div>
                 <div>
                     <h1 class="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl"><?= $escape($studentName) ?></h1>
-                    <p class="mt-1 text-sm font-semibold text-slate-500">NIM: <span class="text-slate-800"><?= $escape($result['nim'] ?? '-') ?></span> · Kelas <?= $escape($result['class'] ?? '-') ?></p>
+                    <p class="mt-1 text-sm font-semibold text-slate-500">NIM: <span class="text-slate-800"><?= $escape($result['nim'] ?? '-') ?></span></p>
                 </div>
                 <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                     <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Judul Skripsi</p>

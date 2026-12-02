@@ -119,7 +119,6 @@ class AdminPenilaianSemproModel
                 'tugas_akhir_id' => (string) $m['tugas_akhir_id'],
                 'nama'           => (string) $m['nama_lengkap'],
                 'nim'            => (string) $m['nim'],
-                'kelas'          => (string) ($m['kelas'] ?? '-'),
             ], $members);
 
             $academicYearLabel = $this->formatAcademicYear(
@@ -317,7 +316,6 @@ class AdminPenilaianSemproModel
                 'tugas_akhir_id'     => $memberTaId,
                 'nama'               => (string) $memberRow['nama_lengkap'],
                 'nim'                => (string) $memberRow['nim'],
-                'kelas'              => (string) ($memberRow['kelas'] ?? '-'),
                 'prodi'              => (string) ($memberRow['nama_prodi'] ?? '-'),
                 'status_ta'          => (string) ($memberRow['status_ta'] ?? ''),
                 'bimbingan_sebelum'  => $bimbinganSebelum,
@@ -1074,7 +1072,6 @@ class AdminPenilaianSemproModel
             SELECT m.id AS mahasiswa_id,
                    m.nama_lengkap,
                    m.nim,
-                   m.kelas,
                    p.nama_prodi,
                    ta.id AS tugas_akhir_id,
                    ta.status AS status_ta,

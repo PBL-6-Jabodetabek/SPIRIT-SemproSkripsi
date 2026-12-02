@@ -306,18 +306,6 @@ require_once __DIR__ . '/../layout/header.php';
                             <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($display($user, 'peminatan')) ?></p>
                         </div>
                     <?php elseif ($role === 'mahasiswa'): ?>
-                        <!-- Kelas -->
-                        <div class="border-b border-slate-100 pb-3">
-                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Kelas</p>
-                            <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($display($user, 'kelas')) ?></p>
-                        </div>
-
-                        <!-- Angkatan -->
-                        <div class="border-b border-slate-100 pb-3">
-                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Angkatan</p>
-                            <p class="text-sm font-medium text-slate-800"><?= htmlspecialchars($display($user, 'angkatan')) ?></p>
-                        </div>
-
                         <!-- Alamat -->
                         <div class="border-b border-slate-100 pb-3">
                             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Alamat</p>

@@ -74,7 +74,6 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
                     </p>
                     <p class="text-xs text-slate-500">
                         <?= $escape($mahasiswa['nama_prodi'] ?? '-') ?>
-                        <?= !empty($mahasiswa['kelas']) ? ' · ' . $escape($mahasiswa['kelas']) : '' ?>
                     </p>
                 </div>
 

@@ -43,7 +43,6 @@ class DosenPenjadwalanSemproModel extends DosenPenjadwalanModel
                    ta.mahasiswa_id,
                    m.nama_lengkap,
                    m.nim,
-                   m.kelas,
                    m.kelompok_id,
                    p.nama_prodi,
                    dp.nama_lengkap AS pembimbing_nama,

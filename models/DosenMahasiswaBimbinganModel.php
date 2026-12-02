@@ -48,7 +48,6 @@ class DosenMahasiswaBimbinganModel
                    m.id AS mahasiswa_id,
                    m.nama_lengkap,
                    m.nim,
-                   m.kelas,
                    u.email,
                    p.nama_prodi,
                    tak.tahun AS tahun_akademik,

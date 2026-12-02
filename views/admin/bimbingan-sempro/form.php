@@ -50,7 +50,7 @@ $action = BASE_URL . $bimbinganRoute . ($isEdit ? '/' . rawurlencode((string) $r
             <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
               <div class="min-w-0">
                 <p class="font-semibold text-slate-800"><?= $escape($taskOption['mahasiswa_nama']) ?></p>
-                <p class="mt-1 text-sm text-slate-500">NIM <?= $escape($taskOption['nim']) ?> <span class="mx-1 text-slate-300">·</span> Kelas <?= $escape($taskOption['kelas'] ?? '-') ?></p>
+                <p class="mt-1 text-sm text-slate-500">NIM <?= $escape($taskOption['nim']) ?></p>
                 <p class="mt-3 text-sm font-medium text-slate-700"><?= $escape($taskOption['judul']) ?></p>
                 <p class="mt-2 text-xs text-slate-500">Dosen pembimbing: <span class="font-semibold text-slate-700"><?= $escape($optionDosen) ?></span></p>
               </div>

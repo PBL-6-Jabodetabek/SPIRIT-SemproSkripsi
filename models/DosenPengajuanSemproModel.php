@@ -57,7 +57,6 @@ class DosenPengajuanSemproModel
                    ta.updated_at,
                    m.nim,
                    m.nama_lengkap AS nama,
-                   m.kelas,
                    m.kelompok_id,
                    tak.tahun AS tahun_akademik_tahun,
                    tak.semester AS tahun_akademik_semester,
@@ -174,7 +173,6 @@ class DosenPengajuanSemproModel
                    ta.updated_at,
                    m.nim,
                    m.nama_lengkap AS nama,
-                   m.kelas,
                    m.kelompok_id,
                    tak.tahun AS tahun_akademik_tahun,
                    tak.semester AS tahun_akademik_semester,
@@ -223,7 +221,6 @@ class DosenPengajuanSemproModel
                 SELECT m.id AS mahasiswa_id,
                        m.nama_lengkap AS nama,
                        m.nim,
-                       m.kelas,
                        ta.id AS tugas_akhir_id,
                        ta.status AS status_ta
                 FROM mahasiswa m
@@ -499,7 +496,6 @@ class DosenPengajuanSemproModel
             'mahasiswa_id'           => (string) $row['mahasiswa_id'],
             'nama'                   => (string) $row['nama'],
             'nim'                    => (string) $row['nim'],
-            'kelas'                  => (string) ($row['kelas'] ?? '-'),
             'kelompok_id'            => !empty($row['kelompok_id']) ? (string) $row['kelompok_id'] : null,
             'judul'                  => (string) ($row['judul'] ?? '-'),
             'sub_judul'              => (string) ($row['sub_judul'] ?? ''),

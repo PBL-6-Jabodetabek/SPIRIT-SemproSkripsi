@@ -169,7 +169,6 @@ $statusOptions = [
                                     <div class="font-medium text-slate-800"><?= $escape($mhs['nim'] ?? '-') ?></div>
                                     <div class="text-xs text-slate-400 mt-0.5">
                                         <?= $escape($mhs['nama_prodi'] ?? '-') ?>
-                                        <?= !empty($mhs['kelas']) ? ' · ' . $escape($mhs['kelas']) : '' ?>
                                     </div>
                                 </td>
                                 <td class="px-6 py-4">

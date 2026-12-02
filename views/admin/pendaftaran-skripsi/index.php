@@ -143,7 +143,7 @@ $statusStyles = [
                             <tr class="transition-colors hover:bg-slate-50/80">
                                 <td class="px-6 py-4">
                                     <div class="font-bold text-slate-800"><?= $escape($reg['nama'] ?? '-') ?></div>
-                                    <div class="text-xs text-slate-500">NIM <?= $escape($reg['nim'] ?? '-') ?> · <?= $escape($reg['kelas'] ?? '-') ?></div>
+                                    <div class="text-xs text-slate-500">NIM <?= $escape($reg['nim'] ?? '-') ?></div>
                                 </td>
                                 <td class="px-6 py-4 max-w-xs">
                                     <p class="truncate font-medium text-slate-800" title="<?= $escape($reg['judul'] ?? '-') ?>">

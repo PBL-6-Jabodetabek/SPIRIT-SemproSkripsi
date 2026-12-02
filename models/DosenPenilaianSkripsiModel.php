@@ -327,7 +327,6 @@ class DosenPenilaianSkripsiModel
                 'tugas_akhir_id'           => $memberTaId,
                 'name'                     => (string) $memberRow['nama_lengkap'],
                 'nim'                      => (string) $memberRow['nim'],
-                'class'                    => (string) ($memberRow['kelas'] ?? '-'),
                 'prodi'                    => (string) ($memberRow['nama_prodi'] ?? '-'),
                 'status_ta'                => (string) ($memberRow['status_ta'] ?? ''),
                 'bimbingan_sebelum'        => $bimbinganSebelum,
@@ -988,7 +987,7 @@ class DosenPenilaianSkripsiModel
         }
 
         $mhsStmt = $this->db->prepare("
-            SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelas, m.kelompok_id,
+            SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelompok_id,
                    ta.id AS tugas_akhir_id, ta.judul, ta.tahun_akademik_id, ta.status AS status_ta,
                    tak.tahun AS tahun_akademik_tahun, tak.semester AS tahun_akademik_semester,
                    tak.min_skripsi
@@ -1141,7 +1140,6 @@ class DosenPenilaianSkripsiModel
                 'storage_index'         => (string) $index,
                 'student'               => (string) $memberRow['nama_lengkap'],
                 'nim'                   => (string) $memberRow['nim'],
-                'class'                 => (string) ($memberRow['kelas'] ?? '-'),
                 'guidance_before'       => $bimbinganSebelum,
                 'min_bimbingan'         => $minBimbinganBaru,
                 'scores'                => $scoresList,
@@ -1525,7 +1523,7 @@ class DosenPenilaianSkripsiModel
         $stmt = $this->db->prepare("
             SELECT DISTINCT j.id AS jadwal_id, j.tanggal, j.waktu_mulai, j.waktu_selesai,
                    ta.id AS tugas_akhir_id, ta.judul, ta.status AS status_ta,
-                   m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelas,
+                   m.id AS mahasiswa_id, m.nama_lengkap, m.nim,
                    p.nama_prodi,
                    tak.tahun AS tahun_akademik_tahun, tak.semester AS tahun_akademik_semester, tak.min_skripsi,
                    COALESCE(peng.peran, CASE WHEN ta.dosen_pembimbing_id = ? THEN 'pembimbing' ELSE '' END) AS examiner_role
@@ -1558,7 +1556,7 @@ class DosenPenilaianSkripsiModel
         $stmt = $this->db->query("
             SELECT j.id AS jadwal_id, j.tanggal, j.waktu_mulai, j.waktu_selesai,
                    ta.id AS tugas_akhir_id, ta.judul, ta.status AS status_ta,
-                   m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelas,
+                   m.id AS mahasiswa_id, m.nama_lengkap, m.nim,
                    p.nama_prodi,
                    tak.tahun AS tahun_akademik_tahun, tak.semester AS tahun_akademik_semester, tak.min_skripsi
             FROM jadwal j
@@ -1651,7 +1649,6 @@ class DosenPenilaianSkripsiModel
                 'tugas_akhir_id'  => $tId,
                 'nama'            => $nama,
                 'nim'             => $nim,
-                'kelas'           => (string) ($row['kelas'] ?? '-'),
                 'prodi'           => (string) ($row['nama_prodi'] ?? '-'),
                 'judul'           => $judul,
                 'jadwal'          => ($row['tanggal'] ?? '-') . ' · ' . ($row['waktu_mulai'] ?? '-') . ' WIB',
@@ -2045,7 +2042,6 @@ class DosenPenilaianSkripsiModel
                    ta.status AS status_ta,
                    m.nama_lengkap,
                    m.nim,
-                   m.kelas,
                    p.nama_prodi,
                    dp.nama_lengkap AS pembimbing_nama,
                    dp.gelar_depan AS pembimbing_gelar_depan,

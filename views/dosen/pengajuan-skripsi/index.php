@@ -111,7 +111,7 @@ $formatDate = static function (?string $date): string {
                             <tr class="transition-colors hover:bg-slate-50/80">
                                 <td class="px-6 py-4">
                                     <div class="font-bold text-slate-800"><?= $escape($item['nama'] ?? '-') ?></div>
-                                    <div class="text-xs text-slate-500">NIM <?= $escape($item['nim'] ?? '-') ?> · <?= $escape($item['kelas'] ?? '-') ?></div>
+                                    <div class="text-xs text-slate-500">NIM <?= $escape($item['nim'] ?? '-') ?></div>
                                 </td>
                                 <td class="px-6 py-4 max-w-xs">
                                     <p class="truncate font-medium text-slate-800" title="<?= $escape($item['judul'] ?? '-') ?>">

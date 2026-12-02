@@ -44,7 +44,6 @@ class DosenPenjadwalanSkripsiModel extends DosenPenjadwalanModel
                    ta.dosen_pembimbing_id,
                    m.nama_lengkap,
                    m.nim,
-                   m.kelas,
                    m.kelompok_id,
                    p.nama_prodi,
                    dp.nama_lengkap AS pembimbing_nama,

@@ -107,8 +107,7 @@ $startIndex = ($currentPage - 1) * $perPageValue;
             <th scope="col" class="py-3.5 px-4 text-center font-semibold w-16">No</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Nama Mahasiswa</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">NIM</th>
-            <th scope="col" class="py-3.5 px-6 font-semibold">Prodi / Kelas</th>
-            <th scope="col" class="py-3.5 px-6 font-semibold">Angkatan</th>
+            <th scope="col" class="py-3.5 px-6 font-semibold">Prodi</th>
             <th scope="col" class="py-3.5 px-6 font-semibold text-center">Status</th>
             <th scope="col" class="py-3.5 px-6 font-semibold text-right w-44">Aksi</th>
           </tr>
@@ -138,9 +137,7 @@ $startIndex = ($currentPage - 1) * $perPageValue;
                 <td class="py-4 px-6 text-slate-800 font-medium"><?= htmlspecialchars($mhs['nim'] ?? '-') ?></td>
                 <td class="py-4 px-6">
                   <div class="text-slate-700"><?= htmlspecialchars($mhs['nama_prodi'] ?? '-') ?></div>
-                  <div class="text-xs text-slate-400 mt-0.5"><?= htmlspecialchars($mhs['kelas'] ?? '-') ?></div>
                 </td>
-                <td class="py-4 px-6 text-slate-600"><?= htmlspecialchars($mhs['angkatan'] ?? '-') ?></td>
                 <td class="py-4 px-6 text-center whitespace-nowrap">
                   <?php if (!empty($mhs['is_active'])): ?>
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
