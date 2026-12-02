@@ -147,6 +147,7 @@ require_once __DIR__ . '/../layout/header.php';
                         type="text"
                         id="nim"
                         value="<?= htmlspecialchars($value('nim')) ?>"
+                        maxlength="10"
                         readonly
                         disabled
                         class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed"
@@ -197,11 +198,15 @@ require_once __DIR__ . '/../layout/header.php';
                 <div>
                     <label for="no_telp" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">No. Telepon</label>
                     <input
-                        type="text"
+                        type="tel"
                         id="no_telp"
                         name="no_telp"
                         value="<?= htmlspecialchars($value('no_telp')) ?>"
-                        maxlength="20"
+                        minlength="12"
+                        maxlength="13"
+                        pattern="[0-9]{12,13}"
+                        inputmode="numeric"
+                        placeholder="12–13 digit angka"
                         class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                     >
                 </div>

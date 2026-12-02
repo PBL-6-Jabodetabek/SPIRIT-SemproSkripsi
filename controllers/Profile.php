@@ -242,8 +242,8 @@ class Profile
             $namaOrtu   = trim((string)($_POST['nama_ortu'] ?? ''));
             $noTelpOrtu = trim((string)($_POST['no_telp_ortu'] ?? ''));
 
-            if ($noTelp !== '' && strlen($noTelp) > 20) {
-                $errors[] = 'Nomor telepon mahasiswa maksimal 20 karakter.';
+            if ($noTelp !== '' && !preg_match('/^[0-9]{12,13}$/', $noTelp)) {
+                $errors[] = 'Nomor telepon mahasiswa harus terdiri dari 12 hingga 13 digit angka.';
             }
 
             if ($namaOrtu === '') {
