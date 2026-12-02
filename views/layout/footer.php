@@ -97,8 +97,13 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.disabled = opt.disabled;
 
         var isSelected = opt.value === select.value;
+        var advisorQuotaUsed = Number(opt.dataset.quotaUsed);
+        var advisorQuotaMax = Number(opt.dataset.quotaMax);
         var hasAdvisorQuota = select.hasAttribute('data-advisor-select')
-          && Number(opt.dataset.quotaMax) > 0;
+          && opt.value !== ''
+          && Number.isFinite(advisorQuotaUsed)
+          && Number.isFinite(advisorQuotaMax)
+          && advisorQuotaMax > 0;
 
         if (hasAdvisorQuota) {
           btn.className = 'flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-xs transition '
@@ -129,8 +134,8 @@ document.addEventListener('DOMContentLoaded', function () {
             + (opt.disabled
               ? 'bg-slate-50 text-slate-700'
               : 'bg-primary text-white');
-          quota.textContent = 'Kuota ' + opt.dataset.quotaUsed + '/' + opt.dataset.quotaMax;
-          quota.setAttribute('aria-label', 'Kuota terpakai ' + opt.dataset.quotaUsed + ' dari ' + opt.dataset.quotaMax);
+          quota.textContent = '(' + advisorQuotaUsed + '/' + advisorQuotaMax + ')';
+          quota.setAttribute('aria-label', 'Kuota terpakai ' + advisorQuotaUsed + ' dari ' + advisorQuotaMax);
 
           btn.appendChild(details);
           btn.appendChild(quota);
