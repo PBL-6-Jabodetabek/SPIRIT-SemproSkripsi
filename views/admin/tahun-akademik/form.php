@@ -30,6 +30,7 @@ $openSempro = $formatDateTimeInput($readValue('open_sempro', $readValue('tanggal
 $closeSempro = $formatDateTimeInput($readValue('close_sempro', $readValue('tanggal_tutup_regis_sempro')));
 $openSkripsi = $formatDateTimeInput($readValue('open_skripsi', $readValue('tanggal_buka_regis_skripsi')));
 $closeSkripsi = $formatDateTimeInput($readValue('close_skripsi', $readValue('tanggal_tutup_regis_skripsi')));
+$kuotaBimbinganDosen = $readValue('kuota_bimbingan_dosen');
 $minSempro = $readValue('min_sempro', $readValue('nilai_minimum_sempro'));
 $minSkripsi = $readValue('min_skripsi', $readValue('nilai_minimum_skripsi'));
 $action = $isEdit
@@ -84,6 +85,11 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
             <option value="genap" <?= $semester === 'genap' ? 'selected' : '' ?>>Genap</option>
           </select>
         </div>
+        <div class="flex flex-col gap-1.5 md:col-span-2">
+          <label for="kuota_bimbingan_dosen" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Kuota Bimbingan Dosen <span class="text-red-500">*</span></label>
+          <input class="<?= $input ?>" type="number" id="kuota_bimbingan_dosen" name="kuota_bimbingan_dosen" min="1" step="1" placeholder="Contoh: 10" required value="<?= htmlspecialchars((string) $kuotaBimbinganDosen) ?>">
+          <p class="text-xs text-slate-400">Maksimal jumlah mahasiswa bimbingan per dosen pada periode tahun akademik ini.</p>
+        </div>
         <label class="flex cursor-pointer items-center gap-3 text-sm font-medium text-slate-700 md:col-span-2">
           <input type="checkbox" name="is_active" value="1" <?= $active ? 'checked' : '' ?> class="h-5 w-5 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary">
           <span>
@@ -126,12 +132,12 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
       </div>
       <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
         <div class="flex flex-col gap-1.5">
-          <label for="min_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Sempro</label>
-          <input class="<?= $input ?>" type="number" id="min_sempro" name="min_sempro" placeholder="Contoh: 400" value="<?= htmlspecialchars((string) $minSempro) ?>">
+          <label for="min_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Sempro <span class="text-red-500">*</span></label>
+          <input class="<?= $input ?>" type="number" id="min_sempro" name="min_sempro" min="0" placeholder="Contoh: 400" required value="<?= htmlspecialchars((string) $minSempro) ?>">
         </div>
         <div class="flex flex-col gap-1.5">
-          <label for="min_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Skripsi</label>
-          <input class="<?= $input ?>" type="number" step="any" id="min_skripsi" name="min_skripsi" placeholder="Maksimal 100" value="<?= htmlspecialchars((string) $minSkripsi) ?>">
+          <label for="min_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Skripsi <span class="text-red-500">*</span></label>
+          <input class="<?= $input ?>" type="number" step="any" id="min_skripsi" name="min_skripsi" min="0" placeholder="Maksimal 100" required value="<?= htmlspecialchars((string) $minSkripsi) ?>">
         </div>
       </div>
     </section>

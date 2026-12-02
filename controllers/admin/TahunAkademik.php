@@ -122,6 +122,7 @@ class TahunAkademik
         $closeSemproRaw  = trim((string)($_POST['close_sempro'] ?? $_POST['tanggal_tutup_regis_sempro'] ?? ''));
         $openSkripsiRaw  = trim((string)($_POST['open_skripsi'] ?? $_POST['tanggal_buka_regis_skripsi'] ?? ''));
         $closeSkripsiRaw = trim((string)($_POST['close_skripsi'] ?? $_POST['tanggal_tutup_regis_skripsi'] ?? ''));
+        $kuotaBimbinganRaw = trim((string)($_POST['kuota_bimbingan_dosen'] ?? ''));
         $minSemproRaw    = trim((string)($_POST['min_sempro'] ?? $_POST['nilai_minimum_sempro'] ?? ''));
         $minSkripsiRaw   = trim((string)($_POST['min_skripsi'] ?? $_POST['nilai_minimum_skripsi'] ?? ''));
 
@@ -180,42 +181,54 @@ class TahunAkademik
             $errors[] = 'Tanggal tutup pendaftaran skripsi tidak boleh lebih awal dari tanggal buka.';
         }
 
-        // Validasi min_sempro (integer)
-        $minSempro = null;
-        if ($minSemproRaw !== '') {
-            if (!filter_var($minSemproRaw, FILTER_VALIDATE_INT) && $minSemproRaw !== '0') {
-                $errors[] = 'Nilai minimum sempro harus berupa bilangan bulat.';
-            } else {
-                $minSempro = (int)$minSemproRaw;
-                if ($minSempro < 0) {
-                    $errors[] = 'Nilai minimum sempro tidak boleh bernilai negatif.';
-                }
+        // Validasi kuota_bimbingan_dosen (wajib integer >= 1)
+        $kuotaBimbingan = null;
+        if ($kuotaBimbinganRaw === '' || filter_var($kuotaBimbinganRaw, FILTER_VALIDATE_INT) === false) {
+            $errors[] = 'Kuota bimbingan dosen wajib diisi berupa bilangan bulat.';
+        } else {
+            $kuotaBimbingan = (int)$kuotaBimbinganRaw;
+            if ($kuotaBimbingan < 1) {
+                $errors[] = 'Kuota bimbingan dosen minimal 1.';
             }
         }
 
-        // Validasi min_skripsi (float)
+        // Validasi min_sempro (wajib integer >= 0)
+        $minSempro = null;
+        if ($minSemproRaw === '') {
+            $errors[] = 'Nilai minimum sempro wajib diisi.';
+        } elseif (!filter_var($minSemproRaw, FILTER_VALIDATE_INT) && $minSemproRaw !== '0') {
+            $errors[] = 'Nilai minimum sempro harus berupa bilangan bulat.';
+        } else {
+            $minSempro = (int)$minSemproRaw;
+            if ($minSempro < 0) {
+                $errors[] = 'Nilai minimum sempro tidak boleh bernilai negatif.';
+            }
+        }
+
+        // Validasi min_skripsi (wajib float >= 0)
         $minSkripsi = null;
-        if ($minSkripsiRaw !== '') {
-            if (!is_numeric($minSkripsiRaw)) {
-                $errors[] = 'Nilai minimum skripsi harus berupa angka numerik.';
-            } else {
-                $minSkripsi = (float)$minSkripsiRaw;
-                if ($minSkripsi < 0) {
-                    $errors[] = 'Nilai minimum skripsi tidak boleh bernilai negatif.';
-                }
+        if ($minSkripsiRaw === '') {
+            $errors[] = 'Nilai minimum skripsi wajib diisi.';
+        } elseif (!is_numeric($minSkripsiRaw)) {
+            $errors[] = 'Nilai minimum skripsi harus berupa angka numerik.';
+        } else {
+            $minSkripsi = (float)$minSkripsiRaw;
+            if ($minSkripsi < 0) {
+                $errors[] = 'Nilai minimum skripsi tidak boleh bernilai negatif.';
             }
         }
 
         $data = [
-            'tahun'         => $tahun,
-            'semester'      => strtolower($semester),
-            'is_active'     => $isActive,
-            'open_sempro'   => $openSempro,
-            'close_sempro'  => $closeSempro,
-            'open_skripsi'  => $openSkripsi,
-            'close_skripsi' => $closeSkripsi,
-            'min_sempro'    => $minSempro,
-            'min_skripsi'   => $minSkripsi,
+            'tahun'                 => $tahun,
+            'semester'              => strtolower($semester),
+            'is_active'             => $isActive,
+            'open_sempro'           => $openSempro,
+            'close_sempro'          => $closeSempro,
+            'open_skripsi'          => $openSkripsi,
+            'close_skripsi'         => $closeSkripsi,
+            'kuota_bimbingan_dosen' => $kuotaBimbingan,
+            'min_sempro'            => $minSempro,
+            'min_skripsi'           => $minSkripsi,
         ];
 
         return [$data, $errors];

@@ -25,11 +25,17 @@ class DummyTahunAkademikSeeder extends Seeder
             [
                 'tahun'     => 2025,
                 'semester'  => 'genap',
+                'kuota_bimbingan_dosen' => 10,
+                'min_sempro' => 300,
+                'min_skripsi' => 300.0,
                 'is_active' => false,
             ],
             [
                 'tahun'     => 2026,
                 'semester'  => 'genap',
+                'kuota_bimbingan_dosen' => 10,
+                'min_sempro' => 300,
+                'min_skripsi' => 300.0,
                 'is_active' => true,
             ],
         ];
@@ -37,10 +43,10 @@ class DummyTahunAkademikSeeder extends Seeder
         foreach ($tahunAkademiks as $ta) {
             $checkStmt = $pdo->prepare('
                 SELECT id FROM tahun_akademik 
-                WHERE tahun = ? AND semester = ? AND deleted_at IS NULL 
+                WHERE tahun = ? AND semester = ? AND kuota_bimbingan_dosen = ? AND min_sempro = ? AND min_skripsi = ?  AND deleted_at IS NULL 
                 LIMIT 1
             ');
-            $checkStmt->execute([$ta['tahun'], $ta['semester']]);
+            $checkStmt->execute([$ta['tahun'], $ta['semester'], $ta['kuota_bimbingan_dosen'], $ta['min_sempro'], $ta['min_skripsi']]);
             $existingId = $checkStmt->fetchColumn();
 
             if ($existingId) {
@@ -53,13 +59,16 @@ class DummyTahunAkademikSeeder extends Seeder
             } else {
                 $id = Uuid::uuid4()->toString();
                 $insertStmt = $pdo->prepare('
-                    INSERT INTO tahun_akademik (id, tahun, semester, is_active, created_at)
-                    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    INSERT INTO tahun_akademik (id, tahun, semester, kuota_bimbingan_dosen, min_sempro, min_skripsi, is_active, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                 ');
                 $insertStmt->execute([
                     $id,
                     $ta['tahun'],
                     $ta['semester'],
+                    $ta['kuota_bimbingan_dosen'],
+                    $ta['min_sempro'],
+                    $ta['min_skripsi'],
                     $ta['is_active'] ? 'true' : 'false',
                 ]);
             }

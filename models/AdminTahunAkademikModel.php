@@ -89,6 +89,7 @@ class AdminTahunAkademikModel
                 close_sempro,
                 open_skripsi,
                 close_skripsi,
+                kuota_bimbingan_dosen,
                 min_sempro,
                 min_skripsi,
                 open_sempro AS tanggal_buka_regis_sempro,
@@ -141,6 +142,7 @@ class AdminTahunAkademikModel
                 close_sempro,
                 open_skripsi,
                 close_skripsi,
+                kuota_bimbingan_dosen,
                 min_sempro,
                 min_skripsi,
                 open_sempro AS tanggal_buka_regis_sempro,
@@ -178,6 +180,7 @@ class AdminTahunAkademikModel
                 close_sempro,
                 open_skripsi,
                 close_skripsi,
+                kuota_bimbingan_dosen,
                 min_sempro,
                 min_skripsi,
                 open_sempro AS tanggal_buka_regis_sempro,
@@ -250,6 +253,7 @@ class AdminTahunAkademikModel
                 close_sempro,
                 open_skripsi,
                 close_skripsi,
+                kuota_bimbingan_dosen,
                 min_sempro,
                 min_skripsi,
                 created_at
@@ -262,6 +266,7 @@ class AdminTahunAkademikModel
                 :close_sempro,
                 :open_skripsi,
                 :close_skripsi,
+                :kuota_bimbingan_dosen,
                 :min_sempro,
                 :min_skripsi,
                 CURRENT_TIMESTAMP
@@ -272,28 +277,30 @@ class AdminTahunAkademikModel
         $stmt->bindValue(':tahun', (int) $data['tahun'], PDO::PARAM_INT);
         $stmt->bindValue(':semester', trim($data['semester']));
         $stmt->bindValue(':is_active', $isActive, PDO::PARAM_BOOL);
+        $stmt->bindValue(':kuota_bimbingan_dosen', (int) ($data['kuota_bimbingan_dosen'] ?? 0), PDO::PARAM_INT);
 
         $this->bindNullableTimestamp($stmt, ':open_sempro', $data['open_sempro'] ?? null);
         $this->bindNullableTimestamp($stmt, ':close_sempro', $data['close_sempro'] ?? null);
         $this->bindNullableTimestamp($stmt, ':open_skripsi', $data['open_skripsi'] ?? null);
         $this->bindNullableTimestamp($stmt, ':close_skripsi', $data['close_skripsi'] ?? null);
 
-        $this->bindNullableInt($stmt, ':min_sempro', $data['min_sempro'] ?? null);
-        $this->bindNullableFloat($stmt, ':min_skripsi', $data['min_skripsi'] ?? null);
+        $stmt->bindValue(':min_sempro', (int) ($data['min_sempro'] ?? 0), PDO::PARAM_INT);
+        $stmt->bindValue(':min_skripsi', (string) (float) ($data['min_skripsi'] ?? 0), PDO::PARAM_STR);
 
         $stmt->execute();
 
         AuditTrailModel::log('INSERT', 'tahun_akademik', [
-            'id'            => $id,
-            'tahun'         => (int) $data['tahun'],
-            'semester'      => trim($data['semester']),
-            'is_active'     => $isActive,
-            'open_sempro'   => $data['open_sempro'] ?? null,
-            'close_sempro'  => $data['close_sempro'] ?? null,
-            'open_skripsi'  => $data['open_skripsi'] ?? null,
-            'close_skripsi' => $data['close_skripsi'] ?? null,
-            'min_sempro'    => isset($data['min_sempro']) && $data['min_sempro'] !== '' ? (int) $data['min_sempro'] : null,
-            'min_skripsi'   => isset($data['min_skripsi']) && $data['min_skripsi'] !== '' ? (float) $data['min_skripsi'] : null,
+            'id'                    => $id,
+            'tahun'                 => (int) $data['tahun'],
+            'semester'              => trim($data['semester']),
+            'is_active'             => $isActive,
+            'open_sempro'           => $data['open_sempro'] ?? null,
+            'close_sempro'          => $data['close_sempro'] ?? null,
+            'open_skripsi'          => $data['open_skripsi'] ?? null,
+            'close_skripsi'         => $data['close_skripsi'] ?? null,
+            'kuota_bimbingan_dosen' => (int) ($data['kuota_bimbingan_dosen'] ?? 0),
+            'min_sempro'            => isset($data['min_sempro']) && $data['min_sempro'] !== '' ? (int) $data['min_sempro'] : null,
+            'min_skripsi'           => isset($data['min_skripsi']) && $data['min_skripsi'] !== '' ? (float) $data['min_skripsi'] : null,
         ], [], null, $this->db);
 
         return $id;
@@ -330,6 +337,7 @@ class AdminTahunAkademikModel
                 close_sempro = :close_sempro,
                 open_skripsi = :open_skripsi,
                 close_skripsi = :close_skripsi,
+                kuota_bimbingan_dosen = :kuota_bimbingan_dosen,
                 min_sempro = :min_sempro,
                 min_skripsi = :min_skripsi,
                 updated_at = CURRENT_TIMESTAMP
@@ -339,14 +347,15 @@ class AdminTahunAkademikModel
         $stmt->bindValue(':tahun', (int) $data['tahun'], PDO::PARAM_INT);
         $stmt->bindValue(':semester', trim($data['semester']));
         $stmt->bindValue(':is_active', $isActive, PDO::PARAM_BOOL);
+        $stmt->bindValue(':kuota_bimbingan_dosen', (int) ($data['kuota_bimbingan_dosen'] ?? 0), PDO::PARAM_INT);
 
         $this->bindNullableTimestamp($stmt, ':open_sempro', $data['open_sempro'] ?? null);
         $this->bindNullableTimestamp($stmt, ':close_sempro', $data['close_sempro'] ?? null);
         $this->bindNullableTimestamp($stmt, ':open_skripsi', $data['open_skripsi'] ?? null);
         $this->bindNullableTimestamp($stmt, ':close_skripsi', $data['close_skripsi'] ?? null);
 
-        $this->bindNullableInt($stmt, ':min_sempro', $data['min_sempro'] ?? null);
-        $this->bindNullableFloat($stmt, ':min_skripsi', $data['min_skripsi'] ?? null);
+        $stmt->bindValue(':min_sempro', (int) ($data['min_sempro'] ?? 0), PDO::PARAM_INT);
+        $stmt->bindValue(':min_skripsi', (string) (float) ($data['min_skripsi'] ?? 0), PDO::PARAM_STR);
 
         $stmt->bindValue(':id', $id);
 
@@ -354,16 +363,17 @@ class AdminTahunAkademikModel
 
         if ($result) {
             AuditTrailModel::log('UPDATE', 'tahun_akademik', [
-                'id'            => $id,
-                'tahun'         => (int) $data['tahun'],
-                'semester'      => trim($data['semester']),
-                'is_active'     => $isActive,
-                'open_sempro'   => $data['open_sempro'] ?? null,
-                'close_sempro'  => $data['close_sempro'] ?? null,
-                'open_skripsi'  => $data['open_skripsi'] ?? null,
-                'close_skripsi' => $data['close_skripsi'] ?? null,
-                'min_sempro'    => isset($data['min_sempro']) && $data['min_sempro'] !== '' ? (int) $data['min_sempro'] : null,
-                'min_skripsi'   => isset($data['min_skripsi']) && $data['min_skripsi'] !== '' ? (float) $data['min_skripsi'] : null,
+                'id'                    => $id,
+                'tahun'                 => (int) $data['tahun'],
+                'semester'              => trim($data['semester']),
+                'is_active'             => $isActive,
+                'open_sempro'           => $data['open_sempro'] ?? null,
+                'close_sempro'          => $data['close_sempro'] ?? null,
+                'open_skripsi'          => $data['open_skripsi'] ?? null,
+                'close_skripsi'         => $data['close_skripsi'] ?? null,
+                'kuota_bimbingan_dosen' => (int) ($data['kuota_bimbingan_dosen'] ?? 0),
+                'min_sempro'            => isset($data['min_sempro']) && $data['min_sempro'] !== '' ? (int) $data['min_sempro'] : null,
+                'min_skripsi'           => isset($data['min_skripsi']) && $data['min_skripsi'] !== '' ? (float) $data['min_skripsi'] : null,
             ], $old ?: [], null, $this->db);
         }
 
