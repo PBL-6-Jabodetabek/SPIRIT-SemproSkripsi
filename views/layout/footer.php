@@ -14,6 +14,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!openDropdown) return;
     openDropdown.menu.classList.add('hidden');
     openDropdown.trigger.setAttribute('aria-expanded', 'false');
+    if (openDropdown.overflowContainer) {
+      openDropdown.overflowContainer.classList.remove('overflow-visible');
+      openDropdown.overflowContainer.classList.add('overflow-hidden');
+    }
     openDropdown = null;
   }
 
@@ -185,9 +189,15 @@ document.addEventListener('DOMContentLoaded', function () {
           menu.style.marginBottom = '0';
         }
 
+        var overflowContainer = select.closest('[data-searchable-select-container]');
+        if (overflowContainer) {
+          overflowContainer.classList.remove('overflow-hidden');
+          overflowContainer.classList.add('overflow-visible');
+        }
+
         menu.classList.remove('hidden');
         trigger.setAttribute('aria-expanded', 'true');
-        openDropdown = { menu: menu, trigger: trigger };
+        openDropdown = { menu: menu, trigger: trigger, overflowContainer: overflowContainer };
         searchInput.focus();
       }
     });
