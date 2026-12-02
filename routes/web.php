@@ -79,15 +79,34 @@ Route::get('/hasil-skripsi', 'mahasiswa/HasilSkripsi@index');
 Route::get('/mahasiswa/skripsi/hasil', 'mahasiswa/HasilSkripsi@index');
 Route::post('/mahasiswa/skripsi/hasil/konfirmasi', 'mahasiswa/HasilSkripsi@konfirmasi');
 
-Route::get('/dosen/hasil-seminar', 'dosen/HasilSeminar@index');
-Route::get('/dosen/sempro/hasil', 'dosen/HasilSeminar@index');
-Route::get('/dosen/hasil-skripsi', 'dosen/HasilSkripsi@index');
-Route::get('/dosen/skripsi/hasil', 'dosen/HasilSkripsi@index');
+Route::get('/dosen/hasil-seminar', 'dosen/HasilPenilaianSempro@index');
+Route::get('/dosen/sempro/hasil', 'dosen/HasilPenilaianSempro@index');
+Route::get('/dosen/sempro/hasil/{id}', 'dosen/HasilPenilaianSempro@detail');
+Route::get('/dosen/hasil-skripsi', 'dosen/HasilPenilaianSkripsi@index');
+Route::get('/dosen/skripsi/hasil', 'dosen/HasilPenilaianSkripsi@index');
+Route::get('/dosen/skripsi/hasil/{id}', 'dosen/HasilPenilaianSkripsi@detail');
 
-Route::get('/admin/hasil-seminar', 'admin/HasilSeminar@index');
-Route::get('/admin/sempro/hasil', 'admin/HasilSeminar@index');
-Route::get('/admin/hasil-skripsi', 'admin/HasilSkripsi@index');
-Route::get('/admin/skripsi/hasil', 'admin/HasilSkripsi@index');
+Route::get('/admin/hasil-seminar', 'admin/HasilPenilaianSempro@index');
+Route::group('/admin/sempro/hasil', function () {
+    Route::get('/', 'admin/HasilPenilaianSempro@index');
+    Route::get('/create', 'admin/HasilPenilaianSempro@create');
+    Route::post('/store', 'admin/HasilPenilaianSempro@store');
+    Route::get('/{id}/edit', 'admin/HasilPenilaianSempro@edit');
+    Route::post('/{id}/update', 'admin/HasilPenilaianSempro@update');
+    Route::post('/{id}/delete', 'admin/HasilPenilaianSempro@delete');
+    Route::get('/{id}', 'admin/HasilPenilaianSempro@detail');
+});
+
+Route::get('/admin/hasil-skripsi', 'admin/HasilPenilaianSkripsi@index');
+Route::group('/admin/skripsi/hasil', function () {
+    Route::get('/', 'admin/HasilPenilaianSkripsi@index');
+    Route::get('/create', 'admin/HasilPenilaianSkripsi@create');
+    Route::post('/store', 'admin/HasilPenilaianSkripsi@store');
+    Route::get('/{id}/edit', 'admin/HasilPenilaianSkripsi@edit');
+    Route::post('/{id}/update', 'admin/HasilPenilaianSkripsi@update');
+    Route::post('/{id}/delete', 'admin/HasilPenilaianSkripsi@delete');
+    Route::get('/{id}', 'admin/HasilPenilaianSkripsi@detail');
+});
 
 // Revisi Seminar Proposal Mahasiswa
 Route::get('/mahasiswa/sempro/revisi', 'mahasiswa/RevisiSempro@index');

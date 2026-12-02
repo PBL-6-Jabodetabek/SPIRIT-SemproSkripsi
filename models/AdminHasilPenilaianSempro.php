@@ -1,0 +1,443 @@
+<?php
+
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
+
+use Ramsey\Uuid\Uuid;
+
+class AdminHasilPenilaianSempro
+{
+    private PDO $db;
+
+    public function __construct()
+    {
+        global $conn;
+        $this->db = $conn;
+    }
+
+    public function getList(array $filters = []): array
+    {
+        $sql = "
+            SELECT
+                ta.id AS tugas_akhir_id,
+                ta.judul,
+                ta.status AS status_ta,
+                ta.tahun_akademik_id,
+                m.nama_lengkap AS mahasiswa_nama,
+                m.nim,
+                p.nama_prodi,
+                d.nama_lengkap AS pembimbing_nama,
+                d.gelar_depan AS pembimbing_gelar_depan,
+                d.gelar_belakang AS pembimbing_gelar_belakang,
+                tak.tahun AS tahun_akademik_tahun,
+                tak.semester AS tahun_akademik_semester,
+                tak.min_sempro,
+                j.tanggal AS tanggal_sidang,
+                j.waktu_mulai,
+                j.waktu_selesai,
+                COALESCE(ns_agg.total_nilai, 0) AS total_nilai,
+                COALESCE(ns_agg.jumlah_nilai, 0) AS jumlah_nilai,
+                ns_agg.catatan_terakhir
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            LEFT JOIN tahun_akademik tak ON tak.id = ta.tahun_akademik_id AND tak.deleted_at IS NULL
+            LEFT JOIN LATERAL (
+                SELECT j1.tanggal, j1.waktu_mulai, j1.waktu_selesai
+                FROM jadwal j1
+                WHERE j1.tugas_akhir_id = ta.id
+                  AND j1.type = 'sempro'
+                  AND j1.deleted_at IS NULL
+                ORDER BY j1.status DESC, j1.created_at DESC
+                LIMIT 1
+            ) j ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT
+                    SUM(ns.skor) AS total_nilai,
+                    COUNT(ns.id) AS jumlah_nilai,
+                    MAX(NULLIF(TRIM(ns.catatan), '')) AS catatan_terakhir
+                FROM penguji pg
+                JOIN nilai_sempro ns ON ns.penguji_id = pg.id AND ns.deleted_at IS NULL
+                WHERE pg.tugas_akhir_id = ta.id
+                  AND pg.kategori = 'sempro'
+                  AND pg.deleted_at IS NULL
+            ) ns_agg ON TRUE
+            WHERE ta.deleted_at IS NULL
+              AND (
+                  COALESCE(ns_agg.jumlah_nilai, 0) > 0
+                  OR j.tanggal IS NOT NULL
+                  OR ta.status IN ('seminar_proposal', 'revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus')
+              )
+            ORDER BY j.tanggal DESC NULLS LAST, m.nama_lengkap ASC
+        ";
+
+        $rows = $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $search = strtolower(trim((string) ($filters['q'] ?? '')));
+        $statusFilter = trim((string) ($filters['status'] ?? ''));
+
+        $items = [];
+        foreach ($rows as $row) {
+            $item = $this->hydrateRow($row);
+            if ($search !== '') {
+                $haystack = strtolower(implode(' ', [
+                    $item['mahasiswa_nama'],
+                    $item['nim'],
+                    $item['judul'],
+                    $item['pembimbing_nama'],
+                ]));
+                if (!str_contains($haystack, $search)) {
+                    continue;
+                }
+            }
+            if ($statusFilter !== '' && $item['status_hasil'] !== $statusFilter) {
+                continue;
+            }
+            $items[] = $item;
+        }
+
+        return $items;
+    }
+
+    public function getCreatableOptions(): array
+    {
+        $sql = "
+            SELECT
+                ta.id AS tugas_akhir_id,
+                ta.judul,
+                m.nama_lengkap AS mahasiswa_nama,
+                m.nim
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE ta.deleted_at IS NULL
+              AND EXISTS (
+                  SELECT 1 FROM penguji pg
+                  WHERE pg.tugas_akhir_id = ta.id AND pg.kategori = 'sempro' AND pg.deleted_at IS NULL
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM penguji pg
+                  JOIN nilai_sempro ns ON ns.penguji_id = pg.id AND ns.deleted_at IS NULL
+                  WHERE pg.tugas_akhir_id = ta.id AND pg.kategori = 'sempro' AND pg.deleted_at IS NULL
+              )
+            ORDER BY m.nama_lengkap ASC
+        ";
+        return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function getById(string $taId): ?array
+    {
+        if (!Uuid::isValid($taId)) {
+            return null;
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT
+                ta.id AS tugas_akhir_id,
+                ta.judul,
+                ta.sub_judul,
+                ta.status AS status_ta,
+                ta.tahun_akademik_id,
+                m.nama_lengkap AS mahasiswa_nama,
+                m.nim,
+                p.nama_prodi,
+                d.nama_lengkap AS pembimbing_nama,
+                d.gelar_depan AS pembimbing_gelar_depan,
+                d.gelar_belakang AS pembimbing_gelar_belakang,
+                tak.tahun AS tahun_akademik_tahun,
+                tak.semester AS tahun_akademik_semester,
+                tak.min_sempro,
+                j.tanggal AS tanggal_sidang,
+                j.waktu_mulai,
+                j.waktu_selesai,
+                l.gedung,
+                l.ruangan
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            LEFT JOIN tahun_akademik tak ON tak.id = ta.tahun_akademik_id AND tak.deleted_at IS NULL
+            LEFT JOIN LATERAL (
+                SELECT j1.tanggal, j1.waktu_mulai, j1.waktu_selesai, j1.lokasi_id
+                FROM jadwal j1
+                WHERE j1.tugas_akhir_id = ta.id AND j1.type = 'sempro' AND j1.deleted_at IS NULL
+                ORDER BY j1.status DESC, j1.created_at DESC
+                LIMIT 1
+            ) j ON TRUE
+            LEFT JOIN lokasi l ON l.id = j.lokasi_id
+            WHERE ta.id = ? AND ta.deleted_at IS NULL
+            LIMIT 1
+        ");
+        $stmt->execute([$taId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return null;
+        }
+
+        $components = $this->getComponentsForTahun((string) ($row['tahun_akademik_id'] ?? ''));
+        $assessors = $this->getAssessorsAndScores($taId);
+
+        $totalNilai = 0.0;
+        $jumlahNilai = 0;
+        $catatanList = [];
+        foreach ($assessors as $a) {
+            $totalNilai += $a['subtotal'];
+            $jumlahNilai += count($a['scores']);
+            if ($a['catatan'] !== '') {
+                $catatanList[] = $a['peran_label'] . ' (' . $a['dosen_nama'] . '): ' . $a['catatan'];
+            }
+        }
+
+        $row['total_nilai'] = $totalNilai;
+        $row['jumlah_nilai'] = $jumlahNilai;
+        $row['catatan_terakhir'] = implode("\n", $catatanList);
+
+        $detail = $this->hydrateRow($row);
+        $detail['sub_judul'] = (string) ($row['sub_judul'] ?? '');
+        $detail['lokasi'] = trim((string) ($row['gedung'] ?? '') . ' - ' . (string) ($row['ruangan'] ?? ''), ' -') ?: '-';
+        $detail['components'] = $components;
+        $detail['assessors'] = $assessors;
+        $detail['max_score'] = array_reduce($components, static fn (float $c, array $k): float => $c + (float) $k['max_nilai'], 0.0);
+
+        return $detail;
+    }
+
+    public function save(string $taId, array $scoresInput, array $notesInput, string $keputusan = '', ?string $actorUserId = null): void
+    {
+        $detail = $this->getById($taId);
+        if (!$detail) {
+            throw new \RuntimeException('Data tugas akhir tidak ditemukan.');
+        }
+
+        $assessors = $detail['assessors'];
+        $components = $detail['components'];
+        if (empty($assessors)) {
+            throw new \RuntimeException('Belum ada penguji sempro yang ditetapkan untuk mahasiswa ini.');
+        }
+        if (empty($components)) {
+            throw new \RuntimeException('Komponen penilaian sempro belum tersedia untuk tahun akademik ini.');
+        }
+
+        $compMap = [];
+        foreach ($components as $c) {
+            $compMap[$c['id']] = $c;
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $findStmt = $this->db->prepare('SELECT id FROM nilai_sempro WHERE penguji_id = ? AND komponen_penilaian_id = ? AND deleted_at IS NULL LIMIT 1');
+            $updStmt = $this->db->prepare('UPDATE nilai_sempro SET skor = ?, catatan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $insStmt = $this->db->prepare('INSERT INTO nilai_sempro (id, penguji_id, komponen_penilaian_id, skor, catatan, created_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)');
+
+            foreach ($assessors as $assessor) {
+                $pgId = $assessor['penguji_id'];
+                $pgScores = is_array($scoresInput[$pgId] ?? null) ? $scoresInput[$pgId] : [];
+                $pgNote = trim((string) ($notesInput[$pgId] ?? ''));
+                $firstComp = true;
+
+                foreach ($compMap as $compId => $comp) {
+                    if (!array_key_exists($compId, $pgScores) || trim((string) $pgScores[$compId]) === '') {
+                        continue;
+                    }
+                    $rawScore = trim((string) $pgScores[$compId]);
+                    if (!is_numeric($rawScore)) {
+                        throw new \InvalidArgumentException("Nilai komponen {$comp['nama']} harus berupa angka.");
+                    }
+                    $score = (float) $rawScore;
+                    if ($score < 0 || $score > (float) $comp['max_nilai']) {
+                        throw new \InvalidArgumentException("Nilai komponen {$comp['nama']} harus di antara 0 dan {$comp['max_nilai']}.");
+                    }
+
+                    $catatanVal = $firstComp && $pgNote !== '' ? $pgNote : null;
+                    $firstComp = false;
+
+                    $findStmt->execute([$pgId, $compId]);
+                    $existingId = $findStmt->fetchColumn();
+                    if ($existingId !== false) {
+                        $updStmt->execute([$score, $catatanVal, (string) $existingId]);
+                    } else {
+                        $insStmt->execute([Uuid::uuid4()->toString(), $pgId, $compId, $score, $catatanVal]);
+                    }
+                }
+            }
+
+            if (in_array($keputusan, ['revisi_proposal', 'bimbingan_proposal'], true)) {
+                $oldStatus = (string) $detail['status_ta'];
+                if ($oldStatus !== $keputusan) {
+                    $updTa = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+                    $updTa->execute([$keputusan, $taId]);
+
+                    $logStmt = $this->db->prepare("INSERT INTO log_tugas_akhir (id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at) VALUES (?, ?, ?, 'sempro', ?, ?, ?, ?, CURRENT_TIMESTAMP)");
+                    $logStmt->execute([
+                        Uuid::uuid4()->toString(),
+                        $taId,
+                        $actorUserId,
+                        $keputusan === 'revisi_proposal' ? 'Hasil Sempro: Lulus (Admin)' : 'Hasil Sempro: Tidak Lulus (Admin)',
+                        $oldStatus,
+                        $keputusan,
+                        'Status hasil seminar proposal diperbarui melalui manajemen hasil sempro.',
+                    ]);
+                }
+            }
+
+            AuditTrailModel::log('UPDATE', 'nilai_sempro', ['tugas_akhir_id' => $taId, 'keputusan' => $keputusan], [], $actorUserId, $this->db);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    public function delete(string $taId, ?string $actorUserId = null): bool
+    {
+        if (!Uuid::isValid($taId)) {
+            return false;
+        }
+        $stmt = $this->db->prepare("
+            UPDATE nilai_sempro
+            SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+            WHERE deleted_at IS NULL
+              AND penguji_id IN (
+                  SELECT id FROM penguji WHERE tugas_akhir_id = ? AND kategori = 'sempro' AND deleted_at IS NULL
+              )
+        ");
+        $stmt->execute([$taId]);
+        $affected = $stmt->rowCount() > 0;
+        if ($affected) {
+            AuditTrailModel::log('DELETE', 'nilai_sempro', ['tugas_akhir_id' => $taId], [], $actorUserId, $this->db);
+        }
+        return $affected;
+    }
+
+    private function getComponentsForTahun(string $tahunAkademikId): array
+    {
+        if (!Uuid::isValid($tahunAkademikId)) {
+            return [];
+        }
+        $stmt = $this->db->prepare("
+            SELECT kp.id, kp.nama, kp.parameter_uji, kp.bobot, kp.max_nilai, r.nama AS rubrik_nama
+            FROM rubrik r
+            JOIN komponen_penilaian kp ON kp.rubrik_id = r.id AND kp.deleted_at IS NULL
+            WHERE r.tahun_akademik_id = ? AND r.tipe = 'sempro' AND r.deleted_at IS NULL
+            ORDER BY kp.created_at ASC, kp.nama ASC
+        ");
+        $stmt->execute([$tahunAkademikId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    private function getAssessorsAndScores(string $taId): array
+    {
+        $pgStmt = $this->db->prepare("
+            SELECT pg.id AS penguji_id, pg.peran, d.nama_lengkap, d.gelar_depan, d.gelar_belakang
+            FROM penguji pg
+            JOIN dosen d ON d.id = pg.dosen_id AND d.deleted_at IS NULL
+            WHERE pg.tugas_akhir_id = ? AND pg.kategori = 'sempro' AND pg.deleted_at IS NULL
+            ORDER BY CASE LOWER(pg.peran)
+                WHEN 'ketua' THEN 1
+                WHEN 'ketua penguji' THEN 1
+                WHEN 'penguji_2' THEN 2
+                WHEN 'penguji 2' THEN 2
+                WHEN 'penguji_3' THEN 3
+                WHEN 'penguji 3' THEN 3
+                WHEN 'pembimbing' THEN 4
+                ELSE 5
+            END, pg.created_at ASC
+        ");
+        $pgStmt->execute([$taId]);
+        $pgRows = $pgStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $scoreStmt = $this->db->prepare('
+            SELECT komponen_penilaian_id, skor, catatan
+            FROM nilai_sempro
+            WHERE penguji_id = ? AND deleted_at IS NULL
+        ');
+
+        $result = [];
+        foreach ($pgRows as $pg) {
+            $pgId = (string) $pg['penguji_id'];
+            $scoreStmt->execute([$pgId]);
+            $scoreRows = $scoreStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+            $scores = [];
+            $subtotal = 0.0;
+            $catatan = '';
+            foreach ($scoreRows as $sr) {
+                $val = (float) $sr['skor'];
+                $scores[(string) $sr['komponen_penilaian_id']] = $val;
+                $subtotal += $val;
+                if ($catatan === '' && trim((string) ($sr['catatan'] ?? '')) !== '') {
+                    $catatan = trim((string) $sr['catatan']);
+                }
+            }
+
+            $result[] = [
+                'penguji_id'  => $pgId,
+                'peran'       => (string) $pg['peran'],
+                'peran_label' => $this->formatPeranLabel((string) $pg['peran']),
+                'dosen_nama'  => $this->formatDosenName($pg['nama_lengkap'] ?? null, $pg['gelar_depan'] ?? null, $pg['gelar_belakang'] ?? null),
+                'scores'      => $scores,
+                'subtotal'    => $subtotal,
+                'catatan'     => $catatan,
+            ];
+        }
+        return $result;
+    }
+
+    private function hydrateRow(array $row): array
+    {
+        $statusTa = (string) ($row['status_ta'] ?? '');
+        $jumlahNilai = (int) ($row['jumlah_nilai'] ?? 0);
+        $totalNilai = (float) ($row['total_nilai'] ?? 0);
+        $minSempro = (float) ($row['min_sempro'] ?? 0);
+
+        if (in_array($statusTa, ['revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus'], true)) {
+            $statusHasil = 'Lulus';
+        } elseif ($statusTa === 'tidak_lulus' || ($jumlahNilai > 0 && $statusTa === 'bimbingan_proposal')) {
+            $statusHasil = 'Tidak Lulus';
+        } elseif ($jumlahNilai > 0) {
+            $statusHasil = ($minSempro > 0 && $totalNilai < $minSempro) ? 'Tidak Lulus' : 'Lulus';
+        } else {
+            $statusHasil = 'Belum Dinilai';
+        }
+
+        $sem = !empty($row['tahun_akademik_semester']) ? ' ' . ucfirst((string) $row['tahun_akademik_semester']) : '';
+        return [
+            'tugas_akhir_id'  => (string) $row['tugas_akhir_id'],
+            'mahasiswa_nama'  => (string) ($row['mahasiswa_nama'] ?? '-'),
+            'nim'             => (string) ($row['nim'] ?? '-'),
+            'nama_prodi'      => (string) ($row['nama_prodi'] ?? '-'),
+            'judul'           => (string) ($row['judul'] ?? '-'),
+            'status_ta'       => $statusTa,
+            'pembimbing_nama' => $this->formatDosenName($row['pembimbing_nama'] ?? null, $row['pembimbing_gelar_depan'] ?? null, $row['pembimbing_gelar_belakang'] ?? null),
+            'tahun_akademik'  => !empty($row['tahun_akademik_tahun']) ? trim((string) $row['tahun_akademik_tahun'] . $sem) : '-',
+            'min_sempro'      => $minSempro,
+            'tanggal_sidang'  => !empty($row['tanggal_sidang']) ? date('d M Y', strtotime((string) $row['tanggal_sidang'])) : '-',
+            'waktu_sidang'    => (!empty($row['waktu_mulai']) && !empty($row['waktu_selesai'])) ? ($row['waktu_mulai'] . ' - ' . $row['waktu_selesai']) : '-',
+            'total_nilai'     => $totalNilai,
+            'jumlah_nilai'    => $jumlahNilai,
+            'status_hasil'    => $statusHasil,
+            'catatan'         => (string) ($row['catatan_terakhir'] ?? ''),
+        ];
+    }
+
+    private function formatPeranLabel(string $peran): string
+    {
+        return match (strtolower(trim($peran))) {
+            'ketua', 'ketua penguji' => 'Ketua Penguji',
+            'penguji_2', 'penguji 2' => 'Penguji 2',
+            'penguji_3', 'penguji 3' => 'Penguji 3',
+            'pembimbing'             => 'Pembimbing',
+            default                  => ucwords(str_replace('_', ' ', $peran)),
+        };
+    }
+
+    private function formatDosenName(?string $nama, ?string $depan, ?string $belakang): string
+    {
+        if ($nama === null || trim($nama) === '') {
+            return '-';
+        }
+        return trim((!empty($depan) ? $depan . ' ' : '') . $nama . (!empty($belakang) ? ', ' . $belakang : ''));
+    }
+}
