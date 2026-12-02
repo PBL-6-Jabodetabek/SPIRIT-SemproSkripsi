@@ -290,20 +290,6 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <button id="schedule-submit" type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">
-                            <?php if ($isEditing): ?>
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>
-                                Simpan Perubahan
-                            <?php else: ?>
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-                                Tambah Jadwal Sidang
-                            <?php endif; ?>
-                        </button>
-                        <?php if ($isEditing): ?>
-                            <a id="cancel-edit" href="<?= BASE_URL . $baseRoute ?>" class="flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Batal Edit</a>
-                        <?php else: ?>
-                            <button id="cancel-edit" type="button" class="hidden w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Batal Edit</button>
-                        <?php endif; ?>
                     </div>
                 </section>
             </div>
@@ -327,6 +313,23 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                     <?php endforeach; ?>
                 </div>
             </section>
+
+            <div class="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+                <?php if ($isEditing): ?>
+                    <a id="cancel-edit" href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Batal Edit</a>
+                <?php else: ?>
+                    <button id="cancel-edit" type="button" class="hidden items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Batal Edit</button>
+                <?php endif; ?>
+                <button id="schedule-submit" type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">
+                    <?php if ($isEditing): ?>
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>
+                        Simpan Perubahan
+                    <?php else: ?>
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                        Tambah Jadwal Sidang
+                    <?php endif; ?>
+                </button>
+            </div>
         </form>
     </section>
 
