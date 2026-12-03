@@ -12,7 +12,6 @@ return new class {
                 status BOOLEAN NOT NULL DEFAULT FALSE,
                 catatan TEXT DEFAULT NULL,
                 catatan_dosen TEXT DEFAULT NULL,
-                deadline TIMESTAMP NOT NULL,
                 file_path TEXT NOT NULL,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,

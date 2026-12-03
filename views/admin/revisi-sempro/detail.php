@@ -65,10 +65,6 @@ $isAccepted = !empty($rev['is_accepted']);
                 <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tanggal Diajukan</dt>
                 <dd class="mt-1 text-sm font-medium text-slate-800"><?= !empty($rev['created_at']) ? date('d F Y H:i', strtotime((string)$rev['created_at'])) : '-' ?></dd>
             </div>
-            <div class="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Batas Waktu (Deadline)</dt>
-                <dd class="mt-1 text-sm font-medium text-slate-800"><?= !empty($rev['deadline']) ? date('d F Y H:i', strtotime((string)$rev['deadline'])) : '-' ?></dd>
-            </div>
         </dl>
 
         <div class="mt-5 space-y-4 border-t border-slate-100 pt-5">

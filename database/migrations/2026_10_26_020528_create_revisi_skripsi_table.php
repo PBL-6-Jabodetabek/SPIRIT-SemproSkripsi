@@ -11,7 +11,6 @@ return new class {
 
                 status BOOLEAN NOT NULL DEFAULT FALSE,
                 catatan TEXT NOT NULL,
-                deadline TIMESTAMP NOT NULL,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
 

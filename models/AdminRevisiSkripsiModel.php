@@ -27,7 +27,6 @@ class AdminRevisiSkripsiModel
                    r.dosen_id,
                    r.status AS revisi_status,
                    r.catatan AS catatan_mahasiswa,
-                   r.deadline,
                    r.created_at AS tanggal_pengajuan,
                    ta.judul AS judul_skripsi,
                    ta.status AS status_ta,
@@ -100,7 +99,6 @@ class AdminRevisiSkripsiModel
                 . (!empty($row['gelar_belakang']) ? ', ' . $row['gelar_belakang'] : '')
             );
             $row['tanggal_format'] = !empty($row['tanggal_pengajuan']) ? date('d M Y H:i', strtotime((string) $row['tanggal_pengajuan'])) : '-';
-            $row['deadline_format'] = !empty($row['deadline']) ? date('d M Y H:i', strtotime((string) $row['deadline'])) : '-';
 
             $result[] = $row;
         }
@@ -216,13 +214,11 @@ class AdminRevisiSkripsiModel
         $dosenId      = trim((string) ($data['dosen_id'] ?? ''));
         $catatan      = trim((string) ($data['catatan'] ?? ''));
         $status       = !empty($data['status']) && ($data['status'] === '1' || $data['status'] === true);
-        $deadlineRaw  = trim((string) ($data['deadline'] ?? ''));
 
         if (!Uuid::isValid($tugasAkhirId) || !Uuid::isValid($dosenId)) {
             throw new InvalidArgumentException('Tugas akhir dan Dosen Ketua Penguji wajib dipilih.');
         }
 
-        $deadline = !empty($deadlineRaw) ? date('Y-m-d H:i:s', strtotime($deadlineRaw)) : date('Y-m-d H:i:s', strtotime('+14 days'));
         $newId = Uuid::uuid4()->toString();
 
         $hasOuterTx = $this->db->inTransaction();
@@ -233,8 +229,8 @@ class AdminRevisiSkripsiModel
         try {
             $stmt = $this->db->prepare("
                 INSERT INTO revisi_skripsi (
-                    id, dosen_id, tugas_akhir_id, status, catatan, deadline, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    id, dosen_id, tugas_akhir_id, status, catatan, created_at
+                ) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ");
             $stmt->execute([
                 $newId,
@@ -242,7 +238,6 @@ class AdminRevisiSkripsiModel
                 $tugasAkhirId,
                 $status ? 'true' : 'false',
                 $catatan !== '' ? $catatan : null,
-                $deadline,
             ]);
 
             if ($status) {
@@ -286,8 +281,6 @@ class AdminRevisiSkripsiModel
 
         $status      = !empty($data['status']) && ($data['status'] === '1' || $data['status'] === true);
         $catatan     = trim((string) ($data['catatan'] ?? ''));
-        $deadlineRaw = trim((string) ($data['deadline'] ?? ''));
-        $deadline    = !empty($deadlineRaw) ? date('Y-m-d H:i:s', strtotime($deadlineRaw)) : (string) $existing['deadline'];
 
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
@@ -298,14 +291,12 @@ class AdminRevisiSkripsiModel
             $stmt = $this->db->prepare('
                 UPDATE revisi_skripsi
                 SET status = ?,
-                    catatan = ?,
-                    deadline = ?
+                    catatan = ?
                 WHERE id = ?
             ');
             $stmt->execute([
                 $status ? 'true' : 'false',
                 $catatan !== '' ? $catatan : null,
-                $deadline,
                 $id,
             ]);
 
@@ -319,15 +310,13 @@ class AdminRevisiSkripsiModel
             }
 
             AuditTrailModel::log('UPDATE', 'revisi_skripsi', [
-                'id'       => $id,
-                'status'   => $status,
-                'catatan'  => $catatan,
-                'deadline' => $deadline,
+                'id'      => $id,
+                'status'  => $status,
+                'catatan' => $catatan,
             ], [
-                'id'       => $id,
-                'status'   => $existing['status'],
-                'catatan'  => $existing['catatan'],
-                'deadline' => $existing['deadline'],
+                'id'      => $id,
+                'status'  => $existing['status'],
+                'catatan' => $existing['catatan'],
             ], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {

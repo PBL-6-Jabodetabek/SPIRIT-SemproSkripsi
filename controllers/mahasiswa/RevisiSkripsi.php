@@ -108,14 +108,6 @@ class RevisiSkripsi
             exit;
         }
 
-        $ketuaPenguji = $this->model->getKetuaPenguji((string) $tugasAkhir['tugas_akhir_id']);
-        $dosenId = (string) ($ketuaPenguji['dosen_id'] ?? '');
-        if ($dosenId === '') {
-            Auth::flash('error', 'Dosen Ketua Penguji belum ditetapkan untuk sidang skripsi tugas akhir ini.');
-            header('Location: ' . BASE_URL . '/mahasiswa/skripsi/revisi');
-            exit;
-        }
-
         $catatan = trim((string) ($_POST['catatan_perubahan'] ?? ''));
         if ($catatan === '') {
             Auth::flash('error', 'Field catatan apa saja yang diubah wajib diisi.');
@@ -124,14 +116,17 @@ class RevisiSkripsi
         }
 
         try {
-            $this->model->ajukanRevisi(
+            $isResubmit = $this->model->ajukanRevisi(
                 (string) $tugasAkhir['tugas_akhir_id'],
-                $dosenId,
                 $catatan,
                 $userId
             );
 
-            Auth::flash('success', 'Catatan hasil revisi skripsi berhasil diajukan ke Dosen Ketua Penguji.');
+            if ($isResubmit) {
+                Auth::flash('success', 'Catatan revisi berhasil dikirim ulang. Status dosen yang menolak kini kembali Menunggu tanpa mengubah status dosen lainnya.');
+            } else {
+                Auth::flash('success', 'Catatan hasil revisi skripsi berhasil diajukan kepada Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing.');
+            }
         } catch (Throwable $e) {
             error_log('RevisiSkripsi::ajukan DB error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menyimpan pengajuan revisi: ' . $e->getMessage());
