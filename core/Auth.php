@@ -116,7 +116,10 @@ class Auth
                     return false;
                 }
             } catch (Throwable $e) {
-                // Abaikan error koneksi database temporer saat pemeriksaan sesi
+                error_log('Auth::check DB lookup error: ' . $e->getMessage());
+                if (PHP_SAPI !== 'cli') {
+                    return false;
+                }
             }
         }
 
