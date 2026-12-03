@@ -218,19 +218,56 @@ class PengajuanJudul
         } else {
             $nasionalCount = 0;
             $internasionalCount = 0;
+            $seenTitles = [];
+            $refIndex = 0;
             foreach ($data['sumber_referensi'] as $ref) {
+                $refIndex++;
                 if (is_array($ref)) {
                     $judulRef = trim((string) ($ref['judul'] ?? ''));
+                    $penulisRef = trim((string) ($ref['penulis'] ?? ''));
+                    $tahunRef = trim((string) ($ref['tahun'] ?? ''));
+                    $doiRef = trim((string) ($ref['doi'] ?? ''));
+
                     if ($judulRef === '') {
-                        $errors[] = 'Setiap referensi yang diisi wajib mencantumkan judul.';
+                        $errors[] = "Judul referensi ke-{$refIndex} wajib diisi.";
                         break;
                     }
+                    $normalizedTitle = mb_strtolower(preg_replace('/\s+/', ' ', $judulRef) ?? $judulRef);
+                    if (isset($seenTitles[$normalizedTitle])) {
+                        $errors[] = 'Judul antar sumber referensi yang Anda ajukan tidak boleh duplikat.';
+                        break;
+                    }
+                    $seenTitles[$normalizedTitle] = true;
+
+                    if ($penulisRef === '') {
+                        $errors[] = "Penulis referensi ke-{$refIndex} wajib diisi.";
+                        break;
+                    }
+                    if ($tahunRef === '' || preg_match('/^\d{4}$/', $tahunRef) !== 1) {
+                        $errors[] = "Tahun terbit referensi ke-{$refIndex} wajib diisi dengan format 4 digit tahun.";
+                        break;
+                    }
+                    if ($doiRef !== '') {
+                        $isValidUrl = filter_var($doiRef, FILTER_VALIDATE_URL) !== false
+                            && preg_match('#^https?://#i', $doiRef) === 1;
+                        if (!$isValidUrl) {
+                            $errors[] = "DOI / Link referensi ke-{$refIndex} tidak valid. Gunakan URL lengkap diawali http:// atau https:// (atau kosongkan jika tidak ada).";
+                            break;
+                        }
+                    }
+
                     if (($ref['jenis'] ?? '') === 'internasional') {
                         $internasionalCount++;
                     } else {
                         $nasionalCount++;
                     }
                 } elseif (is_string($ref) && trim($ref) !== '') {
+                    $normalizedTitle = mb_strtolower(preg_replace('/\s+/', ' ', trim($ref)) ?? trim($ref));
+                    if (isset($seenTitles[$normalizedTitle])) {
+                        $errors[] = 'Judul antar sumber referensi yang Anda ajukan tidak boleh duplikat.';
+                        break;
+                    }
+                    $seenTitles[$normalizedTitle] = true;
                     $nasionalCount++;
                 }
             }
@@ -239,6 +276,9 @@ class PengajuanJudul
             }
             if ($internasionalCount < 2) {
                 $errors[] = 'Referensi Jurnal Internasional minimal 2.';
+            }
+            if (($nasionalCount + $internasionalCount) < 5) {
+                $errors[] = 'Total sumber referensi wajib minimal 5 (minimal 3 Nasional dan 2 Internasional).';
             }
         }
         if (!$data['advisors_valid']) $errors[] = 'Pilihan dosen pembimbing tidak valid.';
