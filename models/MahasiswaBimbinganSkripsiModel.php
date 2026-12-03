@@ -302,6 +302,42 @@ class MahasiswaBimbinganSkripsiModel
     {
         return $status === 'pending';
     }
+
+    /**
+     * Hitung target minimum bimbingan skripsi (10 + jumlah penolakan pembimbing/penguji/hasil sidang).
+     */
+    public function getMinimumBimbingan(string $tugasAkhirId, int $baseMinimum = 10): int
+    {
+        if (!Uuid::isValid($tugasAkhirId)) {
+            return $baseMinimum;
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT aktivitas, status_lama, status_baru
+            FROM log_tugas_akhir
+            WHERE tugas_akhir_id = ?
+              AND tipe = 'skripsi'
+            ORDER BY created_at DESC
+        ");
+        $stmt->execute([$tugasAkhirId]);
+        $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $rejectCount = 0;
+        foreach ($logs as $log) {
+            $aktivitas = strtolower((string) ($log['aktivitas'] ?? ''));
+            $isAdvisorReject = str_contains($aktivitas, 'ditolak pembimbing')
+                || str_contains($aktivitas, 'pengajuan sidang ditolak pembimbing');
+            $isExaminerReject = str_contains($aktivitas, 'tidak diterima')
+                || str_contains($aktivitas, 'sidang ditolak penguji')
+                || ((string) ($log['status_lama'] ?? '') === 'sidang_skripsi' && in_array((string) ($log['status_baru'] ?? ''), ['bimbingan_skripsi', 'tidak_lulus'], true));
+
+            if ($isAdvisorReject || $isExaminerReject) {
+                $rejectCount++;
+            }
+        }
+
+        return $baseMinimum + $rejectCount;
+    }
 }
 
 

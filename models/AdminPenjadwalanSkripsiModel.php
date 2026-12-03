@@ -150,13 +150,34 @@ class AdminPenjadwalanSkripsiModel
                    p.nama_prodi AS prodi,
                    d.nama_lengkap AS dosen_nama,
                    d.gelar_depan,
-                   d.gelar_belakang
+                   d.gelar_belakang,
+                   EXISTS (
+                       SELECT 1
+                       FROM log_tugas_akhir l_rej
+                       WHERE l_rej.tugas_akhir_id = ta.id
+                         AND l_rej.tipe = 'skripsi'
+                         AND l_rej.keterangan LIKE '%\"action\":\"tolak\"%'
+                   ) AS is_reschedule
             FROM tugas_akhir ta
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
             LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
             WHERE ta.deleted_at IS NULL
               AND ta.status IN ('sidang_skripsi')
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM log_tugas_akhir l_closed
+                  WHERE l_closed.tugas_akhir_id = ta.id
+                    AND l_closed.tipe = 'skripsi'
+                    AND l_closed.aktivitas IN ('Hasil Sidang Skripsi: Diterima', 'Hasil Sidang Skripsi: Tidak Diterima')
+                    AND l_closed.created_at >= COALESCE((
+                        SELECT MAX(l_reg.created_at)
+                        FROM log_tugas_akhir l_reg
+                        WHERE l_reg.tugas_akhir_id = ta.id
+                          AND l_reg.tipe = 'skripsi'
+                          AND l_reg.aktivitas LIKE 'Pendaftaran Sidang Skripsi%'
+                    ), '1970-01-01'::timestamp)
+              )
             ORDER BY m.nama_lengkap ASC
         ");
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
@@ -685,11 +706,17 @@ class AdminPenjadwalanSkripsiModel
                     'status_ta'       => $statusTa,
                     'suggested_type'  => self::TYPE,
                     'penguji_ids'     => $this->getHistoricalExaminerIds($taId),
+                    'is_reschedule'   => !empty($row['is_reschedule']),
                 ];
-            } elseif (empty($grouped[$groupKey]['penguji_ids'])) {
-                $memberExaminers = $this->getHistoricalExaminerIds($taId);
-                if (!empty($memberExaminers)) {
-                    $grouped[$groupKey]['penguji_ids'] = $memberExaminers;
+            } else {
+                if (empty($grouped[$groupKey]['penguji_ids'])) {
+                    $memberExaminers = $this->getHistoricalExaminerIds($taId);
+                    if (!empty($memberExaminers)) {
+                        $grouped[$groupKey]['penguji_ids'] = $memberExaminers;
+                    }
+                }
+                if (!empty($row['is_reschedule'])) {
+                    $grouped[$groupKey]['is_reschedule'] = true;
                 }
             }
 
@@ -719,6 +746,7 @@ class AdminPenjadwalanSkripsiModel
                 'status_ta'      => $item['status_ta'],
                 'suggested_type' => $item['suggested_type'],
                 'penguji_ids'    => $item['penguji_ids'],
+                'is_reschedule'  => !empty($item['is_reschedule']),
             ];
         }
 

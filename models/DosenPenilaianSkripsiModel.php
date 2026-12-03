@@ -892,7 +892,8 @@ class DosenPenilaianSkripsiModel
                     }
                     $accepted = true;
                     $statusLabel = 'Diterima';
-                    $newStatus = $decision === 'Lulus' ? 'lulus' : 'revisi_skripsi';
+                    // Status tetap sidang_skripsi sebagai draf hingga mahasiswa mengonfirmasi Terima / Tolak hasil
+                    $newStatus = 'sidang_skripsi';
                     $keputusanFinal = $decision === 'Lulus' ? 'Lulus' : 'Lulus dengan Revisi';
                 }
                 $bimbinganSebelum = $this->countAcceptedSkripsiBimbingan($memberTaId, $memberTahunId);
@@ -1028,7 +1029,7 @@ class DosenPenilaianSkripsiModel
                   j.tugas_akhir_id = ?
                   OR (?::uuid IS NOT NULL AND m_owner.kelompok_id = ?::uuid)
               )
-            ORDER BY j.tanggal DESC, j.waktu_mulai DESC, j.created_at DESC
+            ORDER BY j.status DESC, j.created_at DESC, j.tanggal DESC, j.waktu_mulai DESC
             LIMIT 1
         ");
         $kelompokId = !empty($student['kelompok_id']) ? (string) $student['kelompok_id'] : null;
@@ -1131,19 +1132,35 @@ class DosenPenilaianSkripsiModel
                 }
             }
 
-            $confirmStmt = $this->db->prepare("
-                SELECT 1 FROM log_tugas_akhir
+            $confirmSql = "
+                SELECT keterangan
+                FROM log_tugas_akhir
                 WHERE tugas_akhir_id = ? AND tipe = 'skripsi' AND keterangan LIKE '%\"event\":\"student_confirmation\"%'
-                LIMIT 1
-            ");
-            $confirmStmt->execute([$mTaId]);
-            $studentConfirmed = (($memberRow['status_ta'] ?? '') === 'lulus') || (bool) $confirmStmt->fetchColumn();
+            ";
+            $confirmParams = [$mTaId];
+            if ($logs['closed_at'] !== null) {
+                $confirmSql .= ' AND created_at >= ?';
+                $confirmParams[] = $logs['closed_at'];
+            }
+            $confirmSql .= ' ORDER BY created_at DESC LIMIT 1';
+            $confirmStmt = $this->db->prepare($confirmSql);
+            $confirmStmt->execute($confirmParams);
+            $confirmRaw = $confirmStmt->fetchColumn();
+            $confirmDecoded = is_string($confirmRaw) ? json_decode($confirmRaw, true) : null;
+            $confirmationAction = is_array($confirmDecoded) ? strtolower(trim((string) ($confirmDecoded['action'] ?? ''))) : '';
+            $studentConfirmed = $confirmRaw !== false;
+
+            if ($studentConfirmed && $confirmationAction === 'tolak') {
+                $statusLabel = 'Tidak Diterima';
+                $minBimbinganBaru = $bimbinganSebelum + 1;
+            }
 
             $members[] = [
                 'id'                    => $mId,
                 'tugas_akhir_id'        => $mTaId,
                 'status_ta'             => (string) ($memberRow['status_ta'] ?? ''),
                 'student_confirmed'     => $studentConfirmed,
+                'confirmation_action'   => $confirmationAction,
                 'storage_index'         => (string) $index,
                 'student'               => (string) $memberRow['nama_lengkap'],
                 'nim'                   => (string) $memberRow['nim'],
@@ -1156,7 +1173,9 @@ class DosenPenilaianSkripsiModel
                 'minimum_score'         => $minSkripsi,
                 'max_score'             => $maxScore,
                 'status'                => $statusLabel,
-                'keputusan_final'       => $snap !== null ? (string) ($snap['keputusan_final'] ?? '') : '',
+                'keputusan_final'       => ($studentConfirmed && $confirmationAction === 'tolak')
+                    ? 'Tidak Lulus'
+                    : ($snap !== null ? (string) ($snap['keputusan_final'] ?? '') : ''),
                 'revision'              => $catatanRevisi,
                 'revisions'             => $snap !== null && is_array($snap['revisions'] ?? null) ? $snap['revisions'] : [],
                 'reviewer'              => $chairName,
@@ -2512,13 +2531,10 @@ class DosenPenilaianSkripsiModel
             $statusLama = (string) $tugasAkhir['status'];
 
             // 3. Validasi status tugas akhir (mencegah bypass dari tahap seperti bimbingan_proposal, pengajuan_judul, dsb)
-            $allowedStatuses = ['revisi_skripsi', 'sidang_skripsi'];
+            $allowedStatuses = ['revisi_skripsi', 'sidang_skripsi', 'lulus'];
             if (!in_array($statusLama, $allowedStatuses, true)) {
                 if (!$hasOuterTx && $this->db->inTransaction()) {
                     $this->db->rollBack();
-                }
-                if ($statusLama === 'lulus') {
-                    return ['success' => false, 'message' => 'Hasil sidang skripsi sudah dikonfirmasi sebelumnya (status sudah Lulus).'];
                 }
                 return ['success' => false, 'message' => "Konfirmasi hasil sidang tidak dapat dilakukan pada status tugas akhir saat ini ({$statusLama})."];
             }
@@ -2547,6 +2563,23 @@ class DosenPenilaianSkripsiModel
                 return ['success' => false, 'message' => 'Sesi sidang skripsi belum ditutup atau hasil penilaian belum disahkan oleh dewan penguji.'];
             }
 
+            $dupConfirmStmt = $this->db->prepare("
+                SELECT 1
+                FROM log_tugas_akhir
+                WHERE tugas_akhir_id = ?
+                  AND tipe = 'skripsi'
+                  AND keterangan LIKE '%\"event\":\"student_confirmation\"%'
+                  AND created_at >= ?
+                LIMIT 1
+            ");
+            $dupConfirmStmt->execute([$tugasAkhirId, (string) $closureLog['created_at']]);
+            if ($dupConfirmStmt->fetchColumn()) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return ['success' => false, 'message' => 'Hasil sidang skripsi untuk sesi ini sudah dikonfirmasi sebelumnya.'];
+            }
+
             // Jika mahasiswa ingin menerima hasil, pastikan keputusan penguji adalah Diterima (bukan Tidak Diterima)
             if ($actionType === 'terima' && $closureLog['aktivitas'] !== self::EVENT_RESULT_ACCEPTED) {
                 if (!$hasOuterTx && $this->db->inTransaction()) {
@@ -2558,22 +2591,43 @@ class DosenPenilaianSkripsiModel
             // 5. Tentukan status baru & aktivitas log berdasarkan keputusan_final dari dewan penguji
             $closureData = json_decode((string) ($closureLog['keterangan'] ?? ''), true);
             $keputusanFinal = is_array($closureData) ? trim((string) ($closureData['keputusan_final'] ?? '')) : '';
+            if ($keputusanFinal === '' && $closureLog['aktivitas'] === self::EVENT_RESULT_ACCEPTED) {
+                $hasAnyRevisions = is_array($closureData) && (!empty($closureData['revisions']) || trim((string) ($closureData['catatan_revisi'] ?? '')) !== '');
+                $keputusanFinal = $hasAnyRevisions ? 'Lulus dengan Revisi' : 'Lulus';
+            }
 
+            $requiresRevisi = false;
+            $confirmedKeputusan = $keputusanFinal;
             if ($actionType === 'terima') {
                 if ($keputusanFinal === 'Lulus') {
                     $statusBaru = 'lulus';
-                    $aktivitas = 'Mahasiswa menerima hasil sidang skripsi (Lulus). Berita Acara & SK diterbitkan.';
-                    $flashMsg = 'Hasil sidang skripsi berhasil diterima. Selamat, Anda dinyatakan Lulus dan Berita Acara/SK telah diterbitkan!';
+                    $confirmedKeputusan = 'Lulus';
+                    $aktivitas = 'Mahasiswa menerima hasil sidang skripsi (Lulus). Berita Acara diterbitkan.';
+                    $flashMsg = 'Hasil sidang skripsi berhasil diterima. Selamat, Anda dinyatakan Lulus tanpa perlu Revisi Skripsi dan Berita Acara telah diterbitkan!';
                 } else {
-                    // Alur 2: Lulus dengan Revisi -> tetap di tahap revisi_skripsi hingga Ketua Penguji ACC revisi
+                    // Alur 2: Lulus dengan Revisi -> wajib menyelesaikan Revisi Skripsi
+                    $requiresRevisi = true;
                     $statusBaru = 'revisi_skripsi';
-                    $aktivitas = 'Mahasiswa menerima hasil sidang skripsi (Lulus dengan Revisi). Berita Acara & SK diterbitkan.';
-                    $flashMsg = 'Hasil sidang skripsi berhasil diterima. Silakan selesaikan revisi di luar sistem dan tunggu konfirmasi Ketua Penguji. Berita Acara/SK telah diterbitkan.';
+                    $confirmedKeputusan = 'Lulus dengan Revisi';
+                    $aktivitas = 'Mahasiswa menerima hasil sidang skripsi (Lulus dengan Revisi). Berita Acara diterbitkan.';
+                    $flashMsg = 'Hasil sidang skripsi berhasil diterima. Anda dinyatakan Lulus dengan Revisi — silakan selesaikan Revisi Skripsi dan tunggu konfirmasi Ketua Penguji.';
                 }
-            } else { // tolak (Alur 3)
+            } else { // Alur 3: Tolak hasil -> ditetapkan Tidak Lulus & kembali ke bimbingan skripsi (+1 bimbingan)
                 $statusBaru = 'bimbingan_skripsi';
-                $aktivitas = 'Mahasiswa menolak hasil sidang skripsi. Berita Acara & SK diterbitkan dan status dikembalikan ke Bimbingan Skripsi.';
-                $flashMsg = 'Anda telah menolak hasil sidang. Berita Acara/SK telah diterbitkan dan status Anda dikembalikan ke tahap Bimbingan Skripsi.';
+                $confirmedKeputusan = 'Tidak Lulus';
+                $aktivitas = 'Mahasiswa menolak hasil sidang skripsi — Hasil Sidang Tidak Diterima (Tidak Lulus).';
+                $flashMsg = 'Anda telah menolak hasil sidang. Hasil akhir ditetapkan Tidak Lulus dan Anda harus menyelesaikan +1 bimbingan tambahan pada tahap Bimbingan Skripsi.';
+
+                $deactivateJadwal = $this->db->prepare("
+                    UPDATE jadwal
+                    SET status = FALSE,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE tugas_akhir_id = ?
+                      AND type = 'skripsi'
+                      AND status = TRUE
+                      AND deleted_at IS NULL
+                ");
+                $deactivateJadwal->execute([$tugasAkhirId]);
             }
 
             // 6. Update status tugas akhir
@@ -2584,7 +2638,7 @@ class DosenPenilaianSkripsiModel
             $confirmPayload = json_encode([
                 'event'                  => 'student_confirmation',
                 'action'                 => $actionType,
-                'keputusan_final'        => $keputusanFinal !== '' ? $keputusanFinal : ($actionType === 'terima' ? 'Lulus' : 'Tidak Lulus'),
+                'keputusan_final'        => $confirmedKeputusan,
                 'berita_acara_sk_issued' => true,
                 'message'                => $aktivitas,
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -2609,7 +2663,12 @@ class DosenPenilaianSkripsiModel
                 $this->db->commit();
             }
 
-            return ['success' => true, 'message' => $flashMsg];
+            return [
+                'success'         => true,
+                'message'         => $flashMsg,
+                'requires_revisi' => $requiresRevisi,
+                'keputusan_final' => $confirmedKeputusan,
+            ];
         } catch (\Throwable $e) {
             if (!$hasOuterTx && $this->db->inTransaction()) {
                 $this->db->rollBack();

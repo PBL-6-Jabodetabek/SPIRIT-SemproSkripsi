@@ -35,7 +35,8 @@ $statusLabel = $isWaiting
     ? 'Menunggu Penilaian'
     : ($explicitDecision !== '' ? $explicitDecision : ($passed ? ($hasRevisions ? 'Lulus dengan Revisi' : 'Lulus') : 'Tidak Lulus'));
 $isLulusDenganRevisi = ($statusLabel === 'Lulus dengan Revisi');
-$isAlreadyConfirmed = !empty($result['student_confirmed']) || (($result['status_ta'] ?? '') === 'lulus');
+$confirmationAction = (string) ($result['confirmation_action'] ?? '');
+$isAlreadyConfirmed = !empty($result['student_confirmed']);
 $statusClasses = $isWaiting
     ? 'border-amber-200 bg-amber-50 text-amber-800'
     : ($passed ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800');
@@ -71,12 +72,22 @@ $initials = static function (string $name): string {
                     </svg>
                     <div class="space-y-1 text-sm">
                         <p class="font-bold text-emerald-900">
-                            <?= $isLulusDenganRevisi ? 'Selamat, Anda dinyatakan Lulus dengan Revisi.' : 'Selamat, Anda dinyatakan Lulus.' ?>
+                            <?php if ($isAlreadyConfirmed): ?>
+                                <?= $isLulusDenganRevisi ? 'Hasil Sidang Skripsi: Lulus dengan Revisi' : 'Selamat! Anda dinyatakan Lulus.' ?>
+                            <?php else: ?>
+                                <?= $isLulusDenganRevisi ? 'Draf Keputusan Sidang Skripsi: Lulus dengan Revisi' : 'Draf Keputusan Sidang Skripsi: Lulus' ?>
+                            <?php endif; ?>
                         </p>
                         <p class="leading-relaxed text-emerald-800">
-                            <?= $isLulusDenganRevisi
-                                ? 'Total nilai Anda telah memenuhi syarat kelulusan. Silakan konfirmasi hasil sidang, selesaikan perbaikan naskah sesuai catatan dewan penguji, dan tunggu konfirmasi revisi selesai dari Ketua Penguji.'
-                                : 'Total nilai Anda telah memenuhi syarat kelulusan tanpa kewajiban revisi. Silakan konfirmasi hasil sidang untuk menyelesaikan tahap akhir dan menerbitkan Berita Acara serta SK.' ?>
+                            <?php if ($isAlreadyConfirmed): ?>
+                                <?= $isLulusDenganRevisi
+                                    ? 'Anda telah menerima hasil sidang. Silakan selesaikan Revisi Skripsi sesuai catatan dewan penguji dan tunggu konfirmasi Ketua Penguji.'
+                                    : 'Anda telah menerima hasil sidang dan dinyatakan Lulus tanpa kewajiban Revisi Skripsi. Berita Acara telah diterbitkan.' ?>
+                            <?php else: ?>
+                                <?= $isLulusDenganRevisi
+                                    ? 'Draf status kelulusan (Lulus dengan Revisi), rincian nilai, dan catatan revisi telah dikirimkan kepada Anda. Klik "Terima Hasil Sidang" untuk melanjutkan ke tahap Revisi Skripsi dan menerbitkan Berita Acara, atau "Tolak Hasil" jika tidak menyetujui hasil.'
+                                    : 'Draf status kelulusan (Lulus), rincian nilai, dan catatan telah dikirimkan kepada Anda. Anda tidak perlu Revisi Skripsi. Klik "Terima Hasil Sidang" untuk mengonfirmasi kelulusan dan menerbitkan Berita Acara, atau "Tolak Hasil" jika tidak menyetujui hasil.' ?>
+                            <?php endif; ?>
                         </p>
                     </div>
                 </div>
@@ -84,10 +95,17 @@ $initials = static function (string $name): string {
                 <?php if ($isOwnResult): ?>
                     <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-200/70 pt-4">
                         <?php if ($isAlreadyConfirmed): ?>
-                            <span class="inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800">
-                                <svg class="h-4 w-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                                Hasil Sidang Telah Dikonfirmasi
-                            </span>
+                            <?php if ($confirmationAction === 'tolak'): ?>
+                                <span class="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-800">
+                                    <svg class="h-4 w-4 text-amber-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                                    Hasil Ditolak — Menunggu Penjadwalan Ulang (Belum Terjadwal)
+                                </span>
+                            <?php else: ?>
+                                <span class="inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800">
+                                    <svg class="h-4 w-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                    <?= $isLulusDenganRevisi ? 'Hasil Diterima — Lanjutkan ke Revisi Skripsi' : 'Hasil Diterima — Lulus (Tanpa Revisi Skripsi)' ?>
+                                </span>
+                            <?php endif; ?>
                         <?php else: ?>
                             <form id="formKonfirmasiHasil" method="POST" action="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/konfirmasi" class="flex flex-wrap items-center gap-2.5">
                                 <?= Auth::csrfField() ?>
@@ -108,7 +126,7 @@ $initials = static function (string $name): string {
                             </form>
                         <?php endif; ?>
 
-                        <?php if ($isLulusDenganRevisi): ?>
+                        <?php if ($isLulusDenganRevisi && $confirmationAction === 'terima'): ?>
                             <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
                                 <span>Lanjut ke Revisi Skripsi</span>
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
@@ -126,7 +144,11 @@ $initials = static function (string $name): string {
                     <div class="space-y-1 text-sm">
                         <p class="font-bold text-red-900">Hasil Sidang Skripsi: Tidak Lulus</p>
                         <p class="leading-relaxed text-red-800">
-                            Total nilai yang diperoleh (<?= (float) ($result['total_sum_4_assessors'] ?? $totalScore) ?>) belum mencapai ambang batas minimum kelulusan skripsi (<?= (float) ($result['minimum_score'] ?? 0) ?>). Sesuai ketentuan akademik, Anda diwajibkan mengulang sesi bimbingan tambahan (+1 kali) dengan dosen pembimbing sebelum dapat mendaftar sidang skripsi kembali.
+                            <?php if ($confirmationAction === 'tolak'): ?>
+                                Anda menolak draf hasil sidang skripsi sehingga keputusan akhir ditetapkan <strong>Tidak Lulus</strong>. Sesuai ketentuan akademik, Anda wajib kembali ke tahap Bimbingan Skripsi dan menyelesaikan bimbingan tambahan (+1 kali) sebelum mendaftar sidang skripsi kembali.
+                            <?php else: ?>
+                                Total nilai yang diperoleh (<?= (float) ($result['total_sum_4_assessors'] ?? $totalScore) ?>) belum mencapai ambang batas minimum kelulusan skripsi (<?= (float) ($result['minimum_score'] ?? 0) ?>). Sesuai ketentuan akademik, Anda diwajibkan mengulang sesi bimbingan tambahan (+1 kali) dengan dosen pembimbing sebelum dapat mendaftar sidang skripsi kembali.
+                            <?php endif; ?>
                         </p>
                     </div>
                 </div>
@@ -330,17 +352,23 @@ $initials = static function (string $name): string {
                         <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Terbit Otomatis</span>
                     </div>
                     <p class="text-xs text-slate-600">Mahasiswa: <strong class="text-slate-800"><?= $escape($studentName) ?></strong> (NIM <?= $escape($result['nim'] ?? '-') ?>)</p>
+                    <p class="text-xs text-slate-600">Status Kelulusan: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
                     <p class="text-xs text-slate-600">Jadwal: <strong class="text-slate-800"><?= $escape(($result['date'] ?? '-') . ' · ' . ($result['time'] ?? '-')) ?></strong></p>
                     <p class="text-xs text-slate-600">Lokasi: <strong class="text-slate-800"><?= $escape($result['location'] ?? '-') ?></strong></p>
-                    <p class="text-xs text-slate-600">Nilai Akhir: <strong class="text-slate-800"><?= $totalScore ?> / 100</strong></p>
-                </div>
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-primary">Surat Keputusan (SK) Hasil Sidang</span>
-                        <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Terbit Otomatis</span>
-                    </div>
-                    <p class="text-xs text-slate-600">Keputusan Dewan Penguji: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
+                    <?php if (isset($result['total_sum_4_assessors'])): ?>
+                        <p class="text-xs text-slate-600">Rincian Nilai: <strong class="text-slate-800">Jumlah <?= $escape($result['total_sum_4_assessors']) ?> ÷ 4 = <?= $totalScore ?> / 100</strong></p>
+                    <?php else: ?>
+                        <p class="text-xs text-slate-600">Nilai Akhir: <strong class="text-slate-800"><?= $totalScore ?> / 100</strong></p>
+                    <?php endif; ?>
                     <p class="text-xs text-slate-600">Ketua Penguji: <strong class="text-slate-800"><?= $escape($reviewer) ?></strong></p>
+                </div>
+                <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-800">Surat Keputusan (SK) Hasil Sidang</span>
+                        <span class="rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Coming Soon</span>
+                    </div>
+                    <p class="text-xs leading-relaxed text-amber-900">Penerbitan Surat Keputusan (SK) otomatis saat ini masih dalam pengembangan (<strong>Coming Soon</strong>).</p>
+                    <p class="text-xs text-slate-600">Keputusan: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
                     <p class="text-xs text-slate-600">Tahun Akademik: <strong class="text-slate-800"><?= $escape($result['academic_year'] ?? '-') ?></strong></p>
                 </div>
             </div>
@@ -357,7 +385,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (btnTolak && formKonfirmasi) {
         btnTolak.addEventListener('click', function (e) {
             e.preventDefault();
-            var msg = 'Jika Anda menolak, status Anda akan otomatis dikembalikan ke Bimbingan Skripsi. Apakah Anda yakin?';
+            var msg = 'Jika Anda menolak hasil sidang, keputusan akhir ditetapkan Tidak Lulus dan Anda wajib kembali ke Bimbingan Skripsi (+1 bimbingan tambahan). Apakah Anda yakin?';
             if (typeof window.showGlobalConfirm === 'function') {
                 window.showGlobalConfirm({ message: msg }, function () {
                     if (actionInput) actionInput.value = 'tolak';

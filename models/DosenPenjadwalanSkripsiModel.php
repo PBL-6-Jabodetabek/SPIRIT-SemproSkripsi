@@ -107,6 +107,32 @@ class DosenPenjadwalanSkripsiModel extends DosenPenjadwalanModel
         $jadwalIds = array_map(static fn (array $row): string => (string) $row['jadwal_id'], $schedules);
         $sessionMap = $this->penilaianModel->getSessionStatusesForSchedules($jadwalIds);
 
+        // Gabungkan jadwal yang berasal dari kelompok yang sama menjadi 1 jadwal saja
+        $deduped = [];
+        foreach ($schedules as $row) {
+            $kelompokId = trim((string) ($row['kelompok_id'] ?? ''));
+            $jId = (string) $row['jadwal_id'];
+            $key = $kelompokId !== '' ? 'grp:' . $kelompokId : 'jadwal:' . $jId;
+            $status = (string) ($sessionMap[$jId]['status'] ?? 'belum_dimulai');
+
+            $isRowActive = in_array($row['jadwal_aktif'] ?? null, [true, 1, '1', 't', 'true', 'TRUE'], true);
+
+            if (!isset($deduped[$key])) {
+                $deduped[$key] = $row;
+            } else {
+                $existingActive = in_array($deduped[$key]['jadwal_aktif'] ?? null, [true, 1, '1', 't', 'true', 'TRUE'], true);
+                if (!$existingActive && $isRowActive) {
+                    $deduped[$key] = $row;
+                } elseif ($existingActive === $isRowActive
+                    && ($sessionMap[(string) $deduped[$key]['jadwal_id']]['status'] ?? 'belum_dimulai') === 'belum_dimulai'
+                    && $status !== 'belum_dimulai'
+                ) {
+                    $deduped[$key] = $row;
+                }
+            }
+        }
+        $schedules = array_values($deduped);
+
         $timezone = new DateTimeZone(DosenPenilaianSkripsiModel::TIMEZONE);
         $now = new DateTimeImmutable('now', $timezone);
 

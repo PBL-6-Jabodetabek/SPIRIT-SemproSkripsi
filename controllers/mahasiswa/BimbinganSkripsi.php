@@ -69,14 +69,15 @@ class BimbinganSkripsi
         }
 
         $bimbinganList = $this->model->getBimbinganList((string) $tugasAkhir['id'], $this->tipe);
+        $minimumBimbingan = $this->model->getMinimumBimbingan((string) $tugasAkhir['id'], $this->minimumBimbingan);
 
         $this->load->view('views/mahasiswa/bimbingan-skripsi/index.php', [
-            'bimbinganList' => $bimbinganList,
-            'tugasAkhir'    => $tugasAkhir,
-            'baseRoute'     => $this->baseRoute,
-            'minimumBimbingan' => $this->minimumBimbingan,
-            'success'       => Auth::pullFlash('success'),
-            'error'         => Auth::pullFlash('error'),
+            'bimbinganList'    => $bimbinganList,
+            'tugasAkhir'       => $tugasAkhir,
+            'baseRoute'        => $this->baseRoute,
+            'minimumBimbingan' => $minimumBimbingan,
+            'success'          => Auth::pullFlash('success'),
+            'error'            => Auth::pullFlash('error'),
         ]);
     }
 

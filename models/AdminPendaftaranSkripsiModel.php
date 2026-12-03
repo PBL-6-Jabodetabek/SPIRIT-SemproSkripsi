@@ -735,6 +735,13 @@ class AdminPendaftaranSkripsiModel
         foreach ($logs as $log) {
             $aktivitas = strtolower((string) ($log['aktivitas'] ?? ''));
 
+            if ((string) ($log['status_lama'] ?? '') === 'sidang_skripsi' && in_array((string) ($log['status_baru'] ?? ''), ['bimbingan_skripsi', 'tidak_lulus'], true)) {
+                break;
+            }
+            if (str_contains($aktivitas, 'tidak diterima') || str_contains($aktivitas, 'ditolak penguji')) {
+                break;
+            }
+
             if (str_contains($aktivitas, 'disetujui pembimbing')) {
                 return [
                     'status_key' => 'disetujui',

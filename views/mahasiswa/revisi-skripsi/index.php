@@ -224,7 +224,7 @@ $initials = static function (string $name): string {
         <?php elseif ($isDone): ?>
             <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900 shadow-sm" role="status">
                 <p class="text-sm font-bold">Selamat! Tugas Akhir Anda sudah berstatus Lulus.</p>
-                <p class="mt-1 text-xs text-emerald-800">Seluruh tahapan sidang dan revisi skripsi telah diselesaikan.</p>
+                <p class="mt-1 text-xs text-emerald-800">Anda dinyatakan Lulus tanpa kewajiban Revisi Skripsi. Seluruh tahapan sidang telah diselesaikan.</p>
             </section>
         <?php endif; ?>
 
