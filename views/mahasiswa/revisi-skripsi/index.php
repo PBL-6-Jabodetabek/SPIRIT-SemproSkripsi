@@ -120,9 +120,9 @@ $initials = static function (string $name): string {
                     </p>
                 </div>
                 <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
-                    <p class="font-semibold uppercase tracking-wider text-slate-500">Ketua Penguji (Konfirmasi Revisi)</p>
-                    <p class="mt-0.5 text-sm font-bold text-slate-800"><?= $escape($chairExaminerName !== '' ? $chairExaminerName : '-') ?></p>
-                    <p class="mt-1 text-xs text-slate-500">Pembimbing: <?= $escape($advisorName !== '' ? $advisorName : '-') ?></p>
+                    <p class="font-semibold uppercase tracking-wider text-slate-500">Dosen Pembimbing (Penutup Revisi)</p>
+                    <p class="mt-0.5 text-sm font-bold text-slate-800"><?= $escape($advisorName !== '' ? $advisorName : '-') ?></p>
+                    <p class="mt-1 text-xs text-slate-500">Ketua Penguji: <?= $escape($chairExaminerName !== '' ? $chairExaminerName : '-') ?></p>
                 </div>
             </div>
 
@@ -132,15 +132,15 @@ $initials = static function (string $name): string {
             </div>
         </header>
 
-        <!-- Catatan Revisi Dewan Penguji -->
+        <!-- Catatan Revisi Dewan Penguji & Pembimbing -->
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="catatan-revisi-heading">
             <div class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
                 <div>
-                    <h2 id="catatan-revisi-heading" class="text-base font-bold text-slate-800">Catatan Revisi Dewan Penguji</h2>
-                    <p class="mt-0.5 text-sm text-slate-500">Arahan perbaikan dari sidang skripsi yang harus diselesaikan.</p>
+                    <h2 id="catatan-revisi-heading" class="text-base font-bold text-slate-800">Catatan Revisi Dosen (Penguji &amp; Pembimbing)</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">Seluruh arahan perbaikan dari Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing.</p>
                 </div>
                 <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-                    <?= count($pengujiNotes) ?> Catatan
+                    <?= count($pengujiNotes) ?> Dosen
                 </span>
             </div>
 
@@ -205,11 +205,65 @@ $initials = static function (string $name): string {
                         <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-700"><?= $escape($revisi['catatan'] ?? '-') ?></p>
                     </div>
 
-                    <?php if (!empty($revisi['catatan_dosen'])): ?>
+                    <?php if (!empty($revisi['approvals']) && is_array($revisi['approvals'])): ?>
+                        <?php $allExaminersApproved = !empty($revisi['all_examiners_approved']); ?>
+                        <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Progres Persetujuan Revisi</p>
+                                <span class="text-xs font-semibold text-slate-500">
+                                    Penguji: <?= (int) ($revisi['examiner_approved_count'] ?? 0) ?>/<?= (int) ($revisi['examiner_total_count'] ?? 3) ?> · Pembimbing: <?= !empty($revisi['pembimbing_approved']) ? 'Disetujui' : ($allExaminersApproved ? 'Menunggu' : 'Menunggu 3 Penguji') ?>
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <?php foreach ($revisi['approvals'] as $app): ?>
+                                    <?php
+                                    $appApproved = !empty($app['approved']);
+                                    $appRejected = !empty($app['rejected']);
+                                    $appIsExaminer = !empty($app['is_examiner']);
+                                    if ($appApproved) {
+                                        $appStatusText = $appIsExaminer ? 'Disetujui' : 'Disetujui (Lulus)';
+                                        $appBadgeClass = 'border-emerald-200 bg-emerald-50 text-emerald-700';
+                                    } elseif ($appRejected) {
+                                        $appStatusText = 'Ditolak (Perlu Kirim Ulang)';
+                                        $appBadgeClass = 'border-red-200 bg-red-50 text-red-700';
+                                    } else {
+                                        $appStatusText = $appIsExaminer ? 'Menunggu Persetujuan' : ($allExaminersApproved ? 'Menunggu Pembimbing' : 'Menunggu 3 Penguji');
+                                        $appBadgeClass = ($appIsExaminer || $allExaminersApproved) ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-100 text-slate-500';
+                                    }
+                                    ?>
+                                    <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2.5">
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-bold text-slate-800"><?= $escape($app['peran_label'] ?? '-') ?></p>
+                                            <p class="truncate text-xs text-slate-500"><?= $escape($app['nama_lengkap'] ?? '-') ?></p>
+                                        </div>
+                                        <span class="shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold <?= $appBadgeClass ?>">
+                                            <?= $escape($appStatusText) ?>
+                                        </span>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($revisi['has_rejection']) || !empty($revisi['catatan_dosen'])): ?>
                         <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-red-900">
-                            <p class="text-xs font-bold uppercase tracking-wider text-red-700">Catatan Penolakan Ketua Penguji</p>
-                            <p class="mt-1.5 whitespace-pre-line text-sm font-medium leading-relaxed"><?= $escape($revisi['catatan_dosen']) ?></p>
-                            <p class="mt-2 text-xs text-red-700">Silakan perbaiki kembali naskah Anda dan ajukan ulang ringkasan revisi melalui formulir di bawah ini.</p>
+                            <p class="text-xs font-bold uppercase tracking-wider text-red-700">Revisi Ditolak — Wajib Kirim Ulang Catatan Revisi</p>
+                            <?php if (!empty($revisi['rejections']) && is_array($revisi['rejections'])): ?>
+                                <ul class="mt-2 space-y-1.5 text-sm">
+                                    <?php foreach ($revisi['rejections'] as $rj): ?>
+                                        <li>
+                                            <span class="font-bold"><?= $escape($rj['peran_label'] ?? 'Dosen') ?></span>
+                                            (<?= $escape($rj['nama_lengkap'] ?? '-') ?>):
+                                            <span class="font-medium"><?= $escape($rj['keterangan'] ?? 'Revisi ditolak.') ?></span>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php else: ?>
+                                <p class="mt-1.5 whitespace-pre-line text-sm font-medium leading-relaxed"><?= $escape($revisi['catatan_dosen']) ?></p>
+                            <?php endif; ?>
+                            <p class="mt-2.5 text-xs text-red-700">
+                                Silakan perbaiki kembali naskah Anda lalu klik tombol <strong>Kirim Ulang Catatan Revisi</strong> di bawah ini. Status dosen yang menolak akan kembali menjadi <strong>Menunggu</strong> tanpa memengaruhi status persetujuan dosen lainnya.
+                            </p>
                         </div>
                     <?php endif; ?>
 
@@ -236,7 +290,7 @@ $initials = static function (string $name): string {
                         <?= $revisi !== null ? 'Perbarui Pengajuan Revisi Skripsi' : 'Formulir Pengajuan Revisi Skripsi' ?>
                     </h2>
                     <p class="mt-1 text-sm text-slate-500">
-                        Pemeriksaan dokumen fisik dilakukan secara luring bersama dewan penguji. Tuliskan ringkasan perubahan yang sudah Anda kerjakan untuk dikonfirmasi oleh Ketua Penguji.
+                        Pemeriksaan dokumen fisik dilakukan secara luring bersama dewan penguji dan pembimbing. Tuliskan ringkasan perubahan yang sudah Anda kerjakan untuk ditinjau.
                     </p>
                 </div>
 
@@ -250,7 +304,7 @@ $initials = static function (string $name): string {
                         <textarea id="change-notes" name="catatan_perubahan" rows="5" required
                                   placeholder="Jelaskan bagian/bab yang telah diperbaiki sesuai arahan dewan penguji..."
                                   class="block w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"><?= $revisi !== null ? $escape($revisi['catatan'] ?? '') : '' ?></textarea>
-                        <p class="mt-1.5 text-xs text-slate-500">Ringkasan ini akan ditinjau oleh Ketua Penguji sebelum menyetujui penyelesaian revisi.</p>
+                        <p class="mt-1.5 text-xs text-slate-500">Ringkasan ini akan ditinjau oleh Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing (status dosen yang sudah menyetujui tidak akan berubah saat dikirim ulang).</p>
                     </div>
 
                     <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">

@@ -15,20 +15,27 @@ if (!empty($revisiList) && is_array($revisiList)) {
             : '-';
 
         $students[] = [
-            'id'             => (string) ($item['revisi_id'] ?? ($item['id'] ?? '')),
-            'nama_mahasiswa' => (string) ($item['nama_mahasiswa'] ?? ($item['nama'] ?? '-')),
-            'nim'            => (string) ($item['nim'] ?? '-'),
-            'prodi'          => (string) ($item['nama_prodi'] ?? ($item['prodi'] ?? '-')),
-            'judul'          => (string) ($item['judul_skripsi'] ?? ($item['judul'] ?? '-')),
-            'tanggal_sidang' => (string) ($item['tanggal_format'] ?? ($item['tanggal_pengajuan'] ?? '-')),
-            'status_revisi'  => (string) ($item['status_label'] ?? ($isAccepted ? 'Diterima' : 'Menunggu Review')),
-            'status_badge'   => (string) ($item['status_badge'] ?? ($isAccepted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800')),
-            'is_accepted'    => $isAccepted,
-            'deadline'       => $deadlineText,
+            'id'                      => (string) ($item['revisi_id'] ?? ($item['id'] ?? '')),
+            'nama_mahasiswa'          => (string) ($item['nama_mahasiswa'] ?? ($item['nama'] ?? '-')),
+            'nim'                     => (string) ($item['nim'] ?? '-'),
+            'prodi'                   => (string) ($item['nama_prodi'] ?? ($item['prodi'] ?? '-')),
+            'judul'                   => (string) ($item['judul_skripsi'] ?? ($item['judul'] ?? '-')),
+            'tanggal_sidang'          => (string) ($item['tanggal_format'] ?? ($item['tanggal_pengajuan'] ?? '-')),
+            'status_revisi'           => (string) ($item['status_label'] ?? ($isAccepted ? 'Diterima' : 'Menunggu Review')),
+            'status_badge'            => (string) ($item['status_badge'] ?? ($isAccepted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800')),
+            'is_accepted'             => $isAccepted,
+            'deadline'                => $deadlineText,
+            'peran_label'             => (string) ($item['peran_label'] ?? 'Dosen'),
+            'is_pembimbing'           => !empty($item['is_pembimbing']),
+            'is_rejected'             => !empty($item['is_rejected']),
+            'can_approve'             => !empty($item['can_approve']),
+            'all_examiners_approved'  => !empty($item['all_examiners_approved']),
+            'examiner_approved_count' => (int) ($item['examiner_approved_count'] ?? 0),
+            'examiner_total_count'    => (int) ($item['examiner_total_count'] ?? 3),
         ];
     }
 }
-$pendingCount = count(array_filter($students, static fn (array $r): bool => empty($r['is_accepted'])));
+$pendingCount = count(array_filter($students, static fn (array $r): bool => empty($r['is_accepted']) && empty($r['is_rejected'])));
 ?>
 
 <main class="mx-auto max-w-7xl space-y-6 font-sans">
@@ -56,7 +63,7 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
         <div>
             <div class="flex items-center gap-2">
                 <span class="rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                    Ketua Penguji
+                    Penguji &amp; Pembimbing
                 </span>
                 <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
                     Sidang Skripsi
@@ -66,7 +73,7 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
                 Daftar Revisi Sidang Skripsi
             </h1>
             <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-                Daftar pengajuan revisi skripsi mahasiswa bimbingan Anda. Persetujuan revisi akan menyelesaikan tahap revisi dan mengubah status tugas akhir menjadi <strong>Lulus</strong>.
+                Ketua Penguji, Penguji 2, dan Penguji 3 menyetujui revisi terlebih dahulu. Setelah seluruh penguji menyetujui, Dosen Pembimbing menyetujui revisi sebagai penutup hingga mahasiswa dinyatakan <strong>Lulus</strong>.
             </p>
         </div>
 
@@ -141,6 +148,10 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
                                     <span class="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $escape($row['status_badge']) ?>">
                                         <?= $escape($row['status_revisi']) ?>
                                     </span>
+                                    <p class="mt-1 text-[11px] font-medium text-slate-500">
+                                        Peran: <span class="font-semibold text-slate-700"><?= $escape($row['peran_label']) ?></span>
+                                        · Penguji ACC: <span class="font-semibold text-slate-700"><?= (int) $row['examiner_approved_count'] ?>/<?= (int) $row['examiner_total_count'] ?></span>
+                                    </p>
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4 text-right">
                                     <div class="inline-flex items-center gap-2">
@@ -149,19 +160,39 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
                                             Detail
                                         </a>
                                         <?php if (empty($row['is_accepted'])): ?>
-                                            <button
-                                                type="button"
-                                                class="btn-konfirmasi-selesai inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                                                data-id="<?= $escape($row['id']) ?>"
-                                                data-nama="<?= $escape($row['nama_mahasiswa']) ?>"
-                                                data-nim="<?= $escape($row['nim']) ?>"
-                                                data-judul="<?= $escape($row['judul']) ?>"
-                                            >
-                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                                </svg>
-                                                <span>Konfirmasi Selesai</span>
-                                            </button>
+                                            <?php if (!empty($row['is_rejected'])): ?>
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    title="Revisi telah ditolak dan menunggu mahasiswa mengirim ulang catatan revisi"
+                                                    class="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 opacity-85"
+                                                >
+                                                    <span>Menunggu Kirim Ulang</span>
+                                                </button>
+                                            <?php elseif (!empty($row['can_approve'])): ?>
+                                                <button
+                                                    type="button"
+                                                    class="btn-konfirmasi-selesai inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                                                    data-id="<?= $escape($row['id']) ?>"
+                                                    data-nama="<?= $escape($row['nama_mahasiswa']) ?>"
+                                                    data-nim="<?= $escape($row['nim']) ?>"
+                                                    data-judul="<?= $escape($row['judul']) ?>"
+                                                >
+                                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                                    </svg>
+                                                    <span><?= !empty($row['is_pembimbing']) ? 'Tutup Revisi & Lulus' : 'Konfirmasi Selesai' ?></span>
+                                                </button>
+                                            <?php else: ?>
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    title="Menunggu persetujuan seluruh dosen penguji (<?= (int) $row['examiner_approved_count'] ?>/<?= (int) $row['examiner_total_count'] ?>)"
+                                                    class="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-700 opacity-80"
+                                                >
+                                                    <span>Menunggu Penguji (<?= (int) $row['examiner_approved_count'] ?>/<?= (int) $row['examiner_total_count'] ?>)</span>
+                                                </button>
+                                            <?php endif; ?>
                                         <?php endif; ?>
                                     </div>
                                 </td>
@@ -199,7 +230,7 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
                         Konfirmasi Persetujuan Revisi Skripsi
                     </h3>
                     <p class="text-xs text-slate-500 mt-1">
-                        Verifikasi penyelesaian revisi oleh Ketua Penguji.
+                        Verifikasi penyelesaian revisi sesuai peran Anda pada dewan penguji/pembimbing.
                     </p>
                 </div>
             </div>
@@ -227,10 +258,10 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
                 </svg>
                 <div class="space-y-1">
                     <p class="font-bold text-amber-950">
-                        Pastikan seluruh catatan revisi dari dewan penguji telah diselesaikan.
+                        Pastikan seluruh catatan revisi mahasiswa sesuai peran Anda telah diselesaikan.
                     </p>
                     <p class="text-amber-800 text-xs">
-                        Setelah disetujui, status revisi akan menjadi <strong>Diterima</strong> dan status tugas akhir mahasiswa resmi dinyatakan <strong>Lulus</strong>.
+                        Jika Anda Penguji, persetujuan Anda akan diteruskan ke Dosen Pembimbing setelah ketiga penguji menyetujui. Jika Anda Dosen Pembimbing (penutup revisi), persetujuan Anda resmi menyatakan mahasiswa <strong>Lulus</strong>.
                     </p>
                 </div>
             </div>
@@ -254,7 +285,7 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
-                    Ya, Setujui &amp; Nyatakan Lulus
+                    Ya, Setujui Revisi
                 </button>
             </form>
         </div>

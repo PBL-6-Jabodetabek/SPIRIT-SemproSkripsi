@@ -104,8 +104,13 @@ class RevisiSkripsi
         }
 
         try {
-            $this->model->terimaRevisi($id, $dosenId, $userId);
-            Auth::flash('success', 'Hasil revisi skripsi berhasil disetujui. Mahasiswa resmi dinyatakan LULUS.');
+            $res = $this->model->terimaRevisi($id, $dosenId, $userId);
+            if (!empty($res['graduated'])) {
+                Auth::flash('success', 'Revisi skripsi berhasil disetujui oleh Dosen Pembimbing sebagai penutup revisi. Mahasiswa resmi dinyatakan LULUS.');
+            } else {
+                $peran = (string) ($res['peran_label'] ?? 'Penguji');
+                Auth::flash('success', "Persetujuan revisi ({$peran}) berhasil disimpan. Menunggu penguji lainnya dan persetujuan akhir Dosen Pembimbing.");
+            }
         } catch (Throwable $e) {
             error_log('DosenRevisiSkripsi::terima error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menyetujui revisi skripsi: ' . $e->getMessage());
@@ -132,7 +137,7 @@ class RevisiSkripsi
 
         try {
             $this->model->tolakRevisi($id, $dosenId, $userId);
-            Auth::flash('success', 'Hasil revisi skripsi ditolak.');
+            Auth::flash('success', 'Hasil revisi skripsi ditolak. Mahasiswa harus mengirim ulang catatan revisi agar status pengajuan kembali Menunggu.');
         } catch (Throwable $e) {
             error_log('DosenRevisiSkripsi::tolak error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menolak revisi skripsi: ' . $e->getMessage());

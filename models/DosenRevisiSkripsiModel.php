@@ -30,7 +30,7 @@ class DosenRevisiSkripsiModel
     }
 
     /**
-     * Ambil daftar pengajuan revisi skripsi mahasiswa di mana dosen ini adalah Ketua Penguji.
+     * Ambil daftar pengajuan revisi skripsi mahasiswa untuk dosen penilai (Ketua Penguji, Penguji 2, Penguji 3, atau Dosen Pembimbing).
      */
     public function getDaftarRevisi(string $dosenId, array $filters = []): array
     {
@@ -48,6 +48,7 @@ class DosenRevisiSkripsiModel
                    r.created_at AS tanggal_pengajuan,
                    ta.judul AS judul_skripsi,
                    ta.status AS status_ta,
+                   ta.dosen_pembimbing_id,
                    m.id AS mahasiswa_id,
                    m.nama_lengkap AS nama_mahasiswa,
                    m.nim,
@@ -56,20 +57,7 @@ class DosenRevisiSkripsiModel
             JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
-            WHERE EXISTS (
-                SELECT 1
-                FROM penguji pg
-                JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
-                JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
-                WHERE pg.dosen_id = ?
-                  AND pg.kategori = 'skripsi'
-                  AND pg.deleted_at IS NULL
-                  AND LOWER(pg.peran) LIKE '%ketua%'
-                  AND (
-                      pg.tugas_akhir_id = ta.id
-                      OR (m.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m.kelompok_id)
-                  )
-            )
+            WHERE r.dosen_id = ?
         ";
 
         $params = [$dosenId];
@@ -98,22 +86,43 @@ class DosenRevisiSkripsiModel
 
         $result = [];
         foreach ($rows as $row) {
-            $isAccepted = (bool) $row['revisi_status'];
+            $taId = (string) $row['tugas_akhir_id'];
+            $panelSummary = $this->getApprovalSummaryForTask($taId, $dosenId);
+            $isAccepted = $this->toBool($row['revisi_status']);
+            $isRejected = !empty($panelSummary['current_rejected']);
+            $isPembimbing = $panelSummary['current_is_pembimbing'];
+            $allExaminersApproved = $panelSummary['all_examiners_approved'];
+            $canApprove = !$isAccepted && !$isRejected && (!$isPembimbing || $allExaminersApproved);
 
             if ($isAccepted) {
-                $statusLabel = 'Diterima';
+                $statusLabel = 'Disetujui Anda';
                 $statusBadge = 'border-emerald-200 bg-emerald-50 text-emerald-800';
                 $statusCode  = 'disetujui';
+            } elseif ($isRejected) {
+                $statusLabel = 'Ditolak (Menunggu Kirim Ulang)';
+                $statusBadge = 'border-red-200 bg-red-50 text-red-800';
+                $statusCode  = 'ditolak';
+            } elseif ($isPembimbing && !$allExaminersApproved) {
+                $statusLabel = 'Menunggu 3 Penguji (' . $panelSummary['examiner_approved_count'] . '/' . $panelSummary['examiner_total_count'] . ')';
+                $statusBadge = 'border-slate-200 bg-slate-100 text-slate-700';
+                $statusCode  = 'menunggu_penguji';
             } else {
-                $statusLabel = 'Menunggu Review';
+                $statusLabel = 'Menunggu Review Anda';
                 $statusBadge = 'border-amber-200 bg-amber-50 text-amber-800';
                 $statusCode  = 'menunggu';
             }
 
-            $row['status_label']   = $statusLabel;
-            $row['status_badge']   = $statusBadge;
-            $row['status_code']    = $statusCode;
-            $row['tanggal_format'] = !empty($row['tanggal_pengajuan']) ? date('d F Y H:i', strtotime((string) $row['tanggal_pengajuan'])) : '-';
+            $row['peran_label']             = $panelSummary['current_peran_label'];
+            $row['is_pembimbing']           = $isPembimbing;
+            $row['is_rejected']             = $isRejected;
+            $row['examiner_approved_count'] = $panelSummary['examiner_approved_count'];
+            $row['examiner_total_count']    = $panelSummary['examiner_total_count'];
+            $row['all_examiners_approved']  = $allExaminersApproved;
+            $row['can_approve']             = $canApprove;
+            $row['status_label']            = $statusLabel;
+            $row['status_badge']            = $statusBadge;
+            $row['status_code']             = $statusCode;
+            $row['tanggal_format']          = !empty($row['tanggal_pengajuan']) ? date('d F Y H:i', strtotime((string) $row['tanggal_pengajuan'])) : '-';
 
             $result[] = $row;
         }
@@ -122,7 +131,7 @@ class DosenRevisiSkripsiModel
     }
 
     /**
-     * Ambil detail pengajuan revisi skripsi untuk review Dosen Ketua Penguji.
+     * Ambil detail pengajuan revisi skripsi untuk review oleh penguji maupun pembimbing.
      */
     public function getDetail(string $revisiId, string $dosenId): ?array
     {
@@ -140,6 +149,7 @@ class DosenRevisiSkripsiModel
                    r.created_at AS tanggal_pengajuan,
                    ta.judul AS judul_skripsi,
                    ta.status AS status_ta,
+                   ta.dosen_pembimbing_id,
                    m.id AS mahasiswa_id,
                    m.nama_lengkap AS nama_mahasiswa,
                    m.nim,
@@ -149,20 +159,7 @@ class DosenRevisiSkripsiModel
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
             WHERE r.id = ?
-              AND EXISTS (
-                  SELECT 1
-                  FROM penguji pg
-                  JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
-                  JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
-                  WHERE pg.dosen_id = ?
-                    AND pg.kategori = 'skripsi'
-                    AND pg.deleted_at IS NULL
-                    AND LOWER(pg.peran) LIKE '%ketua%'
-                    AND (
-                        pg.tugas_akhir_id = ta.id
-                        OR (m.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m.kelompok_id)
-                    )
-              )
+              AND r.dosen_id = ?
             LIMIT 1
         ");
         $stmt->execute([$revisiId, $dosenId]);
@@ -172,52 +169,55 @@ class DosenRevisiSkripsiModel
             return null;
         }
 
-        $isAccepted = (bool) $row['revisi_status'];
+        $taId = (string) $row['tugas_akhir_id'];
+        $panelSummary = $this->getApprovalSummaryForTask($taId, $dosenId);
+        $isAccepted = $this->toBool($row['revisi_status']);
+        $isRejected = !empty($panelSummary['current_rejected']);
+        $isPembimbing = $panelSummary['current_is_pembimbing'];
+        $allExaminersApproved = $panelSummary['all_examiners_approved'];
+        $canApprove = !$isAccepted && !$isRejected && (!$isPembimbing || $allExaminersApproved);
 
         if ($isAccepted) {
-            $row['status_label'] = 'Diterima';
+            $row['status_label'] = 'Disetujui Anda';
             $row['status_badge'] = 'border-emerald-200 bg-emerald-50 text-emerald-800';
             $row['status_code']  = 'disetujui';
+        } elseif ($isRejected) {
+            $row['status_label'] = 'Ditolak (Menunggu Kirim Ulang)';
+            $row['status_badge'] = 'border-red-200 bg-red-50 text-red-800';
+            $row['status_code']  = 'ditolak';
+        } elseif ($isPembimbing && !$allExaminersApproved) {
+            $row['status_label'] = 'Menunggu 3 Penguji (' . $panelSummary['examiner_approved_count'] . '/' . $panelSummary['examiner_total_count'] . ')';
+            $row['status_badge'] = 'border-slate-200 bg-slate-100 text-slate-700';
+            $row['status_code']  = 'menunggu_penguji';
         } else {
-            $row['status_label'] = 'Menunggu Review';
+            $row['status_label'] = 'Menunggu Review Anda';
             $row['status_badge'] = 'border-amber-200 bg-amber-50 text-amber-800';
             $row['status_code']  = 'menunggu';
         }
 
-        $row['tanggal_format'] = !empty($row['tanggal_pengajuan']) ? date('d F Y H:i', strtotime((string) $row['tanggal_pengajuan'])) : '-';
-
-        // Ambil catatan revisi penguji saat sidang skripsi
-        $logStmt = $this->db->prepare("
-            SELECT l.keterangan, l.created_at
-            FROM log_tugas_akhir l
-            WHERE l.tugas_akhir_id = ?
-              AND l.tipe = 'skripsi'
-              AND (
-                  l.aktivitas ILIKE '%Hasil Sidang Skripsi%'
-                  OR l.aktivitas ILIKE '%Sidang Skripsi%'
-                  OR l.keterangan ILIKE '%catatan_revisi%'
-              )
-            ORDER BY l.created_at DESC
-            LIMIT 1
-        ");
-        $logStmt->execute([(string) $row['tugas_akhir_id']]);
-        $log = $logStmt->fetch(PDO::FETCH_ASSOC);
-
-        $row['catatan_penguji'] = '-';
-        if ($log && !empty($log['keterangan'])) {
-            $decoded = json_decode((string) $log['keterangan'], true);
-            if (is_array($decoded) && !empty($decoded['catatan_revisi'])) {
-                $row['catatan_penguji'] = (string) $decoded['catatan_revisi'];
-            }
-        }
+        $row['peran_label']             = $panelSummary['current_peran_label'];
+        $row['is_pembimbing']           = $isPembimbing;
+        $row['is_rejected']             = $isRejected;
+        $row['examiner_approved_count'] = $panelSummary['examiner_approved_count'];
+        $row['examiner_total_count']    = $panelSummary['examiner_total_count'];
+        $row['all_examiners_approved']  = $allExaminersApproved;
+        $row['can_approve']             = $canApprove;
+        $row['approvals']               = $panelSummary['approvals'];
+        $row['tanggal_format']          = !empty($row['tanggal_pengajuan']) ? date('d F Y H:i', strtotime((string) $row['tanggal_pengajuan'])) : '-';
+        $row['catatan_penguji_list']    = $this->getAllCatatanSidang($taId, $panelSummary['approvals']);
+        $row['catatan_penguji']         = !empty($row['catatan_penguji_list'])
+            ? (string) ($row['catatan_penguji_list'][0]['catatan'] ?? '-')
+            : '-';
 
         return $row;
     }
 
     /**
-     * Dosen Ketua Penguji menerima hasil revisi skripsi mahasiswa (Mahasiswa resmi lulus).
+     * Menyetujui revisi skripsi oleh Penguji (Ketua, Penguji 2, Penguji 3) atau Pembimbing (Penutup -> Lulus).
+     *
+     * @return array{graduated: bool, peran_label: string}
      */
-    public function terimaRevisi(string $revisiId, string $dosenId, string $userId): bool
+    public function terimaRevisi(string $revisiId, string $dosenId, string $userId): array
     {
         if (!Uuid::isValid($revisiId) || !Uuid::isValid($dosenId)) {
             throw new InvalidArgumentException('ID revisi atau dosen tidak valid.');
@@ -230,36 +230,22 @@ class DosenRevisiSkripsiModel
 
         try {
             $stmt = $this->db->prepare("
-                SELECT r.id, r.tugas_akhir_id, r.status, ta.status AS status_ta
+                SELECT r.id, r.tugas_akhir_id, r.dosen_id, r.status, ta.status AS status_ta
                 FROM revisi_skripsi r
                 JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
-                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
                 WHERE r.id = ?
-                  AND EXISTS (
-                      SELECT 1
-                      FROM penguji pg
-                      JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
-                      JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
-                      WHERE pg.dosen_id = ?
-                        AND pg.kategori = 'skripsi'
-                        AND pg.deleted_at IS NULL
-                        AND LOWER(pg.peran) LIKE '%ketua%'
-                        AND (
-                            pg.tugas_akhir_id = ta.id
-                            OR (m.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m.kelompok_id)
-                        )
-                  )
+                  AND r.dosen_id = ?
                 FOR UPDATE OF r, ta
             ");
             $stmt->execute([$revisiId, $dosenId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$row) {
-                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan Dosen Ketua Penguji tugas akhir ini.');
+                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau bukan milik Anda.');
             }
 
             if ($this->toBool($row['status'])) {
-                throw new RuntimeException('Pengajuan revisi skripsi ini sudah disetujui sebelumnya dan tidak dapat diproses ulang.');
+                throw new RuntimeException('Pengajuan revisi skripsi ini sudah Anda setujui sebelumnya.');
             }
 
             $tugasAkhirId = (string) $row['tugas_akhir_id'];
@@ -268,46 +254,63 @@ class DosenRevisiSkripsiModel
                 throw new RuntimeException("Status tugas akhir tidak valid untuk aksi ini ({$oldTaStatus}). Persetujuan hanya dapat dilakukan pada tahap revisi_skripsi.");
             }
 
-            $note         = 'Revisi skripsi disetujui oleh Dosen Ketua Penguji.';
+            $panelSummary = $this->getApprovalSummaryForTask($tugasAkhirId, $dosenId);
+            $isPembimbing = $panelSummary['current_is_pembimbing'];
+            $peranLabel   = $panelSummary['current_peran_label'];
 
-            // 1. Update status revisi_skripsi menjadi TRUE dan catat dosen Ketua Penguji
+            if (!empty($panelSummary['current_rejected'])) {
+                throw new RuntimeException('Pengajuan revisi ini sedang berstatus ditolak. Mahasiswa harus mengirim ulang catatan revisi terlebih dahulu sebelum Anda dapat menyetujuinya.');
+            }
+
+            if ($isPembimbing && !$panelSummary['all_examiners_approved']) {
+                throw new RuntimeException('Persetujuan penutup revisi oleh Dosen Pembimbing baru dapat dilakukan setelah Ketua Penguji, Penguji 2, dan Penguji 3 menyetujui revisi mahasiswa.');
+            }
+
             $updRev = $this->db->prepare('
                 UPDATE revisi_skripsi
-                SET status = TRUE,
-                    dosen_id = ?
+                SET status = TRUE
                 WHERE id = ?
+                  AND dosen_id = ?
                   AND status = FALSE
             ');
-            $updRev->execute([$dosenId, $revisiId]);
+            $updRev->execute([$revisiId, $dosenId]);
             if ($updRev->rowCount() !== 1) {
                 throw new RuntimeException('Pengajuan revisi skripsi tidak berada pada status menunggu review.');
             }
 
-            // 2. Update status tugas_akhir menjadi lulus
-            $newTaStatus = 'lulus';
-            $updTa = $this->db->prepare("
-                UPDATE tugas_akhir
-                SET status = ?,
-                    updated_at = CURRENT_TIMESTAMP
-                WHERE id = ?
-                  AND deleted_at IS NULL
-                  AND status = 'revisi_skripsi'
-            ");
-            $updTa->execute([$newTaStatus, $tugasAkhirId]);
-            if ($updTa->rowCount() !== 1) {
-                throw new RuntimeException('Status tugas akhir berubah sebelum revisi dapat disetujui.');
+            $graduated = false;
+            $newTaStatus = 'revisi_skripsi';
+            if ($isPembimbing) {
+                $graduated = true;
+                $newTaStatus = 'lulus';
+                $updTa = $this->db->prepare("
+                    UPDATE tugas_akhir
+                    SET status = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                      AND deleted_at IS NULL
+                      AND status = 'revisi_skripsi'
+                ");
+                $updTa->execute([$newTaStatus, $tugasAkhirId]);
+                if ($updTa->rowCount() !== 1) {
+                    throw new RuntimeException('Status tugas akhir berubah sebelum revisi dapat disetujui.');
+                }
             }
 
-            // 3. Log ke log_tugas_akhir
+            $note = $isPembimbing
+                ? 'Revisi skripsi disetujui oleh Dosen Pembimbing sebagai penutup revisi (Mahasiswa Lulus).'
+                : "Revisi skripsi disetujui oleh {$peranLabel}.";
+
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
                     id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', 'Persetujuan Revisi Skripsi', ?, ?, ?, CURRENT_TIMESTAMP)
+                ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ");
             $logStmt->execute([
                 Uuid::uuid4()->toString(),
                 $tugasAkhirId,
                 $userId,
+                $isPembimbing ? 'Persetujuan Revisi Skripsi (Penutup - Pembimbing)' : "Persetujuan Revisi Skripsi ({$peranLabel})",
                 $oldTaStatus,
                 $newTaStatus,
                 $note,
@@ -316,6 +319,7 @@ class DosenRevisiSkripsiModel
             AuditTrailModel::log('UPDATE', 'revisi_skripsi', [
                 'id'        => $revisiId,
                 'status'    => true,
+                'peran'     => $peranLabel,
                 'ta_status' => $newTaStatus,
             ], [
                 'id'        => $revisiId,
@@ -327,7 +331,10 @@ class DosenRevisiSkripsiModel
                 $this->db->commit();
             }
 
-            return true;
+            return [
+                'graduated'   => $graduated,
+                'peran_label' => $peranLabel,
+            ];
         } catch (Throwable $e) {
             if (!$hasOuterTx && $this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -337,15 +344,13 @@ class DosenRevisiSkripsiModel
     }
 
     /**
-     * Dosen Ketua Penguji menolak hasil revisi skripsi mahasiswa.
+     * Menolak hasil revisi skripsi oleh salah satu penilai (status TA tetap revisi_skripsi).
      */
     public function tolakRevisi(string $revisiId, string $dosenId, string $userId): bool
     {
         if (!Uuid::isValid($revisiId) || !Uuid::isValid($dosenId)) {
             throw new InvalidArgumentException('ID revisi atau dosen tidak valid.');
         }
-
-        $note = 'Revisi skripsi belum disetujui oleh Dosen Ketua Penguji.';
 
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
@@ -357,29 +362,15 @@ class DosenRevisiSkripsiModel
                 SELECT r.id, r.tugas_akhir_id, r.status, ta.status AS status_ta
                 FROM revisi_skripsi r
                 JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
-                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
                 WHERE r.id = ?
-                  AND EXISTS (
-                      SELECT 1
-                      FROM penguji pg
-                      JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
-                      JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
-                      WHERE pg.dosen_id = ?
-                        AND pg.kategori = 'skripsi'
-                        AND pg.deleted_at IS NULL
-                        AND LOWER(pg.peran) LIKE '%ketua%'
-                        AND (
-                            pg.tugas_akhir_id = ta.id
-                            OR (m.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m.kelompok_id)
-                        )
-                  )
+                  AND r.dosen_id = ?
                 FOR UPDATE OF r, ta
             ");
             $stmt->execute([$revisiId, $dosenId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$row) {
-                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan Dosen Ketua Penguji tugas akhir ini.');
+                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau bukan milik Anda.');
             }
 
             if ($this->toBool($row['status'])) {
@@ -392,33 +383,38 @@ class DosenRevisiSkripsiModel
                 throw new RuntimeException("Status tugas akhir tidak valid untuk aksi ini ({$taStatus}). Penolakan hanya dapat dilakukan pada tahap revisi_skripsi.");
             }
 
-            // 1. Update revisi_skripsi: status = FALSE dan catat dosen Ketua Penguji
+            $panelSummary = $this->getApprovalSummaryForTask($tugasAkhirId, $dosenId);
+            $peranLabel   = $panelSummary['current_peran_label'];
+            if (!empty($panelSummary['current_rejected'])) {
+                throw new RuntimeException('Pengajuan revisi ini sudah Anda tolak dan sedang menunggu mahasiswa mengirim ulang catatan revisi.');
+            }
+            $note         = "Revisi skripsi ditolak oleh {$peranLabel}. Mahasiswa wajib mengirim ulang catatan revisi.";
+
             $updRev = $this->db->prepare('
                 UPDATE revisi_skripsi
-                SET status = FALSE,
-                    dosen_id = ?
+                SET status = FALSE
                 WHERE id = ?
+                  AND dosen_id = ?
                   AND status = FALSE
             ');
-            $updRev->execute([$dosenId, $revisiId]);
+            $updRev->execute([$revisiId, $dosenId]);
             if ($updRev->rowCount() !== 1) {
                 throw new RuntimeException('Pengajuan revisi skripsi tidak berada pada status menunggu review.');
             }
 
-            // Status tugas akhir tetap revisi_skripsi
             $updTa = $this->db->prepare("UPDATE tugas_akhir SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL AND status = 'revisi_skripsi'");
             $updTa->execute([$tugasAkhirId]);
 
-            // 2. Log ke log_tugas_akhir
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
                     id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', 'Penolakan Revisi Skripsi', ?, 'revisi_skripsi', ?, CURRENT_TIMESTAMP)
+                ) VALUES (?, ?, ?, 'skripsi', ?, ?, 'revisi_skripsi', ?, CURRENT_TIMESTAMP)
             ");
             $logStmt->execute([
                 Uuid::uuid4()->toString(),
                 $tugasAkhirId,
                 $userId,
+                "Penolakan Revisi Skripsi ({$peranLabel})",
                 $taStatus,
                 $note,
             ]);
@@ -426,6 +422,7 @@ class DosenRevisiSkripsiModel
             AuditTrailModel::log('UPDATE', 'revisi_skripsi', [
                 'id'     => $revisiId,
                 'status' => false,
+                'peran'  => $peranLabel,
             ], [
                 'id'     => $revisiId,
                 'status' => $row['status'],
@@ -444,13 +441,332 @@ class DosenRevisiSkripsiModel
         }
     }
 
+    /**
+     * Ambil ringkasan panel (Ketua Penguji, Penguji 2, Penguji 3, Pembimbing) dan status persetujuan masing-masing.
+     *
+     * @return array{
+     *     approvals: array<int, array<string, mixed>>,
+     *     examiner_approved_count: int,
+     *     examiner_total_count: int,
+     *     all_examiners_approved: bool,
+     *     pembimbing_approved: bool,
+     *     current_is_pembimbing: bool,
+     *     current_peran_label: string
+     * }
+     */
+    private function getApprovalSummaryForTask(string $tugasAkhirId, string $currentDosenId): array
+    {
+        $taStmt = $this->db->prepare("
+            SELECT ta.dosen_pembimbing_id,
+                   d.nama_lengkap AS pembimbing_nama,
+                   d.gelar_depan AS pembimbing_gelar_depan,
+                   d.gelar_belakang AS pembimbing_gelar_belakang
+            FROM tugas_akhir ta
+            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            WHERE ta.id = ? AND ta.deleted_at IS NULL
+            LIMIT 1
+        ");
+        $taStmt->execute([$tugasAkhirId]);
+        $ta = $taStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $pgStmt = $this->db->prepare("
+            SELECT DISTINCT ON (pg.dosen_id)
+                   pg.dosen_id,
+                   pg.peran,
+                   pg.created_at,
+                   d.nama_lengkap,
+                   d.gelar_depan,
+                   d.gelar_belakang,
+                   CASE WHEN pg.tugas_akhir_id = ta_cur.id THEN 0 ELSE 1 END AS priority
+            FROM penguji pg
+            JOIN dosen d ON d.id = pg.dosen_id AND d.deleted_at IS NULL
+            JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
+            JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
+            JOIN tugas_akhir ta_cur ON ta_cur.id = ? AND ta_cur.deleted_at IS NULL
+            JOIN mahasiswa m_cur ON m_cur.id = ta_cur.mahasiswa_id AND m_cur.deleted_at IS NULL
+            WHERE pg.kategori = 'skripsi'
+              AND pg.deleted_at IS NULL
+              AND LOWER(pg.peran) <> 'pembimbing'
+              AND (
+                  pg.tugas_akhir_id = ta_cur.id
+                  OR (m_cur.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m_cur.kelompok_id)
+              )
+            ORDER BY pg.dosen_id, priority ASC, pg.created_at ASC
+        ");
+        $pgStmt->execute([$tugasAkhirId]);
+        $pgRows = $pgStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        usort($pgRows, static function (array $a, array $b): int {
+            $aChair = str_contains(strtolower((string) ($a['peran'] ?? '')), 'ketua');
+            $bChair = str_contains(strtolower((string) ($b['peran'] ?? '')), 'ketua');
+            if ($aChair !== $bChair) {
+                return $bChair <=> $aChair;
+            }
+            return strcmp((string) ($a['created_at'] ?? ''), (string) ($b['created_at'] ?? ''));
+        });
+
+        $revStmt = $this->db->prepare('
+            SELECT dosen_id, status, created_at
+            FROM revisi_skripsi
+            WHERE tugas_akhir_id = ?
+            ORDER BY created_at DESC
+        ');
+        $revStmt->execute([$tugasAkhirId]);
+        $revByDosen = [];
+        foreach ($revStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $rev) {
+            $dId = (string) $rev['dosen_id'];
+            if (!isset($revByDosen[$dId])) {
+                $revByDosen[$dId] = [
+                    'status'     => $this->toBool($rev['status']),
+                    'created_at' => (string) ($rev['created_at'] ?? ''),
+                ];
+            }
+        }
+
+        $latestRejections = $this->getLatestRejectionsMap($tugasAkhirId);
+
+        $approvals = [];
+        $examinerApproved = 0;
+        $examinerTotal = 0;
+        $pembimbingApproved = false;
+        $currentIsPembimbing = false;
+        $currentRejected = false;
+        $currentPeranLabel = 'Dosen Penilai';
+
+        $examinerIdx = 0;
+        foreach ($pgRows as $pg) {
+            $dId = (string) $pg['dosen_id'];
+            $isChair = str_contains(strtolower((string) ($pg['peran'] ?? '')), 'ketua');
+            if ($isChair) {
+                $peranLabel = 'Ketua Penguji';
+                $roleKey = 'ketua_penguji';
+            } else {
+                $examinerIdx++;
+                $peranLabel = 'Penguji ' . ($examinerIdx + 1);
+                $roleKey = 'penguji_' . ($examinerIdx + 1);
+            }
+
+            $revInfo  = $revByDosen[$dId] ?? null;
+            $approved = $revInfo !== null && !empty($revInfo['status']);
+            $rejLog   = $latestRejections['by_dosen'][$dId]
+                ?? $latestRejections['by_role'][strtolower($peranLabel)]
+                ?? null;
+            $rejected = !$approved
+                && $revInfo !== null
+                && $rejLog !== null
+                && $this->isTimestampAfter((string) ($rejLog['created_at'] ?? ''), (string) ($revInfo['created_at'] ?? ''));
+
+            $examinerTotal++;
+            if ($approved) {
+                $examinerApproved++;
+            }
+
+            if ($dId === $currentDosenId) {
+                $currentIsPembimbing = false;
+                $currentRejected = $rejected;
+                $currentPeranLabel = $peranLabel;
+            }
+
+            $approvals[] = [
+                'dosen_id'     => $dId,
+                'role_key'     => $roleKey,
+                'peran_label'  => $peranLabel,
+                'nama_lengkap' => $this->formatDosenName($pg['nama_lengkap'] ?? null, $pg['gelar_depan'] ?? null, $pg['gelar_belakang'] ?? null),
+                'is_examiner'  => true,
+                'approved'     => $approved,
+                'rejected'     => $rejected,
+            ];
+        }
+
+        $pembimbingId = (string) ($ta['dosen_pembimbing_id'] ?? '');
+        if ($pembimbingId !== '') {
+            $revInfo = $revByDosen[$pembimbingId] ?? null;
+            $pembimbingApproved = $revInfo !== null && !empty($revInfo['status']);
+            $rejLog = $latestRejections['by_dosen'][$pembimbingId]
+                ?? $latestRejections['by_role']['dosen pembimbing']
+                ?? null;
+            $pembimbingRejected = !$pembimbingApproved
+                && $revInfo !== null
+                && $rejLog !== null
+                && $this->isTimestampAfter((string) ($rejLog['created_at'] ?? ''), (string) ($revInfo['created_at'] ?? ''));
+
+            if ($pembimbingId === $currentDosenId) {
+                $currentIsPembimbing = true;
+                $currentRejected = $pembimbingRejected;
+                $currentPeranLabel = 'Dosen Pembimbing';
+            }
+            $approvals[] = [
+                'dosen_id'     => $pembimbingId,
+                'role_key'     => 'pembimbing',
+                'peran_label'  => 'Dosen Pembimbing',
+                'nama_lengkap' => $this->formatDosenName($ta['pembimbing_nama'] ?? null, $ta['pembimbing_gelar_depan'] ?? null, $ta['pembimbing_gelar_belakang'] ?? null),
+                'is_examiner'  => false,
+                'approved'     => $pembimbingApproved,
+                'rejected'     => $pembimbingRejected,
+            ];
+        }
+
+        return [
+            'approvals'               => $approvals,
+            'examiner_approved_count' => $examinerApproved,
+            'examiner_total_count'    => $examinerTotal,
+            'all_examiners_approved'  => $examinerTotal > 0 && $examinerApproved >= $examinerTotal,
+            'pembimbing_approved'     => $pembimbingApproved,
+            'current_is_pembimbing'   => $currentIsPembimbing,
+            'current_rejected'        => $currentRejected,
+            'current_peran_label'     => $currentPeranLabel,
+        ];
+    }
+
+    /**
+     * Ambil log penolakan terbaru per dosen untuk satu tugas akhir.
+     *
+     * @return array{by_dosen: array<string, array<string, mixed>>, by_role: array<string, array<string, mixed>>}
+     */
+    private function getLatestRejectionsMap(string $tugasAkhirId): array
+    {
+        $stmt = $this->db->prepare("
+            SELECT l.aktivitas,
+                   l.keterangan,
+                   l.created_at,
+                   d.id AS dosen_id
+            FROM log_tugas_akhir l
+            LEFT JOIN dosen d ON d.user_id = l.user_id AND d.deleted_at IS NULL
+            WHERE l.tugas_akhir_id = ?
+              AND l.tipe = 'skripsi'
+              AND l.aktivitas ILIKE 'Penolakan Revisi Skripsi%'
+            ORDER BY l.created_at DESC
+        ");
+        $stmt->execute([$tugasAkhirId]);
+        $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $byDosen = [];
+        $byRole  = [];
+        foreach ($logs as $log) {
+            $dId = (string) ($log['dosen_id'] ?? '');
+            if ($dId !== '' && !isset($byDosen[$dId])) {
+                $byDosen[$dId] = $log;
+            }
+            if (preg_match('/\(([^)]+)\)/', (string) ($log['aktivitas'] ?? ''), $m)) {
+                $roleKey = strtolower(trim($m[1]));
+                if ($roleKey !== '' && !isset($byRole[$roleKey])) {
+                    $byRole[$roleKey] = $log;
+                }
+            }
+        }
+
+        return [
+            'by_dosen' => $byDosen,
+            'by_role'  => $byRole,
+        ];
+    }
+
+    private function isTimestampAfter(string $candidate, string $baseline): bool
+    {
+        if (trim($candidate) === '' || trim($baseline) === '') {
+            return false;
+        }
+        try {
+            return new DateTimeImmutable($candidate) > new DateTimeImmutable($baseline);
+        } catch (Throwable) {
+            return $candidate > $baseline;
+        }
+    }
+
+    /**
+     * Ambil seluruh catatan revisi sidang dari keempat dosen (Ketua Penguji, Penguji 2, Penguji 3, Dosen Pembimbing).
+     *
+     * @return array<int, array{peran: string, nama: string, catatan: string, has_note: bool}>
+     */
+    private function getAllCatatanSidang(string $tugasAkhirId, array $approvals): array
+    {
+        $logStmt = $this->db->prepare("
+            SELECT l.keterangan
+            FROM log_tugas_akhir l
+            WHERE l.tugas_akhir_id = ?
+              AND l.tipe = 'skripsi'
+              AND (
+                  l.aktivitas ILIKE '%Hasil Sidang Skripsi%'
+                  OR l.aktivitas ILIKE '%Sidang Skripsi%'
+                  OR l.keterangan ILIKE '%catatan_revisi%'
+              )
+            ORDER BY l.created_at DESC
+            LIMIT 1
+        ");
+        $logStmt->execute([$tugasAkhirId]);
+        $log = $logStmt->fetch(PDO::FETCH_ASSOC);
+
+        $notesByDosenId = [];
+        $notesByRole = [];
+        $fallbackChairNote = '';
+
+        if ($log && !empty($log['keterangan'])) {
+            $decoded = json_decode((string) $log['keterangan'], true);
+            if (is_array($decoded)) {
+                $fallbackChairNote = trim((string) ($decoded['catatan_revisi'] ?? ''));
+                if (!empty($decoded['assessors']) && is_array($decoded['assessors'])) {
+                    foreach ($decoded['assessors'] as $a) {
+                        $dId = (string) ($a['dosen_id'] ?? '');
+                        $rKey = strtolower(trim((string) ($a['role_key'] ?? ($a['peran'] ?? ''))));
+                        $n = trim((string) ($a['catatan_revisi'] ?? ''));
+                        if ($dId !== '' && $n !== '') {
+                            $notesByDosenId[$dId] = $n;
+                        }
+                        if ($rKey !== '' && $n !== '') {
+                            $notesByRole[$rKey] = $n;
+                        }
+                    }
+                }
+                if (!empty($decoded['revisions']) && is_array($decoded['revisions'])) {
+                    foreach ($decoded['revisions'] as $rev) {
+                        $rKey = strtolower(trim((string) ($rev['role'] ?? '')));
+                        $n = trim((string) ($rev['note'] ?? ''));
+                        if ($rKey !== '' && $n !== '' && !isset($notesByRole[$rKey])) {
+                            $notesByRole[$rKey] = $n;
+                        }
+                    }
+                }
+            }
+        }
+
+        $list = [];
+        foreach ($approvals as $member) {
+            $dId = (string) ($member['dosen_id'] ?? '');
+            $rKey = strtolower((string) ($member['role_key'] ?? ''));
+            $pLabel = (string) ($member['peran_label'] ?? '');
+            $note = $notesByDosenId[$dId]
+                ?? $notesByRole[$rKey]
+                ?? $notesByRole[strtolower($pLabel)]
+                ?? ($rKey === 'ketua_penguji' ? $fallbackChairNote : '');
+
+            $list[] = [
+                'peran'    => $pLabel,
+                'nama'     => (string) ($member['nama_lengkap'] ?? '-'),
+                'catatan'  => $note !== '' ? $note : 'Tidak ada catatan revisi khusus.',
+                'has_note' => $note !== '',
+            ];
+        }
+
+        return $list;
+    }
+
+    private function formatDosenName(?string $name, ?string $prefix, ?string $suffix): string
+    {
+        if ($name === null || trim($name) === '') {
+            return '-';
+        }
+        return trim(
+            (!empty($prefix) ? trim($prefix) . ' ' : '')
+            . trim($name)
+            . (!empty($suffix) ? ', ' . trim($suffix) : '')
+        );
+    }
+
     private function toBool(mixed $val): bool
     {
         if (is_bool($val)) {
             return $val;
         }
-        $str = strtolower(trim((string) $val));
-
-        return in_array($str, ['1', 'true', 't', 'yes'], true);
+        return in_array(strtolower(trim((string) $val)), ['1', 'true', 't', 'yes'], true);
     }
 }
