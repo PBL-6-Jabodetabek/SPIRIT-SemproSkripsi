@@ -33,6 +33,12 @@ class AdminSeeder extends Seeder
         $password = $envPass !== '' ? $envPass : 'admin#123';
         $name     = !empty(env('ADMIN_NAME')) ? (string) env('ADMIN_NAME') : 'Administrator';
 
+        $checkStmt = $pdo->prepare('SELECT id FROM users WHERE email = ? AND deleted_at IS NULL LIMIT 1');
+        $checkStmt->execute([$email]);
+        if ($checkStmt->fetchColumn() !== false) {
+            return;
+        }
+
         $stmtUser = $pdo->prepare("
             INSERT INTO users (id, email, password_hash, role, is_active, created_at) VALUES (?, ?, ?, 'admin', TRUE, CURRENT_TIMESTAMP)
         ");

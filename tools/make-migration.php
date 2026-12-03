@@ -16,8 +16,31 @@ function allMigrations(string $dir): array
     return array_map(fn($f) => basename($f, '.php'), $files);
 }
 
+function ensureMigrationsTable(PDO $pdo): void
+{
+    $pdo->exec('
+        CREATE TABLE IF NOT EXISTS migrations (
+            migration VARCHAR(255) PRIMARY KEY,
+            executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+        )
+    ');
+}
+
+function recordMigration(PDO $pdo, string $name): void
+{
+    $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+    if ($driver === 'pgsql') {
+        $stmt = $pdo->prepare('INSERT INTO migrations (migration) VALUES (?) ON CONFLICT (migration) DO NOTHING');
+        $stmt->execute([$name]);
+    } else {
+        $stmt = $pdo->prepare('INSERT IGNORE INTO migrations (migration) VALUES (?)');
+        $stmt->execute([$name]);
+    }
+}
+
 function runUp(PDO $pdo, string $dir): void
 {
+    ensureMigrationsTable($pdo);
     $migrations = allMigrations($dir);
 
     if (!$migrations) {
@@ -25,25 +48,41 @@ function runUp(PDO $pdo, string $dir): void
         return;
     }
 
+    $executed = $pdo->query('SELECT migration FROM migrations')->fetchAll(PDO::FETCH_COLUMN) ?: [];
+    $executedMap = array_flip($executed);
+    $pendingCount = 0;
+
     echo "\n";
     foreach ($migrations as $name) {
+        if (isset($executedMap[$name])) {
+            continue;
+        }
+        $pendingCount++;
         $migration = require "{$dir}/{$name}.php";
 
         try {
             $migration->up($pdo);
+            recordMigration($pdo, $name);
             echo "\tDONE | {$name}\n";
         } catch (PDOException $e) {
-            echo "\n";
-            if ($e->getCode() === '42S01' || (isset($e->errorInfo[1]) && $e->errorInfo[1] === 1050)) {
-                fwrite(STDERR, "\t[ERROR] Tabel {$name} sudah ada di database (table already exists).\n\n");
-            } else {
-                fwrite(STDERR, "\t[ERROR] " . $e->getMessage() . "\n\n");
+            $code = (string) $e->getCode();
+            $alreadyExists = ($code === '42P07' || $code === '42S01' || (isset($e->errorInfo[1]) && $e->errorInfo[1] === 1050));
+            if ($alreadyExists) {
+                recordMigration($pdo, $name);
+                echo "\tSKIP | {$name} (tabel sudah ada, ditandai selesai)\n";
+                continue;
             }
+            echo "\n";
+            fwrite(STDERR, "\t[ERROR] " . $e->getMessage() . "\n\n");
             exit(1);
         }
     }
     echo "\n";
-    echo "\t[INFO] Semua migration berhasil dijalankan.\n\n";
+    if ($pendingCount === 0) {
+        echo "\t[INFO] Semua migration sudah tercatat (tidak ada yang perlu dijalankan).\n\n";
+    } else {
+        echo "\t[INFO] Semua migration berhasil dijalankan.\n\n";
+    }
 }
 
 function runRollback(PDO $pdo, string $dir): void
@@ -62,6 +101,12 @@ function runRollback(PDO $pdo, string $dir): void
         $migration = require "{$dir}/{$name}.php";
         try {
             $migration->down($pdo);
+            try {
+                $delStmt = $pdo->prepare('DELETE FROM migrations WHERE migration = ?');
+                $delStmt->execute([$name]);
+            } catch (PDOException) {
+                // Abaikan jika tabel migrations belum ada
+            }
             echo "\tDONE | {$name}\n";
         } catch (PDOException $e) {
             echo "\n";
