@@ -166,7 +166,7 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                                         data-judul="<?= $escape($opt['judul'] ?? '') ?>"
                                         data-pembimbing="<?= $escape($opt['pembimbing'] ?? '') ?>"
                                         <?= $taId === $selectedTaId ? 'selected' : '' ?>>
-                                        <?= $escape(($opt['nama'] ?? '') . ' (' . ($opt['nim'] ?? '-') . ')') ?>
+                                        <?= $escape($opt['nama'] ?? '-') ?>
                                     </option>
                                 <?php endforeach; ?>
                                 <?php if ($isEditing && !$selectedTaInOptions && $selectedTaId !== ''): ?>
@@ -176,7 +176,7 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                                         data-judul="<?= $escape($editingSchedule['judul'] ?? '') ?>"
                                         data-pembimbing="<?= $escape($editingSchedule['pembimbing'] ?? '') ?>"
                                         selected>
-                                        <?= $escape(($editingSchedule['nama'] ?? '') . ' (' . ($editingSchedule['nim'] ?? '-') . ')') ?>
+                                        <?= $escape($editingSchedule['nama'] ?? '-') ?>
                                     </option>
                                 <?php endif; ?>
                             </select>
