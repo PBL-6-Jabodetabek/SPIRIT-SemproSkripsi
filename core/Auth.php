@@ -10,7 +10,8 @@ class Auth
             return;
         }
 
-        $forwardedProto = strtolower(trim((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')));
+        $rawForwardedProto = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+        $forwardedProto = trim(explode(',', $rawForwardedProto)[0]);
         $isHttps = (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
             || $forwardedProto === 'https';
 
@@ -48,6 +49,8 @@ class Auth
     {
         self::startSession();
         session_regenerate_id(true);
+        unset($_SESSION['_csrf_token']);
+        self::generateCsrfToken();
         if (isset($user['password_hash'])) {
             $user['hash_fp'] = substr(hash('sha256', (string) $user['password_hash']), 0, 16);
             unset($user['password_hash']);
