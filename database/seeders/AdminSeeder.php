@@ -22,8 +22,15 @@ class AdminSeeder extends Seeder
         $userId  = Uuid::uuid4()->toString();
         $adminId = Uuid::uuid4()->toString();
 
+        $appEnv   = strtolower(trim((string) env('APP_ENV', 'local')));
+        $envPass  = trim((string) env('ADMIN_PASSWORD', ''));
+
+        if ($appEnv !== 'local' && ($envPass === '' || strlen($envPass) < 8 || $envPass === 'admin#123')) {
+            throw new RuntimeException('ADMIN_PASSWORD yang kuat (minimal 8 karakter, bukan default) wajib dikonfigurasi pada environment non-local.');
+        }
+
         $email    = !empty(env('ADMIN_EMAIL')) ? (string) env('ADMIN_EMAIL') : 'admin@spirit.ac.id';
-        $password = !empty(env('ADMIN_PASSWORD')) ? (string) env('ADMIN_PASSWORD') : 'admin#123';
+        $password = $envPass !== '' ? $envPass : 'admin#123';
         $name     = !empty(env('ADMIN_NAME')) ? (string) env('ADMIN_NAME') : 'Administrator';
 
         $stmtUser = $pdo->prepare("

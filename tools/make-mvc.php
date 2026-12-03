@@ -1,5 +1,10 @@
 <?php
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('CLI only.');
+}
+
 $name = $argv[1] ?? null;
 
 if (!$name || !preg_match('/^[A-Za-z]+$/', $name)) {
@@ -94,6 +99,7 @@ EOT;
 $controllerTemplate = <<<'EOT'
 <?php
 
+require_once __DIR__ . '/../core/Auth.php';
 require_once __DIR__ . '/../models/{{NAME}}Model.php';
 
 class {{NAME}}
@@ -103,6 +109,13 @@ class {{NAME}}
 
     public function __construct()
     {
+        Auth::startSession();
+        if (!Auth::check()) {
+            Auth::flash('login_error', 'Silakan login terlebih dahulu.');
+            header('Location: ' . BASE_URL . '/login');
+            exit;
+        }
+
         $this->model = new {{NAME}}Model();
         $this->load  = new Loader();
     }
@@ -215,13 +228,13 @@ $indexViewTemplate = <<<'EOT'
                 <tbody>
                     <?php foreach (${{LOWER}} as $row): ?>
                     <tr>
-                        <td><span class="badge bg-light text-dark font-monospace fw-normal"><?= substr($row['id'], 0, 8) ?></span></td>
-                        <td class="fw-semibold"><?= $row['name'] ?></td>
+                        <td><span class="badge bg-light text-dark font-monospace fw-normal"><?= htmlspecialchars(substr((string) ($row['id'] ?? ''), 0, 8), ENT_QUOTES, 'UTF-8') ?></span></td>
+                        <td class="fw-semibold"><?= htmlspecialchars((string) ($row['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="text-end">
-                            <a href="<?= BASE_URL ?>/{{SLUG}}/<?= $row['id'] ?>/edit" class="btn btn-outline-warning btn-sm">
+                            <a href="<?= BASE_URL ?>/{{SLUG}}/<?= rawurlencode((string) ($row['id'] ?? '')) ?>/edit" class="btn btn-outline-warning btn-sm">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <form action="<?= BASE_URL ?>/{{SLUG}}/<?= $row['id'] ?>/delete" method="POST" class="d-inline"
+                            <form action="<?= BASE_URL ?>/{{SLUG}}/<?= rawurlencode((string) ($row['id'] ?? '')) ?>/delete" method="POST" class="d-inline"
                                   onsubmit="return confirm('Are you sure?')">
                                 <?= Auth::csrfField() ?>
                                 <button type="submit" class="btn btn-outline-danger btn-sm">
@@ -256,13 +269,13 @@ require_once __DIR__ . '/../layout/header.php';
             </div>
 
             <div class="card-body">
-                <form action="<?= $isEdit ? BASE_URL . '/{{SLUG}}/' . $id . '/update' : BASE_URL . '/{{SLUG}}/store' ?>" method="POST">
+                <form action="<?= $isEdit ? BASE_URL . '/{{SLUG}}/' . rawurlencode((string) ($id ?? '')) . '/update' : BASE_URL . '/{{SLUG}}/store' ?>" method="POST">
                     <?= Auth::csrfField() ?>
 
                     <div class="mb-3">
                         <label class="form-label">Name</label>
                         <input type="text" name="name" class="form-control"
-                               value="<?= $values['name'] ?? '' ?>">
+                               value="<?= htmlspecialchars((string) ($values['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                     </div>
 
                     <div class="d-flex gap-2">
