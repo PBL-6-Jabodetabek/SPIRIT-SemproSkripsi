@@ -85,7 +85,15 @@ class AdminPenjadwalanSkripsiModel
                    l.gedung,
                    l.ruangan,
                    l.jenis_pelaksanaan,
-                   l.link AS lokasi_link
+                   l.link AS lokasi_link,
+                   EXISTS (
+                       SELECT 1
+                       FROM penguji pg
+                       JOIN nilai_skripsi ns ON ns.penguji_id = pg.id AND ns.deleted_at IS NULL
+                       WHERE pg.tugas_akhir_id = j.tugas_akhir_id
+                         AND pg.kategori = 'skripsi'
+                         AND pg.deleted_at IS NULL
+                   ) AS sudah_dinilai
             FROM jadwal j
             JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
@@ -215,7 +223,15 @@ class AdminPenjadwalanSkripsiModel
                    l.gedung,
                    l.ruangan,
                    l.jenis_pelaksanaan,
-                   l.link AS lokasi_link
+                   l.link AS lokasi_link,
+                   EXISTS (
+                       SELECT 1
+                       FROM penguji pg
+                       JOIN nilai_skripsi ns ON ns.penguji_id = pg.id AND ns.deleted_at IS NULL
+                       WHERE pg.tugas_akhir_id = j.tugas_akhir_id
+                         AND pg.kategori = 'skripsi'
+                         AND pg.deleted_at IS NULL
+                   ) AS sudah_dinilai
             FROM jadwal j
             JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
@@ -311,6 +327,10 @@ class AdminPenjadwalanSkripsiModel
 
             $id = Uuid::uuid4()->toString();
             $tahunAkademikId = (string) $ta['tahun_akademik_id'];
+            $groupTaIds = $this->getGroupTugasAkhirIds($taId, 'sidang_skripsi');
+            if (!in_array($taId, $groupTaIds, true)) {
+                array_unshift($groupTaIds, $taId);
+            }
 
             $stmt = $this->db->prepare('
                 INSERT INTO jadwal (
@@ -318,36 +338,42 @@ class AdminPenjadwalanSkripsiModel
                     tanggal, waktu_mulai, waktu_selesai, created_at
                 ) VALUES (?, ?, ?, TRUE, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
-            $stmt->execute([
-                $id,
-                $taId,
-                $lokasiId,
-                $type,
-                $tahunAkademikId,
-                $tanggal,
-                $waktuMulai,
-                $waktuSelesai,
-            ]);
-
-            $this->saveExaminers($taId, $type, (array) ($data['penguji_ids'] ?? []), false);
-            $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $id);
-
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
                     id, tugas_akhir_id, user_id, tipe, aktivitas,
                     status_lama, status_baru, keterangan, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
-                $taId,
-                $userId,
-                $type,
-                'Penjadwalan Sidang Skripsi',
-                (string) $ta['status'],
-                (string) $ta['status'],
-                "Jadwal ditentukan pada {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}.",
-            ]);
+
+            $primaryJadwalId = $id;
+            foreach ($groupTaIds as $idx => $memberTaId) {
+                $memberJadwalId = $idx === 0 ? $id : Uuid::uuid4()->toString();
+                $stmt->execute([
+                    $memberJadwalId,
+                    $memberTaId,
+                    $lokasiId,
+                    $type,
+                    $tahunAkademikId,
+                    $tanggal,
+                    $waktuMulai,
+                    $waktuSelesai,
+                ]);
+
+                $this->saveExaminers($memberTaId, $type, (array) ($data['penguji_ids'] ?? []), false);
+
+                $logStmt->execute([
+                    Uuid::uuid4()->toString(),
+                    $memberTaId,
+                    $userId,
+                    $type,
+                    'Penjadwalan Sidang Skripsi',
+                    (string) $ta['status'],
+                    (string) $ta['status'],
+                    "Jadwal ditentukan pada {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}.",
+                ]);
+            }
+
+            $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $primaryJadwalId);
 
             AuditTrailModel::log('CREATE', 'jadwal', [
                 'id'                => $id,
@@ -424,8 +450,7 @@ class AdminPenjadwalanSkripsiModel
 
             $upd = $this->db->prepare('
                 UPDATE jadwal
-                SET tugas_akhir_id = ?,
-                    lokasi_id = ?,
+                SET lokasi_id = ?,
                     type = ?,
                     tahun_akademik_id = ?,
                     tanggal = ?,
@@ -434,36 +459,40 @@ class AdminPenjadwalanSkripsiModel
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             ');
-            $upd->execute([
-                $taId,
-                $lokasiId,
-                $type,
-                $tahunAkademikId,
-                $tanggal,
-                $waktuMulai,
-                $waktuSelesai,
-                $id,
-            ]);
-
-            $this->saveExaminers($taId, $type, (array) ($data['penguji_ids'] ?? []), true);
-            $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $id);
-
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
                     id, tugas_akhir_id, user_id, tipe, aktivitas,
                     status_lama, status_baru, keterangan, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
-                $taId,
-                $userId,
-                $type,
-                'Pembaruan Jadwal Sidang Skripsi',
-                (string) $ta['status'],
-                (string) $ta['status'],
-                "Jadwal diperbarui ke {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}.",
-            ]);
+
+            $groupJadwalRows = $this->getGroupJadwalRows((string) $current['tugas_akhir_id'], $type, $id);
+            foreach ($groupJadwalRows as $gj) {
+                $gjId = (string) $gj['id'];
+                $gjTaId = (string) $gj['tugas_akhir_id'];
+                $upd->execute([
+                    $lokasiId,
+                    $type,
+                    $tahunAkademikId,
+                    $tanggal,
+                    $waktuMulai,
+                    $waktuSelesai,
+                    $gjId,
+                ]);
+                $this->saveExaminers($gjTaId, $type, (array) ($data['penguji_ids'] ?? []), true);
+                $logStmt->execute([
+                    Uuid::uuid4()->toString(),
+                    $gjTaId,
+                    $userId,
+                    $type,
+                    'Pembaruan Jadwal Sidang Skripsi',
+                    (string) $ta['status'],
+                    (string) $ta['status'],
+                    "Jadwal diperbarui ke {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}.",
+                ]);
+            }
+
+            $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $id);
 
             AuditTrailModel::log('UPDATE', 'jadwal', [
                 'id'                => $id,
@@ -537,7 +566,12 @@ class AdminPenjadwalanSkripsiModel
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             ');
-            $del->execute([$id]);
+            $groupJadwalRows = !empty($current['tugas_akhir_id'])
+                ? $this->getGroupJadwalRows((string) $current['tugas_akhir_id'], (string) ($current['type'] ?? self::TYPE), $id)
+                : [['id' => $id, 'tugas_akhir_id' => '']];
+            foreach ($groupJadwalRows as $gj) {
+                $del->execute([(string) $gj['id']]);
+            }
 
             if (!empty($current['tugas_akhir_id'])) {
                 $logStmt = $this->db->prepare("
@@ -889,19 +923,26 @@ class AdminPenjadwalanSkripsiModel
         }
 
         $roomSql = '
-            SELECT id, waktu_mulai, waktu_selesai
-            FROM jadwal
-            WHERE lokasi_id = ?
-              AND tanggal = ?
-              AND status = TRUE
-              AND deleted_at IS NULL
-              AND waktu_mulai < ?
-              AND waktu_selesai > ?
+            SELECT j.id, j.waktu_mulai, j.waktu_selesai
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE j.lokasi_id = ?
+              AND j.tanggal = ?
+              AND j.status = TRUE
+              AND j.deleted_at IS NULL
+              AND j.waktu_mulai < ?
+              AND j.waktu_selesai > ?
         ';
         $roomParams = [$lokasiId, $tanggal, $waktuSelesai, $waktuMulai];
         if ($excludeId !== null) {
-            $roomSql .= ' AND id <> ?';
+            $roomSql .= ' AND j.id <> ?';
             $roomParams[] = $excludeId;
+            $kelompokId = $this->getKelompokIdForTa($taId);
+            if ($kelompokId !== null) {
+                $roomSql .= ' AND (m.kelompok_id IS NULL OR m.kelompok_id <> ?)';
+                $roomParams[] = $kelompokId;
+            }
         }
         $roomSql .= ' LIMIT 1';
 
@@ -1048,17 +1089,11 @@ class AdminPenjadwalanSkripsiModel
     {
         $type = strtolower((string) ($row['type'] ?? self::TYPE));
         $isActive = !empty($row['status']);
-
-        $now = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta'));
-        $endDt = \DateTimeImmutable::createFromFormat(
-            'Y-m-d H:i',
-            (string) $row['tanggal'] . ' ' . (string) $row['waktu_selesai'],
-            new \DateTimeZone('Asia/Jakarta')
-        );
+        $sudahDinilai = !empty($row['sudah_dinilai']);
 
         if (!$isActive) {
             $statusLabel = 'Nonaktif';
-        } elseif ($endDt !== false && $endDt <= $now) {
+        } elseif ($sudahDinilai) {
             $statusLabel = 'Terlaksana';
         } else {
             $statusLabel = 'Belum Terlaksana';
@@ -1121,5 +1156,63 @@ class AdminPenjadwalanSkripsiModel
             . $nama
             . (!empty($belakang) ? ', ' . $belakang : '')
         );
+    }
+
+    private function getKelompokIdForTa(string $taId): ?string
+    {
+        $stmt = $this->db->prepare('
+            SELECT m.kelompok_id
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE ta.id = ? AND ta.deleted_at IS NULL
+            LIMIT 1
+        ');
+        $stmt->execute([$taId]);
+        $val = $stmt->fetchColumn();
+        return ($val !== false && $val !== null && trim((string) $val) !== '') ? (string) $val : null;
+    }
+
+    /** @return array<int, string> */
+    private function getGroupTugasAkhirIds(string $taId, string $expectedStatus): array
+    {
+        $kelompokId = $this->getKelompokIdForTa($taId);
+        if ($kelompokId === null) {
+            return [$taId];
+        }
+
+        $stmt = $this->db->prepare('
+            SELECT ta.id
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE m.kelompok_id = ?
+              AND ta.status = ?
+              AND ta.deleted_at IS NULL
+            ORDER BY CASE WHEN ta.id = ? THEN 0 ELSE 1 END, m.nama_lengkap ASC
+        ');
+        $stmt->execute([$kelompokId, $expectedStatus, $taId]);
+        return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: [$taId]);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function getGroupJadwalRows(string $taId, string $type, string $fallbackJadwalId): array
+    {
+        $kelompokId = $this->getKelompokIdForTa($taId);
+        if ($kelompokId === null) {
+            return [['id' => $fallbackJadwalId, 'tugas_akhir_id' => $taId]];
+        }
+
+        $stmt = $this->db->prepare('
+            SELECT j.id, j.tugas_akhir_id
+            FROM jadwal j
+            JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE m.kelompok_id = ?
+              AND j.type = ?
+              AND j.status = TRUE
+              AND j.deleted_at IS NULL
+        ');
+        $stmt->execute([$kelompokId, $type]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        return !empty($rows) ? $rows : [['id' => $fallbackJadwalId, 'tugas_akhir_id' => $taId]];
     }
 }
