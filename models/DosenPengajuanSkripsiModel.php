@@ -123,32 +123,57 @@ class DosenPengajuanSkripsiModel
         $statusFilter = trim((string) ($filters['status'] ?? ''));
         $result = [];
 
-        foreach ($rows as $row) {
-            $taId = (string) $row['id'];
-            $taTahunId = (string) ($row['tahun_akademik_id'] ?? '');
+        $bimbinganCountMap = [];
+        $logsByTa = [];
+        $taIds = array_values(array_unique(array_filter(array_column($rows, 'id'))));
+        if (!empty($taIds)) {
+            $placeholders = implode(',', array_fill(0, count($taIds), '?'));
 
-            // Hitung bimbingan skripsi
             $bimStmt = $this->db->prepare("
-                SELECT COUNT(*)
+                SELECT tugas_akhir_id, COUNT(*) AS total
                 FROM bimbingan
-                WHERE tugas_akhir_id = ?
+                WHERE tugas_akhir_id IN ({$placeholders})
                   AND tipe = 'skripsi'
                   AND status = 'diterima'
                   AND deleted_at IS NULL
+                GROUP BY tugas_akhir_id
             ");
-            $bimStmt->execute([$taId]);
-            $bimbinganCount = (int) $bimStmt->fetchColumn();
+            $bimStmt->execute($taIds);
+            foreach ($bimStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $bRow) {
+                $bimbinganCountMap[(string) $bRow['tugas_akhir_id']] = (int) $bRow['total'];
+            }
 
-            // Histori penolakan
-            $rejectionInfo = $this->getRejectionHistory($taId);
+            $logBatchStmt = $this->db->prepare("
+                SELECT tugas_akhir_id, aktivitas, status_lama, status_baru, created_at
+                FROM log_tugas_akhir
+                WHERE tugas_akhir_id IN ({$placeholders})
+                  AND tipe = 'skripsi'
+                ORDER BY created_at DESC
+            ");
+            $logBatchStmt->execute($taIds);
+            foreach ($logBatchStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $lRow) {
+                $logsByTa[(string) $lRow['tugas_akhir_id']][] = $lRow;
+            }
+        }
+
+        foreach ($rows as $row) {
+            $taId = (string) $row['id'];
+            $taTahunId = (string) ($row['tahun_akademik_id'] ?? '');
+            $taLogs = $logsByTa[$taId] ?? [];
+
+            // Hitung bimbingan skripsi dari batch map
+            $bimbinganCount = $bimbinganCountMap[$taId] ?? 0;
+
+            // Histori penolakan dari batch map
+            $rejectionInfo = $this->getRejectionHistory($taId, $taLogs);
             $minBimbingan = 10 + $rejectionInfo['count'];
 
-            // Pengecekan Sertifikat
-            $certs = $this->parseSertifikat($row['mahasiswa_sertifikat_raw'] ?? null);
+            // Pengecekan Sertifikat (tanpa presigned URL S3 pada halaman daftar)
+            $certs = $this->parseSertifikat($row['mahasiswa_sertifikat_raw'] ?? null, false);
             $certSummary = $this->getSertifikatSummary($certs);
 
-            // Status Keputusan Pembimbing
-            $decisionInfo = $this->resolveDecisionInfo($taId, (string) $row['status_ta']);
+            // Status Keputusan Pembimbing dari batch map
+            $decisionInfo = $this->resolveDecisionInfo($taId, (string) $row['status_ta'], $taLogs);
 
             $item = array_merge($row, [
                 'bimbingan_count'       => $bimbinganCount,
@@ -546,7 +571,7 @@ class DosenPengajuanSkripsiModel
     /**
      * Parse array / string JSONB sertifikat mahasiswa.
      */
-    public function parseSertifikat(mixed $raw): array
+    public function parseSertifikat(mixed $raw, bool $withUrls = true): array
     {
         if (empty($raw)) {
             return [];
@@ -580,10 +605,12 @@ class DosenPengajuanSkripsiModel
             $catatan = !empty($item['catatan']) ? trim((string) $item['catatan']) : null;
 
             $url = null;
-            try {
-                $url = S3::getPresignedUrl($key);
-            } catch (\Throwable $e) {
-                error_log('DosenPengajuanSkripsiModel::parseSertifikat presigned URL warning: ' . $e->getMessage());
+            if ($withUrls) {
+                try {
+                    $url = S3::getPresignedUrl($key);
+                } catch (\Throwable $e) {
+                    error_log('DosenPengajuanSkripsiModel::parseSertifikat presigned URL warning: ' . $e->getMessage());
+                }
             }
 
             $result[] = [
@@ -647,17 +674,21 @@ class DosenPengajuanSkripsiModel
     /**
      * Ambil histori penolakan sidang skripsi.
      */
-    public function getRejectionHistory(string $tugasAkhirId): array
+    public function getRejectionHistory(string $tugasAkhirId, ?array $preloadedLogs = null): array
     {
-        $stmt = $this->db->prepare("
-            SELECT l.aktivitas, l.status_lama, l.status_baru, l.created_at
-            FROM log_tugas_akhir l
-            WHERE l.tugas_akhir_id = ?
-              AND l.tipe = 'skripsi'
-            ORDER BY l.created_at DESC
-        ");
-        $stmt->execute([$tugasAkhirId]);
-        $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        if ($preloadedLogs !== null) {
+            $logs = $preloadedLogs;
+        } else {
+            $stmt = $this->db->prepare("
+                SELECT l.aktivitas, l.status_lama, l.status_baru, l.created_at
+                FROM log_tugas_akhir l
+                WHERE l.tugas_akhir_id = ?
+                  AND l.tipe = 'skripsi'
+                ORDER BY l.created_at DESC
+            ");
+            $stmt->execute([$tugasAkhirId]);
+            $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        }
 
         $advisorCount = 0;
         $examinerCount = 0;
@@ -682,18 +713,8 @@ class DosenPengajuanSkripsiModel
     /**
      * Dapatkan status keputusan pembimbing untuk sidang skripsi.
      */
-    public function resolveDecisionInfo(string $tugasAkhirId, string $statusTa): array
+    public function resolveDecisionInfo(string $tugasAkhirId, string $statusTa, ?array $preloadedLogs = null): array
     {
-        $stmt = $this->db->prepare("
-            SELECT l.aktivitas, l.status_lama, l.status_baru
-            FROM log_tugas_akhir l
-            WHERE l.tugas_akhir_id = ?
-              AND l.tipe = 'skripsi'
-            ORDER BY l.created_at DESC
-        ");
-        $stmt->execute([$tugasAkhirId]);
-        $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-
         if (in_array($statusTa, ['sidang_skripsi', 'revisi_skripsi', 'lulus'], true)) {
             return [
                 'status_key'  => 'disetujui',
@@ -708,6 +729,20 @@ class DosenPengajuanSkripsiModel
                 'label'       => 'Belum Mengajukan',
                 'badge_class' => 'border-slate-200 bg-slate-50 text-slate-700',
             ];
+        }
+
+        if ($preloadedLogs !== null) {
+            $logs = $preloadedLogs;
+        } else {
+            $stmt = $this->db->prepare("
+                SELECT l.aktivitas, l.status_lama, l.status_baru
+                FROM log_tugas_akhir l
+                WHERE l.tugas_akhir_id = ?
+                  AND l.tipe = 'skripsi'
+                ORDER BY l.created_at DESC
+            ");
+            $stmt->execute([$tugasAkhirId]);
+            $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         }
 
         foreach ($logs as $log) {
