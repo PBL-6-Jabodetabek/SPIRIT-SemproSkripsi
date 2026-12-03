@@ -160,9 +160,9 @@ class RevisiSempro
             );
 
             // Jika ada draft revisi lama yang digantikan, bersihkan dari S3
-            if ($oldFilePath !== null) {
+            if ($oldFilePath !== null && trim($oldFilePath) !== '' && preg_match('#^https?://#i', trim($oldFilePath)) !== 1) {
                 try {
-                    S3::delete($oldFilePath);
+                    S3::delete(trim($oldFilePath));
                 } catch (Throwable $cleanupErr) {
                     error_log('RevisiSempro::ajukan old S3 cleanup error: ' . $cleanupErr->getMessage());
                 }

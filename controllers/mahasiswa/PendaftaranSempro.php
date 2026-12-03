@@ -230,10 +230,12 @@ class PendaftaranSempro
         try {
             $oldKeys = $this->model->uploadDraftProposal($mahasiswaId, $userId, $s3Key);
         } catch (DomainException $e) {
-            try {
-                S3::delete($s3Key);
-            } catch (Throwable $cleanupErr) {
-                error_log('PendaftaranSempro::uploadDraft rollback S3 error: ' . $cleanupErr->getMessage());
+            if (is_string($s3Key) && trim($s3Key) !== '' && preg_match('#^https?://#i', trim($s3Key)) !== 1) {
+                try {
+                    S3::delete(trim($s3Key));
+                } catch (Throwable $cleanupErr) {
+                    error_log('PendaftaranSempro::uploadDraft rollback S3 error: ' . $cleanupErr->getMessage());
+                }
             }
 
             Auth::flash('error', $e->getMessage());
@@ -241,10 +243,12 @@ class PendaftaranSempro
             exit;
         } catch (Throwable $e) {
             error_log('PendaftaranSempro::uploadDraft DB error: ' . $e->getMessage());
-            try {
-                S3::delete($s3Key);
-            } catch (Throwable $cleanupErr) {
-                error_log('PendaftaranSempro::uploadDraft rollback S3 error: ' . $cleanupErr->getMessage());
+            if (is_string($s3Key) && trim($s3Key) !== '' && preg_match('#^https?://#i', trim($s3Key)) !== 1) {
+                try {
+                    S3::delete(trim($s3Key));
+                } catch (Throwable $cleanupErr) {
+                    error_log('PendaftaranSempro::uploadDraft rollback S3 error: ' . $cleanupErr->getMessage());
+                }
             }
 
             Auth::flash('error', 'Gagal menyimpan data draft proposal. Silakan coba kembali.');
