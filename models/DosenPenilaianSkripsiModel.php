@@ -12,6 +12,7 @@ class DosenPenilaianSkripsiModel
     public const NON_CHAIR_VIEW_DELAY_SECONDS = 10;
 
     public const EVENT_SESSION_STARTED = 'Mulai Sesi Sidang Skripsi';
+    public const EVENT_DRAFT_SENT = 'Draf Hasil Sidang Skripsi Dikirim ke Mahasiswa';
     public const EVENT_RESULT_ACCEPTED = 'Hasil Sidang Skripsi: Diterima';
     public const EVENT_RESULT_REJECTED = 'Hasil Sidang Skripsi: Tidak Diterima';
     public const EVENT_DRAFT_NOTE = 'Draft Catatan Revisi Skripsi';
@@ -168,11 +169,15 @@ class DosenPenilaianSkripsiModel
             : round($maxScore * 0.8, 2);
 
         $closedSnapshots = $isClosed ? $this->getClosedSnapshotsByTask($jadwalId, array_column($memberRows, 'tugas_akhir_id')) : [];
+        $draftSentSnapshots = !$isClosed ? $this->getDraftSentSnapshotsByTask($jadwalId, array_column($memberRows, 'tugas_akhir_id')) : [];
 
         $delayPending = false;
         $delayRemainingSeconds = 0;
 
         $members = [];
+        $draftSentToAny = false;
+        $hasPassingMember = false;
+        $allDraftEligibleConfirmed = true;
         foreach ($memberRows as $memberRow) {
             $memberTaId = (string) $memberRow['tugas_akhir_id'];
             $memberTahunId = (string) ($memberRow['tahun_akademik_id'] ?: $schedule['tahun_akademik_id']);
@@ -209,9 +214,10 @@ class DosenPenilaianSkripsiModel
                             'role_key'    => (string) ($sAssessor['role_key'] ?? ''),
                             'is_chair'    => !empty($sAssessor['is_chair']),
                             'total_score' => round($sScore, 2),
-                            'all_filled'  => true,
-                            'filled_count' => count($components),
+                            'all_filled'     => true,
+                            'filled_count'   => count($components),
                             'catatan_revisi' => (string) ($sAssessor['catatan_revisi'] ?? ''),
+                            'scores'         => is_array($sAssessor['scores'] ?? null) ? $sAssessor['scores'] : [],
                         ];
 
                         if ($sDosenId === $activeAssessorDosenId) {
@@ -289,6 +295,7 @@ class DosenPenilaianSkripsiModel
                         'all_filled'     => $aAllFilled,
                         'filled_count'   => $aFilledCount,
                         'catatan_revisi' => $aNote,
+                        'scores'         => $aScores,
                     ];
 
                     if ($aDosenId === $activeAssessorDosenId) {
@@ -318,6 +325,30 @@ class DosenPenilaianSkripsiModel
                 }
             }
 
+            $draftSnap = $draftSentSnapshots[$memberTaId] ?? null;
+            $draftSent = $draftSnap !== null;
+            $confirmInfo = null;
+            if ($draftSent) {
+                $draftSentToAny = true;
+                $confirmInfo = $this->getStudentConfirmationForTask($memberTaId, (string) ($draftSnap['sent_at'] ?? ''));
+                if ($keputusanFinal === null && isset($draftSnap['keputusan_final'])) {
+                    $keputusanFinal = (string) $draftSnap['keputusan_final'];
+                }
+            } elseif ($isClosed) {
+                $confirmInfo = $this->getStudentConfirmationForTask($memberTaId);
+            }
+
+            $studentConfirmed = $confirmInfo !== null;
+            $confirmationAction = $confirmInfo !== null ? (string) ($confirmInfo['action'] ?? '') : '';
+            $effectiveTotalForMin = $allAssessorsFilled ? $assessorsSum : $totalScore;
+            $meetsMinimum = $effectiveTotalForMin >= $minimumScore;
+            if ($meetsMinimum) {
+                $hasPassingMember = true;
+                if (!$isClosed && (!$draftSent || !$studentConfirmed)) {
+                    $allDraftEligibleConfirmed = false;
+                }
+            }
+
             $members[] = [
                 'mahasiswa_id'             => (string) $memberRow['mahasiswa_id'],
                 'tugas_akhir_id'           => $memberTaId,
@@ -339,9 +370,14 @@ class DosenPenilaianSkripsiModel
                 'filled_count'             => $filledCount,
                 'component_count'          => count($components),
                 'all_filled'               => $allFilled,
-                'meets_minimum'            => ($allAssessorsFilled ? $assessorsSum : $totalScore) >= $minimumScore,
+                'meets_minimum'            => $meetsMinimum,
                 'status_hasil'             => $statusHasil,
                 'keputusan_final'          => $keputusanFinal,
+                'draft_sent'               => $draftSent,
+                'draft_sent_at'            => $draftSnap['sent_at'] ?? null,
+                'student_confirmed'        => $studentConfirmed,
+                'confirmation_action'      => $confirmationAction,
+                'confirmation_at'          => $confirmInfo['created_at'] ?? null,
             ];
         }
 
@@ -390,8 +426,11 @@ class DosenPenilaianSkripsiModel
             'canStart'              => $canStart,
             'timeReached'           => $timeReached,
             'viewDelaySeconds'      => self::NON_CHAIR_VIEW_DELAY_SECONDS,
-            'delayPending'          => $delayPending,
-            'delayRemainingSeconds' => $delayRemainingSeconds,
+            'delayPending'              => $delayPending,
+            'delayRemainingSeconds'     => $delayRemainingSeconds,
+            'draftSentToAny'            => $draftSentToAny,
+            'hasPassingMember'          => $hasPassingMember,
+            'allDraftEligibleConfirmed' => $allDraftEligibleConfirmed,
         ];
     }
 
@@ -695,11 +734,28 @@ class DosenPenilaianSkripsiModel
 
                 $chairParsedScores = [];
                 $chairRawMap = [];
+                $savedChairScores = [];
+                if (empty($memberScores)) {
+                    $chairRows = $this->fetchScoresForMember($memberTaId, $dosenId);
+                    $chairExtracted = $this->extractSimpleScoresFromRows($chairRows, $components);
+                    $savedChairScores = $chairExtracted['scores'];
+                    if ($revisionNote === '') {
+                        $revisionNote = $chairExtracted['note'];
+                        if ($revisionNote === '') {
+                            $chairDraftNote = $this->fetchLatestDraftNote($memberTaId, $jadwalId, $dosenId);
+                            if ($chairDraftNote !== null) {
+                                $revisionNote = trim((string) $chairDraftNote['note']);
+                            }
+                        }
+                    }
+                }
 
                 foreach ($components as $component) {
                     $compId = (string) $component['id'];
                     $maxNilai = (float) $component['max_nilai'];
-                    $raw = isset($memberScores[$compId]) ? trim((string) $memberScores[$compId]) : '';
+                    $raw = isset($memberScores[$compId])
+                        ? trim((string) $memberScores[$compId])
+                        : (isset($savedChairScores[$compId]) ? (string) $savedChairScores[$compId] : '');
 
                     if ($raw === '') {
                         throw new RuntimeException(
@@ -851,11 +907,11 @@ class DosenPenilaianSkripsiModel
                 }
 
                 $oldStatus = (string) $lockedTa['status'];
-                if (in_array($oldStatus, self::LOCKED_POST_SKRIPSI_STATUSES, true)) {
-                    throw new RuntimeException('Penilaian tidak dapat difinalisasi karena salah satu mahasiswa sudah berstatus lulus atau tidak lulus.');
+                if ($oldStatus === 'tidak_lulus') {
+                    throw new RuntimeException('Penilaian tidak dapat difinalisasi karena salah satu mahasiswa sudah berstatus tidak lulus.');
                 }
-                if ($oldStatus !== 'sidang_skripsi') {
-                    throw new RuntimeException("Status tugas akhir mahasiswa ({$oldStatus}) tidak berada pada tahap sidang_skripsi.");
+                if (!in_array($oldStatus, ['sidang_skripsi', 'revisi_skripsi', 'lulus'], true)) {
+                    throw new RuntimeException("Status tugas akhir mahasiswa ({$oldStatus}) tidak valid untuk penetapan hasil sidang skripsi.");
                 }
                 $memberTahunId = (string) ($lockedTa['tahun_akademik_id'] ?: $schedule['tahun_akademik_id']);
                 $chairPengujiId = $this->syncExaminersForMember($memberTaId, $examiners, $dosenId);
@@ -874,27 +930,50 @@ class DosenPenilaianSkripsiModel
                 $totalScore = (float) $item['total_score'];
                 $totalSum = (float) ($item['total_sum'] ?? $totalScore);
                 $decision = (string) ($item['decision'] ?? '');
+                $confirmAction = '';
                 if ($totalSum < $minimumScore) {
                     $accepted = false;
                     $statusLabel = 'Tidak Diterima';
                     $newStatus = 'bimbingan_skripsi';
                     $keputusanFinal = 'Tidak Lulus';
                 } else {
-                    if ($decision === '') {
+                    $draftSnap = $this->getDraftSentSnapshotsByTask($jadwalId, [$memberTaId])[$memberTaId] ?? null;
+                    $confirmInfo = $draftSnap !== null
+                        ? $this->getStudentConfirmationForTask($memberTaId, (string) ($draftSnap['sent_at'] ?? ''))
+                        : (in_array($oldStatus, ['revisi_skripsi', 'lulus'], true) ? $this->getStudentConfirmationForTask($memberTaId) : null);
+
+                    if (($draftSnap === null && !in_array($oldStatus, ['revisi_skripsi', 'lulus'], true)) || ($confirmInfo === null && !in_array($oldStatus, ['revisi_skripsi', 'lulus'], true))) {
                         throw new RuntimeException(
-                            "Keputusan sidang (Lulus atau Lulus dengan Revisi) untuk mahasiswa {$memberRow['nama_lengkap']} wajib dipilih karena total nilai memenuhi batas minimum."
+                            "Mahasiswa {$memberRow['nama_lengkap']} belum mengonfirmasi draf hasil sidang. Kirim draf ke mahasiswa dari Halaman Draf dan tunggu konfirmasi Terima/Tolak sebelum menetapkan hasil akhir."
                         );
                     }
-                    if ($decision === 'Tidak Lulus') {
-                        throw new RuntimeException(
-                            "Total nilai akhir mahasiswa {$memberRow['nama_lengkap']} sudah memenuhi batas minimum kelulusan, sehingga keputusan harus Lulus atau Lulus dengan Revisi."
-                        );
+
+                    $confirmAction = $confirmInfo !== null ? strtolower(trim((string) ($confirmInfo['action'] ?? ''))) : 'terima';
+                    $draftDecision = $draftSnap !== null ? trim((string) ($draftSnap['keputusan_final'] ?? '')) : '';
+                    if ($decision === '' && $draftDecision !== '') {
+                        $decision = $draftDecision;
                     }
-                    $accepted = true;
-                    $statusLabel = 'Diterima';
-                    // Status tetap sidang_skripsi sebagai draf hingga mahasiswa mengonfirmasi Terima / Tolak hasil
-                    $newStatus = 'sidang_skripsi';
-                    $keputusanFinal = $decision === 'Lulus' ? 'Lulus' : 'Lulus dengan Revisi';
+
+                    if ($confirmAction === 'tolak') {
+                        $accepted = false;
+                        $statusLabel = 'Tidak Diterima';
+                        $newStatus = 'bimbingan_skripsi';
+                        $keputusanFinal = 'Tidak Lulus';
+                    } else {
+                        if ($decision === '' || $decision === 'Tidak Lulus') {
+                            $decision = $oldStatus === 'lulus' ? 'Lulus' : 'Lulus dengan Revisi';
+                        }
+                        $accepted = true;
+                        $statusLabel = 'Diterima';
+                        $keputusanFinal = $decision === 'Lulus' ? 'Lulus' : 'Lulus dengan Revisi';
+                        if ($oldStatus === 'lulus') {
+                            $newStatus = 'lulus';
+                        } elseif ($oldStatus === 'revisi_skripsi') {
+                            $newStatus = $keputusanFinal === 'Lulus' ? 'lulus' : 'revisi_skripsi';
+                        } else {
+                            $newStatus = $keputusanFinal === 'Lulus' ? 'lulus' : 'revisi_skripsi';
+                        }
+                    }
                 }
                 $bimbinganSebelum = $this->countAcceptedSkripsiBimbingan($memberTaId, $memberTahunId);
                 $minBimbinganBaru = $accepted ? null : ($bimbinganSebelum + 1);
@@ -902,24 +981,27 @@ class DosenPenilaianSkripsiModel
                 $updateTaStmt->execute([$newStatus, $memberTaId]);
 
                 $snapshotPayload = json_encode([
-                    'event'                 => 'session_closed',
-                    'jadwal_id'             => $jadwalId,
-                    'jadwal_ids'            => $linkedJadwalIds,
-                    'status'                => $statusLabel,
-                    'keputusan_final'       => $keputusanFinal,
-                    'total_score'           => $totalScore,
-                    'total_sum_4_assessors' => $item['total_sum'],
-                    'assessor_count'        => 4,
-                    'assessors'             => $item['assessors'],
-                    'minimum_score'         => $minimumScore,
-                    'max_score'             => $maxScore,
-                    'bimbingan_sebelum'     => $bimbinganSebelum,
-                    'min_bimbingan_baru'    => $minBimbinganBaru,
-                    'catatan_revisi'        => $item['revision_note'],
-                    'revisions'             => $item['revisions'],
-                    'scores'                => $item['scores'],
-                    'closed_by_dosen_id'    => $dosenId,
-                    'closed_at'             => $closedAtIso,
+                    'event'                       => 'session_closed',
+                    'jadwal_id'                   => $jadwalId,
+                    'jadwal_ids'                  => $linkedJadwalIds,
+                    'status'                      => $statusLabel,
+                    'keputusan_final'             => $keputusanFinal,
+                    'student_confirmation_action' => $confirmAction !== '' ? $confirmAction : null,
+                    'berita_acara_issued'         => true,
+                    'sk_status'                   => 'coming_soon',
+                    'total_score'                 => $totalScore,
+                    'total_sum_4_assessors'       => $item['total_sum'],
+                    'assessor_count'              => 4,
+                    'assessors'                   => $item['assessors'],
+                    'minimum_score'               => $minimumScore,
+                    'max_score'                   => $maxScore,
+                    'bimbingan_sebelum'           => $bimbinganSebelum,
+                    'min_bimbingan_baru'          => $minBimbinganBaru,
+                    'catatan_revisi'              => $item['revision_note'],
+                    'revisions'                   => $item['revisions'],
+                    'scores'                      => $item['scores'],
+                    'closed_by_dosen_id'          => $dosenId,
+                    'closed_at'                   => $closedAtIso,
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
                 $insertLogStmt->execute([
@@ -977,6 +1059,229 @@ class DosenPenilaianSkripsiModel
                 'minimum_score'   => $minimumScore,
                 'max_score'       => $maxScore,
             ];
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Mengirim draf hasil sidang skripsi (status, nilai akumulasi, dan catatan revisi)
+     * kepada mahasiswa yang memenuhi nilai minimum agar mahasiswa mengonfirmasi Terima / Tolak
+     * sebelum Ketua Penguji menetapkan hasil akhir dan menerbitkan Berita Acara / SK.
+     */
+    public function sendDraftToStudent(
+        string $jadwalId,
+        string $dosenId,
+        string $userId,
+        array $decisionsInput = []
+    ): array {
+        if (!Uuid::isValid($jadwalId) || !Uuid::isValid($dosenId) || !Uuid::isValid($userId)) {
+            throw new RuntimeException('Data penilaian tidak valid.');
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $schedule = $this->lockSchedule($jadwalId);
+            if ($schedule === null) {
+                throw new RuntimeException('Jadwal sidang skripsi tidak ditemukan.', 404);
+            }
+
+            $this->assertChairExaminer((string) $schedule['tugas_akhir_id'], $dosenId);
+
+            $logs = $this->getSessionLogs($jadwalId, (string) $schedule['tugas_akhir_id']);
+            if ($logs['closed_at'] !== null || !$this->toBool($schedule['jadwal_aktif'] ?? false)) {
+                throw new RuntimeException('Sesi sidang skripsi sudah ditutup sebelumnya.');
+            }
+            if ($logs['started_at'] === null) {
+                throw new RuntimeException('Sesi sidang skripsi belum dimulai.');
+            }
+
+            $rubrik = $this->fetchSkripsiRubrik((string) $schedule['tahun_akademik_id']);
+            $components = $rubrik !== null ? $this->fetchRubrikComponents((string) $rubrik['id']) : [];
+            if (empty($components)) {
+                throw new RuntimeException('Rubrik penilaian sidang skripsi belum memiliki komponen penilaian.');
+            }
+
+            $maxScore = $this->getNormalizedMaxScore($components);
+            $minSkripsiRaw = $schedule['min_skripsi'] ?? null;
+            $minimumScore = ($minSkripsiRaw !== null && $minSkripsiRaw !== '')
+                ? (float) $minSkripsiRaw
+                : round($maxScore * 0.8, 2);
+
+            $memberRows = $this->fetchSessionMembers($schedule, $jadwalId, false);
+            if (empty($memberRows)) {
+                throw new RuntimeException('Tidak ada mahasiswa terdaftar pada sesi sidang skripsi ini.');
+            }
+
+            $linkedJadwalIds = $this->getLinkedJadwalIds($jadwalId, array_column($memberRows, 'tugas_akhir_id'), $schedule);
+            $timezone = new DateTimeZone(self::TIMEZONE);
+            $sentAtIso = (new DateTimeImmutable('now', $timezone))->format('Y-m-d H:i:sP');
+
+            $insertLogStmt = $this->db->prepare("
+                INSERT INTO log_tugas_akhir (
+                    id, tugas_akhir_id, user_id, tipe, aktivitas,
+                    status_lama, status_baru, keterangan, created_at
+                ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+
+            $sentCount = 0;
+            foreach ($memberRows as $memberRow) {
+                $memberTaId = (string) $memberRow['tugas_akhir_id'];
+                $memberName = (string) $memberRow['nama_lengkap'];
+                $memberPanel = $this->fetchPanelAssessors($schedule, $memberTaId, $memberRow);
+                if (count($memberPanel) < 4) {
+                    throw new RuntimeException("Susunan 4 penilai untuk mahasiswa {$memberName} belum lengkap.");
+                }
+
+                $assessorSnapshots = [];
+                $revisionsList = [];
+                $sumFourScores = 0.0;
+                $componentSums = [];
+                foreach ($components as $comp) {
+                    $componentSums[(string) $comp['id']] = 0.0;
+                }
+
+                foreach ($memberPanel as $assessor) {
+                    $aDosenId = (string) $assessor['dosen_id'];
+                    $aPeran = (string) $assessor['peran'];
+                    $aNama = (string) $assessor['nama'];
+
+                    $aScoreRows = $this->fetchScoresForMember($memberTaId, $aDosenId);
+                    $extracted = $this->extractSimpleScoresFromRows($aScoreRows, $components);
+                    $aScoreMap = $extracted['scores'];
+                    $aNote = $extracted['note'];
+                    if ($aNote === '') {
+                        $draftNote = $this->fetchLatestDraftNote($memberTaId, $jadwalId, $aDosenId);
+                        if ($draftNote !== null) {
+                            $aNote = trim((string) $draftNote['note']);
+                        }
+                    }
+
+                    foreach ($components as $comp) {
+                        $cId = (string) $comp['id'];
+                        if (!isset($aScoreMap[$cId])) {
+                            throw new RuntimeException(
+                                "Penilaian dari {$aPeran} ({$aNama}) untuk mahasiswa {$memberName} belum lengkap. Keempat penilai wajib menyimpan seluruh komponen sebelum mengirim draf."
+                            );
+                        }
+                    }
+
+                    $aTotal = $this->calculateWeightedScore($components, $aScoreMap);
+                    $sumFourScores += $aTotal;
+
+                    $aParsedScores = [];
+                    foreach ($components as $comp) {
+                        $cId = (string) $comp['id'];
+                        $val = round((float) $aScoreMap[$cId], 2);
+                        $componentSums[$cId] += $val;
+                        $aParsedScores[$cId] = [
+                            'nama'          => (string) $comp['nama'],
+                            'parameter_uji' => $comp['parameter_uji'] ?? null,
+                            'skor'          => $val,
+                            'max_nilai'     => (int) $comp['max_nilai'],
+                        ];
+                    }
+
+                    $assessorSnapshots[] = [
+                        'dosen_id'       => $aDosenId,
+                        'nama'           => $aNama,
+                        'peran'          => $aPeran,
+                        'role_key'       => (string) ($assessor['role_key'] ?? ''),
+                        'is_chair'       => !empty($assessor['is_chair']),
+                        'total_score'    => $aTotal,
+                        'catatan_revisi' => $aNote,
+                        'scores'         => $aParsedScores,
+                    ];
+
+                    if ($aNote !== '') {
+                        $revisionsList[] = [
+                            'reviewer' => $aNama,
+                            'role'     => $aPeran,
+                            'note'     => $aNote,
+                        ];
+                    }
+                }
+
+                $sumFourScores = round($sumFourScores, 2);
+                if ($sumFourScores < $minimumScore) {
+                    continue;
+                }
+
+                $rawDecision = isset($decisionsInput[$memberTaId]) ? trim((string) $decisionsInput[$memberTaId]) : '';
+                if (!in_array($rawDecision, ['Lulus', 'Lulus dengan Revisi'], true)) {
+                    throw new RuntimeException(
+                        "Keputusan draf (Lulus atau Lulus dengan Revisi) untuk mahasiswa {$memberName} wajib dipilih sebelum dikirim ke mahasiswa."
+                    );
+                }
+
+                $finalAverageScore = round($sumFourScores / 4, 2);
+                $averagedScores = [];
+                foreach ($components as $comp) {
+                    $cId = (string) $comp['id'];
+                    $averagedScores[$cId] = [
+                        'nama'          => (string) $comp['nama'],
+                        'parameter_uji' => $comp['parameter_uji'] ?? null,
+                        'skor'          => round($componentSums[$cId] / 4, 2),
+                        'max_nilai'     => (int) $comp['max_nilai'],
+                    ];
+                }
+
+                $combinedRevisionText = implode("\n", array_map(
+                    static fn (array $r): string => '[' . $r['role'] . ' - ' . $r['reviewer'] . '] ' . $r['note'],
+                    $revisionsList
+                ));
+                $memberTahunId = (string) ($memberRow['tahun_akademik_id'] ?: $schedule['tahun_akademik_id']);
+                $bimbinganSebelum = $this->countAcceptedSkripsiBimbingan($memberTaId, $memberTahunId);
+
+                $draftPayload = json_encode([
+                    'event'                 => 'defense_draft_sent',
+                    'jadwal_id'             => $jadwalId,
+                    'jadwal_ids'            => $linkedJadwalIds,
+                    'status'                => 'Diterima',
+                    'keputusan_final'       => $rawDecision,
+                    'total_score'           => $finalAverageScore,
+                    'total_sum_4_assessors' => $sumFourScores,
+                    'assessor_count'        => 4,
+                    'assessors'             => $assessorSnapshots,
+                    'minimum_score'         => $minimumScore,
+                    'max_score'             => $maxScore,
+                    'bimbingan_sebelum'     => $bimbinganSebelum,
+                    'min_bimbingan_baru'    => null,
+                    'catatan_revisi'        => $combinedRevisionText,
+                    'revisions'             => $revisionsList,
+                    'scores'                => $averagedScores,
+                    'sent_by_dosen_id'      => $dosenId,
+                    'sent_at'               => $sentAtIso,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+                $insertLogStmt->execute([
+                    Uuid::uuid4()->toString(),
+                    $memberTaId,
+                    $userId,
+                    self::EVENT_DRAFT_SENT,
+                    'sidang_skripsi',
+                    'sidang_skripsi',
+                    $draftPayload,
+                ]);
+                $sentCount++;
+            }
+
+            if ($sentCount === 0) {
+                throw new RuntimeException('Seluruh mahasiswa memiliki nilai di bawah ambang minimum. Gunakan tombol Kirim Hasil (Tidak Lulus) langsung.');
+            }
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return ['success' => true, 'sent_count' => $sentCount];
         } catch (Throwable $e) {
             if (!$hasOuterTx && $this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -1061,6 +1366,9 @@ class DosenPenilaianSkripsiModel
         $closedSnapshots = $sessionClosed
             ? $this->getClosedSnapshotsByTask($jadwalId, array_column($memberRows, 'tugas_akhir_id'))
             : [];
+        $draftSentSnapshots = !$sessionClosed
+            ? $this->getDraftSentSnapshotsByTask($jadwalId, array_column($memberRows, 'tugas_akhir_id'))
+            : [];
 
         $rubrik = $this->fetchSkripsiRubrik((string) $schedule['tahun_akademik_id']);
         $components = $rubrik !== null ? $this->fetchRubrikComponents((string) $rubrik['id']) : [];
@@ -1073,7 +1381,9 @@ class DosenPenilaianSkripsiModel
         foreach ($memberRows as $index => $memberRow) {
             $mTaId = (string) $memberRow['tugas_akhir_id'];
             $mId = (string) $memberRow['mahasiswa_id'];
-            $snap = $closedSnapshots[$mTaId] ?? null;
+            $draftSnap = !$sessionClosed ? ($draftSentSnapshots[$mTaId] ?? null) : null;
+            $snap = $closedSnapshots[$mTaId] ?? $draftSnap;
+            $draftSent = $draftSnap !== null;
 
             $bimbinganSebelum = $snap !== null && isset($snap['bimbingan_sebelum'])
                 ? (int) $snap['bimbingan_sebelum']
@@ -1132,23 +1442,12 @@ class DosenPenilaianSkripsiModel
                 }
             }
 
-            $confirmSql = "
-                SELECT keterangan
-                FROM log_tugas_akhir
-                WHERE tugas_akhir_id = ? AND tipe = 'skripsi' AND keterangan LIKE '%\"event\":\"student_confirmation\"%'
-            ";
-            $confirmParams = [$mTaId];
-            if ($logs['closed_at'] !== null) {
-                $confirmSql .= ' AND created_at >= ?';
-                $confirmParams[] = $logs['closed_at'];
-            }
-            $confirmSql .= ' ORDER BY created_at DESC LIMIT 1';
-            $confirmStmt = $this->db->prepare($confirmSql);
-            $confirmStmt->execute($confirmParams);
-            $confirmRaw = $confirmStmt->fetchColumn();
-            $confirmDecoded = is_string($confirmRaw) ? json_decode($confirmRaw, true) : null;
-            $confirmationAction = is_array($confirmDecoded) ? strtolower(trim((string) ($confirmDecoded['action'] ?? ''))) : '';
-            $studentConfirmed = $confirmRaw !== false;
+            $confirmSince = $sessionClosed
+                ? $logs['closed_at']
+                : ($draftSnap !== null ? (string) ($draftSnap['sent_at'] ?? '') : null);
+            $confirmInfo = $this->getStudentConfirmationForTask($mTaId, $confirmSince !== '' ? $confirmSince : null);
+            $confirmationAction = $confirmInfo !== null ? strtolower(trim((string) ($confirmInfo['action'] ?? ''))) : '';
+            $studentConfirmed = $confirmInfo !== null;
 
             if ($studentConfirmed && $confirmationAction === 'tolak') {
                 $statusLabel = 'Tidak Diterima';
@@ -1159,6 +1458,10 @@ class DosenPenilaianSkripsiModel
                 'id'                    => $mId,
                 'tugas_akhir_id'        => $mTaId,
                 'status_ta'             => (string) ($memberRow['status_ta'] ?? ''),
+                'draft_sent'            => $draftSent,
+                'session_closed'        => $sessionClosed,
+                'berita_acara_issued'   => $sessionClosed,
+                'sk_status'             => $sessionClosed ? 'coming_soon' : null,
                 'student_confirmed'     => $studentConfirmed,
                 'confirmation_action'   => $confirmationAction,
                 'storage_index'         => (string) $index,
@@ -2223,6 +2526,79 @@ class DosenPenilaianSkripsiModel
         return $snapshots;
     }
 
+    private function getDraftSentSnapshotsByTask(string $jadwalId, array $taskIds): array
+    {
+        $validTaskIds = array_values(array_filter($taskIds, static fn ($id) => is_string($id) && Uuid::isValid($id)));
+        if (empty($validTaskIds)) {
+            return [];
+        }
+
+        $linkedIds = $this->getLinkedJadwalIds($jadwalId);
+        $placeholders = implode(',', array_fill(0, count($validTaskIds), '?'));
+        $stmt = $this->db->prepare("
+            SELECT tugas_akhir_id, keterangan, created_at
+            FROM log_tugas_akhir
+            WHERE tipe = 'skripsi'
+              AND aktivitas = ?
+              AND tugas_akhir_id IN ($placeholders)
+            ORDER BY created_at DESC
+        ");
+        $stmt->execute(array_merge([self::EVENT_DRAFT_SENT], $validTaskIds));
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $snapshots = [];
+        foreach ($rows as $row) {
+            $tId = (string) $row['tugas_akhir_id'];
+            if (isset($snapshots[$tId])) {
+                continue;
+            }
+            $payload = json_decode((string) ($row['keterangan'] ?? ''), true);
+            if (is_array($payload) && $this->payloadMatchesJadwalIds($payload, $linkedIds)) {
+                if (empty($payload['sent_at'])) {
+                    $payload['sent_at'] = (string) $row['created_at'];
+                }
+                $snapshots[$tId] = $payload;
+            }
+        }
+
+        return $snapshots;
+    }
+
+    private function getStudentConfirmationForTask(string $tugasAkhirId, ?string $sinceTimestamp = null): ?array
+    {
+        if (!Uuid::isValid($tugasAkhirId)) {
+            return null;
+        }
+
+        $sql = "
+            SELECT keterangan, created_at
+            FROM log_tugas_akhir
+            WHERE tugas_akhir_id = ?
+              AND tipe = 'skripsi'
+              AND keterangan LIKE '%\"event\":\"student_confirmation\"%'
+        ";
+        $params = [$tugasAkhirId];
+        if ($sinceTimestamp !== null && trim($sinceTimestamp) !== '') {
+            $sql .= ' AND created_at >= ?';
+            $params[] = $sinceTimestamp;
+        }
+        $sql .= ' ORDER BY created_at DESC LIMIT 1';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return null;
+        }
+
+        $decoded = json_decode((string) ($row['keterangan'] ?? ''), true);
+        if (!is_array($decoded)) {
+            return null;
+        }
+        $decoded['created_at'] = (string) $row['created_at'];
+        return $decoded;
+    }
+
     private function fetchScoresForMember(string $tugasAkhirId, ?string $chairDosenId): array
     {
         if (!Uuid::isValid($tugasAkhirId)) {
@@ -2539,18 +2915,19 @@ class DosenPenilaianSkripsiModel
                 return ['success' => false, 'message' => "Konfirmasi hasil sidang tidak dapat dilakukan pada status tugas akhir saat ini ({$statusLama})."];
             }
 
-            // 4. Validasi status penutupan sidang skripsi oleh dewan penguji
+            // 4. Validasi status draf / penutupan sidang skripsi oleh dewan penguji
             $logStmt = $this->db->prepare("
                 SELECT aktivitas, created_at, keterangan
                 FROM log_tugas_akhir
                 WHERE tugas_akhir_id = ?
                   AND tipe = 'skripsi'
-                  AND aktivitas IN (?, ?)
+                  AND aktivitas IN (?, ?, ?)
                 ORDER BY created_at DESC
                 LIMIT 1
             ");
             $logStmt->execute([
                 $tugasAkhirId,
+                self::EVENT_DRAFT_SENT,
                 self::EVENT_RESULT_ACCEPTED,
                 self::EVENT_RESULT_REJECTED,
             ]);
@@ -2560,8 +2937,10 @@ class DosenPenilaianSkripsiModel
                 if (!$hasOuterTx && $this->db->inTransaction()) {
                     $this->db->rollBack();
                 }
-                return ['success' => false, 'message' => 'Sesi sidang skripsi belum ditutup atau hasil penilaian belum disahkan oleh dewan penguji.'];
+                return ['success' => false, 'message' => 'Draf hasil sidang skripsi belum dikirim oleh Ketua Penguji.'];
             }
+
+            $isDraftConfirmation = ((string) $closureLog['aktivitas'] === self::EVENT_DRAFT_SENT);
 
             $dupConfirmStmt = $this->db->prepare("
                 SELECT 1
@@ -2580,25 +2959,37 @@ class DosenPenilaianSkripsiModel
                 return ['success' => false, 'message' => 'Hasil sidang skripsi untuk sesi ini sudah dikonfirmasi sebelumnya.'];
             }
 
-            // Jika mahasiswa ingin menerima hasil, pastikan keputusan penguji adalah Diterima (bukan Tidak Diterima)
-            if ($actionType === 'terima' && $closureLog['aktivitas'] !== self::EVENT_RESULT_ACCEPTED) {
+            // Jika mahasiswa ingin menerima hasil, pastikan keputusan penguji adalah Diterima / Draf Dikirim (bukan Tidak Diterima)
+            if ($actionType === 'terima' && !in_array($closureLog['aktivitas'], [self::EVENT_DRAFT_SENT, self::EVENT_RESULT_ACCEPTED], true)) {
                 if (!$hasOuterTx && $this->db->inTransaction()) {
                     $this->db->rollBack();
                 }
                 return ['success' => false, 'message' => 'Anda tidak dapat menerima hasil karena sidang skripsi dinyatakan Tidak Diterima oleh dewan penguji.'];
             }
 
-            // 5. Tentukan status baru & aktivitas log berdasarkan keputusan_final dari dewan penguji
+            // 5. Tentukan status baru & aktivitas log berdasarkan apakah masih tahap draf atau sudah ditutup
             $closureData = json_decode((string) ($closureLog['keterangan'] ?? ''), true);
             $keputusanFinal = is_array($closureData) ? trim((string) ($closureData['keputusan_final'] ?? '')) : '';
-            if ($keputusanFinal === '' && $closureLog['aktivitas'] === self::EVENT_RESULT_ACCEPTED) {
+            if ($keputusanFinal === '' && in_array($closureLog['aktivitas'], [self::EVENT_DRAFT_SENT, self::EVENT_RESULT_ACCEPTED], true)) {
                 $hasAnyRevisions = is_array($closureData) && (!empty($closureData['revisions']) || trim((string) ($closureData['catatan_revisi'] ?? '')) !== '');
                 $keputusanFinal = $hasAnyRevisions ? 'Lulus dengan Revisi' : 'Lulus';
             }
 
             $requiresRevisi = false;
             $confirmedKeputusan = $keputusanFinal;
-            if ($actionType === 'terima') {
+            if ($isDraftConfirmation) {
+                // Tahap draf: simpan konfirmasi mahasiswa, status tetap sidang_skripsi hingga Ketua Penguji menetapkan hasil akhir
+                $statusBaru = 'sidang_skripsi';
+                if ($actionType === 'terima') {
+                    $confirmedKeputusan = $keputusanFinal === 'Lulus' ? 'Lulus' : 'Lulus dengan Revisi';
+                    $aktivitas = "Mahasiswa menerima draf hasil ({$confirmedKeputusan})";
+                    $flashMsg = 'Konfirmasi penerimaan draf berhasil dikirim. Menunggu Ketua Penguji menetapkan hasil akhir dan menerbitkan Berita Acara.';
+                } else {
+                    $confirmedKeputusan = 'Tidak Lulus';
+                    $aktivitas = 'Mahasiswa menolak draf hasil sidang (Tidak Lulus)';
+                    $flashMsg = 'Penolakan draf berhasil dikirim. Menunggu Ketua Penguji menetapkan hasil akhir (Tidak Lulus) dan menerbitkan Berita Acara.';
+                }
+            } elseif ($actionType === 'terima') {
                 if ($keputusanFinal === 'Lulus') {
                     $statusBaru = 'lulus';
                     $confirmedKeputusan = 'Lulus';
@@ -2630,16 +3021,18 @@ class DosenPenilaianSkripsiModel
                 $deactivateJadwal->execute([$tugasAkhirId]);
             }
 
-            // 6. Update status tugas akhir
-            $updStmt = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-            $updStmt->execute([$statusBaru, $tugasAkhirId]);
+            // 6. Update status tugas akhir jika berubah
+            if ($statusBaru !== $statusLama) {
+                $updStmt = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+                $updStmt->execute([$statusBaru, $tugasAkhirId]);
+            }
 
             // 7. Catat ke log_tugas_akhir
             $confirmPayload = json_encode([
                 'event'                  => 'student_confirmation',
                 'action'                 => $actionType,
                 'keputusan_final'        => $confirmedKeputusan,
-                'berita_acara_sk_issued' => true,
+                'berita_acara_sk_issued' => !$isDraftConfirmation,
                 'message'                => $aktivitas,
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 

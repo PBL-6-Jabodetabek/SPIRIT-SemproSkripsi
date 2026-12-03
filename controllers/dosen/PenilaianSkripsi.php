@@ -114,22 +114,122 @@ class PenilaianSkripsi
             'components'            => $gradingData['components'],
             'isChair'               => $gradingData['isChair'],
             'examinerRoleLabel'     => $gradingData['examinerRoleLabel'],
-            'loggedInDosenId'       => $gradingData['loggedInDosenId'],
-            'activeAssessorDosenId' => $gradingData['activeAssessorDosenId'],
-            'activeAssessor'        => $gradingData['activeAssessor'],
-            'isViewingOwn'          => $gradingData['isViewingOwn'],
-            'isStarted'             => $gradingData['isStarted'],
-            'isClosed'              => $gradingData['isClosed'],
-            'canStart'              => $gradingData['canStart'],
-            'timeReached'           => $gradingData['timeReached'],
-            'viewDelaySeconds'      => $gradingData['viewDelaySeconds'],
-            'delayPending'          => $gradingData['delayPending'],
-            'delayRemainingSeconds' => $gradingData['delayRemainingSeconds'],
-            'baseActionUrl'         => BASE_URL . '/dosen/skripsi/penjadwalan/' . rawurlencode($id) . '/nilai',
-            'success'               => Auth::pullFlash('success'),
-            'error'                 => Auth::pullFlash('error'),
-            'currentUser'           => Auth::user(),
+            'loggedInDosenId'           => $gradingData['loggedInDosenId'],
+            'activeAssessorDosenId'     => $gradingData['activeAssessorDosenId'],
+            'activeAssessor'            => $gradingData['activeAssessor'],
+            'isViewingOwn'              => $gradingData['isViewingOwn'],
+            'isStarted'                 => $gradingData['isStarted'],
+            'isClosed'                  => $gradingData['isClosed'],
+            'canStart'                  => $gradingData['canStart'],
+            'timeReached'               => $gradingData['timeReached'],
+            'viewDelaySeconds'          => $gradingData['viewDelaySeconds'],
+            'delayPending'              => $gradingData['delayPending'],
+            'delayRemainingSeconds'     => $gradingData['delayRemainingSeconds'],
+            'draftSentToAny'            => !empty($gradingData['draftSentToAny']),
+            'hasPassingMember'          => !empty($gradingData['hasPassingMember']),
+            'allDraftEligibleConfirmed' => !empty($gradingData['allDraftEligibleConfirmed']),
+            'baseActionUrl'             => BASE_URL . '/dosen/skripsi/penjadwalan/' . rawurlencode($id) . '/nilai',
+            'success'                   => Auth::pullFlash('success'),
+            'error'                     => Auth::pullFlash('error'),
+            'currentUser'               => Auth::user(),
         ]);
+    }
+
+    /**
+     * Halaman Draf Akumulasi Hasil Sidang Skripsi (transparansi 4 penilai & gerbang konfirmasi mahasiswa).
+     * GET /dosen/skripsi/penjadwalan/{id}/nilai/draf
+     */
+    public function draft(string $id): void
+    {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $gradingData = $this->model->getGradingSession($id, $this->dosenId, null);
+        if ($gradingData === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        if (empty($gradingData['authorized'])) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            return;
+        }
+
+        $allMembersAssessorsFilled = !empty($gradingData['session']['members']);
+        foreach ((array) ($gradingData['session']['members'] ?? []) as $mItem) {
+            if (empty($mItem['all_assessors_filled'])) {
+                $allMembersAssessorsFilled = false;
+                break;
+            }
+        }
+
+        if (empty($gradingData['isClosed']) && !$allMembersAssessorsFilled) {
+            Auth::flash('error', 'Halaman Draf Hasil Sidang baru dapat dibuka setelah keempat penilai (Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing) menyimpan seluruh komponen penilaian.');
+            header('Location: ' . BASE_URL . '/dosen/skripsi/penjadwalan/' . rawurlencode($id) . '/nilai');
+            exit;
+        }
+
+        $this->load->view('views/dosen/penilaian-skripsi/draft.php', [
+            'session'                   => $gradingData['session'],
+            'components'                => $gradingData['components'],
+            'isChair'                   => $gradingData['isChair'],
+            'examinerRoleLabel'         => $gradingData['examinerRoleLabel'],
+            'loggedInDosenId'           => $gradingData['loggedInDosenId'],
+            'isStarted'                 => $gradingData['isStarted'],
+            'isClosed'                  => $gradingData['isClosed'],
+            'draftSentToAny'            => !empty($gradingData['draftSentToAny']),
+            'hasPassingMember'          => !empty($gradingData['hasPassingMember']),
+            'allDraftEligibleConfirmed' => !empty($gradingData['allDraftEligibleConfirmed']),
+            'baseActionUrl'             => BASE_URL . '/dosen/skripsi/penjadwalan/' . rawurlencode($id) . '/nilai',
+            'success'                   => Auth::pullFlash('success'),
+            'error'                     => Auth::pullFlash('error'),
+            'currentUser'               => Auth::user(),
+        ]);
+    }
+
+    /**
+     * Mengirim draf hasil sidang (nilai >= minimum) ke mahasiswa untuk dikonfirmasi (Terima / Tolak).
+     * POST /dosen/skripsi/penjadwalan/{id}/nilai/kirim-draf
+     */
+    public function sendDraft(string $id): void
+    {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $userId = (string) (Auth::user()['id'] ?? '');
+        $redirectTo = BASE_URL . '/dosen/skripsi/penjadwalan/' . rawurlencode($id) . '/nilai/draf';
+        $decisionsInput = is_array($_POST['keputusan_final'] ?? null) ? $_POST['keputusan_final'] : [];
+
+        try {
+            $this->model->sendDraftToStudent($id, $this->dosenId, $userId, $decisionsInput);
+            Auth::flash('success', 'Draf status, penilaian, dan catatan revisi berhasil dikirim ke mahasiswa. Menunggu konfirmasi mahasiswa (Terima / Tolak) sebelum penetapan akhir.');
+        } catch (RuntimeException $e) {
+            if ($e->getCode() === 404) {
+                http_response_code(404);
+                require __DIR__ . '/../../views/errors/404.php';
+                return;
+            }
+            if ($e->getCode() === 403) {
+                http_response_code(403);
+                require __DIR__ . '/../../views/errors/403.php';
+                return;
+            }
+            Auth::flash('error', $e->getMessage());
+        } catch (Throwable $e) {
+            error_log('PenilaianSkripsi::sendDraft error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal mengirim draf hasil sidang ke mahasiswa.');
+        }
+
+        header('Location: ' . $redirectTo);
+        exit;
     }
 
     /**
@@ -230,7 +330,8 @@ class PenilaianSkripsi
         }
 
         $userId = (string) (Auth::user()['id'] ?? '');
-        $redirectTo = BASE_URL . '/dosen/skripsi/penjadwalan/' . rawurlencode($id) . '/nilai';
+        $fromDraft = !empty($_POST['from_draft']);
+        $redirectTo = BASE_URL . '/dosen/skripsi/penjadwalan/' . rawurlencode($id) . ($fromDraft ? '/nilai/draf' : '/nilai');
 
         $scoresInput = is_array($_POST['scores'] ?? null) ? $_POST['scores'] : [];
         $revisionsInput = is_array($_POST['revision'] ?? null) ? $_POST['revision'] : [];
@@ -238,7 +339,7 @@ class PenilaianSkripsi
 
         try {
             $result = $this->model->closeSession($id, $this->dosenId, $userId, $scoresInput, $revisionsInput, $decisionsInput);
-            $msg = 'Sesi sidang skripsi berhasil ditutup. Nilai akhir telah difinalisasi dan dikirimkan ke mahasiswa.';
+            $msg = 'Hasil sidang skripsi resmi ditetapkan. Berita Acara telah dikirimkan secara otomatis ke mahasiswa (Surat Keputusan segera hadir).';
             Auth::flash('success', $msg);
         } catch (RuntimeException $e) {
             if ($e->getCode() === 404) {

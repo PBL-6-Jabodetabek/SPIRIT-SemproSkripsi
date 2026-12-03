@@ -391,6 +391,30 @@ class AdminPenilaianSkripsiModel
                 }
             }
 
+            if ($isClosed && empty($snapshot['updated_at'])) {
+                $confirmSql = "
+                    SELECT keterangan
+                    FROM log_tugas_akhir
+                    WHERE tugas_akhir_id = ?
+                      AND tipe = 'skripsi'
+                      AND keterangan LIKE '%\"event\":\"student_confirmation\"%'
+                ";
+                $confirmParams = [$mTaId];
+                if ($closedAt !== null) {
+                    $confirmSql .= ' AND created_at >= ?';
+                    $confirmParams[] = $closedAt;
+                }
+                $confirmSql .= ' ORDER BY created_at DESC LIMIT 1';
+                $confirmStmt = $this->db->prepare($confirmSql);
+                $confirmStmt->execute($confirmParams);
+                $confirmRaw = $confirmStmt->fetchColumn();
+                $confirmDecoded = is_string($confirmRaw) ? json_decode($confirmRaw, true) : null;
+                if (is_array($confirmDecoded) && strtolower(trim((string) ($confirmDecoded['action'] ?? ''))) === 'tolak') {
+                    $statusHasil = 'Tidak Diterima';
+                    $keputusanFinal = 'Tidak Lulus';
+                }
+            }
+
             $members[] = [
                 'mahasiswa_id'          => (string) $memberRow['mahasiswa_id'],
                 'tugas_akhir_id'        => $mTaId,

@@ -645,40 +645,44 @@ $currentMember = $displayMembers[0];
                     </button>
                 </div>
 
-                <!-- TOMBOL KIRIM HASIL (HANYA MUNCUL JIKA KETUA PENGUJI) -->
-                <?php if ($isChair): ?>
-                    <?php
-                    $allMembersAssessorsFilled = !empty($displayMembers);
-                    foreach ($displayMembers as $mItem) {
-                        if (empty($mItem['all_assessors_filled'])) {
-                            $allMembersAssessorsFilled = false;
-                            break;
-                        }
+                <!-- TOMBOL HALAMAN DRAF AKUMULASI (SETELAH 4 PENILAI MENGISI NILAI) -->
+                <?php
+                $allMembersAssessorsFilled = !empty($displayMembers);
+                foreach ($displayMembers as $mItem) {
+                    if (empty($mItem['all_assessors_filled'])) {
+                        $allMembersAssessorsFilled = false;
+                        break;
                     }
-                    $canCloseSession = $canGrade && $allMembersAssessorsFilled;
-                    ?>
-                    <div class="border-t border-slate-100 pt-5 space-y-3">
-                        <p class="text-xs text-slate-500">
-                            <?= $allMembersAssessorsFilled
-                                ? ('Pastikan nilai dan keputusan sidang untuk ' . ($isGroup ? 'masing-masing mahasiswa' : 'mahasiswa') . ' sudah ditetapkan sebelum menutup sesi.')
-                                : 'Tombol akan aktif setelah keempat penilai (Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing) menyimpan seluruh komponen penilaiannya.' ?>
-                        </p>
+                }
+                ?>
+                <div class="border-t border-slate-100 pt-5 space-y-3">
+                    <p class="text-xs text-slate-500">
+                        <?= $allMembersAssessorsFilled || $isClosed
+                            ? 'Keempat penilai telah mengisi seluruh komponen penilaian. Lanjutkan ke Halaman Draf Hasil Sidang untuk melihat akumulasi nilai dan proses penetapan hasil.'
+                            : 'Halaman Draf Hasil Sidang akan aktif setelah keempat penilai (Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing) menyimpan seluruh komponen penilaiannya.' ?>
+                    </p>
 
-                        <!-- Tombol Kirim Hasil & Tutup Sidang (bg-emerald-600) -->
-                        <button
-                            type="submit"
-                            formaction="<?= $escape($baseActionUrl . '/tutup') ?>"
-                            <?= $canCloseSession ? '' : 'disabled' ?>
-                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
+                    <?php if ($allMembersAssessorsFilled || $isClosed): ?>
+                        <a
+                            href="<?= $escape($baseActionUrl . '/draf') ?>"
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-primary-light"
                         >
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M22 2 11 13"></path>
                                 <path d="m22 2-7 20-4-9-9-4 20-7z"></path>
                             </svg>
-                            Kirim Hasil &amp; Tutup Sidang
+                            <span><?= $isChair ? ($isClosed ? 'Lihat Rekap Draf &amp; Hasil Akhir' : 'Lanjut ke Halaman Draf Hasil Sidang') : 'Lihat Draf Akumulasi Nilai' ?></span>
+                        </a>
+                    <?php else: ?>
+                        <button
+                            type="button"
+                            disabled
+                            class="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-3 text-sm font-bold text-slate-500"
+                        >
+                            <span>Menunggu 4 Penilai Lengkap</span>
                         </button>
-                    </div>
-                <?php endif; ?>
+                    <?php endif; ?>
+                </div>
 
                 <?php if ($isClosed): ?>
                     <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center">
