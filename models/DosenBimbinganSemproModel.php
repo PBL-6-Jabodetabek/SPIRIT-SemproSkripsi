@@ -36,13 +36,17 @@ class DosenBimbinganSemproModel
             $params[] = '%' . $filters['nama'] . '%';
             $params[] = '%' . $filters['nama'] . '%';
         }
-        if (($filters['tanggal'] ?? '') !== '') {
+        $rawTanggal = trim((string) ($filters['tanggal'] ?? ''));
+        $tanggalObj = $rawTanggal !== '' ? \DateTimeImmutable::createFromFormat('!Y-m-d', $rawTanggal) : false;
+        if ($tanggalObj instanceof \DateTimeImmutable && $tanggalObj->format('Y-m-d') === $rawTanggal) {
             $sql .= ' AND DATE(b.tanggal_bimbingan) = ?';
-            $params[] = $filters['tanggal'];
+            $params[] = $rawTanggal;
         }
-        if (($filters['tahapan'] ?? '') !== '') {
+        $rawTahapan = trim((string) ($filters['tahapan'] ?? ''));
+        $tahapanInt = $rawTahapan !== '' ? filter_var($rawTahapan, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+        if ($tahapanInt !== false) {
             $sql .= ' AND b.tahapan = ?';
-            $params[] = $filters['tahapan'];
+            $params[] = (int) $tahapanInt;
         }
         $sql .= ' ORDER BY b.tanggal_bimbingan DESC, b.created_at DESC';
         $stmt = $this->db->prepare($sql);

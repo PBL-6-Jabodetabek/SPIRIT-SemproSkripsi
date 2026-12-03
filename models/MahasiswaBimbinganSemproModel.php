@@ -181,38 +181,78 @@ class MahasiswaBimbinganSemproModel
      */
     public function create(array $data): string
     {
-        $id = Uuid::uuid4()->toString();
-        $stmt = $this->db->prepare("
-            INSERT INTO bimbingan (
-                id,
-                pembimbing_id,
-                tugas_akhir_id,
-                tahun_akademik_id,
-                tahapan,
-                status,
-                tipe,
-                tanggal_bimbingan,
-                lokasi,
-                tujuan,
-                hasil,
-                biaya,
-                created_at
-            ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-        ");
-        $stmt->execute([
-            $id,
-            $data['pembimbing_id'],
-            $data['tugas_akhir_id'],
-            $data['tahun_akademik_id'],
-            $data['tahapan'],
-            $data['tipe'],
-            $data['tanggal_bimbingan'],
-            $data['lokasi'],
-            $data['tujuan'],
-            $data['hasil'],
-            $data['biaya'],
-        ]);
-        return $id;
+        $taId = (string) ($data['tugas_akhir_id'] ?? '');
+        $tipe = (string) ($data['tipe'] ?? 'sempro');
+        if (!Uuid::isValid($taId)) {
+            throw new \InvalidArgumentException('Tugas akhir tidak valid.');
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $lockStmt = $this->db->prepare('SELECT id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
+            $lockStmt->execute([$taId]);
+            if (!$lockStmt->fetch(PDO::FETCH_ASSOC)) {
+                throw new \RuntimeException('Tugas akhir tidak ditemukan.');
+            }
+
+            $pendingStmt = $this->db->prepare("
+                SELECT id FROM bimbingan
+                WHERE tugas_akhir_id = ? AND tipe = ? AND status != 'diterima' AND deleted_at IS NULL
+                LIMIT 1
+            ");
+            $pendingStmt->execute([$taId, $tipe]);
+            if ($pendingStmt->fetch(PDO::FETCH_ASSOC)) {
+                throw new \RuntimeException('Masih terdapat pengajuan bimbingan yang belum diterima.');
+            }
+
+            $tahapan = $this->getNextTahapan($taId, $tipe);
+            $id = Uuid::uuid4()->toString();
+            $stmt = $this->db->prepare("
+                INSERT INTO bimbingan (
+                    id,
+                    pembimbing_id,
+                    tugas_akhir_id,
+                    tahun_akademik_id,
+                    tahapan,
+                    status,
+                    tipe,
+                    tanggal_bimbingan,
+                    lokasi,
+                    tujuan,
+                    hasil,
+                    biaya,
+                    created_at
+                ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+            $stmt->execute([
+                $id,
+                $data['pembimbing_id'],
+                $taId,
+                $data['tahun_akademik_id'],
+                $tahapan,
+                $tipe,
+                $data['tanggal_bimbingan'],
+                $data['lokasi'],
+                $data['tujuan'],
+                $data['hasil'],
+                $data['biaya'],
+            ]);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return $id;
+        } catch (\Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**
