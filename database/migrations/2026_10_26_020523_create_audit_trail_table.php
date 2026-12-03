@@ -6,7 +6,7 @@ return new class {
         $pdo->exec('
             CREATE TABLE audit_trail (
                 id UUID NOT NULL,
-                user_id UUID NOT NULL,
+                user_id UUID DEFAULT NULL,
                 action VARCHAR(50) NOT NULL,
                 table_name VARCHAR(50) NOT NULL,
                 new_data TEXT NOT NULL,
