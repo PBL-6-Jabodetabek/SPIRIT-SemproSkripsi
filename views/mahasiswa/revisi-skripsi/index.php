@@ -189,9 +189,6 @@ $initials = static function (string $name): string {
                         <h2 id="status-pengajuan-heading" class="text-base font-bold text-slate-800">Status Pengajuan Revisi Anda</h2>
                         <p class="mt-0.5 text-xs text-slate-500">
                             Diajukan pada: <?= $escape($revisi['tanggal_submit'] ?? '-') ?>
-                            <?php if (!empty($revisi['deadline_formatted']) && $revisi['deadline_formatted'] !== '-'): ?>
-                                · Batas waktu: <span class="font-semibold text-slate-700"><?= $escape($revisi['deadline_formatted']) ?></span>
-                            <?php endif; ?>
                         </p>
                     </div>
                     <span class="inline-flex items-center rounded-lg border px-3 py-1 text-xs font-semibold <?= $escape($revisi['status_badge'] ?? 'border-slate-200 bg-slate-100 text-slate-700') ?>">

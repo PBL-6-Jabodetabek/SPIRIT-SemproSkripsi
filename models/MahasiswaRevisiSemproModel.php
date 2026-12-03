@@ -189,7 +189,6 @@ class MahasiswaRevisiSemproModel
             $row['status_code']  = 'menunggu_review';
         }
 
-        $row['deadline_formatted'] = !empty($row['deadline']) ? date('d F Y H:i', strtotime((string) $row['deadline'])) : '-';
         $row['tanggal_submit'] = !empty($row['created_at']) ? date('d F Y H:i', strtotime((string) $row['created_at'])) : '-';
 
         return $row;
@@ -250,9 +249,9 @@ class MahasiswaRevisiSemproModel
                 $revisiId = Uuid::uuid4()->toString();
                 $insStmt = $this->db->prepare("
                     INSERT INTO revisi_sempro (
-                        id, dosen_id, tugas_akhir_id, status, catatan, catatan_dosen, deadline, file_path, created_at
+                        id, dosen_id, tugas_akhir_id, status, catatan, catatan_dosen, file_path, created_at
                     ) VALUES (
-                        ?, ?, ?, FALSE, ?, NULL, CURRENT_TIMESTAMP + INTERVAL '14 days', ?, CURRENT_TIMESTAMP
+                        ?, ?, ?, FALSE, ?, NULL, ?, CURRENT_TIMESTAMP
                     )
                 ");
                 $insStmt->execute([$revisiId, $dosenId, $tugasAkhirId, $catatan, $filePath]);

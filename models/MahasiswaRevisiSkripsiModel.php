@@ -465,7 +465,6 @@ class MahasiswaRevisiSkripsiModel
             $primary['status_code']  = 'menunggu_review';
         }
 
-        $primary['deadline_formatted'] = !empty($primary['deadline']) ? date('d F Y H:i', strtotime((string) $primary['deadline'])) : '-';
         $primary['tanggal_submit'] = !empty($primary['created_at']) ? date('d F Y H:i', strtotime((string) $primary['created_at'])) : '-';
 
         return $primary;
@@ -513,9 +512,9 @@ class MahasiswaRevisiSkripsiModel
             ');
             $insStmt = $this->db->prepare("
                 INSERT INTO revisi_skripsi (
-                    id, dosen_id, tugas_akhir_id, status, catatan, deadline, created_at
+                    id, dosen_id, tugas_akhir_id, status, catatan, created_at
                 ) VALUES (
-                    ?, ?, ?, FALSE, ?, CURRENT_TIMESTAMP + INTERVAL '14 days', CURRENT_TIMESTAMP
+                    ?, ?, ?, FALSE, ?, CURRENT_TIMESTAMP
                 )
             ");
 

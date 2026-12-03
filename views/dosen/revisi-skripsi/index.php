@@ -10,9 +10,6 @@ $students = [];
 if (!empty($revisiList) && is_array($revisiList)) {
     foreach ($revisiList as $item) {
         $isAccepted = !empty($item['revisi_status']);
-        $deadlineText = !empty($item['deadline'])
-            ? date('d M Y', strtotime((string) $item['deadline']))
-            : '-';
 
         $students[] = [
             'id'                      => (string) ($item['revisi_id'] ?? ($item['id'] ?? '')),
@@ -24,7 +21,6 @@ if (!empty($revisiList) && is_array($revisiList)) {
             'status_revisi'           => (string) ($item['status_label'] ?? ($isAccepted ? 'Diterima' : 'Menunggu Review')),
             'status_badge'            => (string) ($item['status_badge'] ?? ($isAccepted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800')),
             'is_accepted'             => $isAccepted,
-            'deadline'                => $deadlineText,
             'peran_label'             => (string) ($item['peran_label'] ?? 'Dosen'),
             'is_pembimbing'           => !empty($item['is_pembimbing']),
             'is_rejected'             => !empty($item['is_rejected']),
@@ -142,7 +138,6 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4">
                                     <p class="font-bold text-slate-800"><?= $escape($row['tanggal_sidang']) ?></p>
-                                    <p class="text-slate-500 mt-0.5">Batas: <span class="text-red-700 font-semibold"><?= $escape($row['deadline']) ?></span></p>
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4">
                                     <span class="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $escape($row['status_badge']) ?>">

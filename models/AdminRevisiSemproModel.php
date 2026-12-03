@@ -29,7 +29,6 @@ class AdminRevisiSemproModel
                    r.status AS revisi_status,
                    r.catatan AS catatan_mahasiswa,
                    r.catatan_dosen,
-                   r.deadline,
                    r.file_path,
                    r.created_at AS tanggal_pengajuan,
                    ta.judul AS judul_proposal,
@@ -110,7 +109,6 @@ class AdminRevisiSemproModel
             );
             $row['file_url'] = $this->buildFileUrl($row['file_path'] ?? null);
             $row['tanggal_format'] = !empty($row['tanggal_pengajuan']) ? date('d M Y H:i', strtotime((string) $row['tanggal_pengajuan'])) : '-';
-            $row['deadline_format'] = !empty($row['deadline']) ? date('d M Y H:i', strtotime((string) $row['deadline'])) : '-';
 
             $result[] = $row;
         }
@@ -215,7 +213,6 @@ class AdminRevisiSemproModel
         $catatanDosen = trim((string) ($data['catatan_dosen'] ?? ''));
         $status       = !empty($data['status']) && ($data['status'] === '1' || $data['status'] === true);
         $filePath     = trim((string) ($data['file_path'] ?? ''));
-        $deadlineRaw  = trim((string) ($data['deadline'] ?? ''));
 
         if (!Uuid::isValid($tugasAkhirId) || !Uuid::isValid($dosenId)) {
             throw new InvalidArgumentException('Tugas akhir dan dosen pembimbing wajib dipilih.');
@@ -225,7 +222,6 @@ class AdminRevisiSemproModel
             $filePath = 'mahasiswa/revisi-sempro/draft_' . time() . '.pdf';
         }
 
-        $deadline = !empty($deadlineRaw) ? date('Y-m-d H:i:s', strtotime($deadlineRaw)) : date('Y-m-d H:i:s', strtotime('+14 days'));
         $newId = Uuid::uuid4()->toString();
 
         $hasOuterTx = $this->db->inTransaction();
@@ -236,8 +232,8 @@ class AdminRevisiSemproModel
         try {
             $stmt = $this->db->prepare("
                 INSERT INTO revisi_sempro (
-                    id, dosen_id, tugas_akhir_id, status, catatan, catatan_dosen, deadline, file_path, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    id, dosen_id, tugas_akhir_id, status, catatan, catatan_dosen, file_path, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ");
             $stmt->execute([
                 $newId,
@@ -246,7 +242,6 @@ class AdminRevisiSemproModel
                 $status ? 'true' : 'false',
                 $catatan !== '' ? $catatan : null,
                 $catatanDosen !== '' ? $catatanDosen : null,
-                $deadline,
                 $filePath,
             ]);
 
@@ -292,8 +287,6 @@ class AdminRevisiSemproModel
         $status       = !empty($data['status']) && ($data['status'] === '1' || $data['status'] === true);
         $catatan      = trim((string) ($data['catatan'] ?? ''));
         $catatanDosen = trim((string) ($data['catatan_dosen'] ?? ''));
-        $deadlineRaw  = trim((string) ($data['deadline'] ?? ''));
-        $deadline     = !empty($deadlineRaw) ? date('Y-m-d H:i:s', strtotime($deadlineRaw)) : (string) $existing['deadline'];
         $filePath     = !empty($data['file_path']) ? trim((string) $data['file_path']) : (string) $existing['file_path'];
 
         $hasOuterTx = $this->db->inTransaction();
@@ -307,7 +300,6 @@ class AdminRevisiSemproModel
                 SET status = ?,
                     catatan = ?,
                     catatan_dosen = ?,
-                    deadline = ?,
                     file_path = ?
                 WHERE id = ?
             ');
@@ -315,7 +307,6 @@ class AdminRevisiSemproModel
                 $status ? 'true' : 'false',
                 $catatan !== '' ? $catatan : null,
                 $catatanDosen !== '' ? $catatanDosen : null,
-                $deadline,
                 $filePath,
                 $id,
             ]);
@@ -334,13 +325,11 @@ class AdminRevisiSemproModel
                 'status'        => $status,
                 'catatan'       => $catatan,
                 'catatan_dosen' => $catatanDosen,
-                'deadline'      => $deadline,
             ], [
                 'id'            => $id,
                 'status'        => $existing['status'],
                 'catatan'       => $existing['catatan'],
                 'catatan_dosen' => $existing['catatan_dosen'],
-                'deadline'      => $existing['deadline'],
             ], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {

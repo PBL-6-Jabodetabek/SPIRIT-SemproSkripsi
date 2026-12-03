@@ -13,13 +13,6 @@ $dosenList = $opt['dosen'] ?? [];
 $actionUrl = $isEditMode
     ? BASE_URL . '/admin/sempro/revisi/' . ($rev['id'] ?? '') . '/update'
     : BASE_URL . '/admin/sempro/revisi/store';
-
-$deadlineVal = '';
-if (!empty($rev['deadline'])) {
-    $deadlineVal = date('Y-m-d\TH:i', strtotime((string)$rev['deadline']));
-} else {
-    $deadlineVal = date('Y-m-d\TH:i', strtotime('+14 days'));
-}
 ?>
 
 <main class="mx-auto max-w-3xl space-y-6 font-sans">
@@ -95,13 +88,6 @@ if (!empty($rev['deadline'])) {
                     <option value="1" <?= !empty($rev['status']) ? 'selected' : '' ?>>Diterima (Mahasiswa Lanjut ke Bimbingan Skripsi)</option>
                 </select>
                 <p class="mt-1 text-xs text-slate-500">Jika diatur ke "Diterima", status tugas akhir mahasiswa otomatis beralih ke <strong>bimbingan_skripsi</strong>.</p>
-            </div>
-
-            <div>
-                <label for="deadline" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Batas Waktu (Deadline) <span class="text-red-500">*</span>
-                </label>
-                <input id="deadline" name="deadline" type="datetime-local" value="<?= $escape($deadlineVal) ?>" required class="block w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
             </div>
 
             <div>
