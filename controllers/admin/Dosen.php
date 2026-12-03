@@ -183,7 +183,7 @@ class Dosen
 
         if (!empty($errors)) {
             Auth::flash('errors', json_encode($errors));
-            Auth::flash('old', json_encode($_POST));
+            $this->flashSafeOldInput();
             header('Location: ' . BASE_URL . '/admin/dosen/create');
             exit;
         }
@@ -208,7 +208,7 @@ class Dosen
         } catch (Throwable $e) {
             error_log('admin/Dosen::store error: ' . $e->getMessage());
             Auth::flash('errors', json_encode(['Gagal menyimpan data. Silakan coba kembali.']));
-            Auth::flash('old', json_encode($_POST));
+            $this->flashSafeOldInput();
             header('Location: ' . BASE_URL . '/admin/dosen/create');
             exit;
         }
@@ -330,7 +330,7 @@ class Dosen
 
         if (!empty($errors)) {
             Auth::flash('errors', json_encode($errors));
-            Auth::flash('old', json_encode($_POST));
+            $this->flashSafeOldInput();
             header('Location: ' . BASE_URL . '/admin/dosen/' . $id . '/edit');
             exit;
         }
@@ -355,7 +355,7 @@ class Dosen
         } catch (Throwable $e) {
             error_log('admin/Dosen::update error: ' . $e->getMessage());
             Auth::flash('errors', json_encode(['Gagal memperbarui data. Silakan coba kembali.']));
-            Auth::flash('old', json_encode($_POST));
+            $this->flashSafeOldInput();
             header('Location: ' . BASE_URL . '/admin/dosen/' . $id . '/edit');
             exit;
         }
@@ -384,5 +384,12 @@ class Dosen
 
         header('Location: ' . BASE_URL . '/admin/dosen');
         exit;
+    }
+
+    private function flashSafeOldInput(): void
+    {
+        $oldSafe = $_POST;
+        unset($oldSafe['password'], $oldSafe['password_confirmation'], $oldSafe['current_password']);
+        Auth::flash('old', json_encode($oldSafe));
     }
 }
