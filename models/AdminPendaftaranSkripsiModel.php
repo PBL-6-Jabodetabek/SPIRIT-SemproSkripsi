@@ -314,11 +314,12 @@ class AdminPendaftaranSkripsiModel
                        d.gelar_belakang
                 FROM penguji p
                 JOIN dosen d ON d.id = p.dosen_id AND d.deleted_at IS NULL
-                WHERE p.jadwal_id = ?
+                WHERE p.tugas_akhir_id = ?
+                  AND p.kategori = 'skripsi'
                   AND p.deleted_at IS NULL
                 ORDER BY CASE WHEN p.peran = 'ketua_penguji' THEN 0 ELSE 1 END, d.nama_lengkap ASC
             ");
-            $pengujiStmt->execute([(string) $jadwal['id']]);
+            $pengujiStmt->execute([(string) $jadwal['tugas_akhir_id']]);
             $jadwal['penguji'] = $pengujiStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         }
 
@@ -804,7 +805,20 @@ class AdminPendaftaranSkripsiModel
                 throw new RuntimeException('Tugas akhir tidak ditemukan.');
             }
 
+            if ((string) $ta['status'] === 'lulus') {
+                throw new RuntimeException('Data pendaftaran tidak dapat diubah karena tugas akhir sudah berstatus lulus.');
+            }
+
             $currentStatus = (string) $ta['status'];
+            if ($currentStatus === 'lulus') {
+                throw new RuntimeException('Tugas akhir mahasiswa sudah berstatus lulus dan tidak dapat didaftarkan kembali.');
+            }
+            if ($currentStatus === 'sidang_skripsi') {
+                throw new RuntimeException('Mahasiswa sudah terdaftar pada tahap sidang skripsi.');
+            }
+            if ($currentStatus !== 'bimbingan_skripsi') {
+                throw new RuntimeException("Status tugas akhir ({$currentStatus}) belum berada pada tahap bimbingan_skripsi untuk pendaftaran sidang skripsi.");
+            }
             $newStatus = 'sidang_skripsi';
 
             $upd = $this->db->prepare("
@@ -887,6 +901,10 @@ class AdminPendaftaranSkripsiModel
 
             if (!$ta) {
                 throw new RuntimeException('Tugas akhir tidak ditemukan.');
+            }
+
+            if ((string) $ta['status'] === 'lulus') {
+                throw new RuntimeException('Data pendaftaran tidak dapat diubah karena tugas akhir sudah berstatus lulus.');
             }
 
             $upd = $this->db->prepare("
