@@ -80,13 +80,17 @@ $initials = static function (string $name): string {
                         </p>
                         <p class="leading-relaxed text-emerald-800">
                             <?php if ($isAlreadyConfirmed): ?>
-                                <?= $isLulusDenganRevisi
-                                    ? 'Anda telah menerima hasil sidang. Silakan selesaikan Revisi Skripsi sesuai catatan dewan penguji dan tunggu konfirmasi Ketua Penguji.'
-                                    : 'Anda telah menerima hasil sidang dan dinyatakan Lulus tanpa kewajiban Revisi Skripsi. Berita Acara telah diterbitkan.' ?>
+                                <?php if (empty($result['session_closed'])): ?>
+                                    Konfirmasi Anda telah dikirim. Menunggu Ketua Penguji menetapkan hasil akhir dan mengirimkan Berita Acara secara otomatis.
+                                <?php else: ?>
+                                    <?= $isLulusDenganRevisi
+                                        ? 'Anda telah menerima hasil sidang. Berita Acara telah diterbitkan (Surat Keputusan: Coming Soon). Silakan selesaikan Revisi Skripsi sesuai catatan dewan penguji.'
+                                        : 'Anda telah menerima hasil sidang dan dinyatakan Lulus tanpa kewajiban Revisi Skripsi. Berita Acara telah diterbitkan (Surat Keputusan: Coming Soon).' ?>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <?= $isLulusDenganRevisi
-                                    ? 'Draf status kelulusan (Lulus dengan Revisi), rincian nilai, dan catatan revisi telah dikirimkan kepada Anda. Klik "Terima Hasil Sidang" untuk melanjutkan ke tahap Revisi Skripsi dan menerbitkan Berita Acara, atau "Tolak Hasil" jika tidak menyetujui hasil.'
-                                    : 'Draf status kelulusan (Lulus), rincian nilai, dan catatan telah dikirimkan kepada Anda. Anda tidak perlu Revisi Skripsi. Klik "Terima Hasil Sidang" untuk mengonfirmasi kelulusan dan menerbitkan Berita Acara, atau "Tolak Hasil" jika tidak menyetujui hasil.' ?>
+                                    ? 'Draf status kelulusan (Lulus dengan Revisi), rincian nilai, dan catatan revisi telah dikirimkan kepada Anda. Klik "Terima Hasil Sidang" untuk mengonfirmasi dan meneruskannya ke penetapan akhir Ketua Penguji, atau "Tolak Hasil" jika tidak menyetujui hasil.'
+                                    : 'Draf status kelulusan (Lulus), rincian nilai, dan catatan telah dikirimkan kepada Anda. Anda tidak perlu Revisi Skripsi. Klik "Terima Hasil Sidang" untuk mengonfirmasi dan meneruskannya ke penetapan akhir Ketua Penguji, atau "Tolak Hasil" jika tidak menyetujui hasil.' ?>
                             <?php endif; ?>
                         </p>
                     </div>
@@ -126,7 +130,7 @@ $initials = static function (string $name): string {
                             </form>
                         <?php endif; ?>
 
-                        <?php if ($isLulusDenganRevisi && $confirmationAction === 'terima'): ?>
+                        <?php if ($isLulusDenganRevisi && $confirmationAction === 'terima' && !empty($result['session_closed'])): ?>
                             <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
                                 <span>Lanjut ke Revisi Skripsi</span>
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>

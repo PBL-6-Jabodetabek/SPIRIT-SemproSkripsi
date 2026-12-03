@@ -49,6 +49,9 @@ class AuditTrailModel
 
             // Normalisasi aksi
             $action = strtoupper(trim($action));
+            if ($action === 'CREATE') {
+                $action = 'INSERT';
+            }
             if (!in_array($action, ['INSERT', 'UPDATE', 'DELETE'], true)) {
                 $action = 'UPDATE';
             }
@@ -56,28 +59,13 @@ class AuditTrailModel
             // Normalisasi nama tabel
             $tableName = strtolower(trim($tableName));
 
-            // Tentukan ID User yang melakukan aksi
+            // Tentukan ID User yang melakukan aksi (tanpa fallback ke admin pertama agar tidak salah atribusi)
             if ($userId === null || !Uuid::isValid($userId)) {
                 $sessionUser = Auth::user();
                 if (!empty($sessionUser['id']) && Uuid::isValid($sessionUser['id'])) {
-                    $userId = $sessionUser['id'];
+                    $userId = (string) $sessionUser['id'];
                 } else {
-                    // Fallback ke user admin pertama jika dijalankan dari seeder atau CLI
-                    $fallbackStmt = $db->query("SELECT id FROM users WHERE role = 'admin' AND deleted_at IS NULL ORDER BY created_at ASC LIMIT 1");
-                    $fallbackId = $fallbackStmt ? $fallbackStmt->fetchColumn() : false;
-                    if ($fallbackId && Uuid::isValid((string)$fallbackId)) {
-                        $userId = (string)$fallbackId;
-                    } else {
-                        // Jika tidak ada admin, ambil sembarang user aktif
-                        $anyStmt = $db->query("SELECT id FROM users WHERE deleted_at IS NULL ORDER BY created_at ASC LIMIT 1");
-                        $anyId = $anyStmt ? $anyStmt->fetchColumn() : false;
-                        if ($anyId && Uuid::isValid((string)$anyId)) {
-                            $userId = (string)$anyId;
-                        } else {
-                            // Tidak ada user di database, batalkan agar tidak melanggar foreign key
-                            return null;
-                        }
-                    }
+                    $userId = null;
                 }
             }
 

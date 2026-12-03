@@ -14,7 +14,7 @@ if (!defined('BASE_URL')) {
 set_exception_handler(function (Throwable $exception) {
     http_response_code(500);
 
-    if (strtolower((string) env('APP_ENV', 'local')) === 'local') {
+    if (strtolower((string) env('APP_ENV', 'production')) === 'local') {
         require __DIR__ . '/views/errors/crash.php';
         return;
     }

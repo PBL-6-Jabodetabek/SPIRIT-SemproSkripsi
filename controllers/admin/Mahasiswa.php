@@ -182,7 +182,7 @@ class Mahasiswa
 
         if (!empty($errors)) {
             Auth::flash('errors', json_encode($errors));
-            Auth::flash('old', json_encode($_POST));
+            $this->flashSafeOldInput();
             header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
             exit;
         }
@@ -207,7 +207,7 @@ class Mahasiswa
         } catch (Throwable $e) {
             error_log('admin/Mahasiswa::store error: ' . $e->getMessage());
             Auth::flash('errors', json_encode(['Gagal menyimpan data. Silakan coba kembali.']));
-            Auth::flash('old', json_encode($_POST));
+            $this->flashSafeOldInput();
             header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
             exit;
         }
@@ -326,7 +326,7 @@ class Mahasiswa
 
         if (!empty($errors)) {
             Auth::flash('errors', json_encode($errors));
-            Auth::flash('old', json_encode($_POST));
+            $this->flashSafeOldInput();
             header('Location: ' . BASE_URL . '/admin/mahasiswa/' . $id . '/edit');
             exit;
         }
@@ -351,7 +351,7 @@ class Mahasiswa
         } catch (Throwable $e) {
             error_log('admin/Mahasiswa::update error: ' . $e->getMessage());
             Auth::flash('errors', json_encode(['Gagal memperbarui data. Silakan coba kembali.']));
-            Auth::flash('old', json_encode($_POST));
+            $this->flashSafeOldInput();
             header('Location: ' . BASE_URL . '/admin/mahasiswa/' . $id . '/edit');
             exit;
         }
@@ -380,5 +380,12 @@ class Mahasiswa
 
         header('Location: ' . BASE_URL . '/admin/mahasiswa');
         exit;
+    }
+
+    private function flashSafeOldInput(): void
+    {
+        $oldSafe = $_POST;
+        unset($oldSafe['password'], $oldSafe['password_confirmation'], $oldSafe['current_password']);
+        Auth::flash('old', json_encode($oldSafe));
     }
 }

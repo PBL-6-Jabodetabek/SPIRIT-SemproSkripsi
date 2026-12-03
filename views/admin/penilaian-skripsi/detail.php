@@ -216,7 +216,7 @@ $badgeClass = match ($assessmentKey) {
                                                     <td class="px-5 py-3 font-semibold text-slate-700"><?= $escape($a['peran'] ?? '-') ?></td>
                                                     <td class="px-5 py-3 text-slate-700"><?= $escape($a['nama'] ?? '-') ?></td>
                                                     <td class="px-5 py-3 text-right font-bold tabular-nums text-slate-800">
-                                                        <?php if (!empty($a['all_filled'])): ?>
+                                                        <?php if (!empty($a['all_filled']) || (!array_key_exists('all_filled', $a) && isset($a['total_score']))): ?>
                                                             <?= $escape($formatNumber($a['total_score'] ?? 0)) ?>
                                                             <span class="text-xs font-normal text-slate-400">/ 100</span>
                                                         <?php else: ?>

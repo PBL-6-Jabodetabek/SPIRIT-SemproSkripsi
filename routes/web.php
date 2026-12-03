@@ -182,8 +182,10 @@ Route::post('/dosen/sempro/penjadwalan/{id}/nilai/tutup', 'dosen/PenilaianSempro
 Route::get('/dosen/skripsi/penjadwalan', 'dosen/PenjadwalanSkripsi@index');
 Route::get('/penilaian-skripsi', 'dosen/PenilaianSkripsi@legacyRedirect');
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai', 'dosen/PenilaianSkripsi@index');
+Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/draf', 'dosen/PenilaianSkripsi@draft');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSkripsi@start');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSkripsi@saveDraft');
+Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/kirim-draf', 'dosen/PenilaianSkripsi@sendDraft');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/tutup', 'dosen/PenilaianSkripsi@close');
 
 Route::get('/dosen/sempro/pengajuan', 'dosen/PengajuanSempro@index');

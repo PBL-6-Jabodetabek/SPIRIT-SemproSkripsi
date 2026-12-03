@@ -21,14 +21,23 @@ class BimbinganSempro
 
     public function index(): void
     {
-        $filters = ['nama' => trim((string) ($_GET['nama'] ?? '')), 'tanggal' => trim((string) ($_GET['tanggal'] ?? '')), 'tahapan' => trim((string) ($_GET['tahapan'] ?? ''))];
+        $rawTanggal = trim((string) ($_GET['tanggal'] ?? ''));
+        $tanggalObj = $rawTanggal !== '' ? DateTimeImmutable::createFromFormat('!Y-m-d', $rawTanggal) : false;
+        $tanggal = ($tanggalObj instanceof DateTimeImmutable && $tanggalObj->format('Y-m-d') === $rawTanggal) ? $rawTanggal : '';
+
+        $rawTahapan = trim((string) ($_GET['tahapan'] ?? ''));
+        $tahapanInt = $rawTahapan !== '' ? filter_var($rawTahapan, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+        $tahapan = $tahapanInt !== false ? (string) $tahapanInt : '';
+
+        $filters = ['nama' => trim((string) ($_GET['nama'] ?? '')), 'tanggal' => $tanggal, 'tahapan' => $tahapan];
         $this->load->view('views/dosen/bimbingan-sempro/index.php', ['tipe' => 'sempro', 'title' => 'Bimbingan Sempro', 'basePath' => '/dosen/sempro/bimbingan', 'filters' => $filters, 'requests' => $this->model->getList($this->dosenId, $filters), 'success' => Auth::pullFlash('success'), 'error' => Auth::pullFlash('error'), 'currentUser' => Auth::user()]);
     }
 
     public function create(): void
     {
         $tasks = $this->model->getTasksForDosen($this->dosenId);
-        $selectedTaskId = trim((string) ($_GET['tugas_akhir_id'] ?? ''));
+        $rawTaskId = trim((string) ($_GET['tugas_akhir_id'] ?? ''));
+        $selectedTaskId = \Ramsey\Uuid\Uuid::isValid($rawTaskId) ? $rawTaskId : '';
         $nextTahapan = $selectedTaskId !== '' ? $this->model->getNextTahapan($selectedTaskId) : 1;
         $oldJson = Auth::pullFlash('old');
         $errorsJson = Auth::pullFlash('errors');

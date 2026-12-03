@@ -86,6 +86,10 @@ class PenjadwalanSkripsi
             $userId = (string) (Auth::user()['id'] ?? '');
             $this->model->create($data, $userId);
             Auth::flash('success', 'Jadwal Sidang Skripsi berhasil ditambahkan.');
+        } catch (PDOException $e) {
+            error_log('Admin PenjadwalanSkripsi::store DB error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal menyimpan jadwal ke database. Silakan coba kembali.']));
+            Auth::flash('old', json_encode($_POST));
         } catch (RuntimeException $e) {
             Auth::flash('errors', json_encode([$e->getMessage()]));
             Auth::flash('old', json_encode($_POST));
@@ -170,6 +174,12 @@ class PenjadwalanSkripsi
             }
 
             Auth::flash('error', 'Jadwal tidak ditemukan.');
+        } catch (PDOException $e) {
+            error_log('Admin PenjadwalanSkripsi::update DB error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal memperbarui jadwal di database. Silakan coba kembali.']));
+            Auth::flash('old', json_encode($_POST));
+            header('Location: ' . BASE_URL . $this->baseRoute . '?edit=' . urlencode($id));
+            exit;
         } catch (RuntimeException $e) {
             Auth::flash('errors', json_encode([$e->getMessage()]));
             Auth::flash('old', json_encode($_POST));

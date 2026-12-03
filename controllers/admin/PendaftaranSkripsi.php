@@ -132,9 +132,24 @@ class PendaftaranSkripsi
             Auth::flash('success', 'Pendaftaran sidang skripsi berhasil dicatat.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($newTaId));
             exit;
+        } catch (\PDOException $e) {
+            error_log('Admin PendaftaranSkripsi::store DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menyimpan pendaftaran sidang skripsi ke database. Silakan coba kembali.');
+            $this->renderForm(false, [
+                'tugas_akhir_id'      => $taId,
+                'dosen_pembimbing_id' => $dosenId,
+                'catatan'             => $catatan,
+            ]);
+        } catch (\RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
+            $this->renderForm(false, [
+                'tugas_akhir_id'      => $taId,
+                'dosen_pembimbing_id' => $dosenId,
+                'catatan'             => $catatan,
+            ]);
         } catch (\Throwable $e) {
             error_log('Admin PendaftaranSkripsi::store error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal menyimpan pendaftaran sidang skripsi: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan saat menyimpan pendaftaran sidang skripsi.');
             $this->renderForm(false, [
                 'tugas_akhir_id'      => $taId,
                 'dosen_pembimbing_id' => $dosenId,
@@ -200,9 +215,16 @@ class PendaftaranSkripsi
             Auth::flash('success', 'Data pendaftaran sidang skripsi berhasil diperbarui.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($id));
             exit;
+        } catch (\PDOException $e) {
+            error_log('Admin PendaftaranSkripsi::update DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal memperbarui data pendaftaran sidang skripsi ke database.');
+            $this->edit($id);
+        } catch (\RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
+            $this->edit($id);
         } catch (\Throwable $e) {
             error_log('Admin PendaftaranSkripsi::update error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal memperbarui data pendaftaran sidang skripsi: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan saat memperbarui data pendaftaran sidang skripsi.');
             $this->edit($id);
         }
     }
@@ -223,9 +245,14 @@ class PendaftaranSkripsi
         try {
             $this->model->deleteRegistration($id, $adminUserId);
             Auth::flash('success', 'Pendaftaran sidang skripsi berhasil dibatalkan dan status mahasiswa dikembalikan ke tahap bimbingan skripsi.');
+        } catch (\PDOException $e) {
+            error_log('Admin PendaftaranSkripsi::delete DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal membatalkan pendaftaran sidang skripsi di database.');
+        } catch (\RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (\Throwable $e) {
             error_log('Admin PendaftaranSkripsi::delete error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal membatalkan pendaftaran sidang skripsi: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan saat membatalkan pendaftaran sidang skripsi.');
         }
 
         header('Location: ' . BASE_URL . $this->baseRoute);

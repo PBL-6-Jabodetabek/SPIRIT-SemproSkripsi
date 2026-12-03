@@ -340,11 +340,15 @@ class PendaftaranSempro
     private function cleanupS3Keys(array $keys): void
     {
         foreach ($keys as $key) {
-            if (!is_string($key) || trim($key) === '') {
+            if (!is_string($key)) {
+                continue;
+            }
+            $trimmed = trim($key);
+            if ($trimmed === '' || preg_match('#^https?://#i', $trimmed) === 1) {
                 continue;
             }
             try {
-                S3::delete($key);
+                S3::delete($trimmed);
             } catch (Throwable $e) {
                 error_log('Admin PendaftaranSempro::cleanupS3Keys warning: ' . $e->getMessage());
             }
