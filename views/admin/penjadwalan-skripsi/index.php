@@ -92,7 +92,7 @@ $doneSchedules  = count(array_filter($scheduleRows, static fn ($item) => ($item[
 $scheduledTaIds = [];
 foreach ($scheduleRows as $sr) {
     $srTaId = (string) ($sr['tugas_akhir_id'] ?? '');
-    if ($srTaId !== '') {
+    if ($srTaId !== '' && !empty($sr['status_bool'])) {
         $scheduledTaIds[$srTaId] = true;
     }
 }
@@ -406,7 +406,11 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4 text-slate-700"><?= $escape($uRow['pembimbing'] ?? '-') ?></td>
                                     <td class="whitespace-nowrap px-5 py-4">
-                                        <span class="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Belum Terjadwal</span>
+                                        <?php if (!empty($uRow['is_reschedule'])): ?>
+                                            <span class="inline-flex rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800">Belum Terjadwal (Penjadwalan Ulang)</span>
+                                        <?php else: ?>
+                                            <span class="inline-flex rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">Belum Terjadwal</span>
+                                        <?php endif; ?>
                                     </td>
                                     <td class="whitespace-nowrap px-5 py-4 text-right">
                                         <div class="inline-flex items-center justify-end gap-2">

@@ -150,6 +150,10 @@ class HasilSkripsi
 
         if ($result['success']) {
             Auth::flash('success', $result['message']);
+            if ($actionType === 'terima' && !empty($result['requires_revisi'])) {
+                header('Location: ' . BASE_URL . '/mahasiswa/skripsi/revisi');
+                exit;
+            }
         } else {
             Auth::flash('error', $result['message']);
         }
