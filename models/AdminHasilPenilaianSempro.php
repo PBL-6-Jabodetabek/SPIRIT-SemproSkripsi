@@ -266,8 +266,16 @@ class AdminHasilPenilaianSempro
             if (in_array($keputusan, ['revisi_proposal', 'bimbingan_proposal'], true)) {
                 $oldStatus = (string) $detail['status_ta'];
                 if ($oldStatus !== $keputusan) {
-                    $updTa = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-                    $updTa->execute([$keputusan, $taId]);
+                    $updTa = $this->db->prepare("
+                        UPDATE tugas_akhir
+                        SET status = ?,
+                            sempro_approval_status = CASE WHEN ? = 'bimbingan_proposal' THEN 'belum_diajukan'::enum_type_sempro_approval_status ELSE 'disetujui'::enum_type_sempro_approval_status END,
+                            sempro_approval_note = CASE WHEN ? = 'bimbingan_proposal' THEN NULL ELSE sempro_approval_note END,
+                            sempro_registered_at = CASE WHEN ? = 'bimbingan_proposal' THEN NULL ELSE COALESCE(sempro_registered_at, CURRENT_TIMESTAMP) END,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                    ");
+                    $updTa->execute([$keputusan, $keputusan, $keputusan, $keputusan, $taId]);
 
                     $logStmt = $this->db->prepare("INSERT INTO log_tugas_akhir (id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at) VALUES (?, ?, ?, 'sempro', ?, ?, ?, ?, CURRENT_TIMESTAMP)");
                     $logStmt->execute([

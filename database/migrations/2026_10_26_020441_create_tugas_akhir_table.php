@@ -5,6 +5,10 @@ return new class {
     {
         $pdo->exec("
             CREATE TYPE enum_type_pengajuan AS ENUM ( 'topik_dosen', 'topik_sendiri' );
+
+            CREATE TYPE enum_type_sempro_approval_status AS ENUM ( 'belum_diajukan', 'menunggu', 'disetujui', 'ditolak' );
+            CREATE TYPE enum_type_skripsi_approval_status AS ENUM ( 'belum_diajukan', 'menunggu', 'disetujui', 'ditolak' );
+
             CREATE TYPE enum_status_tugas_akhir AS ENUM (
                 'pengajuan_judul',
                 'bimbingan_proposal',
@@ -36,6 +40,15 @@ return new class {
                 abstrak TEXT NOT NULL,
                 sumber_referensi JSONB DEFAULT NULL,
                 draft_proposal VARCHAR(255) DEFAULT NULL,
+
+                sempro_approval_status enum_type_sempro_approval_status NOT NULL DEFAULT 'belum_diajukan',
+                sempro_approval_note TEXT DEFAULT NULL,
+                sempro_registered_at TIMESTAMP DEFAULT NULL,
+
+                skripsi_approval_status enum_type_skripsi_approval_status NOT NULL DEFAULT 'belum_diajukan',
+                skripsi_approval_note TEXT DEFAULT NULL,
+                skripsi_registered_at TIMESTAMP DEFAULT NULL,
+                skripsi_rejection_count INTEGER NOT NULL DEFAULT 0,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
@@ -79,5 +92,7 @@ return new class {
         $pdo->exec("DROP TABLE IF EXISTS tugas_akhir");
         $pdo->exec('DROP TYPE IF EXISTS enum_status_tugas_akhir');
         $pdo->exec('DROP TYPE IF EXISTS enum_type_pengajuan');
+        $pdo->exec('DROP TYPE IF EXISTS enum_type_sempro_approval_status');
+        $pdo->exec('DROP TYPE IF EXISTS enum_type_skripsi_approval_status');
     }
 };

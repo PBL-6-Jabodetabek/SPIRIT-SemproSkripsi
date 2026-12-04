@@ -770,13 +770,23 @@ class AdminPengajuanJudulModel
             $this->clearStageLogs($taId, 'skripsi', false);
         }
 
-        // 3. Jika target berada sebelum sidang_skripsi (rank < 5) -> bersihkan jadwal, penguji, nilai, revisi, dan log pendaftaran/sidang skripsi
+        // 3. Jika target berada sebelum sidang_skripsi (rank < 5) -> bersihkan jadwal, penguji, nilai, revisi, dan reset kolom registrasi skripsi
         if ($newRank < 5) {
             $this->softDeleteAssessmentScores($taId, 'skripsi');
             $this->softDeleteExaminers($taId, 'skripsi');
             $this->softDeleteSchedules($taId, 'skripsi');
             $delRevSkripsi = $this->db->prepare('DELETE FROM revisi_skripsi WHERE tugas_akhir_id = ?');
             $delRevSkripsi->execute([$taId]);
+            $resetSkripsiCols = $this->db->prepare("
+                UPDATE tugas_akhir
+                SET skripsi_approval_status = 'belum_diajukan',
+                    skripsi_approval_note = NULL,
+                    skripsi_registered_at = NULL,
+                    skripsi_rejection_count = CASE WHEN ? < 4 THEN 0 ELSE skripsi_rejection_count END,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ");
+            $resetSkripsiCols->execute([$newRank, $taId]);
             $this->clearStageLogs($taId, 'skripsi', true);
         }
 
@@ -819,13 +829,25 @@ class AdminPengajuanJudulModel
             $this->clearStageLogs($taId, 'sempro', false);
         }
 
-        // 7. Jika target berada sebelum seminar_proposal (rank < 2) -> bersihkan jadwal, penguji, nilai, revisi, dan log pendaftaran/persetujuan sempro
+        // 7. Jika target berada sebelum seminar_proposal (rank < 2) -> bersihkan jadwal, penguji, nilai, revisi, dan reset kolom pendaftaran/persetujuan sempro
         if ($newRank < 2) {
             $this->softDeleteAssessmentScores($taId, 'sempro');
             $this->softDeleteExaminers($taId, 'sempro');
             $this->softDeleteSchedules($taId, 'sempro');
             $delRevSempro = $this->db->prepare('DELETE FROM revisi_sempro WHERE tugas_akhir_id = ?');
             $delRevSempro->execute([$taId]);
+            $resetSemproCols = $this->db->prepare("
+                UPDATE tugas_akhir
+                SET sempro_approval_status = ?,
+                    sempro_approval_note = NULL,
+                    sempro_registered_at = NULL,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ");
+            $resetSemproCols->execute([
+                $newStatus === 'pengajuan_seminar' ? 'menunggu' : 'belum_diajukan',
+                $taId,
+            ]);
             $this->clearStageLogs($taId, 'sempro', $newStatus !== 'pengajuan_seminar');
         }
 
@@ -882,6 +904,14 @@ class AdminPengajuanJudulModel
             ');
 
             if ($oldRank < 2 && $newRank >= 2 && $newRank !== 8) {
+                $syncSemproCols = $this->db->prepare("
+                    UPDATE tugas_akhir
+                    SET sempro_approval_status = 'disetujui',
+                        sempro_registered_at = COALESCE(sempro_registered_at, CURRENT_TIMESTAMP),
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                ");
+                $syncSemproCols->execute([$taId]);
                 $hasSemproReg = $this->db->prepare("SELECT 1 FROM log_tugas_akhir WHERE tugas_akhir_id = ? AND tipe = 'sempro' AND aktivitas = 'Pendaftaran Seminar Proposal' LIMIT 1");
                 $hasSemproReg->execute([$taId]);
                 if (!$hasSemproReg->fetchColumn()) {
@@ -891,6 +921,14 @@ class AdminPengajuanJudulModel
             }
 
             if ($oldRank < 5 && $newRank >= 5 && $newRank !== 8) {
+                $syncSkripsiCols = $this->db->prepare("
+                    UPDATE tugas_akhir
+                    SET skripsi_approval_status = 'disetujui',
+                        skripsi_registered_at = COALESCE(skripsi_registered_at, CURRENT_TIMESTAMP),
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                ");
+                $syncSkripsiCols->execute([$taId]);
                 $hasSkripsiReg = $this->db->prepare("SELECT 1 FROM log_tugas_akhir WHERE tugas_akhir_id = ? AND tipe = 'skripsi' AND aktivitas IN ('Pendaftaran Sidang Skripsi terkirim', 'Pendaftaran Sidang Skripsi dicatat admin') LIMIT 1");
                 $hasSkripsiReg->execute([$taId]);
                 if (!$hasSkripsiReg->fetchColumn()) {

@@ -889,7 +889,16 @@ class DosenPenilaianSkripsiModel
             }
 
             $lockTaStmt = $this->db->prepare('SELECT id, status, tahun_akademik_id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
-            $updateTaStmt = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $updateTaStmt = $this->db->prepare("
+                UPDATE tugas_akhir
+                SET status = ?,
+                    skripsi_approval_status = CASE WHEN ? = 'bimbingan_skripsi' THEN 'belum_diajukan'::enum_type_skripsi_approval_status ELSE 'disetujui'::enum_type_skripsi_approval_status END,
+                    skripsi_approval_note = CASE WHEN ? = 'bimbingan_skripsi' THEN NULL ELSE skripsi_approval_note END,
+                    skripsi_registered_at = CASE WHEN ? = 'bimbingan_skripsi' THEN NULL ELSE COALESCE(skripsi_registered_at, CURRENT_TIMESTAMP) END,
+                    skripsi_rejection_count = CASE WHEN ? = 'bimbingan_skripsi' AND ? = 'sidang_skripsi' THEN skripsi_rejection_count + 1 ELSE skripsi_rejection_count END,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ");
             $insertLogStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
                     id, tugas_akhir_id, user_id, tipe, aktivitas,
@@ -978,7 +987,7 @@ class DosenPenilaianSkripsiModel
                 $bimbinganSebelum = $this->countAcceptedSkripsiBimbingan($memberTaId, $memberTahunId);
                 $minBimbinganBaru = $accepted ? null : ($bimbinganSebelum + 1);
 
-                $updateTaStmt->execute([$newStatus, $memberTaId]);
+                $updateTaStmt->execute([$newStatus, $newStatus, $newStatus, $newStatus, $newStatus, $oldStatus, $memberTaId]);
 
                 $snapshotPayload = json_encode([
                     'event'                       => 'session_closed',
@@ -3023,8 +3032,17 @@ class DosenPenilaianSkripsiModel
 
             // 6. Update status tugas akhir jika berubah
             if ($statusBaru !== $statusLama) {
-                $updStmt = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-                $updStmt->execute([$statusBaru, $tugasAkhirId]);
+                $updStmt = $this->db->prepare("
+                    UPDATE tugas_akhir
+                    SET status = ?,
+                        skripsi_approval_status = CASE WHEN ? = 'bimbingan_skripsi' THEN 'belum_diajukan'::enum_type_skripsi_approval_status ELSE skripsi_approval_status END,
+                        skripsi_approval_note = CASE WHEN ? = 'bimbingan_skripsi' THEN NULL ELSE skripsi_approval_note END,
+                        skripsi_registered_at = CASE WHEN ? = 'bimbingan_skripsi' THEN NULL ELSE skripsi_registered_at END,
+                        skripsi_rejection_count = CASE WHEN ? = 'bimbingan_skripsi' AND ? = 'sidang_skripsi' THEN skripsi_rejection_count + 1 ELSE skripsi_rejection_count END,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                ");
+                $updStmt->execute([$statusBaru, $statusBaru, $statusBaru, $statusBaru, $statusBaru, $statusLama, $tugasAkhirId]);
             }
 
             // 7. Catat ke log_tugas_akhir

@@ -57,6 +57,10 @@ class DosenPengajuanSkripsiModel
                    ta.judul,
                    ta.status AS status_ta,
                    ta.created_at,
+                   ta.skripsi_approval_status,
+                   ta.skripsi_approval_note,
+                   ta.skripsi_registered_at,
+                   ta.skripsi_rejection_count,
                    ta.updated_at,
                    m.nim,
                    m.nama_lengkap AS nama,
@@ -66,13 +70,7 @@ class DosenPengajuanSkripsiModel
                    tak.tahun AS tahun_akademik_tahun,
                    tak.semester AS tahun_akademik_semester,
                    td.judul AS topik_judul,
-                   (
-                       SELECT MAX(l.created_at)
-                       FROM log_tugas_akhir l
-                       WHERE l.tugas_akhir_id = ta.id
-                         AND l.tipe = 'skripsi'
-                         AND l.aktivitas = 'Pengajuan Mau Sidang Skripsi'
-                   ) AS submitted_at
+                   COALESCE(ta.updated_at, ta.created_at) AS submitted_at
             FROM tugas_akhir ta
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
@@ -94,11 +92,14 @@ class DosenPengajuanSkripsiModel
               )
               AND (
                   ta.status IN ('bimbingan_skripsi', 'sidang_skripsi')
+                  OR ta.skripsi_approval_status <> 'belum_diajukan'
+                  OR ta.skripsi_registered_at IS NOT NULL
                   OR EXISTS (
                       SELECT 1
-                      FROM log_tugas_akhir l2
-                      WHERE l2.tugas_akhir_id = ta.id
-                        AND l2.tipe = 'skripsi'
+                      FROM jadwal j2
+                      WHERE j2.tugas_akhir_id = ta.id
+                        AND j2.type = 'skripsi'
+                        AND j2.deleted_at IS NULL
                   )
               )
         ";
@@ -124,7 +125,6 @@ class DosenPengajuanSkripsiModel
         $result = [];
 
         $bimbinganCountMap = [];
-        $logsByTa = [];
         $taIds = array_values(array_unique(array_filter(array_column($rows, 'id'))));
         if (!empty($taIds)) {
             $placeholders = implode(',', array_fill(0, count($taIds), '?'));
@@ -142,38 +142,26 @@ class DosenPengajuanSkripsiModel
             foreach ($bimStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $bRow) {
                 $bimbinganCountMap[(string) $bRow['tugas_akhir_id']] = (int) $bRow['total'];
             }
-
-            $logBatchStmt = $this->db->prepare("
-                SELECT tugas_akhir_id, aktivitas, status_lama, status_baru, created_at
-                FROM log_tugas_akhir
-                WHERE tugas_akhir_id IN ({$placeholders})
-                  AND tipe = 'skripsi'
-                ORDER BY created_at DESC
-            ");
-            $logBatchStmt->execute($taIds);
-            foreach ($logBatchStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $lRow) {
-                $logsByTa[(string) $lRow['tugas_akhir_id']][] = $lRow;
-            }
         }
 
         foreach ($rows as $row) {
             $taId = (string) $row['id'];
             $taTahunId = (string) ($row['tahun_akademik_id'] ?? '');
-            $taLogs = $logsByTa[$taId] ?? [];
 
             // Hitung bimbingan skripsi dari batch map
             $bimbinganCount = $bimbinganCountMap[$taId] ?? 0;
 
-            // Histori penolakan dari batch map
-            $rejectionInfo = $this->getRejectionHistory($taId, $taLogs);
-            $minBimbingan = 10 + $rejectionInfo['count'];
+            // Histori penolakan dari kolom tugas_akhir
+            $rejectCount = max(0, (int) ($row['skripsi_rejection_count'] ?? 0));
+            $rejectionInfo = ['count' => $rejectCount, 'advisor_count' => 0, 'examiner_count' => 0];
+            $minBimbingan = 10 + $rejectCount;
 
             // Pengecekan Sertifikat (tanpa presigned URL S3 pada halaman daftar)
             $certs = $this->parseSertifikat($row['mahasiswa_sertifikat_raw'] ?? null, false);
             $certSummary = $this->getSertifikatSummary($certs);
 
-            // Status Keputusan Pembimbing dari batch map
-            $decisionInfo = $this->resolveDecisionInfo($taId, (string) $row['status_ta'], $taLogs);
+            // Status Keputusan Pembimbing dari kolom tugas_akhir
+            $decisionInfo = $this->resolveDecisionInfo($taId, (string) $row['status_ta'], null, $row['skripsi_approval_status'] ?? null);
 
             $item = array_merge($row, [
                 'bimbingan_count'       => $bimbinganCount,
@@ -348,7 +336,9 @@ class DosenPengajuanSkripsiModel
 
         try {
             $stmt = $this->db->prepare("
-                SELECT ta.id, ta.status, ta.mahasiswa_id, ta.dosen_pembimbing_id, m.sertifikat AS mahasiswa_sertifikat_raw
+                SELECT ta.id, ta.status, ta.mahasiswa_id, ta.dosen_pembimbing_id,
+                       ta.skripsi_approval_status, ta.skripsi_rejection_count,
+                       m.sertifikat AS mahasiswa_sertifikat_raw
                 FROM tugas_akhir ta
                 JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
                 WHERE ta.id = ?
@@ -379,7 +369,7 @@ class DosenPengajuanSkripsiModel
                 throw new RuntimeException('Pengajuan sidang skripsi hanya dapat disetujui pada tahap bimbingan skripsi.');
             }
 
-            $decisionInfo = $this->resolveDecisionInfo($tugasAkhirId, (string) $ta['status']);
+            $decisionInfo = $this->resolveDecisionInfo($tugasAkhirId, (string) $ta['status'], null, $ta['skripsi_approval_status'] ?? null);
             if ($decisionInfo['status_key'] !== 'menunggu') {
                 throw new RuntimeException('Pengajuan sidang skripsi ini belum diajukan atau sudah ditinjau.');
             }
@@ -416,14 +406,16 @@ class DosenPengajuanSkripsiModel
                 throw new RuntimeException($certMsg);
             }
 
+            $logNote = trim((string) $catatan);
             $updateTa = $this->db->prepare("
                 UPDATE tugas_akhir
-                SET updated_at = CURRENT_TIMESTAMP
+                SET skripsi_approval_status = 'disetujui',
+                    skripsi_approval_note = ?,
+                    updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             ");
-            $updateTa->execute([$tugasAkhirId]);
+            $updateTa->execute([$logNote !== '' ? $logNote : null, $tugasAkhirId]);
 
-            $logNote = trim((string) $catatan);
             if ($logNote === '') {
                 $logNote = 'Dosen pembimbing menyetujui pengajuan maju sidang skripsi.';
             }
@@ -485,7 +477,7 @@ class DosenPengajuanSkripsiModel
 
         try {
             $stmt = $this->db->prepare("
-                SELECT ta.id, ta.status, ta.mahasiswa_id
+                SELECT ta.id, ta.status, ta.mahasiswa_id, ta.skripsi_approval_status
                 FROM tugas_akhir ta
                 WHERE ta.id = ?
                   AND ta.deleted_at IS NULL
@@ -516,7 +508,7 @@ class DosenPengajuanSkripsiModel
                 throw new RuntimeException('Pengajuan sidang skripsi hanya dapat ditolak pada tahap bimbingan skripsi.');
             }
 
-            $decisionInfo = $this->resolveDecisionInfo($tugasAkhirId, $currentStatus);
+            $decisionInfo = $this->resolveDecisionInfo($tugasAkhirId, $currentStatus, null, $ta['skripsi_approval_status'] ?? null);
             if ($decisionInfo['status_key'] !== 'menunggu') {
                 throw new RuntimeException('Pengajuan sidang skripsi ini belum diajukan atau sudah ditinjau.');
             }
@@ -526,10 +518,13 @@ class DosenPengajuanSkripsiModel
             $updateTa = $this->db->prepare("
                 UPDATE tugas_akhir
                 SET status = ?,
+                    skripsi_approval_status = 'ditolak',
+                    skripsi_approval_note = ?,
+                    skripsi_rejection_count = skripsi_rejection_count + 1,
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             ");
-            $updateTa->execute([$newStatus, $tugasAkhirId]);
+            $updateTa->execute([$newStatus, $note, $tugasAkhirId]);
 
             $logStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
@@ -676,45 +671,31 @@ class DosenPengajuanSkripsiModel
      */
     public function getRejectionHistory(string $tugasAkhirId, ?array $preloadedLogs = null): array
     {
-        if ($preloadedLogs !== null) {
-            $logs = $preloadedLogs;
-        } else {
-            $stmt = $this->db->prepare("
-                SELECT l.aktivitas, l.status_lama, l.status_baru, l.created_at
-                FROM log_tugas_akhir l
-                WHERE l.tugas_akhir_id = ?
-                  AND l.tipe = 'skripsi'
-                ORDER BY l.created_at DESC
-            ");
-            $stmt->execute([$tugasAkhirId]);
-            $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        }
-
-        $advisorCount = 0;
-        $examinerCount = 0;
-
-        foreach ($logs as $log) {
-            $aktivitas = strtolower((string) ($log['aktivitas'] ?? ''));
-
-            if (str_contains($aktivitas, 'ditolak pembimbing')) {
-                $advisorCount++;
-            } elseif (str_contains($aktivitas, 'tidak diterima') || str_contains($aktivitas, 'ditolak penguji') || ((string) $log['status_lama'] === 'sidang_skripsi' && in_array((string) $log['status_baru'], ['bimbingan_skripsi', 'tidak_lulus'], true))) {
-                $examinerCount++;
-            }
-        }
+        $stmt = $this->db->prepare('
+            SELECT COALESCE(skripsi_rejection_count, 0)
+            FROM tugas_akhir
+            WHERE id = ? AND deleted_at IS NULL
+            LIMIT 1
+        ');
+        $stmt->execute([$tugasAkhirId]);
+        $count = max(0, (int) ($stmt->fetchColumn() ?: 0));
 
         return [
-            'count'          => $advisorCount + $examinerCount,
-            'advisor_count'  => $advisorCount,
-            'examiner_count' => $examinerCount,
+            'count'          => $count,
+            'advisor_count'  => 0,
+            'examiner_count' => 0,
         ];
     }
 
     /**
      * Dapatkan status keputusan pembimbing untuk sidang skripsi.
      */
-    public function resolveDecisionInfo(string $tugasAkhirId, string $statusTa, ?array $preloadedLogs = null): array
-    {
+    public function resolveDecisionInfo(
+        string $tugasAkhirId,
+        string $statusTa,
+        ?array $preloadedLogs = null,
+        ?string $skripsiApprovalStatus = null
+    ): array {
         if (in_array($statusTa, ['sidang_skripsi', 'revisi_skripsi', 'lulus'], true)) {
             return [
                 'status_key'  => 'disetujui',
@@ -731,53 +712,41 @@ class DosenPengajuanSkripsiModel
             ];
         }
 
-        if ($preloadedLogs !== null) {
-            $logs = $preloadedLogs;
-        } else {
-            $stmt = $this->db->prepare("
-                SELECT l.aktivitas, l.status_lama, l.status_baru
-                FROM log_tugas_akhir l
-                WHERE l.tugas_akhir_id = ?
-                  AND l.tipe = 'skripsi'
-                ORDER BY l.created_at DESC
-            ");
+        if ($skripsiApprovalStatus === null) {
+            $stmt = $this->db->prepare('
+                SELECT skripsi_approval_status
+                FROM tugas_akhir
+                WHERE id = ? AND deleted_at IS NULL
+                LIMIT 1
+            ');
             $stmt->execute([$tugasAkhirId]);
-            $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $skripsiApprovalStatus = (string) ($stmt->fetchColumn() ?: 'belum_diajukan');
         }
 
-        foreach ($logs as $log) {
-            $aktivitas = strtolower((string) ($log['aktivitas'] ?? ''));
+        $approval = trim((string) $skripsiApprovalStatus);
 
-            if ((string) ($log['status_lama'] ?? '') === 'sidang_skripsi' && in_array((string) ($log['status_baru'] ?? ''), ['bimbingan_skripsi', 'tidak_lulus'], true)) {
-                break;
-            }
-            if (str_contains($aktivitas, 'tidak diterima') || str_contains($aktivitas, 'ditolak penguji')) {
-                break;
-            }
+        if ($approval === 'disetujui') {
+            return [
+                'status_key'  => 'disetujui',
+                'label'       => 'Disetujui Pembimbing',
+                'badge_class' => 'border-emerald-200 bg-emerald-50 text-emerald-800',
+            ];
+        }
 
-            if (str_contains($aktivitas, 'disetujui pembimbing')) {
-                return [
-                    'status_key'  => 'disetujui',
-                    'label'       => 'Disetujui Pembimbing',
-                    'badge_class' => 'border-emerald-200 bg-emerald-50 text-emerald-800',
-                ];
-            }
+        if ($approval === 'ditolak') {
+            return [
+                'status_key'  => 'ditolak',
+                'label'       => 'Ditolak Pembimbing',
+                'badge_class' => 'border-red-200 bg-red-50 text-red-800',
+            ];
+        }
 
-            if (str_contains($aktivitas, 'ditolak pembimbing')) {
-                return [
-                    'status_key'  => 'ditolak',
-                    'label'       => 'Ditolak Pembimbing',
-                    'badge_class' => 'border-red-200 bg-red-50 text-red-800',
-                ];
-            }
-
-            if (str_contains($aktivitas, 'pengajuan mau sidang skripsi') || str_contains($aktivitas, 'pengajuan sidang')) {
-                return [
-                    'status_key'  => 'menunggu',
-                    'label'       => 'Menunggu Persetujuan',
-                    'badge_class' => 'border-amber-200 bg-amber-50 text-amber-800',
-                ];
-            }
+        if ($approval === 'menunggu') {
+            return [
+                'status_key'  => 'menunggu',
+                'label'       => 'Menunggu Persetujuan',
+                'badge_class' => 'border-amber-200 bg-amber-50 text-amber-800',
+            ];
         }
 
         return [

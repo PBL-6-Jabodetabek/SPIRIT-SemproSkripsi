@@ -656,7 +656,15 @@ class DosenPenilaianSemproModel
             }
 
             $lockTaStmt = $this->db->prepare('SELECT id, status, tahun_akademik_id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
-            $updateTaStmt = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            $updateTaStmt = $this->db->prepare("
+                UPDATE tugas_akhir
+                SET status = ?,
+                    sempro_approval_status = CASE WHEN ? = 'bimbingan_proposal' THEN 'belum_diajukan'::enum_type_sempro_approval_status ELSE 'disetujui'::enum_type_sempro_approval_status END,
+                    sempro_approval_note = CASE WHEN ? = 'bimbingan_proposal' THEN NULL ELSE sempro_approval_note END,
+                    sempro_registered_at = CASE WHEN ? = 'bimbingan_proposal' THEN NULL ELSE COALESCE(sempro_registered_at, CURRENT_TIMESTAMP) END,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ");
             $insertLogStmt = $this->db->prepare("
                 INSERT INTO log_tugas_akhir (
                     id, tugas_akhir_id, user_id, tipe, aktivitas,
@@ -695,7 +703,7 @@ class DosenPenilaianSemproModel
                 $bimbinganSebelum = $this->countAcceptedSemproBimbingan($memberTaId, $memberTahunId);
                 $minBimbinganBaru = $accepted ? null : ($bimbinganSebelum + 1);
 
-                $updateTaStmt->execute([$newStatus, $memberTaId]);
+                $updateTaStmt->execute([$newStatus, $newStatus, $newStatus, $newStatus, $memberTaId]);
 
                 $snapshotPayload = json_encode([
                     'event'              => 'session_closed',
