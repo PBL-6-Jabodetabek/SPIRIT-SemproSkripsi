@@ -16,7 +16,7 @@ $buildPageUrl = static function (int $page) use ($search): string {
     return BASE_URL . '/admin/rubrik?' . http_build_query($params);
 };
 ?>
-<main class="font-sans max-w-7xl mx-auto space-y-6">
+<div class="font-sans max-w-7xl mx-auto space-y-6">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div><h1 class="text-xl font-bold text-slate-800 tracking-tight">Rubrik Penilaian</h1><p class="text-sm text-slate-500 mt-1">Kelola rubrik dan komponen penilaian akademik.</p></div>
     <a href="<?= BASE_URL ?>/admin/rubrik/create" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold rounded-lg px-4 py-2.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors">
@@ -82,6 +82,6 @@ $buildPageUrl = static function (int $page) use ($search): string {
       </div>
     <?php endif; ?>
   </section>
-</main>
+</div>
 <script>document.querySelectorAll('form[data-confirm]').forEach(function(form){form.addEventListener('submit',function(event){if(!window.confirm(form.dataset.confirm))event.preventDefault();});});</script>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

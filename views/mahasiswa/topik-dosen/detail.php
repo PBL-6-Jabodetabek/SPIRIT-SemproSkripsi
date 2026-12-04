@@ -12,7 +12,7 @@ $quotaMax = isset($topic['kuota_max']) ? (int) $topic['kuota_max'] : null;
 $quotaUsed = isset($topic['kuota_terisi']) ? (int) $topic['kuota_terisi'] : null;
 ?>
 
-<main class="mx-auto max-w-6xl space-y-6 font-sans">
+<div class="mx-auto max-w-6xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-3">
             <a href="<?= BASE_URL ?>/mahasiswa/dosen/topik" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20" aria-label="Kembali ke daftar topik">
@@ -60,6 +60,6 @@ $quotaUsed = isset($topic['kuota_terisi']) ? (int) $topic['kuota_terisi'] : null
             </section>
         </aside>
     </div>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

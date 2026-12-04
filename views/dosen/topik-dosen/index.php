@@ -8,7 +8,7 @@ $topicCount = count($topics);
 $rowsPerPage = max(1, (int) ($rowsPerPage ?? 10));
 ?>
 
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <h1 class="text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Topik Dosen Saya</h1>
@@ -126,7 +126,7 @@ $rowsPerPage = max(1, (int) ($rowsPerPage ?? 10));
             </div>
         </div>
     </section>
-</main>
+</div>
 
 <script>
 (() => {

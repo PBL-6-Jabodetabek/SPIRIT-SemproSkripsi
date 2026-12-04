@@ -34,7 +34,7 @@ if (!empty($revisiList) && is_array($revisiList)) {
 $pendingCount = count(array_filter($students, static fn (array $r): bool => empty($r['is_accepted']) && empty($r['is_rejected'])));
 ?>
 
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <!-- Notifikasi Sukses / Error -->
     <?php if (!empty($success)): ?>
         <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800 flex items-start gap-3" role="status">
@@ -203,7 +203,7 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
             <span>SPIRIT Academic · Modul Revisi Sidang Skripsi</span>
         </footer>
     </section>
-</main>
+</div>
 
 <!-- MODAL KONFIRMASI PENYELESAIAN REVISI (KETUA PENGUJI) -->
 <div id="modalKonfirmasiRevisi" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modal-title">

@@ -36,7 +36,7 @@ $decodeReferences = static function ($json): array {
     return array_values($decoded);
 };
 ?>
-<main class="mx-auto max-w-5xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="space-y-3">
         <a href="<?= BASE_URL ?>/dosen/pengajuan-judul" class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-primary">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h12"/></svg>
@@ -198,6 +198,6 @@ $decodeReferences = static function ($json): array {
             </form>
         </div>
     <?php endif; ?>
-</main>
+</div>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
 

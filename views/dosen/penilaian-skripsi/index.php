@@ -67,7 +67,7 @@ $isGroup = count($displayMembers) > 1;
 $currentMember = $displayMembers[0];
 ?>
 
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <!-- Navigasi Kembali -->
     <div>
         <a href="<?= BASE_URL ?>/dosen/skripsi/penjadwalan" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-800 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light rounded-lg">
@@ -693,7 +693,7 @@ $currentMember = $displayMembers[0];
             </section>
         </aside>
     </form>
-</main>
+</div>
 
 <!-- JAVASCRIPT: Kalkulasi Total Nilai Otomatis & Logika Keputusan Sidang -->
 <script>

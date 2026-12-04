@@ -28,7 +28,7 @@ foreach ($components as $item) {
 $selectedType = $val('tipe', $rubrik['tipe'] ?? 'sempro');
 $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition';
 ?>
-<main class="font-sans max-w-4xl mx-auto space-y-6">
+<div class="font-sans max-w-4xl mx-auto space-y-6">
   <header class="flex items-center gap-3">
     <a href="<?= BASE_URL ?>/admin/rubrik" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300" aria-label="Kembali ke daftar rubrik">
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
@@ -121,7 +121,7 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
       <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-primary hover:bg-primaryhover text-sm font-semibold text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40"><?= $isEdit ? 'Simpan Perubahan' : 'Simpan Rubrik' ?></button>
     </div>
   </form>
-</main>
+</div>
 
 <script>
 (function () {

@@ -124,7 +124,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
 };
 ?>
 
-<main class="font-sans mx-auto max-w-6xl space-y-6">
+<div class="font-sans mx-auto max-w-6xl space-y-6">
   <header>
     <h1 class="text-xl font-bold tracking-tight text-slate-800">Pengajuan Judul</h1>
     <p class="mt-1 text-sm text-slate-500"><?= !empty($hasSubmitted) ? 'Informasi dan status pengajuan tugas akhir Anda.' : 'Ajukan judul tugas akhir untuk tahun akademik aktif.' ?></p>
@@ -405,7 +405,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
       </div>
     </form>
   <?php endif; ?>
-</main>
+</div>
 
 <script>
 (() => {

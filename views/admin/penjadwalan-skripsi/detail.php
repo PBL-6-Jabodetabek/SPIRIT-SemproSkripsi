@@ -19,7 +19,7 @@ $lokasiNama = (string) ($schedule['lokasi_nama'] ?? ($schedule['lokasi'] ?? '-')
 $scheduleId = (string) ($schedule['id'] ?? '');
 ?>
 
-<main class="mx-auto max-w-5xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-3">
             <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" aria-label="Kembali">
@@ -110,6 +110,6 @@ $scheduleId = (string) ($schedule['id'] ?? '');
             </ul>
         <?php endif; ?>
     </section>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

@@ -60,7 +60,7 @@ $decodeReferences = static function ($json): array {
     return array_values($decoded);
 };
 ?>
-<main class="mx-auto max-w-5xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div class="space-y-3">
             <a href="<?= BASE_URL ?>/admin/pengajuan-judul" class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-primary">
@@ -281,7 +281,7 @@ $decodeReferences = static function ($json): array {
             <?php endif; ?>
         </ol>
     </section>
-</main>
+</div>
 
 <script>
   document.querySelectorAll('form[data-confirm]').forEach(function (form) {

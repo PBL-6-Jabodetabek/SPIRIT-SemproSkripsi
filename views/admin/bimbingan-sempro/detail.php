@@ -11,7 +11,7 @@ $statusClass = match ($status) {
     default => 'border-amber-200 bg-amber-50 text-amber-700',
 };
 ?>
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
   <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <a href="<?= BASE_URL . $bimbinganRoute ?>" class="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold text-slate-500 transition hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
@@ -107,5 +107,5 @@ $statusClass = match ($status) {
       </section>
     </aside>
   </div>
-</main>
+</div>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

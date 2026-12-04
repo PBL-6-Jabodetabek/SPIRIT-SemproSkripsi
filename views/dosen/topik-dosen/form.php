@@ -16,7 +16,7 @@ $isActive = array_key_exists('is_active', $topic)
     : true;
 ?>
 
-<main class="mx-auto max-w-4xl space-y-6 font-sans">
+<div class="mx-auto max-w-4xl space-y-6 font-sans">
     <header class="flex items-start gap-3">
         <a href="<?= BASE_URL ?>/dosen/topik" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20" aria-label="Kembali ke daftar topik">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
@@ -107,6 +107,6 @@ $isActive = array_key_exists('is_active', $topic)
             <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">Simpan Topik</button>
         </div>
     </form>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
