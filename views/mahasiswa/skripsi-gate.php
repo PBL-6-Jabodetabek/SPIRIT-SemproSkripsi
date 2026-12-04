@@ -47,7 +47,7 @@ $info = $statusInfoMap[$status] ?? [
 ];
 ?>
 
-<main class="mx-auto max-w-3xl py-8 font-sans">
+<div class="mx-auto max-w-3xl py-8 font-sans">
     <section class="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-10">
         <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/60">
             <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -84,6 +84,6 @@ $info = $statusInfoMap[$status] ?? [
             </a>
         </div>
     </section>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../layout/footer.php'; ?>

@@ -51,7 +51,7 @@ $formatDate = static function (?string $date): string {
     </header>
 
     <!-- Filter dan Pencarian -->
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <form method="get" action="<?= BASE_URL . $baseRoute ?>" class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
             <label class="relative block min-w-0 flex-1">
                 <span class="sr-only">Cari mahasiswa atau judul</span>
@@ -73,7 +73,7 @@ $formatDate = static function (?string $date): string {
                 <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
             </div>
         </form>
-    </div>
+    </section>
 
     <!-- Tabel Daftar Pengajuan Mahasiswa Bimbingan -->
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -142,9 +142,9 @@ $formatDate = static function (?string $date): string {
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-6 py-4 text-center">
-                                    <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>" class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary shadow-xs transition-colors hover:bg-primary hover:text-white focus:outline-none focus:ring-2 focus:ring-primary/40">
+                                    <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                         <span>Tinjau</span>
-                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
                                     </a>
                                 </td>
                             </tr>

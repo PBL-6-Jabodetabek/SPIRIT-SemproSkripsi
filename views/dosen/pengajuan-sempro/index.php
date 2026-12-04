@@ -50,7 +50,7 @@ $statusBadgeClass = static function (string $statusKey): string {
     </section>
 
     <!-- Filter dan Pencarian -->
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <form method="get" action="<?= BASE_URL . $baseRoute ?>" class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
             <label class="relative block min-w-0 flex-1">
                 <span class="sr-only">Cari mahasiswa atau judul</span>
@@ -75,7 +75,7 @@ $statusBadgeClass = static function (string $statusKey): string {
                 <?php endif; ?>
             </div>
         </form>
-    </div>
+    </section>
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Daftar pengajuan mahasiswa">
         <div class="overflow-x-auto">
@@ -126,7 +126,8 @@ $statusBadgeClass = static function (string $statusKey): string {
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4 text-right">
                                     <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode((string) $request['id']) ?>" class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">
-                                        Tinjau
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                        <span>Tinjau</span>
                                     </a>
                                 </td>
                             </tr>

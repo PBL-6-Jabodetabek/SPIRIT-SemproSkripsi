@@ -20,7 +20,7 @@ $statusStyles = [
 ];
 ?>
 
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <?php if (!empty($success)): ?>
         <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800 shadow-sm" role="status">
             <?= $escape($success) ?>
@@ -172,6 +172,6 @@ $statusStyles = [
             </table>
         </div>
     </section>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

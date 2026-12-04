@@ -63,7 +63,7 @@ $hasUnaccepted = ($unacceptedBimbingan !== null);
 $unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['status'] ?? '')) : null;
 ?>
 
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <!-- Header Informasi Utama -->
     <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div class="flex flex-col justify-between gap-5 md:flex-row md:items-center">
@@ -284,6 +284,6 @@ $unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['
             <?php endif; ?>
         </div>
     </section>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

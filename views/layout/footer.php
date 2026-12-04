@@ -157,7 +157,19 @@ document.addEventListener('DOMContentLoaded', function () {
       renderOptions(this.value);
     });
 
-    select.addEventListener('change', syncLabel);
+    select.addEventListener('change', function () {
+      syncLabel();
+      trigger.classList.remove('border-red-500', 'ring-2', 'ring-red-200');
+    });
+    select.addEventListener('invalid', function (e) {
+      e.preventDefault();
+      trigger.classList.add('border-red-500', 'ring-2', 'ring-red-200');
+      trigger.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      trigger.focus();
+      if (typeof window.showGlobalAlert === 'function') {
+        window.showGlobalAlert('Harap lengkapi semua pilihan dropdown yang wajib diisi.');
+      }
+    });
     syncLabel();
   }
 

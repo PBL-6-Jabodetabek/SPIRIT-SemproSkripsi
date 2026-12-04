@@ -155,7 +155,7 @@ $rubrikSkripsi = $ta['rubrik_skripsi'] ?? ($ta['rubrik_skripsi_id'] ?? null);
       <p class="mt-5 text-xs text-amber-700">Periode ini sedang digunakan dan tidak dapat dihapus.</p>
     <?php endif; ?>
   </section>
-</main>
+</div>
 
 <script>
 document.querySelectorAll('form[data-confirm]').forEach((form) => {

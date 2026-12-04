@@ -15,7 +15,7 @@ $badgeClass = static function (string $status): string {
     };
 };
 ?>
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
   <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <h1 class="text-2xl font-bold tracking-tight text-slate-800">Hasil Seminar Proposal</h1>
@@ -121,5 +121,5 @@ $badgeClass = static function (string $status): string {
       </table>
     </div>
   </section>
-</main>
+</div>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

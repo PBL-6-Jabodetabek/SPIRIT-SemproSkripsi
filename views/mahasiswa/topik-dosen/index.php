@@ -8,7 +8,7 @@ $academicYear = is_array($academicYear ?? null) ? $academicYear : null;
 $hasSubmitted = !empty($hasSubmitted);
 ?>
 
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <p class="text-xs font-semibold uppercase tracking-wider text-primary">Tugas Akhir</p>
@@ -80,7 +80,7 @@ $hasSubmitted = !empty($hasSubmitted);
             </div>
         </section>
     <?php endif; ?>
-</main>
+</div>
 
 <script>
 (() => {

@@ -68,7 +68,7 @@ $oldTanggal = (string) ($old['tanggal_bimbingan'] ?? '');
 $tanggalValue = $oldTanggal !== '' ? date('Y-m-d\TH:i', strtotime($oldTanggal)) : date('Y-m-d\TH:i');
 ?>
 
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div class="flex flex-col justify-between gap-5 md:flex-row md:items-center">
             <div>
@@ -287,6 +287,6 @@ $tanggalValue = $oldTanggal !== '' ? date('Y-m-d\TH:i', strtotime($oldTanggal)) 
             <?php endif; ?>
         </div>
     </section>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

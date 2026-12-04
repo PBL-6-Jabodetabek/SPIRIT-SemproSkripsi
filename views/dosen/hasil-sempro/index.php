@@ -22,7 +22,7 @@ $kategoriBadge = static function (string $key): string {
     };
 };
 ?>
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
   <header>
     <h1 class="text-2xl font-bold tracking-tight text-slate-800">Hasil Seminar Proposal</h1>
     <p class="mt-1 text-sm text-slate-500">Preview hasil seminar proposal mahasiswa bimbingan maupun mahasiswa yang Anda uji beserta kategori dan peran Anda.</p>
@@ -116,5 +116,5 @@ $kategoriBadge = static function (string $key): string {
       </table>
     </div>
   </section>
-</main>
+</div>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

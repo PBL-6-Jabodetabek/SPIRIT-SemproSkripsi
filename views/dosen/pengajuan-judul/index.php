@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../layout/header.php';
 $requests = is_array($requests ?? null) ? $requests : [];
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 ?>
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <header>
         <h1 class="text-xl font-bold tracking-tight text-slate-800">Daftar Pengajuan Judul</h1>
         <p class="mt-1 text-sm text-slate-500">Tinjau pengajuan judul mahasiswa yang menunggu keputusan Anda sebagai dosen pembimbing.</p>
@@ -139,7 +139,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
             </nav>
         </footer>
     </section>
-</main>
+</div>
 
 <script>
 (() => {

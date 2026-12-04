@@ -9,7 +9,7 @@ $timezone = new DateTimeZone('Asia/Jakarta');
 $now = new DateTimeImmutable('now', $timezone);
 ?>
 
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Penguji</p>
@@ -176,6 +176,6 @@ $now = new DateTimeImmutable('now', $timezone);
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

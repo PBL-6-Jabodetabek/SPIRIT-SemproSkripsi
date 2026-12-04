@@ -24,7 +24,7 @@ $formAction = $isEdit
     : BASE_URL . $baseRoute . '/store';
 ?>
 
-<main class="mx-auto max-w-5xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="flex items-center justify-between gap-4">
         <div>
             <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition-colors hover:text-primary">
@@ -236,6 +236,6 @@ $formAction = $isEdit
             </form>
         <?php endif; ?>
     <?php endif; ?>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

@@ -34,7 +34,7 @@ $initials = static function (string $name): string {
 };
 ?>
 
-<main class="mx-auto max-w-5xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
     <?php if (!empty($success)): ?>
         <div class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 shadow-sm" role="status">
             <svg class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -316,6 +316,6 @@ $initials = static function (string $name): string {
             </section>
         <?php endif; ?>
     <?php endif; ?>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
