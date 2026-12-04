@@ -148,16 +148,15 @@ class MahasiswaRevisiSkripsiModel
         $panel = $this->getPanelDosen($tugasAkhirId);
 
         $stmt = $this->db->prepare("
-            SELECT l.keterangan, l.created_at, l.aktivitas
-            FROM log_tugas_akhir l
-            WHERE l.tugas_akhir_id = ?
-              AND l.tipe = 'skripsi'
-              AND (
-                  l.aktivitas ILIKE '%Hasil Sidang Skripsi%'
-                  OR l.aktivitas ILIKE '%Sidang Skripsi%'
-                  OR l.keterangan ILIKE '%catatan_revisi%'
-              )
-            ORDER BY l.created_at DESC
+            SELECT j.result_snapshot AS keterangan,
+                   COALESCE(j.session_closed, j.draft_sent_at, j.updated_at, j.created_at) AS created_at
+            FROM jadwal j
+            WHERE j.tugas_akhir_id = ?
+              AND j.type = 'skripsi'
+              AND j.deleted_at IS NULL
+              AND j.result_snapshot IS NOT NULL
+              AND (j.session_closed IS NOT NULL OR j.draft_sent_at IS NOT NULL OR jsonb_exists(j.result_snapshot, 'catatan_revisi'))
+            ORDER BY COALESCE(j.session_closed, j.draft_sent_at, j.updated_at, j.created_at) DESC
             LIMIT 1
         ");
         $stmt->execute([$tugasAkhirId]);

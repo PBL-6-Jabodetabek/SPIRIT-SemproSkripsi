@@ -763,7 +763,19 @@ class AdminPengajuanJudulModel
         if ($newStatus === 'sidang_skripsi' && $oldRank >= 6) {
             $this->softDeleteAssessmentScores($taId, 'skripsi');
             $reopenSkripsiJadwal = $this->db->prepare("
-                UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP
+                UPDATE jadwal
+                SET status = TRUE,
+                    session_started = NULL,
+                    session_closed = NULL,
+                    draft_sent_at = NULL,
+                    draft_decision = NULL,
+                    student_confirmation_action = NULL,
+                    student_confirmed_at = NULL,
+                    final_decision = NULL,
+                    total_score = NULL,
+                    result_snapshot = NULL,
+                    needs_reschedule = FALSE,
+                    updated_at = CURRENT_TIMESTAMP
                 WHERE tugas_akhir_id = ? AND type = 'skripsi' AND deleted_at IS NULL
             ");
             $reopenSkripsiJadwal->execute([$taId]);
@@ -822,7 +834,19 @@ class AdminPengajuanJudulModel
         if ($newStatus === 'seminar_proposal' && $oldRank >= 3) {
             $this->softDeleteAssessmentScores($taId, 'sempro');
             $reopenSemproJadwal = $this->db->prepare("
-                UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP
+                UPDATE jadwal
+                SET status = TRUE,
+                    session_started = NULL,
+                    session_closed = NULL,
+                    draft_sent_at = NULL,
+                    draft_decision = NULL,
+                    student_confirmation_action = NULL,
+                    student_confirmed_at = NULL,
+                    final_decision = NULL,
+                    total_score = NULL,
+                    result_snapshot = NULL,
+                    needs_reschedule = FALSE,
+                    updated_at = CURRENT_TIMESTAMP
                 WHERE tugas_akhir_id = ? AND type = 'sempro' AND deleted_at IS NULL
             ");
             $reopenSemproJadwal->execute([$taId]);

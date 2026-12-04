@@ -204,7 +204,7 @@ class DosenPenjadwalanModel
             return [];
         }
 
-        $status = $type === 'skripsi' ? 'sidang_skripsi' : 'seminar_proposal';
+        $regCol = $type === 'skripsi' ? 'ta.skripsi_registered_at' : 'ta.sempro_registered_at';
         $placeholders = implode(', ', array_fill(0, count($taskIds), '?'));
         $stmt = $this->db->prepare("
             SELECT ta.id
@@ -212,16 +212,13 @@ class DosenPenjadwalanModel
             WHERE ta.id IN ({$placeholders})
               AND (
                 CAST(ta.status AS TEXT) IN (?, ?, ?, ?)
-                OR EXISTS (
-                    SELECT 1 FROM log_tugas_akhir lt
-                    WHERE lt.tugas_akhir_id = ta.id AND lt.status_baru = ?
-                )
+                OR {$regCol} IS NOT NULL
               )
         ");
         $statuses = $type === 'skripsi'
             ? ['sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus']
             : ['seminar_proposal', 'revisi_proposal', 'seminar_ditolak', 'seminar_proposal'];
-        $stmt->execute(array_merge($taskIds, $statuses, [$status]));
+        $stmt->execute(array_merge($taskIds, $statuses));
 
         return array_fill_keys(array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []), true);
     }

@@ -5,6 +5,8 @@ return new class {
     {
         $pdo->exec("
             CREATE TYPE enum_type_jadwal AS ENUM ( 'sempro', 'skripsi' );
+            CREATE TYPE enum_type_keputusan AS ENUM ( 'lulus', 'lulus_revisi', 'tidak_lulus' );
+            CREATE TYPE enum_type_student_confirmation AS ENUM ( 'terima', 'tolak' );
 
             CREATE TABLE jadwal (
                 id UUID NOT NULL,
@@ -19,6 +21,21 @@ return new class {
 
                 waktu_mulai VARCHAR(5) NOT NULL,
                 waktu_selesai VARCHAR(5) NOT NULL,
+
+                session_started TIMESTAMP DEFAULT NULL,
+                session_closed TIMESTAMP DEFAULT NULL,
+
+                draft_decision enum_type_keputusan DEFAULT NULL,
+                draft_sent_at TIMESTAMP DEFAULT NULL,
+
+                student_confirmation_action enum_type_student_confirmation DEFAULT NULL,
+                student_confirmed_at TIMESTAMP DEFAULT NULL,
+
+                final_decision enum_type_keputusan DEFAULT NULL,
+                total_score NUMERIC(6,2) DEFAULT NULL,
+                result_snapshot JSONB DEFAULT NULL,
+
+                needs_reschedule BOOLEAN NOT NULL DEFAULT FALSE,
 
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
@@ -52,5 +69,6 @@ return new class {
     {
         $pdo->exec("DROP TABLE IF EXISTS jadwal");
         $pdo->exec('DROP TYPE IF EXISTS enum_type_jadwal');
+        $pdo->exec('DROP TYPE IF EXISTS enum_type_keputusan');
     }
 };

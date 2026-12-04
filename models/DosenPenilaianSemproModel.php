@@ -399,6 +399,16 @@ class DosenPenilaianSemproModel
                 $this->softDeleteStaleScores($chairPengujiId);
             }
 
+            $linkedJadwalIds = $this->getLinkedJadwalIds($jadwalId, array_column($memberRows, 'tugas_akhir_id'), $schedule);
+            $startPlaceholders = implode(',', array_fill(0, count($linkedJadwalIds), '?'));
+            $updJadwal = $this->db->prepare("
+                UPDATE jadwal
+                SET session_started = COALESCE(session_started, CURRENT_TIMESTAMP),
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id IN ($startPlaceholders)
+            ");
+            $updJadwal->execute($linkedJadwalIds);
+
             $payload = json_encode([
                 'event'               => 'session_started',
                 'jadwal_id'           => $jadwalId,
@@ -421,9 +431,6 @@ class DosenPenilaianSemproModel
                 (string) $schedule['status_ta'],
                 $payload,
             ]);
-
-            $updJadwal = $this->db->prepare('UPDATE jadwal SET updated_at = CURRENT_TIMESTAMP WHERE id = ?');
-            $updJadwal->execute([$jadwalId]);
 
             AuditTrailModel::log('UPDATE', 'jadwal', [
                 'id'           => $jadwalId,
@@ -672,6 +679,21 @@ class DosenPenilaianSemproModel
                 ) VALUES (?, ?, ?, 'sempro', ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ");
 
+            $closePlaceholders = implode(',', array_fill(0, count($linkedJadwalIds), '?'));
+            $updMemberJadwal = $this->db->prepare("
+                UPDATE jadwal
+                SET status = FALSE,
+                    session_started = COALESCE(session_started, CURRENT_TIMESTAMP),
+                    session_closed = COALESCE(session_closed, CURRENT_TIMESTAMP),
+                    final_decision = ?,
+                    total_score = ?,
+                    result_snapshot = CAST(? AS JSONB),
+                    needs_reschedule = ?,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE tugas_akhir_id = ?
+                  AND id IN ($closePlaceholders)
+            ");
+
             $resultsSummary = [];
             foreach ($validatedByMember as $memberTaId => $item) {
                 $memberRow = $item['row'];
@@ -721,6 +743,14 @@ class DosenPenilaianSemproModel
                     'closed_at'          => $closedAtIso,
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
+                $updMemberJadwal->execute(array_merge([
+                    $accepted ? 'lulus_revisi' : 'tidak_lulus',
+                    $totalScore,
+                    $snapshotPayload,
+                    $accepted ? 'false' : 'true',
+                    $memberTaId,
+                ], $linkedJadwalIds));
+
                 $insertLogStmt->execute([
                     Uuid::uuid4()->toString(),
                     $memberTaId,
@@ -754,8 +784,14 @@ class DosenPenilaianSemproModel
             }
 
             // Tutup jadwal dan jadwal saudara sekelompok terkait (status = FALSE, deleted_at tetap NULL sebagai penanda selesai)
-            $closePlaceholders = implode(',', array_fill(0, count($linkedJadwalIds), '?'));
-            $closeJadwal = $this->db->prepare("UPDATE jadwal SET status = FALSE, updated_at = CURRENT_TIMESTAMP WHERE id IN ($closePlaceholders)");
+            $closeJadwal = $this->db->prepare("
+                UPDATE jadwal
+                SET status = FALSE,
+                    session_started = COALESCE(session_started, CURRENT_TIMESTAMP),
+                    session_closed = COALESCE(session_closed, CURRENT_TIMESTAMP),
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id IN ($closePlaceholders)
+            ");
             $closeJadwal->execute($linkedJadwalIds);
 
             AuditTrailModel::log('UPDATE', 'jadwal', [
@@ -795,26 +831,14 @@ class DosenPenilaianSemproModel
         }
 
         $linkedMap = $this->resolveLinkedJadwalIdsMap($jadwalIds);
+        $allLinkedIds = [];
         $reverseIndex = [];
         foreach ($linkedMap as $targetId => $linkedIds) {
             foreach ($linkedIds as $lId) {
                 $reverseIndex[$lId][$targetId] = true;
+                $allLinkedIds[$lId] = true;
             }
         }
-
-        $stmt = $this->db->prepare("
-            SELECT aktivitas, keterangan, created_at
-            FROM log_tugas_akhir
-            WHERE tipe = 'sempro'
-              AND aktivitas IN (?, ?, ?)
-            ORDER BY created_at ASC
-        ");
-        $stmt->execute([
-            self::EVENT_SESSION_STARTED,
-            self::EVENT_RESULT_ACCEPTED,
-            self::EVENT_RESULT_REJECTED,
-        ]);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         $map = [];
         foreach ($jadwalIds as $id) {
@@ -825,37 +849,36 @@ class DosenPenilaianSemproModel
             ];
         }
 
+        if (empty($allLinkedIds)) {
+            return $map;
+        }
+
+        $allIdsList = array_keys($allLinkedIds);
+        $placeholders = implode(', ', array_fill(0, count($allIdsList), '?'));
+        $stmt = $this->db->prepare("
+            SELECT id, session_started, session_closed
+            FROM jadwal
+            WHERE id IN ({$placeholders})
+              AND deleted_at IS NULL
+        ");
+        $stmt->execute($allIdsList);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
         foreach ($rows as $row) {
-            $decoded = $this->decodeJson((string) ($row['keterangan'] ?? ''));
-            $payloadIds = $this->extractPayloadJadwalIds($decoded);
-            if (empty($payloadIds)) {
-                continue;
-            }
+            $jIdRow = (string) $row['id'];
+            $targets = $reverseIndex[$jIdRow] ?? [];
+            $startedAt = !empty($row['session_started']) ? (string) $row['session_started'] : null;
+            $closedAt = !empty($row['session_closed']) ? (string) $row['session_closed'] : null;
 
-            $targets = [];
-            foreach ($payloadIds as $pId) {
-                if (isset($reverseIndex[$pId])) {
-                    foreach ($reverseIndex[$pId] as $targetId => $_true) {
-                        $targets[$targetId] = true;
-                    }
+            foreach ($targets as $targetId => $_true) {
+                if ($startedAt !== null && $map[$targetId]['started_at'] === null) {
+                    $map[$targetId]['started_at'] = $startedAt;
                 }
-            }
-            if (empty($targets)) {
-                continue;
-            }
-
-            $isStart = (string) $row['aktivitas'] === self::EVENT_SESSION_STARTED;
-            foreach ($targets as $jId => $_true) {
-                if ($isStart) {
-                    if ($map[$jId]['started_at'] === null) {
-                        $map[$jId]['started_at'] = (string) $row['created_at'];
-                    }
-                    if ($map[$jId]['closed_at'] === null) {
-                        $map[$jId]['status'] = 'berlangsung';
-                    }
-                } else {
-                    $map[$jId]['closed_at'] = (string) $row['created_at'];
-                    $map[$jId]['status'] = 'ditutup';
+                if ($closedAt !== null) {
+                    $map[$targetId]['closed_at'] = $closedAt;
+                    $map[$targetId]['status'] = 'ditutup';
+                } elseif ($startedAt !== null && $map[$targetId]['closed_at'] === null) {
+                    $map[$targetId]['status'] = 'berlangsung';
                 }
             }
         }
@@ -952,38 +975,25 @@ class DosenPenilaianSemproModel
 
         if (!empty($allTaIds)) {
             $taPlaceholders = implode(',', array_fill(0, count($allTaIds), '?'));
-            $logStmt = $this->db->prepare("
-                SELECT tugas_akhir_id, created_at, keterangan
-                FROM log_tugas_akhir
-                WHERE tipe = 'sempro'
-                  AND aktivitas IN (?, ?, ?)
+            $snapStmt = $this->db->prepare("
+                SELECT id AS jadwal_id, tugas_akhir_id, result_snapshot
+                FROM jadwal
+                WHERE type = 'sempro'
+                  AND deleted_at IS NULL
+                  AND result_snapshot IS NOT NULL
                   AND tugas_akhir_id IN ($taPlaceholders)
-                ORDER BY created_at ASC
             ");
-            $logStmt->execute(array_merge([
-                self::EVENT_SESSION_STARTED,
-                self::EVENT_RESULT_ACCEPTED,
-                self::EVENT_RESULT_REJECTED,
-            ], array_keys($allTaIds)));
-            $logRows = $logStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $snapStmt->execute(array_keys($allTaIds));
+            $snapRows = $snapStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-            foreach ($logRows as $lRow) {
-                $payload = $this->decodeJson((string) ($lRow['keterangan'] ?? ''));
-                $lTaId = (string) $lRow['tugas_akhir_id'];
+            foreach ($snapRows as $sRow) {
+                $payload = $this->decodeJson((string) ($sRow['result_snapshot'] ?? ''));
+                $lTaId = (string) $sRow['tugas_akhir_id'];
                 $lGroupId = $groupByTa[$lTaId] ?? '';
                 $pIds = $this->extractPayloadJadwalIds($payload);
-                $candRows = $byGroupTa[$lGroupId . '|' . $lTaId] ?? [];
-                if ($lGroupId === '' || empty($pIds) || empty($candRows)) {
+                $matchedCandId = (string) $sRow['jadwal_id'];
+                if ($lGroupId === '' || empty($pIds)) {
                     continue;
-                }
-
-                $logTs = strtotime((string) $lRow['created_at']);
-                $matchedCandId = (string) $candRows[0]['jadwal_id'];
-                foreach ($candRows as $cand) {
-                    $candTs = strtotime((string) ($cand['created_at'] ?? ''));
-                    if ($candTs === false || $logTs === false || $candTs <= $logTs) {
-                        $matchedCandId = (string) $cand['jadwal_id'];
-                    }
                 }
 
                 foreach ($pIds as $pId) {
@@ -1576,41 +1586,24 @@ class DosenPenilaianSemproModel
     private function getSessionLogs(string $jadwalId, string $primaryTugasAkhirId): array
     {
         $linkedIds = $this->getLinkedJadwalIds($jadwalId);
-        $stmt = $this->db->prepare("
-            SELECT aktivitas, keterangan, created_at
-            FROM log_tugas_akhir
-            WHERE tipe = 'sempro'
-              AND aktivitas IN (?, ?, ?)
-            ORDER BY created_at ASC
-        ");
-        $stmt->execute([
-            self::EVENT_SESSION_STARTED,
-            self::EVENT_RESULT_ACCEPTED,
-            self::EVENT_RESULT_REJECTED,
-        ]);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-
-        $startedAt = null;
-        $closedAt = null;
-
-        foreach ($rows as $row) {
-            $decoded = $this->decodeJson((string) ($row['keterangan'] ?? ''));
-            if (!$this->payloadMatchesJadwalIds($decoded, $linkedIds)) {
-                continue;
-            }
-
-            if ((string) $row['aktivitas'] === self::EVENT_SESSION_STARTED) {
-                if ($startedAt === null) {
-                    $startedAt = (string) $row['created_at'];
-                }
-            } else {
-                $closedAt = (string) $row['created_at'];
-            }
+        if (empty($linkedIds)) {
+            return ['started_at' => null, 'closed_at' => null];
         }
 
+        $placeholders = implode(', ', array_fill(0, count($linkedIds), '?'));
+        $stmt = $this->db->prepare("
+            SELECT MAX(session_started) AS started_at,
+                   MAX(session_closed) AS closed_at
+            FROM jadwal
+            WHERE id IN ({$placeholders})
+              AND deleted_at IS NULL
+        ");
+        $stmt->execute($linkedIds);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
         return [
-            'started_at' => $startedAt,
-            'closed_at'  => $closedAt,
+            'started_at' => !empty($row['started_at']) ? (string) $row['started_at'] : null,
+            'closed_at'  => !empty($row['closed_at']) ? (string) $row['closed_at'] : null,
         ];
     }
 
@@ -1626,20 +1619,22 @@ class DosenPenilaianSemproModel
         }
 
         $linkedIds = $this->getLinkedJadwalIds($jadwalId, $taskIds);
-        $placeholders = implode(', ', array_fill(0, count($taskIds), '?'));
+        $taPlaceholders = implode(', ', array_fill(0, count($taskIds), '?'));
+        $jPlaceholders = implode(', ', array_fill(0, count($linkedIds), '?'));
         $stmt = $this->db->prepare("
             SELECT tugas_akhir_id,
-                   aktivitas,
-                   keterangan,
-                   created_at,
-                   EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - created_at)) AS age_seconds
-            FROM log_tugas_akhir
-            WHERE tugas_akhir_id IN ({$placeholders})
-              AND tipe = 'sempro'
-              AND aktivitas IN (?, ?)
-            ORDER BY created_at DESC
+                   result_snapshot,
+                   session_closed,
+                   EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - session_closed)) AS age_seconds
+            FROM jadwal
+            WHERE tugas_akhir_id IN ({$taPlaceholders})
+              AND id IN ({$jPlaceholders})
+              AND type = 'sempro'
+              AND session_closed IS NOT NULL
+              AND deleted_at IS NULL
+            ORDER BY session_closed DESC
         ");
-        $stmt->execute(array_merge($taskIds, [self::EVENT_RESULT_ACCEPTED, self::EVENT_RESULT_REJECTED]));
+        $stmt->execute(array_merge($taskIds, $linkedIds));
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         $snapshots = [];
@@ -1648,11 +1643,11 @@ class DosenPenilaianSemproModel
             if (isset($snapshots[$taId])) {
                 continue;
             }
-            $decoded = $this->decodeJson((string) ($row['keterangan'] ?? ''));
-            if (!$this->payloadMatchesJadwalIds($decoded, $linkedIds)) {
+            $decoded = $this->decodeJson((string) ($row['result_snapshot'] ?? ''));
+            if (empty($decoded)) {
                 continue;
             }
-            $decoded['closed_at'] = $decoded['closed_at'] ?? (string) $row['created_at'];
+            $decoded['closed_at'] = $decoded['closed_at'] ?? (string) $row['session_closed'];
             $decoded['age_seconds'] = isset($row['age_seconds']) ? (float) $row['age_seconds'] : self::NON_CHAIR_VIEW_DELAY_SECONDS;
             $snapshots[$taId] = $decoded;
         }
@@ -1705,28 +1700,39 @@ class DosenPenilaianSemproModel
     private function fetchLatestDraftNote(string $tugasAkhirId, string $jadwalId): ?array
     {
         $stmt = $this->db->prepare("
-            SELECT keterangan,
-                   created_at,
-                   EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - created_at)) AS age_seconds
-            FROM log_tugas_akhir
-            WHERE tugas_akhir_id = ?
-              AND tipe = 'sempro'
-              AND aktivitas = ?
-            ORDER BY created_at DESC
-            LIMIT 5
+            SELECT result_snapshot,
+                   updated_at,
+                   EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - COALESCE(updated_at, created_at))) AS age_seconds
+            FROM jadwal
+            WHERE id = ?
+              AND tugas_akhir_id = ?
+              AND deleted_at IS NULL
+            LIMIT 1
         ");
-        $stmt->execute([$tugasAkhirId, self::EVENT_DRAFT_NOTE]);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $stmt->execute([$jadwalId, $tugasAkhirId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row || empty($row['result_snapshot'])) {
+            return null;
+        }
 
-        foreach ($rows as $row) {
-            $decoded = $this->decodeJson((string) ($row['keterangan'] ?? ''));
-            if (($decoded['jadwal_id'] ?? '') === $jadwalId) {
-                return [
-                    'note'        => (string) ($decoded['catatan_revisi'] ?? ''),
-                    'created_at'  => (string) $row['created_at'],
-                    'age_seconds' => isset($row['age_seconds']) ? (int) floor((float) $row['age_seconds']) : self::NON_CHAIR_VIEW_DELAY_SECONDS,
-                ];
-            }
+        $decoded = $this->decodeJson((string) $row['result_snapshot']);
+        if (isset($decoded['draft_note']) && is_array($decoded['draft_note'])) {
+            $dn = $decoded['draft_note'];
+            $updatedAt = (string) ($dn['updated_at'] ?? $row['updated_at'] ?? '');
+            $age = $updatedAt !== '' ? max(0, time() - (strtotime($updatedAt) ?: time())) : (int) floor((float) ($row['age_seconds'] ?? self::NON_CHAIR_VIEW_DELAY_SECONDS));
+            return [
+                'note'        => (string) ($dn['catatan_revisi'] ?? ''),
+                'created_at'  => $updatedAt,
+                'age_seconds' => $age,
+            ];
+        }
+
+        if (($decoded['event'] ?? '') === 'draft_note') {
+            return [
+                'note'        => (string) ($decoded['catatan_revisi'] ?? ''),
+                'created_at'  => (string) ($decoded['updated_at'] ?? $row['updated_at'] ?? ''),
+                'age_seconds' => isset($row['age_seconds']) ? (int) floor((float) $row['age_seconds']) : self::NON_CHAIR_VIEW_DELAY_SECONDS,
+            ];
         }
 
         return null;
@@ -1738,7 +1744,20 @@ class DosenPenilaianSemproModel
             'event'          => 'draft_note',
             'jadwal_id'      => $jadwalId,
             'catatan_revisi' => $note,
+            'updated_at'     => date('Y-m-d H:i:sP'),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        $updJadwal = $this->db->prepare("
+            UPDATE jadwal
+            SET result_snapshot = CASE
+                    WHEN result_snapshot IS NOT NULL AND session_closed IS NOT NULL
+                        THEN jsonb_set(result_snapshot, '{draft_note}', CAST(? AS JSONB), true)
+                    ELSE CAST(? AS JSONB)
+                END,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND tugas_akhir_id = ? AND deleted_at IS NULL
+        ");
+        $updJadwal->execute([$payload, $payload, $jadwalId, $tugasAkhirId]);
 
         $stmt = $this->db->prepare("
             INSERT INTO log_tugas_akhir (

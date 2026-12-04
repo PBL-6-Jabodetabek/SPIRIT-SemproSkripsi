@@ -156,7 +156,7 @@ class AdminPenjadwalanSkripsiModel
                        FROM jadwal j_old
                        WHERE j_old.tugas_akhir_id = ta.id
                          AND j_old.type = 'skripsi'
-                         AND j_old.status = FALSE
+                         AND (j_old.needs_reschedule = TRUE OR j_old.status = FALSE)
                          AND j_old.deleted_at IS NULL
                    )) AS is_reschedule
             FROM tugas_akhir ta
@@ -167,11 +167,12 @@ class AdminPenjadwalanSkripsiModel
               AND ta.status IN ('sidang_skripsi')
               AND NOT EXISTS (
                   SELECT 1
-                  FROM log_tugas_akhir l_closed
-                  WHERE l_closed.tugas_akhir_id = ta.id
-                    AND l_closed.tipe = 'skripsi'
-                    AND l_closed.aktivitas IN ('Hasil Sidang Skripsi: Diterima', 'Hasil Sidang Skripsi: Tidak Diterima')
-                    AND l_closed.created_at >= COALESCE(ta.skripsi_registered_at, '1970-01-01'::timestamp)
+                  FROM jadwal j_closed
+                  WHERE j_closed.tugas_akhir_id = ta.id
+                    AND j_closed.type = 'skripsi'
+                    AND j_closed.deleted_at IS NULL
+                    AND j_closed.session_closed IS NOT NULL
+                    AND j_closed.created_at >= COALESCE(ta.skripsi_registered_at, '1970-01-01'::timestamp)
               )
             ORDER BY m.nama_lengkap ASC
         ");
