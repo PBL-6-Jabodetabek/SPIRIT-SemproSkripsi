@@ -46,6 +46,8 @@ class AdminPenjadwalanSemproModel
                    d.nama_lengkap,
                    d.gelar_depan,
                    d.gelar_belakang,
+                   d.nidn,
+                   d.nip,
                    COALESCE((
                        SELECT ta_cfg.kuota_bimbingan_dosen
                        FROM tahun_akademik ta_cfg
@@ -69,6 +71,8 @@ class AdminPenjadwalanSemproModel
         return array_map(fn (array $row): array => [
             'id'                 => (string) $row['id'],
             'nama'               => $this->formatDosenName($row['nama_lengkap'] ?? null, $row['gelar_depan'] ?? null, $row['gelar_belakang'] ?? null),
+            'nidn'               => (string) ($row['nidn'] ?? ''),
+            'nip'                => (string) ($row['nip'] ?? ''),
             'kuota_bimbingan'    => (int) ($row['kuota_bimbingan'] ?? 0),
             'bimbingan_terpakai' => (int) ($row['bimbingan_terpakai'] ?? 0),
         ], $rows);

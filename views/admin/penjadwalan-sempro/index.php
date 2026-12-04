@@ -309,8 +309,9 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                                     $kuota = (int) ($examiner['kuota_bimbingan'] ?? 0);
                                     $quotaText = $kuota > 0 ? "Kuota: {$terpakai}/{$kuota}" : "Bimbingan: {$terpakai}";
                                     $isFull = $kuota > 0 && $terpakai >= $kuota;
+                                    $sublabel = !empty($examiner['nidn']) ? 'NIDN: ' . $examiner['nidn'] : (!empty($examiner['nip']) ? 'NIP: ' . $examiner['nip'] : '');
                                     ?>
-                                    <option value="<?= $escape($examinerId) ?>" data-quota="<?= $escape($quotaText) ?>" <?= $isFull ? 'data-quota-full="1"' : '' ?> <?= ($selectedExaminerIds[$index] ?? '') === $examinerId ? 'selected' : '' ?>><?= $escape($examiner['nama'] ?? '') ?></option>
+                                    <option value="<?= $escape($examinerId) ?>" data-quota="<?= $escape($quotaText) ?>" <?= $sublabel !== '' ? 'data-sublabel="' . $escape($sublabel) . '"' : '' ?> <?= $isFull ? 'data-quota-full="1"' : '' ?> <?= ($selectedExaminerIds[$index] ?? '') === $examinerId ? 'selected' : '' ?>><?= $escape($examiner['nama'] ?? '') ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>

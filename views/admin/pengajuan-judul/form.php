@@ -155,9 +155,9 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
                             $kuota = (int) ($advisor['kuota_bimbingan'] ?? 0);
                             $quotaText = $kuota > 0 ? "Kuota: {$terpakai}/{$kuota}" : "Bimbingan: {$terpakai}";
                             $isFull = $kuota > 0 && $terpakai >= $kuota;
-                            $idSuffix = !empty($advisor['nidn']) ? ' - NIDN ' . $advisor['nidn'] : (!empty($advisor['nip']) ? ' - NIP ' . $advisor['nip'] : '');
+                            $sublabel = !empty($advisor['nidn']) ? 'NIDN: ' . $advisor['nidn'] : (!empty($advisor['nip']) ? 'NIP: ' . $advisor['nip'] : '');
                             ?>
-                            <option value="<?= htmlspecialchars($advisorId) ?>" data-quota="<?= htmlspecialchars($quotaText) ?>" <?= $isFull ? 'data-quota-full="1"' : '' ?> <?= $advisorId === $selectedDosen ? 'selected' : '' ?>><?= htmlspecialchars(($advisor['nama_lengkap'] ?? 'Dosen') . $idSuffix) ?></option>
+                            <option value="<?= htmlspecialchars($advisorId) ?>" data-quota="<?= htmlspecialchars($quotaText) ?>" <?= $sublabel !== '' ? 'data-sublabel="' . htmlspecialchars($sublabel) . '"' : '' ?> <?= $isFull ? 'data-quota-full="1"' : '' ?> <?= $advisorId === $selectedDosen ? 'selected' : '' ?>><?= htmlspecialchars($advisor['nama_lengkap'] ?? 'Dosen') ?></option>
                         <?php endforeach; ?>
                         <?php if ($selectedDosen !== '' && !$advisorFound): ?><option value="<?= htmlspecialchars($selectedDosen) ?>" selected><?= htmlspecialchars($current['pembimbing_nama'] ?? 'Dosen tersimpan') ?></option><?php endif; ?>
                     </select>

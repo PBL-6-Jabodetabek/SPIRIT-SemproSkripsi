@@ -92,17 +92,29 @@ document.addEventListener('DOMContentLoaded', function () {
         var btn = document.createElement('button');
         btn.type = 'button';
         var quota = opt.dataset ? (opt.dataset.quota || '') : '';
-        if (quota !== '') {
+        var sublabel = opt.dataset ? (opt.dataset.sublabel || '') : '';
+        if (quota !== '' || sublabel !== '') {
+          var leftWrap = document.createElement('div');
+          leftWrap.className = 'min-w-0 flex-1';
           var labelSpan = document.createElement('span');
-          labelSpan.className = 'truncate';
+          labelSpan.className = 'block truncate';
           labelSpan.textContent = text;
-          var quotaSpan = document.createElement('span');
-          var isFull = opt.dataset.quotaFull === '1';
-          quotaSpan.className = 'ml-2 shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold '
-            + (isFull ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-600');
-          quotaSpan.textContent = quota;
-          btn.appendChild(labelSpan);
-          btn.appendChild(quotaSpan);
+          leftWrap.appendChild(labelSpan);
+          if (sublabel !== '') {
+            var subSpan = document.createElement('span');
+            subSpan.className = 'block truncate text-xs text-slate-400';
+            subSpan.textContent = sublabel;
+            leftWrap.appendChild(subSpan);
+          }
+          btn.appendChild(leftWrap);
+          if (quota !== '') {
+            var quotaSpan = document.createElement('span');
+            var isFull = opt.dataset.quotaFull === '1';
+            quotaSpan.className = 'ml-2 shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold '
+              + (isFull ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-600');
+            quotaSpan.textContent = quota;
+            btn.appendChild(quotaSpan);
+          }
         } else {
           btn.textContent = text;
         }
