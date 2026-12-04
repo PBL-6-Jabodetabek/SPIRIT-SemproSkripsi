@@ -66,7 +66,7 @@ $jenisLabel = 'Skripsi';
         <label for="filter-nama" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mahasiswa</label>
         <div class="relative">
           <input id="filter-nama" type="search" name="nama" value="<?= $escape($filters['nama'] ?? '') ?>" placeholder="Cari nama atau NIM..."
-                 class="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
+                 class="block w-full pl-3.5 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
         </div>
       </div>
       <div>

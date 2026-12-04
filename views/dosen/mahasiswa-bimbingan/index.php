@@ -73,7 +73,7 @@ foreach ($students as $s) {
         <form method="GET" action="<?= BASE_URL . $baseRoute ?>" class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
             <label class="relative block min-w-0 flex-1">
                 <span class="sr-only">Cari mahasiswa atau judul</span>
-                <input id="filter-q" name="q" type="search" value="<?= $escape($filters['q'] ?? '') ?>" placeholder="Cari nama mahasiswa, NIM, atau judul tugas akhir..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <input id="filter-q" name="q" type="search" value="<?= $escape($filters['q'] ?? '') ?>" placeholder="Cari nama mahasiswa, NIM, atau judul tugas akhir..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-3.5 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
             </label>
             <div class="w-full sm:w-56 sm:shrink-0">
                 <select id="filter-status" name="status" aria-label="Filter tahap tugas akhir" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">

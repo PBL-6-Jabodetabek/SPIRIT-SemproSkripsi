@@ -51,7 +51,7 @@ $buildPageUrl = static function (int $targetPage) use ($searchValue, $dosenIdVal
         <form action="<?= $baseUrl ?>" method="GET" class="grid w-full flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <label class="relative block lg:col-span-2">
                 <span class="sr-only">Cari judul atau dosen</span>
-                <input type="search" name="q" value="<?= htmlspecialchars($searchValue) ?>" placeholder="Cari judul atau nama dosen..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <input type="search" name="q" value="<?= htmlspecialchars($searchValue) ?>" placeholder="Cari judul atau nama dosen..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-3.5 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
             </label>
             <select name="dosen_id" aria-label="Filter dosen" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 <option value="">Semua Dosen</option>

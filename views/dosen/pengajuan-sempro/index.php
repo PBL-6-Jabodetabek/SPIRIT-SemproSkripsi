@@ -54,7 +54,7 @@ $statusBadgeClass = static function (string $statusKey): string {
         <form method="get" action="<?= BASE_URL . $baseRoute ?>" class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
             <label class="relative block min-w-0 flex-1">
                 <span class="sr-only">Cari mahasiswa atau judul</span>
-                <input id="filter-nama" name="nama" type="search" value="<?= $escape($filters['nama'] ?? '') ?>" placeholder="Cari nama mahasiswa, NIM, atau judul proposal..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <input id="filter-nama" name="nama" type="search" value="<?= $escape($filters['nama'] ?? '') ?>" placeholder="Cari nama mahasiswa, NIM, atau judul proposal..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-3.5 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
             </label>
             <select id="filter-status" name="status" aria-label="Filter status" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-56 sm:shrink-0">
                 <option value="">Semua Status</option>
