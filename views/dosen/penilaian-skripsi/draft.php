@@ -32,7 +32,7 @@ foreach ($members as $mCheck) {
 }
 ?>
 
-<main class="mx-auto max-w-6xl space-y-6 font-sans">
+<div class="mx-auto max-w-6xl space-y-6 font-sans">
     <?php if (!empty($success)): ?>
         <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800" role="status">
             <?= $escape($success) ?>
@@ -294,6 +294,6 @@ foreach ($members as $mCheck) {
             </div>
         <?php endif; ?>
     </section>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
