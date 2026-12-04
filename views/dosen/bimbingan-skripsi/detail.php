@@ -27,7 +27,7 @@ foreach (preg_split('/\s+/', trim($nama)) ?: [] as $part) {
 $inisial = $inisial !== '' ? $inisial : 'MH';
 ?>
 
-<div class="space-y-6 max-w-6xl mx-auto">
+<div class="space-y-6 max-w-5xl mx-auto">
 
   <!-- Top Navigation & Actions -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">

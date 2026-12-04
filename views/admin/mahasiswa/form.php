@@ -17,7 +17,7 @@ $page   = 'mahasiswa';
 require_once __DIR__ . '/../../layout/header.php';
 ?>
 
-<div class="space-y-6 max-w-4xl mx-auto">
+<div class="space-y-6 max-w-5xl mx-auto">
 
   <!-- Page Header -->
   <div class="flex items-center justify-between">

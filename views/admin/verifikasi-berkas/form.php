@@ -20,7 +20,7 @@ $oldCertStatus = isset($old['cert_status']) && is_array($old['cert_status']) ? $
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 ?>
 
-<div class="mx-auto max-w-3xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
     <!-- Navigasi Kembali -->
     <header class="flex flex-col gap-4 pb-2 sm:flex-row sm:items-center sm:justify-between">
         <a href="<?= BASE_URL . $baseRoute . ($isEdit && $id !== '' ? '/' . urlencode($id) : '') ?>" class="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold text-slate-500 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
