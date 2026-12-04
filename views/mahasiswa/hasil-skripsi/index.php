@@ -48,7 +48,7 @@ $initials = static function (string $name): string {
 ?>
 
 <!-- Struktur: Banner Hasil Sidang, Rincian Komponen Nilai, Catatan Dewan Penguji, dan Lembar Surat Persetujuan/Tindak Lanjut -->
-<div class="mx-auto max-w-5xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <?php if (!empty($success)): ?>
         <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 shadow-sm" role="status">
             <svg class="h-5 w-5 shrink-0 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
