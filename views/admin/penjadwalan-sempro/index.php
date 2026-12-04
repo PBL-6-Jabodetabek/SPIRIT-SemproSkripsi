@@ -129,7 +129,7 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
     <?php endif; ?>
 
     <!-- Form jadwal (hidden by default unless editing / error / Atur Jadwal clicked) -->
-    <section id="schedule-form-card" class="<?= $showFormInitially ? '' : 'hidden' ?> overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="form-heading">
+    <section id="schedule-form-card" class="<?= $showFormInitially ? '' : 'hidden' ?> rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="form-heading">
         <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
             <div>
                 <h2 id="form-heading" class="text-base font-bold text-slate-800">
