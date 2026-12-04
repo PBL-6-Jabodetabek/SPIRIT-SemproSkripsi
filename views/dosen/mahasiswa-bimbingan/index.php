@@ -120,7 +120,7 @@ foreach ($students as $s) {
                             $cfg = $stageConfig[$statusTa] ?? ['label' => ucwords(str_replace('_', ' ', $statusTa)), 'progress' => 10, 'badge' => 'border-slate-200 bg-slate-100 text-slate-700'];
                             $isTopikDosen = in_array((string) ($row['topik_type'] ?? ''), ['topik_dosen', 'judul_dosen'], true);
                             $semproAcc = (int) ($row['sempro_bimbingan_count'] ?? 0);
-                            $minSempro = max(1, (int) ($row['min_sempro_bimbingan'] ?? 8));
+                            $minSempro = max(1, (int) ($row['min_sempro_bimbingan'] ?? 3));
                             $skripsiAcc = (int) ($row['skripsi_bimbingan_count'] ?? 0);
                             $tahunStr = !empty($row['tahun_akademik'])
                                 ? $row['tahun_akademik'] . (!empty($row['tahun_semester']) ? ' / ' . ucfirst((string) $row['tahun_semester']) : '')
