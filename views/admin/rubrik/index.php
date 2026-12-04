@@ -28,10 +28,12 @@ $buildPageUrl = static function (int $page) use ($search): string {
   <?php if (!empty($error)): ?><div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium shadow-sm" role="alert"><?= htmlspecialchars($error) ?></div><?php endif; ?>
 
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-    <form action="<?= BASE_URL ?>/admin/rubrik" method="GET" class="relative w-full sm:w-80">
+    <form action="<?= BASE_URL ?>/admin/rubrik" method="GET" class="flex w-full min-w-0 flex-1 items-center gap-2">
       <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div>
       <input id="q" name="q" type="search" value="<?= htmlspecialchars($search) ?>" placeholder="Cari nama rubrik..." class="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-sm">
-    </form>
+    <button type="submit" class="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">Cari</button>
+            <a href="<?= BASE_URL ?>/admin/rubrik" class="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
+        </form>
     <span class="text-xs text-slate-500 font-medium bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm">Total Data: <strong class="text-slate-800"><?= $totalData ?></strong> Rubrik</span>
   </div>
 

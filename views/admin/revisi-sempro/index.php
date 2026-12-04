@@ -55,13 +55,11 @@ $statusVal = (string) ($filters['status'] ?? '');
                     </div>
                     <div class="flex w-full gap-2 sm:w-auto sm:shrink-0">
                         <button type="submit" class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30 sm:flex-none">
-                            Filter
+                            Cari
                         </button>
-                        <?php if ($searchVal !== '' || $statusVal !== ''): ?>
-                            <a href="<?= BASE_URL ?>/admin/sempro/revisi" class="inline-flex flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 sm:flex-none">
+                        <a href="<?= BASE_URL ?>/admin/sempro/revisi" class="inline-flex flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 sm:flex-none">
                                 Reset
                             </a>
-                        <?php endif; ?>
                     </div>
                 </div>
             </form>

@@ -26,11 +26,15 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
     <?php endif; ?>
 
     <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <label class="relative block w-full sm:max-w-sm">
+        <label class="relative block min-w-0 flex-1">
             <span class="sr-only">Cari pengajuan</span>
             <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
             <input id="request-search" type="search" placeholder="Cari nama mahasiswa atau judul..." class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
         </label>
+        <div class="flex shrink-0 gap-2">
+            <button type="button" onclick="document.getElementById('request-search').dispatchEvent(new Event('input', { bubbles: true }))" class="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">Cari</button>
+            <button type="button" onclick="const field = document.getElementById('request-search'); field.value = ''; field.dispatchEvent(new Event('input', { bubbles: true })); field.focus()" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</button>
+        </div>
         <p class="text-sm text-slate-500"><span id="request-count" class="font-semibold text-slate-700"><?= count($requests) ?></span> pengajuan</p>
     </div>
 

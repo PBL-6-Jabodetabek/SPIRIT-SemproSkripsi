@@ -52,7 +52,7 @@ $kategoriBadge = static function (string $key): string {
         </select>
       </div>
       <div class="flex items-end gap-2">
-        <button type="submit" class="inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primaryhover">Filter</button>
+        <button type="submit" class="inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primaryhover">Cari</button>
         <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Reset</a>
       </div>
     </div>

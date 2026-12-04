@@ -334,12 +334,14 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
     </section>
 
     <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <form method="GET" action="<?= BASE_URL . $baseRoute ?>" class="w-full min-w-0 sm:flex-1">
-            <label class="relative block w-full">
+        <form method="GET" action="<?= BASE_URL . $baseRoute ?>" class="flex w-full min-w-0 flex-1 items-center gap-2">
+            <label class="relative block min-w-0 flex-1">
                 <span class="sr-only">Cari mahasiswa</span>
                 <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
                 <input id="schedule-search" name="q" type="search" value="<?= $escape($search) ?>" placeholder="Cari NIM / Nama Mahasiswa" class="<?= $inputClass ?> py-2.5 pl-10">
             </label>
+            <button type="submit" class="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">Cari</button>
+            <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
         </form>
         <button type="button" id="open-schedule-form" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
