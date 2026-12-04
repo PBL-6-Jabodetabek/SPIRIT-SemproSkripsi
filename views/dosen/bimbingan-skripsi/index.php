@@ -29,12 +29,7 @@ $jenisLabel = 'Skripsi';
   <!-- 1. Page Header -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-        </svg>
-      </div>
-      <div>
+<div>
         <h1 class="text-xl font-bold text-slate-800 tracking-tight">Bimbingan <?= $escape($jenisLabel) ?></h1>
         <p class="text-sm text-slate-500 mt-0.5">Daftar bimbingan mahasiswa di bawah bimbingan Anda.</p>
       </div>
