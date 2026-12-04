@@ -34,27 +34,27 @@ $badgeClass = static function (string $status): string {
     <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800" role="alert"><?= $escape($error) ?></div>
   <?php endif; ?>
 
-  <form method="get" action="<?= BASE_URL . $baseRoute ?>" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
-      <div class="sm:col-span-2">
-        <label for="filter-q" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">Cari Mahasiswa / Judul</label>
-        <input id="filter-q" type="search" name="q" value="<?= $escape($filters['q'] ?? '') ?>" placeholder="Nama, NIM, pembimbing, atau judul..." class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <form method="get" action="<?= BASE_URL . $baseRoute ?>" class="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div class="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+        <div class="relative w-full sm:flex-1">
+          <input id="filter-q" type="search" name="q" value="<?= $escape($filters['q'] ?? '') ?>" placeholder="Cari nama, NIM, pembimbing, atau judul..." class="block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+        </div>
+        <div class="w-full sm:w-56 sm:shrink-0">
+          <select id="filter-status" name="status" class="block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-700 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            <option value="">Semua Status</option>
+            <?php foreach (['Lulus', 'Tidak Lulus', 'Belum Dinilai'] as $opt): ?>
+              <option value="<?= $escape($opt) ?>" <?= ($filters['status'] ?? '') === $opt ? 'selected' : '' ?>><?= $escape($opt) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div class="flex w-full gap-2 sm:w-auto sm:shrink-0">
+          <button type="submit" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16l-6.5 7.6v5.2l-3 1.8v-7L4 4z"></path></svg><span>Cari</span></button>
+          <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex h-10 flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 sm:flex-none">Reset</a>
+        </div>
       </div>
-      <div>
-        <label for="filter-status" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">Status</label>
-        <select id="filter-status" name="status" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-          <option value="">Semua Status</option>
-          <?php foreach (['Lulus', 'Tidak Lulus', 'Belum Dinilai'] as $opt): ?>
-            <option value="<?= $escape($opt) ?>" <?= ($filters['status'] ?? '') === $opt ? 'selected' : '' ?>><?= $escape($opt) ?></option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-      <div class="flex items-end gap-2">
-        <button type="submit" class="inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primaryhover">Filter</button>
-        <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Reset</a>
-      </div>
-    </div>
-  </form>
+    </form>
+  </div>
 
   <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
     <div class="overflow-x-auto">

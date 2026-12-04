@@ -63,9 +63,9 @@ $buildPageUrl = function (int $targetPage) use ($search, $perPageValue): string 
     <?php endif; ?>
 
     <!-- 2. Toolbar (Search & Add Button) -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <!-- Search Bar -->
-        <form action="<?= BASE_URL ?>/admin/prodi" method="GET" class="relative w-full sm:w-80">
+        <form action="<?= BASE_URL ?>/admin/prodi" method="GET" class="flex w-full min-w-0 flex-1 items-center gap-2">
             <?php if (!empty($perPage) && (int) $perPage !== 10): ?>
                 <input type="hidden" name="per_page" value="<?= (int) $perPage ?>">
             <?php endif; ?>
@@ -81,13 +81,9 @@ $buildPageUrl = function (int $targetPage) use ($search, $perPageValue): string 
                 value="<?= htmlspecialchars($search ?? '') ?>"
                 placeholder="Cari Kode/Nama Prodi..."
                 class="block w-full pl-10 pr-9 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
-            <?php if (!empty($search)): ?>
-                <a href="<?= BASE_URL ?>/admin/prodi" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600" title="Hapus pencarian">
-                    <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
-                    </svg>
-                </a>
-            <?php endif; ?>
+
+        <button type="submit" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span>Cari</span></button>
+            <a href="<?= BASE_URL ?>/admin/prodi" class="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
         </form>
 
         <!-- Tombol + Tambah Prodi -->
