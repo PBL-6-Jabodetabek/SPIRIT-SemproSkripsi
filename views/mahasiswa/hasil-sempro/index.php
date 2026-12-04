@@ -28,7 +28,7 @@ $initials = static function (string $name): string {
 ?>
 
 <!-- Struktur: banner hasil, rincian nilai, dan catatan revisi dari penguji. -->
-<div class="mx-auto max-w-5xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <?php if ($isWaiting): ?>
         <section class="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm" role="status" aria-live="polite">
             <div class="flex items-start gap-3">
