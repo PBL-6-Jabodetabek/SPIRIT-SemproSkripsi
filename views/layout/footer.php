@@ -164,8 +164,8 @@ document.addEventListener('DOMContentLoaded', function () {
     select.addEventListener('invalid', function (e) {
       e.preventDefault();
       trigger.classList.add('border-red-500', 'ring-2', 'ring-red-200');
-      trigger.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      trigger.focus();
+      trigger.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      trigger.focus({ preventScroll: true });
       if (typeof window.showGlobalAlert === 'function') {
         window.showGlobalAlert('Harap lengkapi semua pilihan dropdown yang wajib diisi.');
       }
