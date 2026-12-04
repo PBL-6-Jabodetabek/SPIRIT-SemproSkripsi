@@ -409,13 +409,30 @@ class AdminPengajuanJudulModel
 
     public function getDosenOptions(): array
     {
-        return $this->db->query('
-            SELECT d.id, d.nama_lengkap, d.nip, d.nidn
+        return $this->db->query("
+            SELECT d.id,
+                   d.nama_lengkap,
+                   d.nip,
+                   d.nidn,
+                   COALESCE((
+                       SELECT ta_cfg.kuota_bimbingan_dosen
+                       FROM tahun_akademik ta_cfg
+                       WHERE ta_cfg.is_active = TRUE AND ta_cfg.deleted_at IS NULL
+                       ORDER BY ta_cfg.updated_at DESC
+                       LIMIT 1
+                   ), 0) AS kuota_bimbingan,
+                   (
+                       SELECT COUNT(*)
+                       FROM tugas_akhir ta
+                       WHERE ta.dosen_pembimbing_id = d.id
+                         AND ta.deleted_at IS NULL
+                         AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                   ) AS bimbingan_terpakai
             FROM dosen d
             JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL
             WHERE d.deleted_at IS NULL
             ORDER BY d.nama_lengkap
-        ')->fetchAll(PDO::FETCH_ASSOC);
+        ")->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function getTahunAkademikOptions(): array

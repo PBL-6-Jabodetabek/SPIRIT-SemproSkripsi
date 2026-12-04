@@ -115,7 +115,7 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
                         <option value="">Tidak memilih topik dosen</option>
                         <?php $topicFound = false; foreach ($topikOptions as $topic): ?>
                             <?php $topicId = (string) ($topic['id'] ?? ''); if ($topicId === $selectedTopik) $topicFound = true; ?>
-                            <option value="<?= htmlspecialchars($topicId) ?>" <?= $topicId === $selectedTopik ? 'selected' : '' ?>><?= htmlspecialchars(($topic['judul'] ?? 'Topik') . ' — ' . ($topic['dosen_nama'] ?? 'Dosen') . ' (' . ($topic['tahun'] ?? '-') . '/' . ($topic['semester'] ?? '-') . ')') ?></option>
+                            <option value="<?= htmlspecialchars($topicId) ?>" <?= $topicId === $selectedTopik ? 'selected' : '' ?>><?= htmlspecialchars(($topic['judul'] ?? 'Topik') . ' - ' . ($topic['dosen_nama'] ?? 'Dosen') . ' (' . ($topic['tahun'] ?? '-') . '/' . ($topic['semester'] ?? '-') . ')') ?></option>
                         <?php endforeach; ?>
                         <?php if ($selectedTopik !== '' && !$topicFound): ?><option value="<?= htmlspecialchars($selectedTopik) ?>" selected><?= htmlspecialchars($current['topik_dosen_judul'] ?? 'Topik tersimpan') ?></option><?php endif; ?>
                     </select>
@@ -148,8 +148,16 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
                     <select id="dosen_pembimbing_id" name="dosen_pembimbing_id" class="<?= $selectClass ?>">
                         <option value="">Belum ditentukan</option>
                         <?php $advisorFound = false; foreach ($dosenOptions as $advisor): ?>
-                            <?php $advisorId = (string) ($advisor['id'] ?? ''); if ($advisorId === $selectedDosen) $advisorFound = true; ?>
-                            <option value="<?= htmlspecialchars($advisorId) ?>" <?= $advisorId === $selectedDosen ? 'selected' : '' ?>><?= htmlspecialchars(($advisor['nama_lengkap'] ?? 'Dosen') . (!empty($advisor['nip']) ? ' (' . $advisor['nip'] . ')' : '')) ?></option>
+                            <?php
+                            $advisorId = (string) ($advisor['id'] ?? '');
+                            if ($advisorId === $selectedDosen) $advisorFound = true;
+                            $terpakai = (int) ($advisor['bimbingan_terpakai'] ?? 0);
+                            $kuota = (int) ($advisor['kuota_bimbingan'] ?? 0);
+                            $quotaText = $kuota > 0 ? "Kuota: {$terpakai}/{$kuota}" : "Bimbingan: {$terpakai}";
+                            $isFull = $kuota > 0 && $terpakai >= $kuota;
+                            $idSuffix = !empty($advisor['nidn']) ? ' - NIDN ' . $advisor['nidn'] : (!empty($advisor['nip']) ? ' - NIP ' . $advisor['nip'] : '');
+                            ?>
+                            <option value="<?= htmlspecialchars($advisorId) ?>" data-quota="<?= htmlspecialchars($quotaText) ?>" <?= $isFull ? 'data-quota-full="1"' : '' ?> <?= $advisorId === $selectedDosen ? 'selected' : '' ?>><?= htmlspecialchars(($advisor['nama_lengkap'] ?? 'Dosen') . $idSuffix) ?></option>
                         <?php endforeach; ?>
                         <?php if ($selectedDosen !== '' && !$advisorFound): ?><option value="<?= htmlspecialchars($selectedDosen) ?>" selected><?= htmlspecialchars($current['pembimbing_nama'] ?? 'Dosen tersimpan') ?></option><?php endif; ?>
                     </select>
