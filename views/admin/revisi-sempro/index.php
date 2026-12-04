@@ -27,8 +27,7 @@ $statusVal = (string) ($filters['status'] ?? '');
 
     <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-primary">Manajemen Mahasiswa</p>
-            <h1 class="mt-1 text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Manajemen Revisi Seminar Proposal</h1>
+            <h1 class="text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Manajemen Revisi Seminar Proposal</h1>
             <p class="mt-1 text-sm text-slate-500">Kelola dan pantau seluruh data revisi proposal mahasiswa dan verifikasi dosen pembimbing.</p>
         </div>
         <div>
