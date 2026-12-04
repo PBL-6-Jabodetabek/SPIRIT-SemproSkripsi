@@ -91,11 +91,25 @@ document.addEventListener('DOMContentLoaded', function () {
         var li = document.createElement('li');
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.textContent = text;
+        var quota = opt.dataset ? (opt.dataset.quota || '') : '';
+        if (quota !== '') {
+          var labelSpan = document.createElement('span');
+          labelSpan.className = 'truncate';
+          labelSpan.textContent = text;
+          var quotaSpan = document.createElement('span');
+          var isFull = opt.dataset.quotaFull === '1';
+          quotaSpan.className = 'ml-2 shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold '
+            + (isFull ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-600');
+          quotaSpan.textContent = quota;
+          btn.appendChild(labelSpan);
+          btn.appendChild(quotaSpan);
+        } else {
+          btn.textContent = text;
+        }
         btn.disabled = opt.disabled;
 
         var isSelected = opt.value === select.value;
-        btn.className = 'flex w-full items-center px-3.5 py-2 text-left text-xs transition '
+        btn.className = 'flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-xs transition '
           + (opt.disabled
             ? 'cursor-not-allowed text-slate-300 bg-slate-50/50'
             : (isSelected
