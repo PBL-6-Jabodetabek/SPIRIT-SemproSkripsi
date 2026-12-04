@@ -107,7 +107,7 @@ $kategoriBadge = static function (string $key): string {
                   </span>
                 </td>
                 <td class="whitespace-nowrap px-5 py-4 text-right">
-                  <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>" class="inline-flex items-center rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primaryhover">Preview</a>
+                  <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>" class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg><span>Preview</span></a>
                 </td>
               </tr>
             <?php endforeach; ?>
