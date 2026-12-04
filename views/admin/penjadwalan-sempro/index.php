@@ -335,7 +335,6 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
         <form method="GET" action="<?= BASE_URL . $baseRoute ?>" class="flex w-full min-w-0 flex-1 items-center gap-2">
             <label class="relative block min-w-0 flex-1">
                 <span class="sr-only">Cari mahasiswa</span>
-                <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
                 <input id="schedule-search" name="q" type="search" value="<?= $escape($search) ?>" placeholder="Cari NIM / Nama Mahasiswa" class="<?= $inputClass ?> py-2.5 pl-10">
             </label>
             <button type="submit" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span>Cari</span></button>
