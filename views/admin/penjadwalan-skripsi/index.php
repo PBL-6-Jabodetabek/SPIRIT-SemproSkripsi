@@ -305,8 +305,13 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                             <select id="examiner-<?= $index + 1 ?>" name="penguji_ids[]" data-examiner-select data-searchable="true" required class="<?= $inputClass ?>">
                                 <option value="">-- Pilih Dosen Penguji --</option>
                                 <?php foreach ($examinerOptions as $examiner): ?>
-                                    <?php $examinerId = (string) ($examiner['id'] ?? ''); ?>
-                                    <option value="<?= $escape($examinerId) ?>" <?= ($selectedExaminerIds[$index] ?? '') === $examinerId ? 'selected' : '' ?>><?= $escape($examiner['nama'] ?? '') ?></option>
+                                    <?php
+                                    $examinerId = (string) ($examiner['id'] ?? '');
+                                    $terpakai = (int) ($examiner['bimbingan_terpakai'] ?? 0);
+                                    $kuota = (int) ($examiner['kuota_bimbingan'] ?? 0);
+                                    $quotaSuffix = $kuota > 0 ? " ({$terpakai}/{$kuota})" : '';
+                                    ?>
+                                    <option value="<?= $escape($examinerId) ?>" <?= ($selectedExaminerIds[$index] ?? '') === $examinerId ? 'selected' : '' ?>><?= $escape(($examiner['nama'] ?? '') . $quotaSuffix) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
