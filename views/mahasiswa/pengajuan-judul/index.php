@@ -389,9 +389,9 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
                     $kuota = (int) ($dosen['kuota_bimbingan'] ?? 0);
                     $isFull = !empty($dosen['is_full']);
                     $quotaText = $kuota > 0 ? "Kuota: {$terpakai}/{$kuota}" : "Bimbingan: {$terpakai}";
-                    $advisorLabel = trim($namaGelar . (!empty($dosen['nidn']) ? ' — NIDN ' . $dosen['nidn'] : (!empty($dosen['nip']) ? ' — NIP ' . $dosen['nip'] : '')));
+                    $sublabel = !empty($dosen['nidn']) ? 'NIDN: ' . $dosen['nidn'] : (!empty($dosen['nip']) ? 'NIP: ' . $dosen['nip'] : '');
                     ?>
-                    <option value="<?= htmlspecialchars($dosen['id']) ?>" data-quota="<?= htmlspecialchars($quotaText) ?>" <?= $isFull ? 'data-quota-full="1" disabled' : '' ?> <?= (!$isFull && ($oldAdvisors[$i] ?? '') === $dosen['id']) ? 'selected' : '' ?>><?= htmlspecialchars($advisorLabel) ?></option>
+                    <option value="<?= htmlspecialchars($dosen['id']) ?>" data-quota="<?= htmlspecialchars($quotaText) ?>" <?= $sublabel !== '' ? 'data-sublabel="' . htmlspecialchars($sublabel) . '"' : '' ?> <?= $isFull ? 'data-quota-full="1" disabled' : '' ?> <?= (!$isFull && ($oldAdvisors[$i] ?? '') === $dosen['id']) ? 'selected' : '' ?>><?= htmlspecialchars($namaGelar) ?></option>
                   <?php endforeach; ?>
                 </select>
               </div>
