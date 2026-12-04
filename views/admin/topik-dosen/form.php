@@ -15,7 +15,7 @@ $inputClass = 'block w-full rounded-lg border border-slate-300 bg-white px-4 py-
 $errors = is_array($errors ?? null) ? $errors : [];
 ?>
 
-<div class="mx-auto max-w-4xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-3">
             <a href="<?= BASE_URL ?>/admin/dosen/topik" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300" aria-label="Kembali ke daftar topik">

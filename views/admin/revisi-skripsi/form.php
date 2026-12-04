@@ -15,7 +15,7 @@ $actionUrl = $isEditMode
     : BASE_URL . '/admin/skripsi/revisi/store';
 ?>
 
-<div class="mx-auto max-w-3xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
     <?php if (!empty($error)): ?>
         <div class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
             <svg class="mt-0.5 h-5 w-5 shrink-0 text-red-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>

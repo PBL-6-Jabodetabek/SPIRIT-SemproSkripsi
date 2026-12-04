@@ -21,7 +21,7 @@ if (!empty($old['tanggal_bimbingan'])) {
 }
 ?>
 
-<div class="space-y-6 max-w-4xl mx-auto">
+<div class="space-y-6 max-w-5xl mx-auto">
 
   <!-- Header & Back Button -->
   <div class="flex flex-col gap-4">

@@ -25,7 +25,7 @@ if (isset($old['is_active'])) {
 $actionUrl = $isEdit ? BASE_URL . '/admin/dosen/' . $dosen['id'] . '/update' : BASE_URL . '/admin/dosen/store';
 ?>
 
-<div class="space-y-6 max-w-4xl mx-auto">
+<div class="space-y-6 max-w-5xl mx-auto">
 
   <!-- Page Header -->
   <div class="flex items-center justify-between">

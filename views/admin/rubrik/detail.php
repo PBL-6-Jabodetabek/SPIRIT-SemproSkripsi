@@ -11,7 +11,7 @@ $totalWeight = round($totalWeight, 2);
 $weightClass = abs($totalWeight - 100) < 0.000001 ? 'text-emerald-700' : 'text-red-600';
 $rubrikUrl = BASE_URL . '/admin/rubrik/' . rawurlencode((string) ($rubrik['id'] ?? ''));
 ?>
-<div class="font-sans max-w-7xl mx-auto space-y-6">
+<div class="font-sans max-w-5xl mx-auto space-y-6">
   <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div class="flex items-center gap-3">
       <a href="<?= BASE_URL ?>/admin/rubrik" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300 transition-colors"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali ke Daftar</a>

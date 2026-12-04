@@ -16,7 +16,7 @@ $badgeClass = match ($status) {
     default       => 'border-amber-200 bg-amber-50 text-amber-700',
 };
 ?>
-<div class="mx-auto max-w-6xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
   <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary">
