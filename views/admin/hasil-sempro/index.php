@@ -104,12 +104,12 @@ $badgeClass = static function (string $status): string {
                 </td>
                 <td class="whitespace-nowrap px-5 py-4 text-right">
                   <div class="inline-flex items-center justify-end gap-1.5">
-                    <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Detail</a>
-                    <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>/edit" class="rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-primaryhover">Edit</a>
+                    <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300"><svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg><span>Detail</span></a>
+                    <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>/edit" class="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg><span>Edit</span></a>
                     <?php if ((int) ($row['jumlah_nilai'] ?? 0) > 0): ?>
                       <form method="post" action="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>/delete" class="inline" onsubmit="return confirm('Hapus seluruh nilai hasil seminar proposal mahasiswa ini?')">
                         <?= Auth::csrfField() ?>
-                        <button type="submit" class="rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Hapus</button>
+                        <button type="submit" class="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200"><svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg><span>Hapus</span></button>
                       </form>
                     <?php endif; ?>
                   </div>
