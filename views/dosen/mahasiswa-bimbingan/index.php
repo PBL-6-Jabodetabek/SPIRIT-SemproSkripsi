@@ -11,6 +11,7 @@ $escape = static fn ($v): string => htmlspecialchars((string) ($v ?? '-'), ENT_Q
 $stageConfig = [
     'pengajuan_judul'    => ['label' => 'Pengajuan Judul',    'progress' => 10,  'badge' => 'border-slate-200 bg-slate-100 text-slate-700'],
     'bimbingan_proposal' => ['label' => 'Bimbingan Proposal', 'progress' => 25,  'badge' => 'border-blue-200 bg-blue-50 text-blue-700'],
+    'pengajuan_seminar'  => ['label' => 'Pengajuan Sempro',   'progress' => 30,  'badge' => 'border-sky-200 bg-sky-50 text-sky-700'],
     'seminar_proposal'   => ['label' => 'Seminar Proposal',   'progress' => 40,  'badge' => 'border-violet-200 bg-violet-50 text-violet-700'],
     'revisi_proposal'    => ['label' => 'Revisi Proposal',    'progress' => 50,  'badge' => 'border-amber-200 bg-amber-50 text-amber-800'],
     'bimbingan_skripsi'  => ['label' => 'Bimbingan Skripsi',  'progress' => 65,  'badge' => 'border-indigo-200 bg-indigo-50 text-indigo-700'],
@@ -26,7 +27,7 @@ $skripsiCount = 0;
 $lulusCount = 0;
 foreach ($students as $s) {
     $st = (string) ($s['status_ta'] ?? '');
-    if (in_array($st, ['pengajuan_judul', 'bimbingan_proposal', 'seminar_proposal', 'revisi_proposal'], true)) {
+    if (in_array($st, ['pengajuan_judul', 'bimbingan_proposal', 'pengajuan_seminar', 'seminar_proposal', 'revisi_proposal'], true)) {
         $semproCount++;
     } elseif (in_array($st, ['bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi'], true)) {
         $skripsiCount++;
