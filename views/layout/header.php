@@ -134,6 +134,14 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       }
     }
   </script>
+<style>
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    display: block;
+    opacity: 1;
+    cursor: pointer;
+  }
+</style>
 </head>
 <body class="h-full m-0 font-sans bg-slate-50 text-slate-800 flex overflow-hidden antialiased">
 
