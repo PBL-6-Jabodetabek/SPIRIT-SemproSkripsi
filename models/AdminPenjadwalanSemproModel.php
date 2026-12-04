@@ -41,17 +41,36 @@ class AdminPenjadwalanSemproModel
 
     public function getDosenOptions(): array
     {
-        $stmt = $this->db->query('
-            SELECT id, nama_lengkap, gelar_depan, gelar_belakang
-            FROM dosen
-            WHERE deleted_at IS NULL
-            ORDER BY nama_lengkap ASC
-        ');
+        $stmt = $this->db->query("
+            SELECT d.id,
+                   d.nama_lengkap,
+                   d.gelar_depan,
+                   d.gelar_belakang,
+                   COALESCE((
+                       SELECT ta_cfg.kuota_bimbingan_dosen
+                       FROM tahun_akademik ta_cfg
+                       WHERE ta_cfg.is_active = TRUE AND ta_cfg.deleted_at IS NULL
+                       ORDER BY ta_cfg.updated_at DESC
+                       LIMIT 1
+                   ), 0) AS kuota_bimbingan,
+                   (
+                       SELECT COUNT(*)
+                       FROM tugas_akhir ta
+                       WHERE ta.dosen_pembimbing_id = d.id
+                         AND ta.deleted_at IS NULL
+                         AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                   ) AS bimbingan_terpakai
+            FROM dosen d
+            WHERE d.deleted_at IS NULL
+            ORDER BY d.nama_lengkap ASC
+        ");
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         return array_map(fn (array $row): array => [
-            'id'   => (string) $row['id'],
-            'nama' => $this->formatDosenName($row['nama_lengkap'] ?? null, $row['gelar_depan'] ?? null, $row['gelar_belakang'] ?? null),
+            'id'                 => (string) $row['id'],
+            'nama'               => $this->formatDosenName($row['nama_lengkap'] ?? null, $row['gelar_depan'] ?? null, $row['gelar_belakang'] ?? null),
+            'kuota_bimbingan'    => (int) ($row['kuota_bimbingan'] ?? 0),
+            'bimbingan_terpakai' => (int) ($row['bimbingan_terpakai'] ?? 0),
         ], $rows);
     }
 
