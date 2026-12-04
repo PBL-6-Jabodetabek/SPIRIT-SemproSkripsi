@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (select.dataset.searchable !== 'true' && nonEmptyCount <= 5) return;
 
     select.dataset.searchableEnhanced = '1';
-    select.classList.add('sr-only');
+    select.classList.add('pointer-events-none', 'absolute', 'inset-0', 'h-full', 'w-full', 'opacity-0');
     select.tabIndex = -1;
 
     var wrapper = document.createElement('div');
