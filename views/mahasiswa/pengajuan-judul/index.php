@@ -380,7 +380,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
             <?php for ($i = 0; $i < 3; $i++): ?>
               <div>
                 <label for="pembimbing_<?= $i + 1 ?>" class="<?= $labelClass ?>">Pilihan <?= $i + 1 ?><?= $i === 0 ? ' (utama)' : '' ?></label>
-                <select id="pembimbing_<?= $i + 1 ?>" name="pembimbing_ids[]" data-advisor-select required class="<?= $inputClass ?>">
+                <select id="pembimbing_<?= $i + 1 ?>" name="pembimbing_ids[]" data-advisor-select data-searchable="true" required class="<?= $inputClass ?>">
                   <option value="">Pilih dosen</option>
                   <?php foreach ($dosenOptions as $dosen): ?>
                     <?php
