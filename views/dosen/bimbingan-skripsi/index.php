@@ -65,7 +65,7 @@ $jenisLabel = 'Skripsi';
   <?php endif; ?>
 
   <!-- 3. Filter Card -->
-  <form method="get" action="<?= BASE_URL . $routePath ?>" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 sm:p-5">
+  <form method="get" action="<?= BASE_URL . $routePath ?>" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <div class="lg:col-span-2">
         <label for="filter-nama" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mahasiswa</label>

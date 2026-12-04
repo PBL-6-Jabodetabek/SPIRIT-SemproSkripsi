@@ -34,7 +34,7 @@ $hasSubmitted = !empty($hasSubmitted);
         </section>
     <?php else: ?>
         <section class="space-y-4" aria-label="Daftar topik dosen">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                 <label class="relative block w-full sm:max-w-sm">
                     <span class="sr-only">Cari judul atau nama dosen</span>
                     <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>

@@ -81,6 +81,19 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
         </div>
     </header>
 
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <label class="relative block w-full sm:max-w-sm">
+            <span class="sr-only">Cari mahasiswa atau NIM</span>
+            <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <input
+                type="text"
+                id="tableSearchInput"
+                placeholder="Cari mahasiswa / NIM..."
+                class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+        </label>
+    </div>
+
     <!-- Card Tabel Antrean Mahasiswa -->
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="heading-antrean-revisi">
         <div class="border-b border-slate-100 p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -91,14 +104,6 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
                 <p class="text-xs text-slate-500 mt-0.5">
                     Pastikan seluruh catatan perbaikan dari dewan penguji telah diselesaikan sebelum menyetujui revisi.
                 </p>
-            </div>
-            <div class="relative w-full sm:w-64">
-                <input
-                    type="text"
-                    id="tableSearchInput"
-                    placeholder="Cari mahasiswa / NIM..."
-                    class="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                >
             </div>
         </div>
 
