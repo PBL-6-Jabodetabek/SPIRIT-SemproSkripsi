@@ -89,7 +89,7 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
                 type="text"
                 id="tableSearchInput"
                 placeholder="Cari mahasiswa / NIM..."
-                class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-3.5 pr-4 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
         </label>
         <div class="flex shrink-0 gap-2">
