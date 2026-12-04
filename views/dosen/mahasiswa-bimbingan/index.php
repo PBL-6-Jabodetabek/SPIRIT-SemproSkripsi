@@ -69,7 +69,7 @@ foreach ($students as $s) {
     </section>
 
     <!-- Filter dan Pencarian -->
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-start sm:justify-between">
         <form method="GET" action="<?= BASE_URL . $baseRoute ?>" class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
             <label class="relative block min-w-0 flex-1">
                 <span class="sr-only">Cari mahasiswa atau judul</span>

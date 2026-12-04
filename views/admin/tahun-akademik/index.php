@@ -66,7 +66,7 @@ $displayDate = static function ($value): string {
     </div>
   <?php endif; ?>
 
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+  <div class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
     <form action="<?= $url ?>" method="GET" class="relative w-full sm:w-80">
       <?php if ($perPageValue !== 10): ?>
         <input type="hidden" name="per_page" value="<?= $perPageValue ?>">

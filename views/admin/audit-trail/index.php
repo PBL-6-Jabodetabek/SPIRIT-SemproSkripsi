@@ -170,52 +170,55 @@ function buatRingkasanAudit(string $action, string $tableName, ?string $newJson,
         </tbody>
     </table>
 
-    <br>
-
     <!-- Form Pencarian dan Filter -->
-    <h2>Pencarian & Filter</h2>
-    <form method="GET" action="<?= BASE_URL ?>/admin/jejak-audit">
-        <p>
-            <label for="q">Kata Kunci:</label>
-            <input type="text" id="q" name="q" value="<?= htmlspecialchars($search ?? '') ?>" placeholder="Cari user, tabel, data...">
-            &nbsp;
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h2 class="mb-4 text-base font-semibold text-slate-800">Pencarian &amp; Filter</h2>
+        <form method="GET" action="<?= BASE_URL ?>/admin/jejak-audit" class="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <label for="q" class="block text-sm font-medium text-slate-700 lg:col-span-2">
+                Kata Kunci
+                <input type="text" id="q" name="q" value="<?= htmlspecialchars($search ?? '') ?>" placeholder="Cari user, tabel, data..." class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            </label>
 
-            <label for="action">Aksi:</label>
-            <select id="action" name="action">
-                <option value="">Semua Aksi</option>
-                <option value="INSERT" <?= $action === 'INSERT' ? 'selected' : '' ?>>INSERT (Tambah)</option>
-                <option value="UPDATE" <?= $action === 'UPDATE' ? 'selected' : '' ?>>UPDATE (Ubah)</option>
-                <option value="DELETE" <?= $action === 'DELETE' ? 'selected' : '' ?>>DELETE (Hapus)</option>
-            </select>
-            &nbsp;
+            <label for="action" class="block text-sm font-medium text-slate-700">
+                Aksi
+                <select id="action" name="action" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <option value="">Semua Aksi</option>
+                    <option value="INSERT" <?= $action === 'INSERT' ? 'selected' : '' ?>>INSERT (Tambah)</option>
+                    <option value="UPDATE" <?= $action === 'UPDATE' ? 'selected' : '' ?>>UPDATE (Ubah)</option>
+                    <option value="DELETE" <?= $action === 'DELETE' ? 'selected' : '' ?>>DELETE (Hapus)</option>
+                </select>
+            </label>
 
-            <label for="table">Tabel:</label>
-            <select id="table" name="table">
-                <option value="">Semua Tabel</option>
-                <?php foreach ($tables as $t): ?>
-                    <option value="<?= htmlspecialchars($t) ?>" <?= $table === $t ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($t) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-            &nbsp;
+            <label for="table" class="block text-sm font-medium text-slate-700">
+                Tabel
+                <select id="table" name="table" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <option value="">Semua Tabel</option>
+                    <?php foreach ($tables as $t): ?>
+                        <option value="<?= htmlspecialchars($t) ?>" <?= $table === $t ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($t) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
 
-            <label for="start_date">Dari:</label>
-            <input type="date" id="start_date" name="start_date" value="<?= htmlspecialchars($startDate ?? '') ?>">
-            &nbsp;
+            <label for="start_date" class="block text-sm font-medium text-slate-700">
+                Dari
+                <input type="date" id="start_date" name="start_date" value="<?= htmlspecialchars($startDate ?? '') ?>" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            </label>
 
-            <label for="end_date">Sampai:</label>
-            <input type="date" id="end_date" name="end_date" value="<?= htmlspecialchars($endDate ?? '') ?>">
-            &nbsp;
+            <label for="end_date" class="block text-sm font-medium text-slate-700">
+                Sampai
+                <input type="date" id="end_date" name="end_date" value="<?= htmlspecialchars($endDate ?? '') ?>" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            </label>
 
-            <button type="submit">Terapkan Filter</button>
-            <?php if (!empty($search) || !empty($action) || !empty($table) || !empty($startDate) || !empty($endDate)): ?>
-                &nbsp;<a href="<?= BASE_URL ?>/admin/jejak-audit">Reset Filter</a>
-            <?php endif; ?>
-        </p>
-    </form>
-
-    <br>
+            <div class="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-6">
+                <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30">Terapkan Filter</button>
+                <?php if (!empty($search) || !empty($action) || !empty($table) || !empty($startDate) || !empty($endDate)): ?>
+                    <a href="<?= BASE_URL ?>/admin/jejak-audit" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset Filter</a>
+                <?php endif; ?>
+            </div>
+        </form>
+    </section>
 
     <!-- Tabel Jejak Audit -->
     <h2>Daftar Jejak Audit (Data Terbaru)</h2>

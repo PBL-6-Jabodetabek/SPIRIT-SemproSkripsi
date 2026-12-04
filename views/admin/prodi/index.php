@@ -63,7 +63,7 @@ $buildPageUrl = function (int $targetPage) use ($search, $perPageValue): string 
     <?php endif; ?>
 
     <!-- 2. Toolbar (Search & Add Button) -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <!-- Search Bar -->
         <form action="<?= BASE_URL ?>/admin/prodi" method="GET" class="relative w-full sm:w-80">
             <?php if (!empty($perPage) && (int) $perPage !== 10): ?>

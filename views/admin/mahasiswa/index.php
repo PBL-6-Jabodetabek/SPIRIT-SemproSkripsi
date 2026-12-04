@@ -62,7 +62,7 @@ $startIndex = ($currentPage - 1) * $perPageValue;
   <?php endif; ?>
 
   <!-- Toolbar -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
     <form action="<?= BASE_URL ?>/admin/mahasiswa" method="GET" class="relative w-full sm:w-80">
       <?php if ($perPageValue !== 10): ?>
         <input type="hidden" name="per_page" value="<?= $perPageValue ?>">
