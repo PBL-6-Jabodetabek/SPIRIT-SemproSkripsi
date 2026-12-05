@@ -2,7 +2,6 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -250,13 +249,6 @@ class AdminRevisiSemproModel
                 $updTa->execute([$tugasAkhirId]);
             }
 
-            AuditTrailModel::log('INSERT', 'revisi_sempro', [
-                'id'             => $newId,
-                'tugas_akhir_id' => $tugasAkhirId,
-                'dosen_id'       => $dosenId,
-                'status'         => $status,
-            ], [], $adminUserId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -320,18 +312,6 @@ class AdminRevisiSemproModel
                 $updTa->execute([$taId]);
             }
 
-            AuditTrailModel::log('UPDATE', 'revisi_sempro', [
-                'id'            => $id,
-                'status'        => $status,
-                'catatan'       => $catatan,
-                'catatan_dosen' => $catatanDosen,
-            ], [
-                'id'            => $id,
-                'status'        => $existing['status'],
-                'catatan'       => $existing['catatan'],
-                'catatan_dosen' => $existing['catatan_dosen'],
-            ], $adminUserId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -375,15 +355,6 @@ class AdminRevisiSemproModel
                     error_log('AdminRevisiSemproModel::delete S3 cleanup error: ' . $cleanupErr->getMessage());
                 }
             }
-
-            AuditTrailModel::log('DELETE', 'revisi_sempro', [
-                'id' => $id,
-            ], [
-                'id'             => $id,
-                'tugas_akhir_id' => $existing['tugas_akhir_id'],
-                'dosen_id'       => $existing['dosen_id'],
-                'status'         => $existing['status'],
-            ], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

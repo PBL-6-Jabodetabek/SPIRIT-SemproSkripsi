@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -290,8 +290,6 @@ class AdminPengajuanJudulModel
             $updCand = $this->db->prepare('UPDATE mahasiswa SET kelompok_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
             $updCand->execute([$groupId, $newMahasiswaId]);
 
-            AuditTrailModel::log('UPDATE', 'kelompok', ['id' => $groupId, 'added_mahasiswa_id' => $newMahasiswaId], [], $adminUserId, $this->db);
-
             if (!$hasOuterTx) $this->db->commit();
             return true;
         } catch (Throwable $e) {
@@ -372,8 +370,6 @@ class AdminPengajuanJudulModel
                 $updAnchor = $this->db->prepare('UPDATE kelompok SET tugas_akhir_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
                 $updAnchor->execute([$remainingTasks[0]['tugas_akhir_id'], $groupId]);
             }
-
-            AuditTrailModel::log('UPDATE', 'kelompok', ['id' => $groupId, 'removed_mahasiswa_id' => $targetMahasiswaId], [], $adminUserId, $this->db);
 
             if (!$hasOuterTx) $this->db->commit();
             return true;
@@ -547,8 +543,6 @@ class AdminPengajuanJudulModel
                 $insPembimbing->execute([Uuid::uuid4()->toString(), $data['dosen_pembimbing_id'], $data['mahasiswa_id'], $data['dosen_pembimbing_id'], $data['mahasiswa_id']]);
             }
 
-            AuditTrailModel::log('INSERT', 'tugas_akhir', ['id' => $id] + $data, [], null, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -667,8 +661,6 @@ class AdminPengajuanJudulModel
 
             // Sinkronisasi seluruh data turunan sesuai tahap status baru
             $this->syncLifecycleTablesOnStatusChange($id, $oldStatus, $newStatus, $adminUserId);
-
-            AuditTrailModel::log('UPDATE', 'tugas_akhir', ['id' => $id] + $data, $old, $adminUserId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -1199,8 +1191,6 @@ class AdminPengajuanJudulModel
                 WHERE tugas_akhir_id = ? AND deleted_at IS NULL
             ');
             $delDiajukan->execute([$id]);
-
-            AuditTrailModel::log('DELETE', 'tugas_akhir', ['deleted_at' => date('Y-m-d H:i:s')], $old, null, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

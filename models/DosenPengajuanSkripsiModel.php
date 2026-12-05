@@ -2,7 +2,6 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -435,14 +434,6 @@ class DosenPengajuanSkripsiModel
                 $logNote,
             ]);
 
-            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                'id'                   => $tugasAkhirId,
-                'keputusan_pembimbing' => 'disetujui',
-            ], [
-                'id'     => $tugasAkhirId,
-                'status' => (string) $ta['status'],
-            ], $userId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -540,15 +531,6 @@ class DosenPengajuanSkripsiModel
                 $newStatus,
                 $note,
             ]);
-
-            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                'id'                   => $tugasAkhirId,
-                'status'               => $newStatus,
-                'keputusan_pembimbing' => 'ditolak',
-            ], [
-                'id'     => $tugasAkhirId,
-                'status' => $currentStatus,
-            ], $userId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

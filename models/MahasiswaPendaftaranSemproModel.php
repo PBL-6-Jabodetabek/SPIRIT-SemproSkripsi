@@ -1,8 +1,8 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../core/S3.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -705,16 +705,6 @@ class MahasiswaPendaftaranSemproModel
                 'Mahasiswa mengunggah draft proposal seminar terbaru ke penyimpanan S3.',
             ]);
 
-            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                'id'             => $taId,
-                'draft_proposal' => $s3Key,
-                'status'         => 'bimbingan_proposal',
-            ], [
-                'id'             => $taId,
-                'draft_proposal' => $oldKey,
-                'status'         => $taStatus,
-            ], $userId, $this->db);
-
             // Pastikan old key hanya dihapus jika tidak lagi direferensikan baris tugas_akhir lain
             $keysToDelete = [];
             $checkRefStmt = $this->db->prepare('
@@ -851,14 +841,6 @@ class MahasiswaPendaftaranSemproModel
                     'Pengajuan Mau Seminar Proposal dikirim ke dosen pembimbing.',
                 ]);
 
-                AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                    'id'     => $taId,
-                    'status' => 'pengajuan_seminar',
-                ], [
-                    'id'     => $taId,
-                    'status' => $oldStatus,
-                ], $userId, $this->db);
-
                 $updatedCount++;
             }
 
@@ -989,14 +971,6 @@ class MahasiswaPendaftaranSemproModel
                     $oldStatus,
                     'Mahasiswa mendaftarkan sesi seminar proposal setelah seluruh verifikasi terpenuhi.',
                 ]);
-
-                AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                    'id'     => $taId,
-                    'status' => 'seminar_proposal',
-                ], [
-                    'id'     => $taId,
-                    'status' => $oldStatus,
-                ], $userId, $this->db);
 
                 $registeredCount++;
             }

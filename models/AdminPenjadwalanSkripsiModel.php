@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -415,17 +414,6 @@ class AdminPenjadwalanSkripsiModel
 
             $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $primaryJadwalId);
 
-            AuditTrailModel::log('CREATE', 'jadwal', [
-                'id'                => $id,
-                'tugas_akhir_id'    => $taId,
-                'lokasi_id'         => $lokasiId,
-                'type'              => $type,
-                'tahun_akademik_id' => $tahunAkademikId,
-                'tanggal'           => $tanggal,
-                'waktu_mulai'       => $waktuMulai,
-                'waktu_selesai'     => $waktuSelesai,
-            ], [], $userId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -534,26 +522,6 @@ class AdminPenjadwalanSkripsiModel
 
             $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $id);
 
-            AuditTrailModel::log('UPDATE', 'jadwal', [
-                'id'                => $id,
-                'tugas_akhir_id'    => $taId,
-                'lokasi_id'         => $lokasiId,
-                'type'              => $type,
-                'tahun_akademik_id' => $tahunAkademikId,
-                'tanggal'           => $tanggal,
-                'waktu_mulai'       => $waktuMulai,
-                'waktu_selesai'     => $waktuSelesai,
-            ], [
-                'id'                => $id,
-                'tugas_akhir_id'    => $current['tugas_akhir_id'],
-                'lokasi_id'         => $current['lokasi_id'],
-                'type'              => $current['type'],
-                'tahun_akademik_id' => $current['tahun_akademik_id'],
-                'tanggal'           => $current['tanggal'],
-                'waktu_mulai'       => $current['waktu_mulai'],
-                'waktu_selesai'     => $current['waktu_selesai'],
-            ], $userId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -631,19 +599,6 @@ class AdminPenjadwalanSkripsiModel
                     'Jadwal pada tanggal ' . ($current['tanggal'] ?? '-') . ' dihapus oleh admin.',
                 ]);
             }
-
-            AuditTrailModel::log('DELETE', 'jadwal', [
-                'id'         => $id,
-                'deleted_at' => date('Y-m-d H:i:s'),
-            ], [
-                'id'             => $id,
-                'tugas_akhir_id' => $current['tugas_akhir_id'],
-                'lokasi_id'      => $current['lokasi_id'],
-                'type'           => $current['type'],
-                'tanggal'        => $current['tanggal'],
-                'waktu_mulai'    => $current['waktu_mulai'],
-                'waktu_selesai'  => $current['waktu_selesai'],
-            ], $userId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

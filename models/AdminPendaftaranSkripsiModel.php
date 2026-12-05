@@ -2,7 +2,6 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -498,15 +497,6 @@ class AdminPendaftaranSkripsiModel
                 ]);
             }
 
-            AuditTrailModel::log('UPDATE', 'mahasiswa', [
-                'id'                  => $mahasiswaId,
-                'sertifikat_key'      => $certKey,
-                'status_verifikasi'   => $status,
-                'catatan_verifikasi'  => $catatan,
-            ], [
-                'id' => $mahasiswaId,
-            ], $adminUserId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -844,14 +834,6 @@ class AdminPendaftaranSkripsiModel
                 $catatan !== '' ? $catatan : 'Admin mencatatkan pendaftaran sidang skripsi mahasiswa.',
             ]);
 
-            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                'id'     => $taId,
-                'status' => $newStatus,
-            ], [
-                'id'     => $taId,
-                'status' => $currentStatus,
-            ], $adminUserId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -930,14 +912,6 @@ class AdminPendaftaranSkripsiModel
                     $catatan,
                 ]);
             }
-
-            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                'id'                  => $tugasAkhirId,
-                'dosen_pembimbing_id' => $dosenId,
-            ], [
-                'id'                  => $tugasAkhirId,
-                'dosen_pembimbing_id' => $ta['dosen_pembimbing_id'],
-            ], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -1046,14 +1020,6 @@ class AdminPendaftaranSkripsiModel
                 $newStatus,
                 'Admin membatalkan status pendaftaran sidang skripsi dan mengembalikan status ke bimbingan skripsi.',
             ]);
-
-            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                'id'     => $tugasAkhirId,
-                'status' => $newStatus,
-            ], [
-                'id'     => $tugasAkhirId,
-                'status' => $currentStatus,
-            ], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

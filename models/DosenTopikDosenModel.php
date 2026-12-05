@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -86,7 +86,6 @@ class DosenTopikDosenModel
         $id = Uuid::uuid4()->toString();
         $stmt = $this->db->prepare('INSERT INTO topik_dosen (id, dosen_id, tahun_akademik_id, judul, uraian, kuota_min, kuota_max, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)');
         $stmt->execute([$id, $dosenId, $data['tahun_akademik_id'], $data['judul'], $data['uraian'], $data['kuota_min'], $data['kuota_max']]);
-        AuditTrailModel::log('INSERT', 'topik_dosen', ['id' => $id, 'dosen_id' => $dosenId] + $data);
         return $id;
     }
 
@@ -96,7 +95,6 @@ class DosenTopikDosenModel
         if ($old === null) return false;
         $stmt = $this->db->prepare('UPDATE topik_dosen SET tahun_akademik_id = ?, judul = ?, uraian = ?, kuota_min = ?, kuota_max = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND dosen_id = ? AND deleted_at IS NULL');
         $ok = $stmt->execute([$data['tahun_akademik_id'], $data['judul'], $data['uraian'], $data['kuota_min'], $data['kuota_max'], $id, $dosenId]);
-        if ($ok) AuditTrailModel::log('UPDATE', 'topik_dosen', ['id' => $id, 'dosen_id' => $dosenId] + $data, $old);
         return $ok;
     }
 
@@ -106,7 +104,6 @@ class DosenTopikDosenModel
         if ($old === null) return false;
         $stmt = $this->db->prepare('UPDATE topik_dosen SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND dosen_id = ? AND deleted_at IS NULL');
         $ok = $stmt->execute([$id, $dosenId]);
-        if ($ok) AuditTrailModel::log('DELETE', 'topik_dosen', ['deleted_at' => date('Y-m-d H:i:s')], $old);
         return $ok;
     }
 

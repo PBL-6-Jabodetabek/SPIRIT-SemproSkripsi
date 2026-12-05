@@ -3,7 +3,6 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../core/S3.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -355,13 +354,6 @@ class ProfileModel
             }
 
             // Catat audit trail untuk perubahan tabel users
-            AuditTrailModel::log('UPDATE', 'users', [
-                'id'    => $userId,
-                'email' => $email,
-            ], [
-                'id'    => $userId,
-                'email' => $current['email'] ?? '',
-            ], $userId, $this->db);
 
             $role = strtolower((string)$current['role']);
 
@@ -384,13 +376,6 @@ class ProfileModel
                     ');
                     $stmtAdmin->execute([$namaLengkap, $existingAdminId, $userId]);
 
-                    AuditTrailModel::log('UPDATE', 'admin', [
-                        'user_id'      => $userId,
-                        'nama_lengkap' => $namaLengkap,
-                    ], [
-                        'user_id'      => $userId,
-                        'nama_lengkap' => $current['nama_lengkap'] ?? '',
-                    ], $userId, $this->db);
                 } else {
                     throw new RuntimeException('Profil admin tidak ditemukan atau telah dihapus.');
                 }
@@ -421,19 +406,6 @@ class ProfileModel
                 ');
                 $stmtDosen->execute([$namaLengkap, $gelarDepan, $gelarBelakang, $peminatan, $existingDosenId, $userId]);
 
-                AuditTrailModel::log('UPDATE', 'dosen', [
-                    'user_id'        => $userId,
-                    'nama_lengkap'   => $namaLengkap,
-                    'gelar_depan'    => $gelarDepan,
-                    'gelar_belakang' => $gelarBelakang,
-                    'peminatan'      => $peminatan,
-                ], [
-                    'user_id'        => $userId,
-                    'nama_lengkap'   => $current['nama_lengkap'] ?? '',
-                    'gelar_depan'    => $current['gelar_depan'] ?? null,
-                    'gelar_belakang' => $current['gelar_belakang'] ?? null,
-                    'peminatan'      => $current['peminatan'] ?? null,
-                ], $userId, $this->db);
             } elseif ($role === 'mahasiswa') {
                 $namaLengkap = trim((string)($data['nama_lengkap'] ?? $current['nama_lengkap'] ?? ''));
                 $alamat = isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null;
@@ -484,25 +456,6 @@ class ProfileModel
                     $userId
                 ]);
 
-                AuditTrailModel::log('UPDATE', 'mahasiswa', [
-                    'user_id'      => $userId,
-                    'nama_lengkap' => $namaLengkap,
-                    'alamat'       => $alamat,
-                    'no_telp'      => $noTelp,
-                    'nama_ortu'    => $namaOrtu,
-                    'no_telp_ortu' => $noTelpOrtu,
-                    'foto_profile' => $fotoProfile,
-                    'sertifikat'   => $sertifikat,
-                ], [
-                    'user_id'      => $userId,
-                    'nama_lengkap' => $current['nama_lengkap'] ?? '',
-                    'alamat'       => $current['alamat'] ?? null,
-                    'no_telp'      => $current['no_telp'] ?? null,
-                    'nama_ortu'    => $current['nama_ortu'] ?? '',
-                    'no_telp_ortu' => $current['no_telp_ortu'] ?? '',
-                    'foto_profile' => $current['foto_profile'] ?? null,
-                    'sertifikat'   => $current['sertifikat'] ?? null,
-                ], $userId, $this->db);
             }
 
             if (!$hasOuterTx && $this->db->inTransaction()) {

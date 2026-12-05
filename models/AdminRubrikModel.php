@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -120,7 +120,6 @@ class AdminRubrikModel
         $id = Uuid::uuid4()->toString();
         $stmt = $this->db->prepare('INSERT INTO rubrik (id, tahun_akademik_id, nama, tipe, created_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)');
         $stmt->execute([$id, $data['tahun_akademik_id'], trim($data['nama']), $data['tipe']]);
-        AuditTrailModel::log('INSERT', 'rubrik', ['id' => $id] + $data, [], null, $this->db);
         return $id;
     }
 
@@ -164,7 +163,6 @@ class AdminRubrikModel
                 $this->rebalanceSemproComponents($id);
             }
             if ($ok) {
-                AuditTrailModel::log('UPDATE', 'rubrik', ['id' => $id] + $data, $old, null, $this->db);
             }
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -193,7 +191,6 @@ class AdminRubrikModel
             $stmt = $this->db->prepare('UPDATE rubrik SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
             $ok = $stmt->execute([$id]);
             if ($ok) {
-                AuditTrailModel::log('DELETE', 'rubrik', ['deleted_at' => date('Y-m-d H:i:s')], $old, null, $this->db);
             }
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -227,7 +224,6 @@ class AdminRubrikModel
             : null;
         $stmt = $this->db->prepare('INSERT INTO komponen_penilaian (id, rubrik_id, nama, parameter_uji, bobot, max_nilai, created_at) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)');
         $stmt->execute([$id, $rubrikId, trim($data['nama']), $parameterUji, $data['bobot'], $data['max_nilai']]);
-        AuditTrailModel::log('INSERT', 'komponen_penilaian', ['id' => $id, 'rubrik_id' => $rubrikId] + $data + ['parameter_uji' => $parameterUji], [], null, $this->db);
         return $id;
     }
 
@@ -240,7 +236,6 @@ class AdminRubrikModel
             : null;
         $stmt = $this->db->prepare('UPDATE komponen_penilaian SET nama = ?, parameter_uji = ?, bobot = ?, max_nilai = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL');
         $ok = $stmt->execute([trim($data['nama']), $parameterUji, $data['bobot'], $data['max_nilai'], $id, $rubrikId]);
-        if ($ok) AuditTrailModel::log('UPDATE', 'komponen_penilaian', ['id' => $id, 'rubrik_id' => $rubrikId] + $data + ['parameter_uji' => $parameterUji], $old, null, $this->db);
         return $ok;
     }
 
@@ -250,7 +245,6 @@ class AdminRubrikModel
         if ($old === null) return false;
         $stmt = $this->db->prepare('UPDATE komponen_penilaian SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL');
         $ok = $stmt->execute([$id, $rubrikId]);
-        if ($ok) AuditTrailModel::log('DELETE', 'komponen_penilaian', ['deleted_at' => date('Y-m-d H:i:s')], $old, null, $this->db);
         return $ok;
     }
 

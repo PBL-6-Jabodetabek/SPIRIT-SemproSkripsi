@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/DosenPenilaianSkripsiModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
@@ -695,11 +694,6 @@ class AdminPenilaianSkripsiModel
             ];
         }
 
-        AuditTrailModel::log('UPDATE', 'nilai_skripsi', [
-            'jadwal_id' => $jadwalId,
-            'mode'      => 'admin_draft',
-            'members'   => $savedSummary,
-        ], [], $adminUserId, $this->db);
     }
 
     private function reopenClosedSessionToDraft(string $jadwalId, array $memberRows, string $adminUserId): void
@@ -735,14 +729,6 @@ class AdminPenilaianSkripsiModel
         $reopenJadwal = $this->db->prepare("UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id IN ($reopenPlaceholders)");
         $reopenJadwal->execute($linkedJadwalIds);
 
-        AuditTrailModel::log('UPDATE', 'jadwal', [
-            'id'     => $jadwalId,
-            'status' => true,
-            'action' => 'admin_reopen_to_draft',
-        ], [
-            'id'     => $jadwalId,
-            'status' => false,
-        ], $adminUserId, $this->db);
     }
 
     private function saveFinalAssessmentByAdmin(
@@ -1015,12 +1001,6 @@ class AdminPenilaianSkripsiModel
                 ]);
             }
 
-            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                'id'            => $memberTaId,
-                'status'        => $newStatus,
-                'hasil_skripsi' => $statusLabel,
-                'total_nilai'   => $total,
-            ], ['id' => $memberTaId, 'status' => $oldStatus], $adminUserId, $this->db);
         }
 
         // Kunci jadwal dan jadwal saudara satu kelompok agar berstatus selesai
@@ -1105,11 +1085,6 @@ class AdminPenilaianSkripsiModel
             $reopenPlaceholders = implode(',', array_fill(0, count($linkedJadwalIds), '?'));
             $reopenJadwal = $this->db->prepare("UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id IN ($reopenPlaceholders)");
             $reopenJadwal->execute($linkedJadwalIds);
-
-            AuditTrailModel::log('DELETE', 'nilai_skripsi', [
-                'jadwal_id' => $jadwalId,
-                'action'    => 'admin_reset_assessment',
-            ], [], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();
