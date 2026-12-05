@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../core/S3.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -682,13 +683,6 @@ class MahasiswaPendaftaranSemproModel
                 WHERE id = ?
             ");
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', 'Unggah draft proposal', ?, 'bimbingan_proposal', ?, CURRENT_TIMESTAMP)
-            ");
-
             $oldKeysCandidate = [];
             $oldKey = !empty($target['draft_proposal']) ? (string) $target['draft_proposal'] : null;
 
@@ -697,13 +691,23 @@ class MahasiswaPendaftaranSemproModel
             }
 
             $updateStmt->execute([$s3Key, $taId]);
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $taId);
+            $namaMhs = $taCtx['mahasiswa_nama'] ?? 'Mahasiswa';
+            $recipients = [];
+            if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/pendaftaran'];
+            }
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $taId,
                 $userId,
+                'sempro',
+                $namaMhs . ' mengunggah draft proposal Seminar Proposal',
                 $taStatus,
-                'Mahasiswa mengunggah draft proposal seminar terbaru ke penyimpanan S3.',
-            ]);
+                'bimbingan_proposal',
+                $recipients,
+                'Mahasiswa mengunggah draft proposal seminar terbaru.'
+            );
 
             // Pastikan old key hanya dihapus jika tidak lagi direferensikan baris tugas_akhir lain
             $keysToDelete = [];
@@ -775,13 +779,6 @@ class MahasiswaPendaftaranSemproModel
                 WHERE id = ?
             ");
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', 'Pengajuan Mau Seminar Proposal', ?, 'pengajuan_seminar', ?, CURRENT_TIMESTAMP)
-            ");
-
             $updatedCount = 0;
             foreach ($tugasAkhirIds as $taId) {
                 if (!Uuid::isValid((string) $taId)) {
@@ -833,13 +830,21 @@ class MahasiswaPendaftaranSemproModel
 
                 $updateStmt->execute([$taId]);
 
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
-                    $taId,
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $taId);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $recipients = !empty($taCtx['pembimbing_user_id'])
+                    ? [['user_id' => (string) $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/pengajuan']]
+                    : [];
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    (string) $taId,
                     $userId,
+                    'sempro',
+                    "{$mhsNama} mengajukan persetujuan pendaftaran sempro",
                     $oldStatus,
-                    'Pengajuan Mau Seminar Proposal dikirim ke dosen pembimbing.',
-                ]);
+                    'pengajuan_seminar',
+                    $recipients
+                );
 
                 $updatedCount++;
             }
@@ -908,13 +913,6 @@ class MahasiswaPendaftaranSemproModel
                 WHERE id = ?
             ");
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', 'Pendaftaran Seminar Proposal', ?, 'seminar_proposal', ?, CURRENT_TIMESTAMP)
-            ");
-
             $registeredCount = 0;
             foreach ($tugasAkhirIds as $taId) {
                 if (!Uuid::isValid((string) $taId)) {
@@ -964,13 +962,19 @@ class MahasiswaPendaftaranSemproModel
 
                 $updateStmt->execute([$taId]);
 
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
-                    $taId,
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $taId);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $adminRecipients = LogTugasAkhirModel::getAdminRecipients($this->db, '/admin/sempro/pendaftaran');
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    (string) $taId,
                     $userId,
+                    'sempro',
+                    "{$mhsNama} mendaftar seminar proposal",
                     $oldStatus,
-                    'Mahasiswa mendaftarkan sesi seminar proposal setelah seluruh verifikasi terpenuhi.',
-                ]);
+                    'seminar_proposal',
+                    $adminRecipients
+                );
 
                 $registeredCount++;
             }

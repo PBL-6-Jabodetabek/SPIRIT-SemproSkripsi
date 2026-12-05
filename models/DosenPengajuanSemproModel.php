@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../core/S3.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -310,18 +311,24 @@ class DosenPengajuanSemproModel
                 ? $note
                 : 'Dosen pembimbing menyetujui pengajuan seminar proposal.';
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', 'Pengajuan seminar disetujui pembimbing', 'pengajuan_seminar', 'pengajuan_seminar', ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+            $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Dosen Pembimbing');
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $recipients = !empty($taCtx['mahasiswa_user_id'])
+                ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/pendaftaran']]
+                : [];
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $tugasAkhirId,
                 $userId,
-                $logMessage,
-            ]);
+                'sempro',
+                "{$dosenNama} menyetujui persetujuan pendaftaran sempro {$mhsNama}",
+                'pengajuan_seminar',
+                'pengajuan_seminar',
+                $recipients,
+                $logMessage
+            );
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -399,18 +406,24 @@ class DosenPengajuanSemproModel
             ");
             $upd->execute([$note, $tugasAkhirId]);
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', 'Pengajuan seminar ditolak pembimbing', 'pengajuan_seminar', 'bimbingan_proposal', ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+            $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Dosen Pembimbing');
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $recipients = !empty($taCtx['mahasiswa_user_id'])
+                ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/pendaftaran']]
+                : [];
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $tugasAkhirId,
                 $userId,
-                $note,
-            ]);
+                'sempro',
+                "{$dosenNama} menolak persetujuan pendaftaran sempro {$mhsNama}",
+                'pengajuan_seminar',
+                'bimbingan_proposal',
+                $recipients,
+                $note
+            );
 
             if (!$hasOuterTx) {
                 $this->db->commit();

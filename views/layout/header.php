@@ -839,103 +839,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
         $notifItems = is_array($notifications ?? null) ? $notifications : [];
         if (empty($notifItems) && isset($conn) && $conn instanceof PDO && !empty($currentUser['id'])) {
             try {
+                require_once __DIR__ . '/../../models/LogTugasAkhirModel.php';
                 $uid = (string) $currentUser['id'];
-                $taNotifRows = [];
-                if ($role === 'admin') {
-                    $nStmt = $conn->query("
-                        SELECT ta.id, ta.status, ta.sempro_approval_status, ta.sempro_registered_at,
-                               ta.skripsi_approval_status, ta.skripsi_registered_at,
-                               COALESCE(ta.skripsi_registered_at, ta.sempro_registered_at, ta.updated_at, ta.created_at) AS event_at,
-                               m.nama_lengkap AS mhs_nama
-                        FROM tugas_akhir ta
-                        JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
-                        WHERE ta.deleted_at IS NULL
-                        ORDER BY event_at DESC
-                        LIMIT 6
-                    ");
-                    $taNotifRows = $nStmt ? ($nStmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
-                } elseif ($role === 'dosen') {
-                    $nStmt = $conn->prepare("
-                        SELECT ta.id, ta.status, ta.sempro_approval_status, ta.sempro_registered_at,
-                               ta.skripsi_approval_status, ta.skripsi_registered_at,
-                               COALESCE(ta.skripsi_registered_at, ta.sempro_registered_at, ta.updated_at, ta.created_at) AS event_at,
-                               m.nama_lengkap AS mhs_nama
-                        FROM tugas_akhir ta
-                        JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
-                        JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
-                        WHERE ta.deleted_at IS NULL
-                          AND d.user_id = ?
-                        ORDER BY event_at DESC
-                        LIMIT 6
-                    ");
-                    $nStmt->execute([$uid]);
-                    $taNotifRows = $nStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-                } elseif ($role === 'mahasiswa') {
-                    $nStmt = $conn->prepare("
-                        SELECT ta.id, ta.status, ta.sempro_approval_status, ta.sempro_registered_at,
-                               ta.skripsi_approval_status, ta.skripsi_registered_at,
-                               COALESCE(ta.skripsi_registered_at, ta.sempro_registered_at, ta.updated_at, ta.created_at) AS event_at
-                        FROM tugas_akhir ta
-                        JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
-                        WHERE ta.deleted_at IS NULL
-                          AND m.user_id = ?
-                        ORDER BY event_at DESC
-                        LIMIT 6
-                    ");
-                    $nStmt->execute([$uid]);
-                    $taNotifRows = $nStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-                }
-
-                foreach ($taNotifRows as $tRow) {
-                    $taStatus = (string) ($tRow['status'] ?? '');
-                    $semproApp = (string) ($tRow['sempro_approval_status'] ?? 'belum_diajukan');
-                    $skripsiApp = (string) ($tRow['skripsi_approval_status'] ?? 'belum_diajukan');
-                    $hasSkripsiEvent = !empty($tRow['skripsi_registered_at'])
-                        || $skripsiApp !== 'belum_diajukan'
-                        || in_array($taStatus, ['bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus'], true);
-
-                    if ($hasSkripsiEvent) {
-                        $tipe = 'skripsi';
-                        if (!empty($tRow['skripsi_registered_at']) || in_array($taStatus, ['sidang_skripsi', 'revisi_skripsi', 'lulus'], true)) {
-                            $aktivitas = match ($taStatus) {
-                                'revisi_skripsi' => 'Sidang Skripsi: Lulus dengan Revisi',
-                                'lulus'          => 'Tugas Akhir Selesai (Lulus)',
-                                default          => 'Pendaftaran Sidang Skripsi',
-                            };
-                        } elseif ($skripsiApp === 'disetujui') {
-                            $aktivitas = 'Pengajuan sidang disetujui pembimbing';
-                        } elseif ($skripsiApp === 'ditolak') {
-                            $aktivitas = 'Pengajuan sidang ditolak pembimbing';
-                        } elseif ($skripsiApp === 'menunggu') {
-                            $aktivitas = 'Pengajuan Mau Sidang Skripsi';
-                        } else {
-                            $aktivitas = 'Tahap Bimbingan Skripsi';
-                        }
-                    } else {
-                        $tipe = 'sempro';
-                        if (!empty($tRow['sempro_registered_at']) || in_array($taStatus, ['seminar_proposal', 'revisi_proposal'], true)) {
-                            $aktivitas = $taStatus === 'revisi_proposal'
-                                ? 'Seminar Proposal: Revisi Proposal'
-                                : 'Pendaftaran Seminar Proposal';
-                        } elseif ($semproApp === 'disetujui') {
-                            $aktivitas = 'Pengajuan seminar disetujui pembimbing';
-                        } elseif ($semproApp === 'ditolak') {
-                            $aktivitas = 'Pengajuan seminar ditolak pembimbing';
-                        } elseif ($semproApp === 'menunggu' || $taStatus === 'pengajuan_seminar') {
-                            $aktivitas = 'Pengajuan Mau Seminar Proposal';
-                        } else {
-                            $aktivitas = $taStatus === 'pengajuan_judul' ? 'Pengajuan Judul Tugas Akhir' : 'Tahap Bimbingan Proposal';
-                        }
-                    }
-
-                    $notifItems[] = [
-                        'id'         => (string) $tRow['id'] . '_' . $tipe . '_' . $taStatus . '_' . $semproApp . '_' . $skripsiApp,
-                        'aktivitas'  => $aktivitas,
-                        'tipe'       => $tipe,
-                        'created_at' => $tRow['event_at'] ?? null,
-                        'mhs_nama'   => $tRow['mhs_nama'] ?? null,
-                    ];
-                }
+                $notifItems = LogTugasAkhirModel::getNotificationsForUser($conn, $uid, 15);
             } catch (Throwable $e) {
                 $notifItems = [];
             }
@@ -988,7 +894,8 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
                 <?php foreach ($notifItems as $nItem): ?>
                   <?php
                   $nTime = !empty($nItem['created_at']) ? date('d M Y, H:i', strtotime((string) $nItem['created_at'])) . ' WIB' : '-';
-                  $nUrl = $notifTargetUrl((string) ($nItem['tipe'] ?? ''), $role);
+                  $nRawTarget = trim((string) ($nItem['target_url'] ?? ''));
+                  $nUrl = $nRawTarget !== '' ? BASE_URL . $nRawTarget : $notifTargetUrl((string) ($nItem['tipe'] ?? ''), $role);
                   ?>
                   <li>
                     <a href="<?= htmlspecialchars($nUrl, ENT_QUOTES, 'UTF-8') ?>"

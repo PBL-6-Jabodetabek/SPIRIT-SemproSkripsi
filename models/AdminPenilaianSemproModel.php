@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/DosenPenilaianSemproModel.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -546,21 +547,29 @@ class AdminPenilaianSemproModel
                     'started_at'          => $nowIso,
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-                $startLog = $this->db->prepare("
-                    INSERT INTO log_tugas_akhir (
-                        id, tugas_akhir_id, user_id, tipe, aktivitas,
-                        status_lama, status_baru, keterangan, created_at
-                    ) VALUES (?, ?, ?, 'sempro', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                ");
-                $startLog->execute([
-                    Uuid::uuid4()->toString(),
-                    (string) $schedule['tugas_akhir_id'],
+                $taIdStart = (string) $schedule['tugas_akhir_id'];
+                $taCtxStart = LogTugasAkhirModel::getTugasAkhirContext($this->db, $taIdStart);
+                $recipientsStart = [];
+                if ($taCtxStart && !empty($taCtxStart['mahasiswa_user_id'])) {
+                    $recipientsStart[] = ['user_id' => $taCtxStart['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/jadwal'];
+                }
+                if ($taCtxStart && !empty($taCtxStart['pembimbing_user_id'])) {
+                    $recipientsStart[] = ['user_id' => $taCtxStart['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/penilaian'];
+                }
+                foreach (LogTugasAkhirModel::getExaminerRecipients($this->db, $taIdStart, 'sempro', '/dosen/sempro/penilaian') as $ex) {
+                    $recipientsStart[] = $ex;
+                }
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    $taIdStart,
                     $adminUserId,
-                    self::EVENT_SESSION_STARTED,
+                    'sempro',
+                    'Sesi Seminar Proposal dimulai oleh admin',
                     (string) $schedule['status_ta'],
                     (string) $schedule['status_ta'],
-                    $startPayload,
-                ]);
+                    $recipientsStart,
+                    $startPayload
+                );
             }
 
             $lockTaStmt = $this->db->prepare('SELECT id, status, tahun_akademik_id, COALESCE(sempro_rejection_count, 0) AS sempro_rejection_count FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
@@ -701,21 +710,27 @@ class AdminPenilaianSemproModel
                     ');
                     $updLog->execute([$aktivitas, $newStatus, $snapshotPayload, $existingLogId]);
                 } else {
-                    $insLog = $this->db->prepare("
-                        INSERT INTO log_tugas_akhir (
-                            id, tugas_akhir_id, user_id, tipe, aktivitas,
-                            status_lama, status_baru, keterangan, created_at
-                        ) VALUES (?, ?, ?, 'sempro', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                    ");
-                    $insLog->execute([
-                        Uuid::uuid4()->toString(),
+                    $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $memberTaId);
+                    $hasilLabel = $newStatus === 'bimbingan_proposal' ? 'Tidak Lulus' : 'Lulus (Revisi Proposal)';
+                    $msg = 'Admin memfinalisasi hasil Seminar Proposal (' . $hasilLabel . ')';
+                    $recipients = [];
+                    if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                        $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/nilai'];
+                    }
+                    if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                        $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/penilaian'];
+                    }
+                    LogTugasAkhirModel::notify(
+                        $this->db,
                         $memberTaId,
                         $adminUserId,
-                        $aktivitas,
+                        'sempro',
+                        $msg,
                         $oldStatus,
                         $newStatus,
-                        $snapshotPayload,
-                    ]);
+                        $recipients,
+                        $snapshotPayload
+                    );
                 }
 
                 $results[] = [
@@ -1402,21 +1417,25 @@ class AdminPenilaianSemproModel
         ");
         $updJadwal->execute([$payload, $payload, $jadwalId, $tugasAkhirId]);
 
-        $stmt = $this->db->prepare("
-            INSERT INTO log_tugas_akhir (
-                id, tugas_akhir_id, user_id, tipe, aktivitas,
-                status_lama, status_baru, keterangan, created_at
-            ) VALUES (?, ?, ?, 'sempro', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-        ");
-        $stmt->execute([
-            Uuid::uuid4()->toString(),
+        $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+        $recipients = [];
+        if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+            $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/nilai'];
+        }
+        if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+            $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/penilaian'];
+        }
+        LogTugasAkhirModel::notify(
+            $this->db,
             $tugasAkhirId,
             $userId,
-            self::EVENT_DRAFT_NOTE,
+            'sempro',
+            'Admin menyimpan draf catatan Seminar Proposal',
             $statusTa,
             $statusTa,
-            $payload,
-        ]);
+            $recipients,
+            $payload
+        );
     }
 
     private function softDeleteStaleScores(string $pengujiId): void

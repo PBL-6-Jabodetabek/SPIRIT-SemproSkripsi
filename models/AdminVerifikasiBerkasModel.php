@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -639,24 +640,26 @@ class AdminVerifikasiBerkasModel
             if ($ta) {
                 $taId = (string) $ta['id'];
                 $statusTa = (string) $ta['status'];
-                $aktivitasLog = 'Verifikasi Sertifikat: ' . ($status === 'valid' ? 'Valid (Diterima)' : 'Tidak Valid (Ditolak)');
-                $keteranganLog = 'Berkas "' . $certName . '" diverifikasi oleh admin.';
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $taId);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $recipients = !empty($taCtx['mahasiswa_user_id'])
+                    ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/pendaftaran']]
+                    : [];
+                $message = $status === 'valid'
+                    ? "Admin memverifikasi sertifikat {$mhsNama} (Diterima)"
+                    : "Admin menolak sertifikat {$mhsNama}";
 
-                $logStmt = $this->db->prepare("
-                    INSERT INTO log_tugas_akhir (
-                        id, tugas_akhir_id, user_id, tipe, aktivitas,
-                        status_lama, status_baru, keterangan, created_at
-                    ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                ");
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $taId,
                     $adminUserId,
-                    $aktivitasLog,
+                    'skripsi',
+                    $message,
                     $statusTa,
                     $statusTa,
-                    $keteranganLog,
-                ]);
+                    $recipients,
+                    'Berkas "' . $certName . '" diverifikasi oleh admin.'
+                );
             }
 
             if (!$hasOuterTx) {

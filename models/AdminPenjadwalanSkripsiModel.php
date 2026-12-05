@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -377,13 +378,6 @@ class AdminPenjadwalanSkripsiModel
                     tanggal, waktu_mulai, waktu_selesai, created_at
                 ) VALUES (?, ?, ?, TRUE, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-
             $primaryJadwalId = $id;
             foreach ($groupTaIds as $idx => $memberTaId) {
                 $memberJadwalId = $idx === 0 ? $id : Uuid::uuid4()->toString();
@@ -400,16 +394,29 @@ class AdminPenjadwalanSkripsiModel
 
                 $this->saveExaminers($memberTaId, $type, (array) ($data['penguji_ids'] ?? []), false);
 
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $memberTaId);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $recipients = [];
+                if (!empty($taCtx['mahasiswa_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/pendaftaran'];
+                }
+                if (!empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penjadwalan'];
+                }
+                foreach (LogTugasAkhirModel::getExaminerRecipients($this->db, $memberTaId, 'skripsi', '/dosen/skripsi/penjadwalan') as $exRcp) {
+                    $recipients[] = $exRcp;
+                }
+
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $memberTaId,
                     $userId,
                     $type,
-                    'Penjadwalan Sidang Skripsi',
+                    "Admin menjadwalkan sidang skripsi {$mhsNama} pada {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}",
                     (string) $ta['status'],
                     (string) $ta['status'],
-                    "Jadwal ditentukan pada {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}.",
-                ]);
+                    $recipients
+                );
             }
 
             $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $primaryJadwalId);
@@ -487,13 +494,6 @@ class AdminPenjadwalanSkripsiModel
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             ');
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-
             $groupJadwalRows = $this->getGroupJadwalRows((string) $current['tugas_akhir_id'], $type, $id);
             foreach ($groupJadwalRows as $gj) {
                 $gjId = (string) $gj['id'];
@@ -508,16 +508,30 @@ class AdminPenjadwalanSkripsiModel
                     $gjId,
                 ]);
                 $this->saveExaminers($gjTaId, $type, (array) ($data['penguji_ids'] ?? []), true);
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
+
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $gjTaId);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $recipients = [];
+                if (!empty($taCtx['mahasiswa_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/pendaftaran'];
+                }
+                if (!empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penjadwalan'];
+                }
+                foreach (LogTugasAkhirModel::getExaminerRecipients($this->db, $gjTaId, 'skripsi', '/dosen/skripsi/penjadwalan') as $exRcp) {
+                    $recipients[] = $exRcp;
+                }
+
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $gjTaId,
                     $userId,
                     $type,
-                    'Pembaruan Jadwal Sidang Skripsi',
+                    "Admin memperbarui jadwal sidang skripsi {$mhsNama} ke {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}",
                     (string) $ta['status'],
                     (string) $ta['status'],
-                    "Jadwal diperbarui ke {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}.",
-                ]);
+                    $recipients
+                );
             }
 
             $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $id);
@@ -582,22 +596,30 @@ class AdminPenjadwalanSkripsiModel
             }
 
             if (!empty($current['tugas_akhir_id'])) {
-                $logStmt = $this->db->prepare("
-                    INSERT INTO log_tugas_akhir (
-                        id, tugas_akhir_id, user_id, tipe, aktivitas,
-                        status_lama, status_baru, keterangan, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                ");
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
-                    (string) $current['tugas_akhir_id'],
+                $delTaId = (string) $current['tugas_akhir_id'];
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $delTaId);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $recipients = [];
+                if (!empty($taCtx['mahasiswa_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/pendaftaran'];
+                }
+                if (!empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penjadwalan'];
+                }
+                foreach (LogTugasAkhirModel::getExaminerRecipients($this->db, $delTaId, 'skripsi', '/dosen/skripsi/penjadwalan') as $exRcp) {
+                    $recipients[] = $exRcp;
+                }
+
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    $delTaId,
                     $userId,
                     (string) ($current['type'] ?? self::TYPE),
-                    'Penghapusan Jadwal',
+                    "Admin menghapus jadwal sidang skripsi {$mhsNama}",
                     (string) ($current['ta_status'] ?? 'sidang_skripsi'),
                     (string) ($current['ta_status'] ?? 'sidang_skripsi'),
-                    'Jadwal pada tanggal ' . ($current['tanggal'] ?? '-') . ' dihapus oleh admin.',
-                ]);
+                    $recipients
+                );
             }
 
             if (!$hasOuterTx) {

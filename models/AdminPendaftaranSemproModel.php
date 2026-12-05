@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -438,19 +439,25 @@ class AdminPendaftaranSemproModel
             ");
             $upd->execute([$taId]);
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', 'Pendaftaran Seminar Proposal dihapus oleh admin', ?, 'bimbingan_proposal', ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
-                $taId,
-                $userId,
-                $oldStatus,
-                'Admin menghapus data pendaftaran seminar proposal.',
-            ]);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $taId);
+            $recipients = [];
+            if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/pendaftaran'];
+            }
+            if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/pendaftaran'];
+            }
+            LogTugasAkhirModel::notify(
+                $this->db,
+                (string) $taId,
+                (string) $userId,
+                'sempro',
+                'Admin menghapus pendaftaran Seminar Proposal',
+                (string) $oldStatus,
+                'bimbingan_proposal',
+                $recipients,
+                'Admin menghapus data pendaftaran seminar proposal.'
+            );
 
             $oldKeysToDelete = [];
             if ($oldDraft !== null) {
@@ -589,13 +596,6 @@ class AdminPendaftaranSemproModel
                 )
             ');
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-
             foreach ($targets as $target) {
                 $curTaId = (string) $target['id'];
                 $oldStatus = (string) $target['status'];
@@ -652,70 +652,51 @@ class AdminPendaftaranSemproModel
                     $insPembimbing->execute([Uuid::uuid4()->toString(), $finalDosen, $curMahasiswaId, $finalDosen, $curMahasiswaId]);
                 }
 
-                if ($newS3Key !== null) {
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $curTaId,
-                        $userId,
-                        'Unggah draft proposal',
-                        $oldStatus,
-                        $targetStatus,
-                        'Admin mengunggah/memperbarui draft proposal seminar ke S3.',
-                    ]);
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $curTaId);
+                $recipients = [];
+                if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                    $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/pendaftaran'];
+                }
+                if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/pendaftaran'];
                 }
 
                 $notePrefix = $catatan !== '' ? $catatan : ($isCreate ? 'Pendaftaran seminar proposal dibuat oleh admin.' : 'Pendaftaran seminar proposal diperbarui oleh admin.');
 
-                if ($stage === 'menunggu_pembimbing') {
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
+                if ($newS3Key !== null) {
+                    LogTugasAkhirModel::notify(
+                        $this->db,
                         $curTaId,
-                        $userId,
-                        'Pengajuan Mau Seminar Proposal',
+                        (string) $userId,
+                        'sempro',
+                        'Admin mengunggah draft proposal Seminar Proposal',
                         $oldStatus,
                         $targetStatus,
-                        $notePrefix,
-                    ]);
-                } elseif ($stage === 'disetujui_pembimbing') {
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $curTaId,
-                        $userId,
-                        'Pengajuan seminar disetujui pembimbing',
-                        $oldStatus,
-                        $targetStatus,
-                        $notePrefix,
-                    ]);
-                } elseif ($stage === 'siap_dijadwalkan') {
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $curTaId,
-                        $userId,
-                        'Pengajuan seminar disetujui pembimbing',
-                        $oldStatus,
-                        $targetStatus,
-                        'Verifikasi pembimbing dicatat oleh admin.',
-                    ]);
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $curTaId,
-                        $userId,
-                        'Pendaftaran Seminar Proposal',
-                        $oldStatus,
-                        $targetStatus,
-                        $notePrefix,
-                    ]);
-                } else {
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $curTaId,
-                        $userId,
-                        'Pendaftaran Seminar Proposal dicatat admin (menunggu verifikasi)',
-                        $oldStatus,
-                        $targetStatus,
-                        $notePrefix,
-                    ]);
+                        $recipients,
+                        'Admin mengunggah/memperbarui draft proposal seminar.'
+                    );
                 }
+
+                $msg = $isCreate
+                    ? 'Admin mendaftarkan Seminar Proposal mahasiswa'
+                    : 'Admin memperbarui pendaftaran Seminar Proposal';
+                if ($stage === 'disetujui_pembimbing' || $stage === 'siap_dijadwalkan') {
+                    $msg = $isCreate
+                        ? 'Admin mencatat pendaftaran Seminar Proposal siap dijadwalkan'
+                        : 'Admin memperbarui status pendaftaran Seminar Proposal';
+                }
+
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    $curTaId,
+                    (string) $userId,
+                    'sempro',
+                    $msg,
+                    $oldStatus,
+                    $targetStatus,
+                    $recipients,
+                    $notePrefix
+                );
 
             }
 

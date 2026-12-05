@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -266,16 +267,9 @@ class DosenPengajuanJudulModel
                 ? $this->db->prepare("UPDATE pembimbing_diajukan SET status = CASE WHEN dosen_id = ? THEN 'diterima'::status_pembimbing_diajukan ELSE 'ditolak'::status_pembimbing_diajukan END, updated_at = CURRENT_TIMESTAMP WHERE tugas_akhir_id = ? AND status = 'pending' AND deleted_at IS NULL")
                 : $this->db->prepare("UPDATE pembimbing_diajukan SET status = 'ditolak', updated_at = CURRENT_TIMESTAMP WHERE tugas_akhir_id = ? AND dosen_id = ? AND status = 'pending' AND deleted_at IS NULL");
 
-            $isGroup = $selectedTask['kelompok_id'] !== null;
-            $activity = $accept ? 'Pengajuan pembimbing diterima' : 'Pengajuan pembimbing ditolak';
-            $note = $accept
-                ? ($isGroup ? 'Dosen menerima diri sebagai pembimbing tugas akhir untuk kelompok.' : 'Dosen menerima diri sebagai pembimbing tugas akhir.')
-                : ($isGroup ? 'Dosen menolak permohonan pembimbing; pengajuan kelompok diteruskan ke prioritas berikutnya.' : 'Dosen menolak permohonan pembimbing; pengajuan diteruskan ke prioritas berikutnya.');
-
-            $log = $this->db->prepare('
-                INSERT INTO log_tugas_akhir (id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at)
-                VALUES (?, ?, ?, \'lainnya\', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ');
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Dosen Pembimbing');
+            $pendingLeftStmt = $this->db->prepare("SELECT COUNT(*) FROM pembimbing_diajukan WHERE tugas_akhir_id = ? AND status = 'pending' AND deleted_at IS NULL");
 
             foreach ($tasks as $task) {
                 if ($accept) {
@@ -286,10 +280,47 @@ class DosenPengajuanJudulModel
                 $decision->execute($accept ? [$dosenId, $task['id']] : [$task['id'], $dosenId]);
                 if ($decision->rowCount() < 1) { $this->db->rollBack(); return false; }
 
-                $log->execute([
-                    Uuid::uuid4()->toString(), $task['id'], $userId, $activity,
-                    (string) $task['status'], $accept ? 'bimbingan_proposal' : (string) $task['status'], $note,
-                ]);
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $task['id']);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $mhsUserId = (string) ($taCtx['mahasiswa_user_id'] ?? '');
+                $newStatus = $accept ? 'bimbingan_proposal' : (string) $task['status'];
+
+                $msgMhs = $accept
+                    ? "{$dosenNama} menerima pengajuan judul {$mhsNama}"
+                    : "{$dosenNama} menolak pengajuan judul {$mhsNama}";
+
+                $mhsRecipients = $mhsUserId !== ''
+                    ? [['user_id' => $mhsUserId, 'role' => 'mahasiswa', 'url' => '/mahasiswa/pengajuan-judul']]
+                    : [];
+
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    (string) $task['id'],
+                    $userId,
+                    'lainnya',
+                    $msgMhs,
+                    (string) $task['status'],
+                    $newStatus,
+                    $mhsRecipients
+                );
+
+                // #3: Jika ditolak oleh semua calon dosen pembimbing -> kirim notifikasi ke Admin
+                if (!$accept) {
+                    $pendingLeftStmt->execute([(string) $task['id']]);
+                    if ((int) $pendingLeftStmt->fetchColumn() === 0) {
+                        $adminRecipients = LogTugasAkhirModel::getAdminRecipients($this->db, '/admin/pengajuan-judul');
+                        LogTugasAkhirModel::notify(
+                            $this->db,
+                            (string) $task['id'],
+                            $userId,
+                            'lainnya',
+                            "Pengajuan judul {$mhsNama} ditolak oleh semua calon dosen pembimbing",
+                            (string) $task['status'],
+                            $newStatus,
+                            $adminRecipients
+                        );
+                    }
+                }
             }
             $this->db->commit();
             return true;

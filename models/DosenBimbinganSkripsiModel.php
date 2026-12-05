@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 class DosenBimbinganSkripsiModel
 {
@@ -175,6 +176,27 @@ class DosenBimbinganSkripsiModel
                 $data['biaya'],
             ]);
 
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $task['id']);
+            if ($dosenInfo !== null && !empty($dosenInfo['user_id']) && $taCtx !== null) {
+                $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Dosen Pembimbing');
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $taStatus = (string) ($taCtx['status'] ?? 'bimbingan_skripsi');
+                $recipients = !empty($taCtx['mahasiswa_user_id'])
+                    ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/bimbingan']]
+                    : [];
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    (string) $task['id'],
+                    (string) $dosenInfo['user_id'],
+                    'skripsi',
+                    "{$dosenNama} menerima log bimbingan skripsi {$mhsNama}",
+                    $taStatus,
+                    $taStatus,
+                    $recipients
+                );
+            }
+
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -237,7 +259,42 @@ class DosenBimbinganSkripsiModel
                     AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)
               )");
         $stmt->execute($params);
-        return $stmt->rowCount() > 0;
+        $updated = $stmt->rowCount() > 0;
+        if ($updated && $status === 'diterima') {
+            $this->notifyBimbinganAccepted($id, $dosenId);
+        }
+        return $updated;
+    }
+
+    private function notifyBimbinganAccepted(string $bimbinganId, string $dosenId): void
+    {
+        $bStmt = $this->db->prepare('SELECT tugas_akhir_id, tahapan FROM bimbingan WHERE id = ? LIMIT 1');
+        $bStmt->execute([$bimbinganId]);
+        $bRow = $bStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$bRow) {
+            return;
+        }
+        $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+        $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $bRow['tugas_akhir_id']);
+        if ($dosenInfo === null || empty($dosenInfo['user_id']) || $taCtx === null) {
+            return;
+        }
+        $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Dosen Pembimbing');
+        $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+        $taStatus = (string) ($taCtx['status'] ?? 'bimbingan_skripsi');
+        $recipients = !empty($taCtx['mahasiswa_user_id'])
+            ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/bimbingan']]
+            : [];
+        LogTugasAkhirModel::notify(
+            $this->db,
+            (string) $bRow['tugas_akhir_id'],
+            (string) $dosenInfo['user_id'],
+            'skripsi',
+            "{$dosenNama} menerima log bimbingan skripsi {$mhsNama}",
+            $taStatus,
+            $taStatus,
+            $recipients
+        );
     }
 
     public function update(string $id, string $dosenId, array $data): bool

@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -256,18 +257,28 @@ class MahasiswaRevisiSemproModel
                 $insStmt->execute([$revisiId, $dosenId, $tugasAkhirId, $catatan, $filePath]);
             }
 
-            // Catat log tugas akhir
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', 'Pengajuan Revisi Proposal', 'revisi_proposal', 'revisi_proposal', ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            // #11 & #13: Catat log & notifikasi ke Dosen Pembimbing
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $dosenUserId = (string) ($dosenInfo['user_id'] ?? ($taCtx['pembimbing_user_id'] ?? ''));
+            $recipients = $dosenUserId !== ''
+                ? [['user_id' => $dosenUserId, 'role' => 'dosen', 'url' => '/dosen/sempro/revisi']]
+                : [];
+            $message = $existing
+                ? "{$mhsNama} mengirim ulang revisi seminar proposal"
+                : "{$mhsNama} mengirimkan revisi seminar proposal";
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $tugasAkhirId,
                 $userId,
-                $catatan,
-            ]);
+                'sempro',
+                $message,
+                'revisi_proposal',
+                'revisi_proposal',
+                $recipients,
+                $catatan
+            );
 
             if (!$hasOuterTx) {
                 $this->db->commit();

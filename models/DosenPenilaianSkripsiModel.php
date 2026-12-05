@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -502,29 +503,35 @@ class DosenPenilaianSkripsiModel
             ");
             $updJadwal->execute($linkedJadwalIds);
 
-            $stmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-
             foreach ($memberRows as $member) {
                 $mTaId = (string) $member['tugas_akhir_id'];
-                $stmt->execute([
-                    Uuid::uuid4()->toString(),
+                $taCtxStart = LogTugasAkhirModel::getTugasAkhirContext($this->db, $mTaId);
+                $recipientsStart = [];
+                if ($taCtxStart && !empty($taCtxStart['mahasiswa_user_id'])) {
+                    $recipientsStart[] = ['user_id' => $taCtxStart['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/jadwal'];
+                }
+                if ($taCtxStart && !empty($taCtxStart['pembimbing_user_id'])) {
+                    $recipientsStart[] = ['user_id' => $taCtxStart['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penilaian'];
+                }
+                foreach (LogTugasAkhirModel::getExaminerRecipients($this->db, $mTaId, 'skripsi', '/dosen/skripsi/penilaian') as $ex) {
+                    $recipientsStart[] = $ex;
+                }
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $mTaId,
                     $userId,
-                    self::EVENT_SESSION_STARTED,
+                    'skripsi',
+                    'Sesi Sidang Skripsi telah dimulai',
                     (string) $member['status_ta'],
                     (string) $member['status_ta'],
+                    $recipientsStart,
                     json_encode([
                         'event'               => 'session_started',
                         'jadwal_id'           => $jadwalId,
                         'started_by_dosen_id' => $dosenId,
                         'started_at'          => $now->format('Y-m-d H:i:sP'),
-                    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                ]);
+                    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                );
             }
 
             if (!$hasOuterTx) {
@@ -915,13 +922,6 @@ class DosenPenilaianSkripsiModel
                   AND id IN ($draftPlaceholders)
             ");
 
-            $insertLogStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-
             $closePlaceholders = implode(',', array_fill(0, count($linkedJadwalIds), '?'));
             $updMemberJadwal = $this->db->prepare("
                 UPDATE jadwal
@@ -1029,15 +1029,24 @@ class DosenPenilaianSkripsiModel
                     $memberTaId,
                 ], $linkedJadwalIds));
 
-                $insertLogStmt->execute([
-                    Uuid::uuid4()->toString(),
+                $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $memberTaId);
+                $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Ketua Penguji');
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? (string) $memberRow['nama_lengkap']);
+                $mhsRecipients = !empty($taCtx['mahasiswa_user_id'])
+                    ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/hasil']]
+                    : [];
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $memberTaId,
                     $userId,
-                    $accepted ? self::EVENT_RESULT_ACCEPTED : self::EVENT_RESULT_REJECTED,
+                    'skripsi',
+                    "{$dosenNama} menetapkan hasil nilai akhir sidang skripsi {$mhsNama} ({$keputusanFinal})",
                     $oldStatus,
                     $newStatus,
-                    $snapshotPayload,
-                ]);
+                    $mhsRecipients,
+                    $snapshotPayload
+                );
 
                 $resultsSummary[$memberTaId] = [
                     'nama'         => (string) $memberRow['nama_lengkap'],
@@ -1147,13 +1156,6 @@ class DosenPenilaianSkripsiModel
                     updated_at = CURRENT_TIMESTAMP
                 WHERE tugas_akhir_id = ?
                   AND id IN ($draftPlaceholders)
-            ");
-
-            $insertLogStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ");
 
             $sentCount = 0;
@@ -1313,15 +1315,24 @@ class DosenPenilaianSkripsiModel
                     $memberTaId,
                 ], $linkedJadwalIds));
 
-                $insertLogStmt->execute([
-                    Uuid::uuid4()->toString(),
+                $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $memberTaId);
+                $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Ketua Penguji');
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? $memberName);
+                $mhsRecipients = !empty($taCtx['mahasiswa_user_id'])
+                    ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/hasil']]
+                    : [];
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $memberTaId,
                     $userId,
-                    self::EVENT_DRAFT_SENT,
+                    'skripsi',
+                    "{$dosenNama} mengirimkan draf hasil nilai akhir sidang skripsi {$mhsNama} ({$rawDecision})",
                     'sidang_skripsi',
                     'sidang_skripsi',
-                    $draftPayload,
-                ]);
+                    $mhsRecipients,
+                    $draftPayload
+                );
                 $sentCount++;
             }
 
@@ -2746,21 +2757,25 @@ class DosenPenilaianSkripsiModel
         ");
         $updJadwal->execute([$dosenKey, $payload, $jadwalId, $tugasAkhirId]);
 
-        $stmt = $this->db->prepare("
-            INSERT INTO log_tugas_akhir (
-                id, tugas_akhir_id, user_id, tipe, aktivitas,
-                status_lama, status_baru, keterangan, created_at
-            ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-        ");
-        $stmt->execute([
-            Uuid::uuid4()->toString(),
+        $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+        $recipients = [];
+        if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+            $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/nilai'];
+        }
+        if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+            $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penilaian'];
+        }
+        LogTugasAkhirModel::notify(
+            $this->db,
             $tugasAkhirId,
             $userId,
-            self::EVENT_DRAFT_NOTE,
+            'skripsi',
+            'Dosen menyimpan draf catatan Sidang Skripsi',
             $statusTa,
             $statusTa,
-            $payload,
-        ]);
+            $recipients,
+            $payload
+        );
     }
 
     private function syncExaminersForMember(string $targetTaId, array $sourceExaminers, string $chairDosenId): string
@@ -3125,21 +3140,28 @@ class DosenPenilaianSkripsiModel
                 'message'                => $aktivitas,
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-            $insertLog = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-            $insertLog->execute([
-                Uuid::uuid4()->toString(),
+            // #23: Mahasiswa menerima/menolak hasil nilai akhir skripsi -> ke Dosen Pembimbing & Admin
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $recipients = LogTugasAkhirModel::getAdminRecipients($this->db, '/admin/skripsi/penilaian');
+            if (!empty($taCtx['pembimbing_user_id'])) {
+                $recipients[] = ['user_id' => (string) $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penjadwalan'];
+            }
+            $confirmMessage = $actionType === 'tolak'
+                ? "{$mhsNama} menolak hasil nilai akhir sidang skripsi"
+                : "{$mhsNama} menerima hasil nilai akhir sidang skripsi ({$confirmedKeputusan})";
+
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $tugasAkhirId,
                 $userId,
-                $aktivitas,
+                'skripsi',
+                $confirmMessage,
                 $statusLama,
                 $statusBaru,
-                $confirmPayload,
-            ]);
+                $recipients,
+                $confirmPayload
+            );
 
             if (!$hasOuterTx) {
                 $this->db->commit();

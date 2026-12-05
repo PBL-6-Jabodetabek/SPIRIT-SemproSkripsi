@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -241,6 +242,30 @@ class MahasiswaBimbinganSkripsiModel
                 $data['hasil'],
                 $data['biaya'],
             ]);
+
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $taId);
+            if ($taCtx !== null && !empty($taCtx['mahasiswa_user_id'])) {
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $taStatus = (string) ($taCtx['status'] ?? 'bimbingan_skripsi');
+                $recipients = [];
+                if (!empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = [
+                        'user_id' => (string) $taCtx['pembimbing_user_id'],
+                        'role'    => 'dosen',
+                        'url'     => '/dosen/skripsi/bimbingan',
+                    ];
+                }
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    $taId,
+                    (string) $taCtx['mahasiswa_user_id'],
+                    'skripsi',
+                    "{$mhsNama} mengajukan log bimbingan skripsi tahap {$tahapan}",
+                    $taStatus,
+                    $taStatus,
+                    $recipients
+                );
+            }
 
             if (!$hasOuterTx) {
                 $this->db->commit();

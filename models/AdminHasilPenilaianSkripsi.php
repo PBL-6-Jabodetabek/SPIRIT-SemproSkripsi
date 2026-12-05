@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -257,16 +258,27 @@ class AdminHasilPenilaianSkripsi
                     $updTa = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
                     $updTa->execute([$keputusan, $taId]);
 
-                    $logStmt = $this->db->prepare("INSERT INTO log_tugas_akhir (id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)");
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $taId,
-                        $actorUserId,
-                        $keputusan === 'tidak_lulus' ? 'Hasil Sidang Skripsi: Tidak Lulus (Admin)' : 'Hasil Sidang Skripsi: Lulus (Admin)',
-                        $oldStatus,
-                        $keputusan,
-                        'Status hasil sidang skripsi diperbarui melalui manajemen hasil skripsi.',
-                    ]);
+                    $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $taId);
+                    $hasilLabel = $keputusan === 'tidak_lulus' ? 'Tidak Lulus' : 'Lulus';
+                    $msg = 'Admin memperbarui hasil nilai Sidang Skripsi (' . $hasilLabel . ')';
+                    $recipients = [];
+                    if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                        $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/nilai'];
+                    }
+                    if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                        $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penilaian'];
+                    }
+                    LogTugasAkhirModel::notify(
+                        $this->db,
+                        (string) $taId,
+                        (string) $actorUserId,
+                        'skripsi',
+                        $msg,
+                        (string) $oldStatus,
+                        (string) $keputusan,
+                        $recipients,
+                        'Status hasil sidang skripsi diperbarui oleh admin.'
+                    );
                 }
             }
 
