@@ -765,7 +765,15 @@ class AdminPengajuanJudulModel
 
         // 1b. Jika diturunkan dari lulus/tidak_lulus kembali ke revisi_skripsi -> kembalikan revisi_skripsi & hapus log keputusannya
         if ($newStatus === 'revisi_skripsi' && $oldRank >= 7) {
-            $reopenRevSkripsi = $this->db->prepare('UPDATE revisi_skripsi SET status = FALSE WHERE tugas_akhir_id = ? AND status = TRUE');
+            $reopenRevSkripsi = $this->db->prepare("
+                UPDATE revisi_skripsi
+                SET status = FALSE,
+                    approval_status = 'menunggu',
+                    catatan_penolakan = NULL,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE tugas_akhir_id = ?
+                  AND (status = TRUE OR approval_status = 'disetujui')
+            ");
             $reopenRevSkripsi->execute([$taId]);
 
             $delRevSkripsiDecisionLogs = $this->db->prepare("
@@ -780,20 +788,42 @@ class AdminPengajuanJudulModel
         if ($newStatus === 'sidang_skripsi' && $oldRank >= 6) {
             $this->softDeleteAssessmentScores($taId, 'skripsi');
             $reopenSkripsiJadwal = $this->db->prepare("
-                UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP
+                UPDATE jadwal
+                SET status = TRUE,
+                    session_started = NULL,
+                    session_closed = NULL,
+                    draft_sent_at = NULL,
+                    draft_decision = NULL,
+                    student_confirmation_action = NULL,
+                    student_confirmed_at = NULL,
+                    final_decision = NULL,
+                    total_score = NULL,
+                    result_snapshot = NULL,
+                    needs_reschedule = FALSE,
+                    updated_at = CURRENT_TIMESTAMP
                 WHERE tugas_akhir_id = ? AND type = 'skripsi' AND deleted_at IS NULL
             ");
             $reopenSkripsiJadwal->execute([$taId]);
             $this->clearStageLogs($taId, 'skripsi', false);
         }
 
-        // 3. Jika target berada sebelum sidang_skripsi (rank < 5) -> bersihkan jadwal, penguji, nilai, revisi, dan log pendaftaran/sidang skripsi
+        // 3. Jika target berada sebelum sidang_skripsi (rank < 5) -> bersihkan jadwal, penguji, nilai, revisi, dan reset kolom registrasi skripsi
         if ($newRank < 5) {
             $this->softDeleteAssessmentScores($taId, 'skripsi');
             $this->softDeleteExaminers($taId, 'skripsi');
             $this->softDeleteSchedules($taId, 'skripsi');
             $delRevSkripsi = $this->db->prepare('DELETE FROM revisi_skripsi WHERE tugas_akhir_id = ?');
             $delRevSkripsi->execute([$taId]);
+            $resetSkripsiCols = $this->db->prepare("
+                UPDATE tugas_akhir
+                SET skripsi_approval_status = 'belum_diajukan',
+                    skripsi_approval_note = NULL,
+                    skripsi_registered_at = NULL,
+                    skripsi_rejection_count = CASE WHEN ? < 4 THEN 0 ELSE skripsi_rejection_count END,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ");
+            $resetSkripsiCols->execute([$newRank, $taId]);
             $this->clearStageLogs($taId, 'skripsi', true);
         }
 
@@ -829,20 +859,44 @@ class AdminPengajuanJudulModel
         if ($newStatus === 'seminar_proposal' && $oldRank >= 3) {
             $this->softDeleteAssessmentScores($taId, 'sempro');
             $reopenSemproJadwal = $this->db->prepare("
-                UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP
+                UPDATE jadwal
+                SET status = TRUE,
+                    session_started = NULL,
+                    session_closed = NULL,
+                    draft_sent_at = NULL,
+                    draft_decision = NULL,
+                    student_confirmation_action = NULL,
+                    student_confirmed_at = NULL,
+                    final_decision = NULL,
+                    total_score = NULL,
+                    result_snapshot = NULL,
+                    needs_reschedule = FALSE,
+                    updated_at = CURRENT_TIMESTAMP
                 WHERE tugas_akhir_id = ? AND type = 'sempro' AND deleted_at IS NULL
             ");
             $reopenSemproJadwal->execute([$taId]);
             $this->clearStageLogs($taId, 'sempro', false);
         }
 
-        // 7. Jika target berada sebelum seminar_proposal (rank < 2) -> bersihkan jadwal, penguji, nilai, revisi, dan log pendaftaran/persetujuan sempro
+        // 7. Jika target berada sebelum seminar_proposal (rank < 2) -> bersihkan jadwal, penguji, nilai, revisi, dan reset kolom pendaftaran/persetujuan sempro
         if ($newRank < 2) {
             $this->softDeleteAssessmentScores($taId, 'sempro');
             $this->softDeleteExaminers($taId, 'sempro');
             $this->softDeleteSchedules($taId, 'sempro');
             $delRevSempro = $this->db->prepare('DELETE FROM revisi_sempro WHERE tugas_akhir_id = ?');
             $delRevSempro->execute([$taId]);
+            $resetSemproCols = $this->db->prepare("
+                UPDATE tugas_akhir
+                SET sempro_approval_status = ?,
+                    sempro_approval_note = NULL,
+                    sempro_registered_at = NULL,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ");
+            $resetSemproCols->execute([
+                $newStatus === 'pengajuan_seminar' ? 'menunggu' : 'belum_diajukan',
+                $taId,
+            ]);
             $this->clearStageLogs($taId, 'sempro', $newStatus !== 'pengajuan_seminar');
         }
 
@@ -854,7 +908,15 @@ class AdminPengajuanJudulModel
             ");
             $softDelBimSempro->execute([$taId]);
 
-            $clearDraft = $this->db->prepare('UPDATE tugas_akhir SET draft_proposal = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND draft_proposal IS NOT NULL');
+            $clearDraft = $this->db->prepare('
+                UPDATE tugas_akhir
+                SET draft_proposal = NULL,
+                    draft_proposal_updated_at = NULL,
+                    sempro_rejection_count = 0,
+                    sempro_last_rejected_at = NULL,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ');
             $clearDraft->execute([$taId]);
         }
 
@@ -878,7 +940,15 @@ class AdminPengajuanJudulModel
             $closeSkripsiJadwal->execute([$taId]);
         }
         if ($newStatus === 'lulus') {
-            $approveRevSkripsi = $this->db->prepare('UPDATE revisi_skripsi SET status = TRUE WHERE tugas_akhir_id = ? AND status = FALSE');
+            $approveRevSkripsi = $this->db->prepare("
+                UPDATE revisi_skripsi
+                SET status = TRUE,
+                    approval_status = 'disetujui',
+                    catatan_penolakan = NULL,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE tugas_akhir_id = ?
+                  AND (status = FALSE OR approval_status <> 'disetujui')
+            ");
             $approveRevSkripsi->execute([$taId]);
         }
         if ($newStatus === 'tidak_lulus') {
@@ -898,19 +968,37 @@ class AdminPengajuanJudulModel
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
 
+            $regStateStmt = $this->db->prepare('SELECT sempro_registered_at, skripsi_registered_at FROM tugas_akhir WHERE id = ? LIMIT 1');
+            $regStateStmt->execute([$taId]);
+            $regState = $regStateStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
             if ($oldRank < 2 && $newRank >= 2 && $newRank !== 8) {
-                $hasSemproReg = $this->db->prepare("SELECT 1 FROM log_tugas_akhir WHERE tugas_akhir_id = ? AND tipe = 'sempro' AND aktivitas = 'Pendaftaran Seminar Proposal' LIMIT 1");
-                $hasSemproReg->execute([$taId]);
-                if (!$hasSemproReg->fetchColumn()) {
+                $wasSemproRegistered = !empty($regState['sempro_registered_at']);
+                $syncSemproCols = $this->db->prepare("
+                    UPDATE tugas_akhir
+                    SET sempro_approval_status = 'disetujui',
+                        sempro_registered_at = COALESCE(sempro_registered_at, CURRENT_TIMESTAMP),
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                ");
+                $syncSemproCols->execute([$taId]);
+                if (!$wasSemproRegistered) {
                     $logStmt->execute([Uuid::uuid4()->toString(), $taId, $adminUserId, 'sempro', 'Pengajuan seminar disetujui pembimbing', $oldStatus, $newStatus, 'Persetujuan pembimbing dicatat otomatis oleh admin saat perubahan status.']);
                     $logStmt->execute([Uuid::uuid4()->toString(), $taId, $adminUserId, 'sempro', 'Pendaftaran Seminar Proposal', $oldStatus, $newStatus, 'Pendaftaran seminar proposal dicatat otomatis oleh admin saat perubahan status.']);
                 }
             }
 
             if ($oldRank < 5 && $newRank >= 5 && $newRank !== 8) {
-                $hasSkripsiReg = $this->db->prepare("SELECT 1 FROM log_tugas_akhir WHERE tugas_akhir_id = ? AND tipe = 'skripsi' AND aktivitas IN ('Pendaftaran Sidang Skripsi terkirim', 'Pendaftaran Sidang Skripsi dicatat admin') LIMIT 1");
-                $hasSkripsiReg->execute([$taId]);
-                if (!$hasSkripsiReg->fetchColumn()) {
+                $wasSkripsiRegistered = !empty($regState['skripsi_registered_at']);
+                $syncSkripsiCols = $this->db->prepare("
+                    UPDATE tugas_akhir
+                    SET skripsi_approval_status = 'disetujui',
+                        skripsi_registered_at = COALESCE(skripsi_registered_at, CURRENT_TIMESTAMP),
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                ");
+                $syncSkripsiCols->execute([$taId]);
+                if (!$wasSkripsiRegistered) {
                     $logStmt->execute([Uuid::uuid4()->toString(), $taId, $adminUserId, 'skripsi', 'Pengajuan sidang disetujui pembimbing', $oldStatus, $newStatus, 'Persetujuan pembimbing sidang dicatat otomatis oleh admin saat perubahan status.']);
                     $logStmt->execute([Uuid::uuid4()->toString(), $taId, $adminUserId, 'skripsi', 'Pendaftaran Sidang Skripsi dicatat admin', $oldStatus, $newStatus, 'Pendaftaran sidang skripsi dicatat otomatis oleh admin saat perubahan status.']);
                 }

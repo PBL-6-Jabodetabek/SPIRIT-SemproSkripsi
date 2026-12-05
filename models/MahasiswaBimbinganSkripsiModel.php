@@ -353,30 +353,16 @@ class MahasiswaBimbinganSkripsiModel
         }
 
         $stmt = $this->db->prepare("
-            SELECT aktivitas, status_lama, status_baru
-            FROM log_tugas_akhir
-            WHERE tugas_akhir_id = ?
-              AND tipe = 'skripsi'
-            ORDER BY created_at DESC
+            SELECT COALESCE(skripsi_rejection_count, 0)
+            FROM tugas_akhir
+            WHERE id = ?
+              AND deleted_at IS NULL
+            LIMIT 1
         ");
         $stmt->execute([$tugasAkhirId]);
-        $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $rejectCount = (int) ($stmt->fetchColumn() ?: 0);
 
-        $rejectCount = 0;
-        foreach ($logs as $log) {
-            $aktivitas = strtolower((string) ($log['aktivitas'] ?? ''));
-            $isAdvisorReject = str_contains($aktivitas, 'ditolak pembimbing')
-                || str_contains($aktivitas, 'pengajuan sidang ditolak pembimbing');
-            $isExaminerReject = str_contains($aktivitas, 'tidak diterima')
-                || str_contains($aktivitas, 'sidang ditolak penguji')
-                || ((string) ($log['status_lama'] ?? '') === 'sidang_skripsi' && in_array((string) ($log['status_baru'] ?? ''), ['bimbingan_skripsi', 'tidak_lulus'], true));
-
-            if ($isAdvisorReject || $isExaminerReject) {
-                $rejectCount++;
-            }
-        }
-
-        return $baseMinimum + $rejectCount;
+        return $baseMinimum + max(0, $rejectCount);
     }
 }
 

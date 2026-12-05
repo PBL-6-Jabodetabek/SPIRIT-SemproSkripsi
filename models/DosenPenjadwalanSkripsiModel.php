@@ -85,13 +85,8 @@ class DosenPenjadwalanSkripsiModel extends DosenPenjadwalanModel
               )
               AND (
                   j.status = TRUE
-                  OR EXISTS (
-                      SELECT 1
-                      FROM log_tugas_akhir lt
-                      WHERE lt.tipe = 'skripsi'
-                        AND lt.aktivitas IN (?, ?)
-                        AND lt.keterangan LIKE '%' || CAST(j.id AS TEXT) || '%'
-                  )
+                  OR j.session_closed IS NOT NULL
+                  OR j.final_decision IS NOT NULL
               )
             ORDER BY j.status DESC, j.tanggal ASC, j.waktu_mulai ASC
         ");
@@ -99,8 +94,6 @@ class DosenPenjadwalanSkripsiModel extends DosenPenjadwalanModel
             $dosenId,
             self::TYPE,
             $dosenId,
-            DosenPenilaianSkripsiModel::EVENT_RESULT_ACCEPTED,
-            DosenPenilaianSkripsiModel::EVENT_RESULT_REJECTED,
         ]);
         $schedules = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 

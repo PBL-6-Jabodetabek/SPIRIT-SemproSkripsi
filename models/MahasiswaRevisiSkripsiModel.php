@@ -148,16 +148,15 @@ class MahasiswaRevisiSkripsiModel
         $panel = $this->getPanelDosen($tugasAkhirId);
 
         $stmt = $this->db->prepare("
-            SELECT l.keterangan, l.created_at, l.aktivitas
-            FROM log_tugas_akhir l
-            WHERE l.tugas_akhir_id = ?
-              AND l.tipe = 'skripsi'
-              AND (
-                  l.aktivitas ILIKE '%Hasil Sidang Skripsi%'
-                  OR l.aktivitas ILIKE '%Sidang Skripsi%'
-                  OR l.keterangan ILIKE '%catatan_revisi%'
-              )
-            ORDER BY l.created_at DESC
+            SELECT j.result_snapshot AS keterangan,
+                   COALESCE(j.session_closed, j.draft_sent_at, j.updated_at, j.created_at) AS created_at
+            FROM jadwal j
+            WHERE j.tugas_akhir_id = ?
+              AND j.type = 'skripsi'
+              AND j.deleted_at IS NULL
+              AND j.result_snapshot IS NOT NULL
+              AND (j.session_closed IS NOT NULL OR j.draft_sent_at IS NOT NULL OR jsonb_exists(j.result_snapshot, 'catatan_revisi'))
+            ORDER BY COALESCE(j.session_closed, j.draft_sent_at, j.updated_at, j.created_at) DESC
             LIMIT 1
         ");
         $stmt->execute([$tugasAkhirId]);
@@ -371,7 +370,6 @@ class MahasiswaRevisiSkripsiModel
         }
 
         $panel = $this->getPanelDosen($tugasAkhirId);
-        $latestRejectionsByDosen = $this->getLatestRejectionsMap($tugasAkhirId);
 
         $approvals = [];
         $examinerTotal = 0;
@@ -383,24 +381,23 @@ class MahasiswaRevisiSkripsiModel
             $dId = $member['dosen_id'];
             $peranLabel = $member['peran_label'];
             $revRow = $byDosen[$dId] ?? null;
-            $approved = $revRow !== null && $this->toBool($revRow['status']);
+            $approvalStatus = $revRow !== null ? trim((string) ($revRow['approval_status'] ?? 'menunggu')) : 'menunggu';
+            $approved = $revRow !== null && ($approvalStatus === 'disetujui' || $this->toBool($revRow['status']));
+            $rejected = !$approved && $revRow !== null && $approvalStatus === 'ditolak';
 
-            $rejLog = $latestRejectionsByDosen['by_dosen'][$dId]
-                ?? $latestRejectionsByDosen['by_role'][strtolower($peranLabel)]
-                ?? null;
-            $rejected = !$approved
-                && $revRow !== null
-                && $rejLog !== null
-                && $this->isTimestampAfter((string) ($rejLog['created_at'] ?? ''), (string) ($revRow['created_at'] ?? ''));
-
+            $rejectionNote = '';
             if ($rejected) {
+                $rejectionNote = trim((string) ($revRow['catatan_penolakan'] ?? ''));
+                if ($rejectionNote === '') {
+                    $rejectionNote = "Revisi skripsi ditolak oleh {$peranLabel}. Mahasiswa wajib mengirim ulang catatan revisi.";
+                }
                 $activeRejections[] = [
                     'dosen_id'     => $dId,
                     'peran_label'  => $peranLabel,
                     'nama_lengkap' => $member['nama_lengkap'],
-                    'aktivitas'    => (string) ($rejLog['aktivitas'] ?? ''),
-                    'keterangan'   => (string) ($rejLog['keterangan'] ?? ''),
-                    'created_at'   => (string) ($rejLog['created_at'] ?? ''),
+                    'aktivitas'    => "Penolakan Revisi Skripsi ({$peranLabel})",
+                    'keterangan'   => $rejectionNote,
+                    'created_at'   => (string) ($revRow['updated_at'] ?? $revRow['created_at'] ?? ''),
                 ];
             }
 
@@ -421,7 +418,7 @@ class MahasiswaRevisiSkripsiModel
                 'is_examiner'    => $member['is_examiner'],
                 'approved'       => $approved,
                 'rejected'       => $rejected,
-                'rejection_note' => $rejected ? (string) ($rejLog['keterangan'] ?? '') : '',
+                'rejection_note' => $rejectionNote,
             ];
         }
 
@@ -495,7 +492,7 @@ class MahasiswaRevisiSkripsiModel
 
         try {
             $findStmt = $this->db->prepare('
-                SELECT id, status
+                SELECT id, status, approval_status
                 FROM revisi_skripsi
                 WHERE tugas_akhir_id = ?
                   AND dosen_id = ?
@@ -503,18 +500,22 @@ class MahasiswaRevisiSkripsiModel
                 LIMIT 1
                 FOR UPDATE
             ');
-            $updStmt = $this->db->prepare('
+            $updStmt = $this->db->prepare("
                 UPDATE revisi_skripsi
                 SET catatan = ?,
-                    created_at = CURRENT_TIMESTAMP
+                    approval_status = 'menunggu',
+                    catatan_penolakan = NULL,
+                    created_at = CURRENT_TIMESTAMP,
+                    updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
                   AND status = FALSE
-            ');
+                  AND approval_status <> 'disetujui'
+            ");
             $insStmt = $this->db->prepare("
                 INSERT INTO revisi_skripsi (
-                    id, dosen_id, tugas_akhir_id, status, catatan, created_at
+                    id, dosen_id, tugas_akhir_id, status, approval_status, catatan_penolakan, catatan, created_at, updated_at
                 ) VALUES (
-                    ?, ?, ?, FALSE, ?, CURRENT_TIMESTAMP
+                    ?, ?, ?, FALSE, 'menunggu', NULL, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
                 )
             ");
 
@@ -532,7 +533,7 @@ class MahasiswaRevisiSkripsiModel
                 if ($existing) {
                     $isResubmit = true;
                     // Pertahankan baris dosen yang sudah menyetujui (status = TRUE) tanpa diubah
-                    if ($this->toBool($existing['status'])) {
+                    if (($existing['approval_status'] ?? '') === 'disetujui' || $this->toBool($existing['status'])) {
                         continue;
                     }
                     $revisiId = (string) $existing['id'];
@@ -574,61 +575,6 @@ class MahasiswaRevisiSkripsiModel
                 $this->db->rollBack();
             }
             throw $e;
-        }
-    }
-
-    /**
-     * Ambil log penolakan terbaru per dosen untuk satu tugas akhir.
-     *
-     * @return array{by_dosen: array<string, array<string, mixed>>, by_role: array<string, array<string, mixed>>}
-     */
-    private function getLatestRejectionsMap(string $tugasAkhirId): array
-    {
-        $stmt = $this->db->prepare("
-            SELECT l.aktivitas,
-                   l.keterangan,
-                   l.created_at,
-                   d.id AS dosen_id
-            FROM log_tugas_akhir l
-            LEFT JOIN dosen d ON d.user_id = l.user_id AND d.deleted_at IS NULL
-            WHERE l.tugas_akhir_id = ?
-              AND l.tipe = 'skripsi'
-              AND l.aktivitas ILIKE 'Penolakan Revisi Skripsi%'
-            ORDER BY l.created_at DESC
-        ");
-        $stmt->execute([$tugasAkhirId]);
-        $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-
-        $byDosen = [];
-        $byRole  = [];
-        foreach ($logs as $log) {
-            $dId = (string) ($log['dosen_id'] ?? '');
-            if ($dId !== '' && !isset($byDosen[$dId])) {
-                $byDosen[$dId] = $log;
-            }
-            if (preg_match('/\(([^)]+)\)/', (string) ($log['aktivitas'] ?? ''), $m)) {
-                $roleKey = strtolower(trim($m[1]));
-                if ($roleKey !== '' && !isset($byRole[$roleKey])) {
-                    $byRole[$roleKey] = $log;
-                }
-            }
-        }
-
-        return [
-            'by_dosen' => $byDosen,
-            'by_role'  => $byRole,
-        ];
-    }
-
-    private function isTimestampAfter(string $candidate, string $baseline): bool
-    {
-        if (trim($candidate) === '' || trim($baseline) === '') {
-            return false;
-        }
-        try {
-            return new DateTimeImmutable($candidate) > new DateTimeImmutable($baseline);
-        } catch (Throwable) {
-            return $candidate > $baseline;
         }
     }
 
