@@ -70,5 +70,6 @@ return new class {
         $pdo->exec("DROP TABLE IF EXISTS jadwal");
         $pdo->exec('DROP TYPE IF EXISTS enum_type_jadwal');
         $pdo->exec('DROP TYPE IF EXISTS enum_type_keputusan');
+        $pdo->exec('DROP TYPE IF EXISTS enum_type_student_confirmation');
     }
 };

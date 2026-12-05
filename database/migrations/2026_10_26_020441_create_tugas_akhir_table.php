@@ -38,9 +38,9 @@ return new class {
                 sub_judul VARCHAR(255) NOT NULL,
                 abstrak TEXT NOT NULL,
                 sumber_referensi JSONB DEFAULT NULL,
-                
+
                 draft_proposal VARCHAR(255) DEFAULT NULL,
-                draft_proposal_updated_at TIMESTAMP DEFAULT NULL
+                draft_proposal_updated_at TIMESTAMP DEFAULT NULL,
 
                 sempro_approval_status enum_type_tugas_akhir_approval_status NOT NULL DEFAULT 'belum_diajukan',
                 sempro_approval_note TEXT DEFAULT NULL,
