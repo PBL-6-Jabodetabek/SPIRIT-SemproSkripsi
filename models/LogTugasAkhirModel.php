@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../core/Mailer.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -115,6 +116,80 @@ class LogTugasAkhirModel
                 $ket,
                 $rcp['url'],
             ]);
+        }
+
+        // Kirim notifikasi email HTML+CSS secara fail-safe (tidak menggagalkan CRUD jika SMTP error)
+        self::dispatchEmailNotifications($db, $tugasAkhirId, $tipe, $message, $ket, $uniqueRecipients);
+    }
+
+    /**
+     * Mengambil email & nama penerima lalu mengirim email notifikasi HTML+CSS secara fail-safe.
+     *
+     * @param array<string, array{user_id: string, role: ?string, url: ?string}> $uniqueRecipients
+     */
+    private static function dispatchEmailNotifications(
+        PDO $db,
+        string $tugasAkhirId,
+        string $tipe,
+        string $message,
+        string $keterangan,
+        array $uniqueRecipients
+    ): void {
+        try {
+            if (empty($uniqueRecipients) || !Mailer::isEnabled()) {
+                return;
+            }
+
+            $userIds = array_keys($uniqueRecipients);
+            $placeholders = implode(',', array_fill(0, count($userIds), '?'));
+            $userStmt = $db->prepare("
+                SELECT u.id,
+                       u.email,
+                       COALESCE(m.nama_lengkap, d.nama_lengkap, a.nama_lengkap, u.email) AS nama_lengkap
+                FROM users u
+                LEFT JOIN mahasiswa m ON m.user_id = u.id AND m.deleted_at IS NULL
+                LEFT JOIN dosen d ON d.user_id = u.id AND d.deleted_at IS NULL
+                LEFT JOIN admin a ON a.user_id = u.id AND a.deleted_at IS NULL
+                WHERE u.id IN ($placeholders)
+                  AND u.is_active = TRUE
+                  AND u.deleted_at IS NULL
+            ");
+            $userStmt->execute($userIds);
+            $users = $userStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            if (empty($users)) {
+                return;
+            }
+
+            $taStmt = $db->prepare('SELECT judul FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL LIMIT 1');
+            $taStmt->execute([$tugasAkhirId]);
+            $judul = (string) ($taStmt->fetchColumn() ?: '');
+
+            $subjectPrefix = match ($tipe) {
+                'sempro'  => '[Sempro]',
+                'skripsi' => '[Skripsi]',
+                default   => '[SPIRIT]',
+            };
+            $subject = $subjectPrefix . ' ' . mb_substr($message, 0, 120);
+
+            foreach ($users as $u) {
+                $uid = (string) ($u['id'] ?? '');
+                $email = trim((string) ($u['email'] ?? ''));
+                $nama = trim((string) ($u['nama_lengkap'] ?? ''));
+                if ($email === '' || !isset($uniqueRecipients[$uid])) {
+                    continue;
+                }
+
+                Mailer::sendNotification($email, $nama, [
+                    'subject'    => $subject,
+                    'message'    => $message,
+                    'keterangan' => $keterangan,
+                    'judul'      => $judul,
+                    'tipe'       => $tipe,
+                    'target_url' => $uniqueRecipients[$uid]['url'] ?? null,
+                ]);
+            }
+        } catch (Throwable $e) {
+            error_log('LogTugasAkhirModel::dispatchEmailNotifications Error: ' . $e->getMessage());
         }
     }
 
