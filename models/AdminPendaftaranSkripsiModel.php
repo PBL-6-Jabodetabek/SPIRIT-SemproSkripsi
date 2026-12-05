@@ -980,55 +980,91 @@ class AdminPendaftaranSkripsiModel
             return false;
         }
 
-        $stmt = $this->db->prepare("
-            SELECT id, status
-            FROM tugas_akhir
-            WHERE id = ? AND deleted_at IS NULL
-        ");
-        $stmt->execute([$tugasAkhirId]);
-        $ta = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$ta) {
-            throw new RuntimeException('Tugas akhir tidak ditemukan.');
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
         }
 
-        $currentStatus = (string) $ta['status'];
-        $newStatus = 'bimbingan_skripsi';
+        try {
+            $stmt = $this->db->prepare('
+                SELECT id, status
+                FROM tugas_akhir
+                WHERE id = ? AND deleted_at IS NULL
+                FOR UPDATE
+            ');
+            $stmt->execute([$tugasAkhirId]);
+            $ta = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        $upd = $this->db->prepare("
-            UPDATE tugas_akhir
-            SET status = ?,
-                skripsi_approval_status = 'belum_diajukan',
-                skripsi_approval_note = NULL,
-                skripsi_registered_at = NULL,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE id = ?
-        ");
-        $upd->execute([$newStatus, $tugasAkhirId]);
+            if (!$ta) {
+                throw new RuntimeException('Tugas akhir tidak ditemukan.');
+            }
 
-        $logStmt = $this->db->prepare("
-            INSERT INTO log_tugas_akhir (
-                id, tugas_akhir_id, user_id, tipe, aktivitas,
-                status_lama, status_baru, keterangan, created_at
-            ) VALUES (?, ?, ?, 'skripsi', 'Pendaftaran Sidang Skripsi dibatalkan oleh admin', ?, ?, ?, CURRENT_TIMESTAMP)
-        ");
-        $logStmt->execute([
-            Uuid::uuid4()->toString(),
-            $tugasAkhirId,
-            $adminUserId,
-            $currentStatus,
-            $newStatus,
-            'Admin membatalkan status pendaftaran sidang skripsi dan mengembalikan status ke bimbingan skripsi.',
-        ]);
+            $currentStatus = (string) $ta['status'];
+            if ($currentStatus !== 'sidang_skripsi') {
+                throw new RuntimeException('Pendaftaran sidang skripsi hanya dapat dibatalkan apabila tugas akhir berada pada tahap sidang_skripsi.');
+            }
 
-        AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-            'id'     => $tugasAkhirId,
-            'status' => $newStatus,
-        ], [
-            'id'     => $tugasAkhirId,
-            'status' => $currentStatus,
-        ], $adminUserId, $this->db);
+            $jadwalStmt = $this->db->prepare("
+                SELECT 1
+                FROM jadwal
+                WHERE tugas_akhir_id = ?
+                  AND type = 'skripsi'
+                  AND status = TRUE
+                  AND deleted_at IS NULL
+                LIMIT 1
+            ");
+            $jadwalStmt->execute([$tugasAkhirId]);
+            if ($jadwalStmt->fetchColumn()) {
+                throw new RuntimeException('Pendaftaran yang sudah memiliki jadwal sidang skripsi aktif tidak dapat dibatalkan.');
+            }
 
-        return true;
+            $newStatus = 'bimbingan_skripsi';
+
+            $upd = $this->db->prepare("
+                UPDATE tugas_akhir
+                SET status = ?,
+                    skripsi_approval_status = 'belum_diajukan',
+                    skripsi_approval_note = NULL,
+                    skripsi_registered_at = NULL,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                  AND status = 'sidang_skripsi'
+            ");
+            $upd->execute([$newStatus, $tugasAkhirId]);
+
+            $logStmt = $this->db->prepare("
+                INSERT INTO log_tugas_akhir (
+                    id, tugas_akhir_id, user_id, tipe, aktivitas,
+                    status_lama, status_baru, keterangan, created_at
+                ) VALUES (?, ?, ?, 'skripsi', 'Pendaftaran Sidang Skripsi dibatalkan oleh admin', ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+            $logStmt->execute([
+                Uuid::uuid4()->toString(),
+                $tugasAkhirId,
+                $adminUserId,
+                $currentStatus,
+                $newStatus,
+                'Admin membatalkan status pendaftaran sidang skripsi dan mengembalikan status ke bimbingan skripsi.',
+            ]);
+
+            AuditTrailModel::log('UPDATE', 'tugas_akhir', [
+                'id'     => $tugasAkhirId,
+                'status' => $newStatus,
+            ], [
+                'id'     => $tugasAkhirId,
+                'status' => $currentStatus,
+            ], $adminUserId, $this->db);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return true;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 }
