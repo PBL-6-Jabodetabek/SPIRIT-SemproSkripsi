@@ -56,16 +56,23 @@ class DosenBimbinganSemproModel
 
     public function getTasksForDosen(string $dosenId): array
     {
+        if (!\Ramsey\Uuid\Uuid::isValid($dosenId)) {
+            return [];
+        }
         $stmt = $this->db->prepare("SELECT ta.id, ta.mahasiswa_id, ta.dosen_pembimbing_id, ta.tahun_akademik_id,
                     ta.judul, m.nama_lengkap AS mahasiswa_nama, m.nim
             FROM tugas_akhir ta
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             WHERE ta.deleted_at IS NULL
+              AND ta.status IN ('bimbingan_proposal', 'revisi_proposal')
               AND (
                   ta.dosen_pembimbing_id = ?
-                  OR EXISTS (
-                      SELECT 1 FROM pembimbing p
-                      WHERE p.mahasiswa_id = ta.mahasiswa_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND EXISTS (
+                          SELECT 1 FROM pembimbing p
+                          WHERE p.mahasiswa_id = ta.mahasiswa_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                      )
                   )
               )
             ORDER BY m.nama_lengkap, ta.created_at DESC");
@@ -73,9 +80,29 @@ class DosenBimbinganSemproModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
-    public function getNextTahapan(string $taId): int
+    public function getNextTahapan(string $taId, string $dosenId = ''): int
     {
-        if (!\Ramsey\Uuid\Uuid::isValid($taId)) return 1;
+        if (!\Ramsey\Uuid\Uuid::isValid($taId) || !\Ramsey\Uuid\Uuid::isValid($dosenId)) {
+            return 1;
+        }
+        $ownStmt = $this->db->prepare("SELECT 1
+            FROM tugas_akhir ta
+            WHERE ta.id = ? AND ta.deleted_at IS NULL
+              AND (
+                  ta.dosen_pembimbing_id = ?
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND EXISTS (
+                          SELECT 1 FROM pembimbing p
+                          WHERE p.mahasiswa_id = ta.mahasiswa_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                      )
+                  )
+              )
+            LIMIT 1");
+        $ownStmt->execute([$taId, $dosenId, $dosenId]);
+        if (!$ownStmt->fetchColumn()) {
+            return 1;
+        }
         $stmt = $this->db->prepare("SELECT COALESCE(MAX(tahapan), 0) + 1 FROM bimbingan WHERE tugas_akhir_id = ? AND tipe = 'sempro' AND deleted_at IS NULL");
         $stmt->execute([$taId]);
         return max(1, (int) $stmt->fetchColumn());
@@ -84,58 +111,89 @@ class DosenBimbinganSemproModel
     public function create(string $dosenId, array $data): string
     {
         $taId = (string) ($data['tugas_akhir_id'] ?? '');
-        if (!\Ramsey\Uuid\Uuid::isValid($taId)) {
+        if (!\Ramsey\Uuid\Uuid::isValid($taId) || !\Ramsey\Uuid\Uuid::isValid($dosenId)) {
             throw new \InvalidArgumentException('Tugas akhir tidak valid.');
         }
-        $taStmt = $this->db->prepare("SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id
-            FROM tugas_akhir ta
-            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
-            WHERE ta.id = ? AND ta.deleted_at IS NULL
-              AND (
-                  ta.dosen_pembimbing_id = ?
-                  OR EXISTS (
-                      SELECT 1 FROM pembimbing p
-                      WHERE p.mahasiswa_id = ta.mahasiswa_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $taStmt = $this->db->prepare("SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status
+                FROM tugas_akhir ta
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                WHERE ta.id = ? AND ta.deleted_at IS NULL
+                  AND (
+                      ta.dosen_pembimbing_id = ?
+                      OR (
+                          ta.dosen_pembimbing_id IS NULL
+                          AND EXISTS (
+                              SELECT 1 FROM pembimbing p
+                              WHERE p.mahasiswa_id = ta.mahasiswa_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                          )
+                      )
                   )
-              )
-            LIMIT 1");
-        $taStmt->execute([$taId, $dosenId, $dosenId]);
-        $task = $taStmt->fetch(PDO::FETCH_ASSOC);
-        if (!$task) {
-            throw new \InvalidArgumentException('Tugas akhir tidak ditemukan atau bukan bimbingan Anda.');
-        }
+                LIMIT 1
+                FOR UPDATE OF ta");
+            $taStmt->execute([$taId, $dosenId, $dosenId]);
+            $task = $taStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$task) {
+                throw new \InvalidArgumentException('Tugas akhir tidak ditemukan atau bukan bimbingan Anda.');
+            }
+            if (!in_array((string) ($task['status'] ?? ''), ['bimbingan_proposal', 'revisi_proposal'], true)) {
+                throw new \InvalidArgumentException('Status tugas akhir tidak berada pada tahap bimbingan proposal.');
+            }
 
-        $pStmt = $this->db->prepare('SELECT id FROM pembimbing WHERE mahasiswa_id = ? AND dosen_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1');
-        $pStmt->execute([$task['mahasiswa_id'], $dosenId]);
-        $pembimbingId = $pStmt->fetchColumn();
-        if ($pembimbingId === false) {
-            $pembimbingId = \Ramsey\Uuid\Uuid::uuid4()->toString();
-            $insP = $this->db->prepare('INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)');
-            $insP->execute([$pembimbingId, $dosenId, $task['mahasiswa_id']]);
-        }
+            $pStmt = $this->db->prepare('SELECT id FROM pembimbing WHERE mahasiswa_id = ? AND dosen_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1');
+            $pStmt->execute([$task['mahasiswa_id'], $dosenId]);
+            $pembimbingId = $pStmt->fetchColumn();
+            if ($pembimbingId === false) {
+                $pembimbingId = \Ramsey\Uuid\Uuid::uuid4()->toString();
+                $insP = $this->db->prepare('INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)');
+                $insP->execute([$pembimbingId, $dosenId, $task['mahasiswa_id']]);
+            }
 
-        $id = \Ramsey\Uuid\Uuid::uuid4()->toString();
-        $nextTahapan = $this->getNextTahapan((string) $task['id']);
-        $stmt = $this->db->prepare("INSERT INTO bimbingan
-            (id, pembimbing_id, tugas_akhir_id, tahun_akademik_id, tahapan, status, tipe, tanggal_bimbingan, lokasi, tujuan, hasil, biaya, created_at)
-            VALUES (?, ?, ?, ?, ?, 'diterima'::enum_status_bimbingan, 'sempro'::enum_type_bimbingan, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)");
-        $stmt->execute([
-            $id,
-            (string) $pembimbingId,
-            $task['id'],
-            $task['tahun_akademik_id'],
-            $nextTahapan,
-            $data['tanggal_bimbingan'],
-            $data['lokasi'],
-            $data['tujuan'],
-            $data['hasil'],
-            $data['biaya'],
-        ]);
-        return $id;
+            $tahapanStmt = $this->db->prepare("SELECT COALESCE(MAX(tahapan), 0) + 1 FROM bimbingan WHERE tugas_akhir_id = ? AND tipe = 'sempro' AND deleted_at IS NULL");
+            $tahapanStmt->execute([$task['id']]);
+            $nextTahapan = max(1, (int) $tahapanStmt->fetchColumn());
+
+            $id = \Ramsey\Uuid\Uuid::uuid4()->toString();
+            $stmt = $this->db->prepare("INSERT INTO bimbingan
+                (id, pembimbing_id, tugas_akhir_id, tahun_akademik_id, tahapan, status, tipe, tanggal_bimbingan, lokasi, tujuan, hasil, biaya, created_at)
+                VALUES (?, ?, ?, ?, ?, 'diterima'::enum_status_bimbingan, 'sempro'::enum_type_bimbingan, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)");
+            $stmt->execute([
+                $id,
+                (string) $pembimbingId,
+                $task['id'],
+                $task['tahun_akademik_id'],
+                $nextTahapan,
+                $data['tanggal_bimbingan'],
+                $data['lokasi'],
+                $data['tujuan'],
+                $data['hasil'],
+                $data['biaya'],
+            ]);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return $id;
+        } catch (\Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function getDetail(string $id, string $dosenId): ?array
     {
+        if (!\Ramsey\Uuid\Uuid::isValid($id) || !\Ramsey\Uuid\Uuid::isValid($dosenId)) {
+            return null;
+        }
         $stmt = $this->db->prepare("SELECT b.*, m.nama_lengkap AS mahasiswa_nama, m.nim,
                     ta.judul AS judul_penelitian
             FROM bimbingan b JOIN pembimbing p ON p.id = b.pembimbing_id AND p.deleted_at IS NULL
@@ -149,6 +207,9 @@ class DosenBimbinganSemproModel
 
     public function decide(string $id, string $dosenId, string $status, ?array $data = null): bool
     {
+        if (!\Ramsey\Uuid\Uuid::isValid($id) || !\Ramsey\Uuid\Uuid::isValid($dosenId)) {
+            return false;
+        }
         if (!in_array($status, ['diterima', 'pending'], true)) {
             return false;
         }
@@ -182,6 +243,9 @@ class DosenBimbinganSemproModel
 
     public function update(string $id, string $dosenId, array $data): bool
     {
+        if (!\Ramsey\Uuid\Uuid::isValid($id) || !\Ramsey\Uuid\Uuid::isValid($dosenId)) {
+            return false;
+        }
         $status = (string) ($data['status'] ?? 'pending');
         if (!in_array($status, ['pending', 'diterima'], true)) {
             return false;
@@ -218,7 +282,7 @@ class DosenBimbinganSemproModel
 
     public function delete(string $id, string $dosenId): bool
     {
-        if (!\Ramsey\Uuid\Uuid::isValid($id)) {
+        if (!\Ramsey\Uuid\Uuid::isValid($id) || !\Ramsey\Uuid\Uuid::isValid($dosenId)) {
             return false;
         }
         $stmt = $this->db->prepare("UPDATE bimbingan

@@ -38,7 +38,7 @@ class BimbinganSempro
         $tasks = $this->model->getTasksForDosen($this->dosenId);
         $rawTaskId = trim((string) ($_GET['tugas_akhir_id'] ?? ''));
         $selectedTaskId = \Ramsey\Uuid\Uuid::isValid($rawTaskId) ? $rawTaskId : '';
-        $nextTahapan = $selectedTaskId !== '' ? $this->model->getNextTahapan($selectedTaskId) : 1;
+        $nextTahapan = $selectedTaskId !== '' ? $this->model->getNextTahapan($selectedTaskId, $this->dosenId) : 1;
         $oldJson = Auth::pullFlash('old');
         $errorsJson = Auth::pullFlash('errors');
         $this->load->view('views/dosen/bimbingan-sempro/form.php', [
