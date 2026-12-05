@@ -557,6 +557,9 @@ class AdminPenilaianSkripsiModel
             if (empty($memberRows)) {
                 throw new RuntimeException('Tidak ada mahasiswa terdaftar pada jadwal ini.');
             }
+            if ($this->hasLockedPostSkripsiStudent($memberRows)) {
+                throw new RuntimeException('Penilaian tidak dapat diubah karena salah satu mahasiswa sudah berstatus lulus atau tidak lulus.');
+            }
 
             $timezone = new DateTimeZone(self::TIMEZONE);
             $nowIso = (new DateTimeImmutable('now', $timezone))->format('Y-m-d H:i:sP');
@@ -708,7 +711,7 @@ class AdminPenilaianSkripsiModel
             SET status = 'sidang_skripsi', updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
               AND deleted_at IS NULL
-              AND status IN ('revisi_skripsi', 'bimbingan_skripsi', 'lulus', 'tidak_lulus', 'sidang_skripsi')
+              AND status IN ('revisi_skripsi', 'bimbingan_skripsi', 'sidang_skripsi')
         ");
 
         foreach ($memberRows as $member) {
@@ -716,6 +719,9 @@ class AdminPenilaianSkripsiModel
             $lockTaStmt->execute([$memberTaId]);
             $lockedTa = $lockTaStmt->fetch(PDO::FETCH_ASSOC);
             if ($lockedTa) {
+                if (in_array((string) $lockedTa['status'], self::LOCKED_POST_SKRIPSI_STATUSES, true)) {
+                    throw new RuntimeException('Penilaian tidak dapat dibuka kembali karena salah satu mahasiswa sudah berstatus lulus atau tidak lulus.');
+                }
                 $resetTaStmt->execute([$memberTaId]);
             }
         }
@@ -832,7 +838,7 @@ class AdminPenilaianSkripsiModel
         ");
 
         $allowedStatuses = $wasClosed
-            ? ['sidang_skripsi', 'revisi_skripsi', 'bimbingan_skripsi', 'lulus', 'tidak_lulus']
+            ? ['sidang_skripsi', 'revisi_skripsi', 'bimbingan_skripsi']
             : ['sidang_skripsi'];
 
         foreach ($validated as $memberTaId => $item) {
@@ -843,7 +849,7 @@ class AdminPenilaianSkripsiModel
             }
 
             $oldStatus = (string) $lockedTa['status'];
-            if (!$wasClosed && in_array($oldStatus, self::LOCKED_POST_SKRIPSI_STATUSES, true)) {
+            if (in_array($oldStatus, self::LOCKED_POST_SKRIPSI_STATUSES, true)) {
                 throw new RuntimeException('Penilaian tidak dapat difinalisasi karena salah satu mahasiswa sudah berstatus lulus atau tidak lulus.');
             }
             if (!in_array($oldStatus, $allowedStatuses, true)) {
