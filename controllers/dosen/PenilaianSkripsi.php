@@ -333,12 +333,8 @@ class PenilaianSkripsi
         $fromDraft = !empty($_POST['from_draft']);
         $redirectTo = BASE_URL . '/dosen/skripsi/penjadwalan/' . rawurlencode($id) . ($fromDraft ? '/nilai/draf' : '/nilai');
 
-        $scoresInput = is_array($_POST['scores'] ?? null) ? $_POST['scores'] : [];
-        $revisionsInput = is_array($_POST['revision'] ?? null) ? $_POST['revision'] : [];
-        $decisionsInput = is_array($_POST['keputusan_final'] ?? null) ? $_POST['keputusan_final'] : [];
-
         try {
-            $result = $this->model->closeSession($id, $this->dosenId, $userId, $scoresInput, $revisionsInput, $decisionsInput);
+            $result = $this->model->closeSession($id, $this->dosenId, $userId);
             $msg = 'Hasil sidang skripsi resmi ditetapkan. Berita Acara telah dikirimkan secara otomatis ke mahasiswa (Surat Keputusan segera hadir).';
             Auth::flash('success', $msg);
         } catch (RuntimeException $e) {
@@ -353,15 +349,9 @@ class PenilaianSkripsi
                 return;
             }
             Auth::flash('error', $e->getMessage());
-            Auth::flash('old_scores', json_encode($scoresInput));
-            Auth::flash('old_revisions', json_encode($revisionsInput));
-            Auth::flash('old_decisions', json_encode($decisionsInput));
         } catch (Throwable $e) {
             error_log('PenilaianSkripsi::close error: ' . $e->getMessage());
             Auth::flash('error', 'Gagal menutup sesi sidang skripsi. Pastikan seluruh nilai terisi dengan benar.');
-            Auth::flash('old_scores', json_encode($scoresInput));
-            Auth::flash('old_revisions', json_encode($revisionsInput));
-            Auth::flash('old_decisions', json_encode($decisionsInput));
         }
 
         header('Location: ' . $redirectTo);
