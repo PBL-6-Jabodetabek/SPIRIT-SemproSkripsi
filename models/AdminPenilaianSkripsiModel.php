@@ -817,7 +817,7 @@ class AdminPenilaianSkripsiModel
         $updateTaStmt = $this->db->prepare("
             UPDATE tugas_akhir
             SET status = ?,
-                skripsi_approval_status = CASE WHEN ? = 'bimbingan_skripsi' THEN 'belum_diajukan'::enum_type_skripsi_approval_status ELSE 'disetujui'::enum_type_skripsi_approval_status END,
+                skripsi_approval_status = CASE WHEN ? = 'bimbingan_skripsi' THEN 'belum_diajukan'::enum_type_tugas_akhir_approval_status ELSE 'disetujui'::enum_type_tugas_akhir_approval_status END,
                 skripsi_approval_note = CASE WHEN ? = 'bimbingan_skripsi' THEN NULL ELSE skripsi_approval_note END,
                 skripsi_registered_at = CASE WHEN ? = 'bimbingan_skripsi' THEN NULL ELSE COALESCE(skripsi_registered_at, CURRENT_TIMESTAMP) END,
                 skripsi_rejection_count = CASE WHEN ? = 'bimbingan_skripsi' AND status = 'sidang_skripsi' THEN skripsi_rejection_count + 1 ELSE skripsi_rejection_count END,

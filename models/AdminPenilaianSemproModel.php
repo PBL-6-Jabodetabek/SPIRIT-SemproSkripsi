@@ -564,13 +564,14 @@ class AdminPenilaianSemproModel
                 ]);
             }
 
-            $lockTaStmt = $this->db->prepare('SELECT id, status, tahun_akademik_id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
+            $lockTaStmt = $this->db->prepare('SELECT id, status, tahun_akademik_id, COALESCE(sempro_rejection_count, 0) AS sempro_rejection_count FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
             $updateTaStmt = $this->db->prepare("
                 UPDATE tugas_akhir
                 SET status = ?,
-                    sempro_approval_status = CASE WHEN ? = 'bimbingan_proposal' THEN 'belum_diajukan'::enum_type_sempro_approval_status ELSE 'disetujui'::enum_type_sempro_approval_status END,
+                    sempro_approval_status = CASE WHEN ? = 'bimbingan_proposal' THEN 'belum_diajukan'::enum_type_tugas_akhir_approval_status ELSE 'disetujui'::enum_type_tugas_akhir_approval_status END,
                     sempro_approval_note = CASE WHEN ? = 'bimbingan_proposal' THEN NULL ELSE sempro_approval_note END,
                     sempro_registered_at = CASE WHEN ? = 'bimbingan_proposal' THEN NULL ELSE COALESCE(sempro_registered_at, CURRENT_TIMESTAMP) END,
+                    sempro_last_rejected_at = CASE WHEN ? = 'bimbingan_proposal' THEN CURRENT_TIMESTAMP ELSE sempro_last_rejected_at END,
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             ");
@@ -654,25 +655,30 @@ class AdminPenilaianSemproModel
                 $newStatus = $accepted ? 'revisi_proposal' : 'bimbingan_proposal';
                 $minBimbinganBaru = $accepted ? null : ($bimbinganSebelum + 1);
 
-                $updateTaStmt->execute([$newStatus, $newStatus, $newStatus, $newStatus, $memberTaId]);
+                $advisorRejectionsBefore = ($prevSnap !== null && isset($prevSnap['advisor_rejections_before']))
+                    ? (int) $prevSnap['advisor_rejections_before']
+                    : (int) ($lockedTa['sempro_rejection_count'] ?? 0);
+
+                $updateTaStmt->execute([$newStatus, $newStatus, $newStatus, $newStatus, $newStatus, $memberTaId]);
 
                 $snapshotPayload = json_encode([
-                    'event'               => 'session_closed',
-                    'jadwal_id'           => $jadwalId,
-                    'jadwal_ids'          => $linkedJadwalIds,
-                    'status'              => $statusLabel,
-                    'keputusan_final'     => $statusLabel,
-                    'total_score'         => $totalScore,
-                    'minimum_score'       => $minimumScore,
-                    'max_score'           => $maxScore,
-                    'bimbingan_sebelum'   => $bimbinganSebelum,
-                    'min_bimbingan_baru'  => $minBimbinganBaru,
-                    'catatan_revisi'      => $item['revision_note'],
-                    'scores'              => $item['scores'],
-                    'closed_by_dosen_id'  => $chairDosenId,
-                    'updated_by_admin_id' => $adminUserId,
-                    'closed_at'           => $prevSnap['closed_at'] ?? $nowIso,
-                    'updated_at'          => $nowIso,
+                    'event'                     => 'session_closed',
+                    'jadwal_id'                 => $jadwalId,
+                    'jadwal_ids'                => $linkedJadwalIds,
+                    'status'                    => $statusLabel,
+                    'keputusan_final'           => $statusLabel,
+                    'total_score'               => $totalScore,
+                    'minimum_score'             => $minimumScore,
+                    'max_score'                 => $maxScore,
+                    'bimbingan_sebelum'         => $bimbinganSebelum,
+                    'min_bimbingan_baru'        => $minBimbinganBaru,
+                    'advisor_rejections_before' => $advisorRejectionsBefore,
+                    'catatan_revisi'            => $item['revision_note'],
+                    'scores'                    => $item['scores'],
+                    'closed_by_dosen_id'        => $chairDosenId,
+                    'updated_by_admin_id'       => $adminUserId,
+                    'closed_at'                 => $prevSnap['closed_at'] ?? $nowIso,
+                    'updated_at'                => $nowIso,
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
                 $updMemberJadwal->execute(array_merge([

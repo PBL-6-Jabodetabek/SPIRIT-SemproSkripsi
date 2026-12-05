@@ -53,9 +53,12 @@ class DosenPengajuanSemproModel
                    ta.judul,
                    ta.status AS status_ta,
                    ta.draft_proposal,
+                   ta.draft_proposal_updated_at,
                    ta.sempro_approval_status,
                    ta.sempro_approval_note,
                    ta.sempro_registered_at,
+                   ta.sempro_rejection_count,
+                   ta.sempro_last_rejected_at,
                    ta.created_at,
                    ta.updated_at,
                    m.nim,
@@ -165,9 +168,12 @@ class DosenPengajuanSemproModel
                    ta.sub_judul,
                    ta.status AS status_ta,
                    ta.draft_proposal,
+                   ta.draft_proposal_updated_at,
                    ta.sempro_approval_status,
                    ta.sempro_approval_note,
                    ta.sempro_registered_at,
+                   ta.sempro_rejection_count,
+                   ta.sempro_last_rejected_at,
                    ta.created_at,
                    ta.updated_at,
                    m.nim,
@@ -256,7 +262,13 @@ class DosenPengajuanSemproModel
             }
 
             $tahunId = (string) $ta['tahun_akademik_id'];
-            $rejection = $this->getRejectionHistory($tugasAkhirId, $tahunId, (string) $ta['status']);
+            $rejection = $this->getRejectionHistory(
+                $tugasAkhirId,
+                $tahunId,
+                (string) $ta['status'],
+                (int) ($ta['sempro_rejection_count'] ?? 0),
+                !empty($ta['sempro_last_rejected_at']) ? (string) $ta['sempro_last_rejected_at'] : null
+            );
             $jumlahPenolakan = $rejection['count'];
             $lastRejectionAt = $rejection['last_at'];
             $lastExaminerRejectionAt = $rejection['examiner_last_at'];
@@ -268,7 +280,8 @@ class DosenPengajuanSemproModel
             }
 
             $draftKey = !empty($ta['draft_proposal']) ? (string) $ta['draft_proposal'] : null;
-            if ($jumlahPenolakan > 0 && !$this->isDraftLatest($tugasAkhirId, $draftKey, $lastRejectionAt, $ta['updated_at'] ?? null)) {
+            $draftUpdatedAt = !empty($ta['draft_proposal_updated_at']) ? (string) $ta['draft_proposal_updated_at'] : null;
+            if ($jumlahPenolakan > 0 && !$this->isDraftLatest($draftKey, $lastRejectionAt, $draftUpdatedAt, $ta['updated_at'] ?? null)) {
                 throw new RuntimeException('Mahasiswa memiliki riwayat penolakan sebelumnya sehingga wajib mengunggah draft proposal terbaru terlebih dahulu.');
             }
 
@@ -364,7 +377,13 @@ class DosenPengajuanSemproModel
             }
 
             $tahunId = (string) $ta['tahun_akademik_id'];
-            $rejection = $this->getRejectionHistory($tugasAkhirId, $tahunId, (string) $ta['status']);
+            $rejection = $this->getRejectionHistory(
+                $tugasAkhirId,
+                $tahunId,
+                (string) $ta['status'],
+                (int) ($ta['sempro_rejection_count'] ?? 0),
+                !empty($ta['sempro_last_rejected_at']) ? (string) $ta['sempro_last_rejected_at'] : null
+            );
             $decisionInfo = $this->resolveDecisionInfo(
                 (string) $ta['status'],
                 $ta['sempro_approval_status'] ?? null,
@@ -382,6 +401,8 @@ class DosenPengajuanSemproModel
                 SET status = 'bimbingan_proposal',
                     sempro_approval_status = 'ditolak',
                     sempro_approval_note = ?,
+                    sempro_rejection_count = sempro_rejection_count + 1,
+                    sempro_last_rejected_at = CURRENT_TIMESTAMP,
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             ");
@@ -425,8 +446,9 @@ class DosenPengajuanSemproModel
     private function lockMentoredTugasAkhir(string $tugasAkhirId, string $dosenId): ?array
     {
         $stmt = $this->db->prepare('
-            SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status, ta.draft_proposal, ta.updated_at,
-                   ta.sempro_approval_status, ta.sempro_approval_note, ta.sempro_registered_at
+            SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status, ta.draft_proposal, ta.draft_proposal_updated_at, ta.updated_at,
+                   ta.sempro_approval_status, ta.sempro_approval_note, ta.sempro_registered_at,
+                   ta.sempro_rejection_count, ta.sempro_last_rejected_at
             FROM tugas_akhir ta
             WHERE ta.id = ?
               AND ta.deleted_at IS NULL
@@ -462,7 +484,13 @@ class DosenPengajuanSemproModel
             : 0;
 
         $rejection = $tahunId !== ''
-            ? $this->getRejectionHistory($taId, $tahunId, $taStatus)
+            ? $this->getRejectionHistory(
+                $taId,
+                $tahunId,
+                $taStatus,
+                (int) ($row['sempro_rejection_count'] ?? 0),
+                !empty($row['sempro_last_rejected_at']) ? (string) $row['sempro_last_rejected_at'] : null
+            )
             : ['count' => 0, 'advisor_count' => 0, 'examiner_count' => 0, 'last_at' => null, 'examiner_last_at' => null];
 
         $jumlahPenolakan = $rejection['count'];
@@ -478,7 +506,12 @@ class DosenPengajuanSemproModel
 
         $draftKey = !empty($row['draft_proposal']) ? (string) $row['draft_proposal'] : null;
         $draftTersedia = ($draftKey !== null);
-        $draftTerbaru = $this->isDraftLatest($taId, $draftKey, $lastRejectionAt, $row['updated_at'] ?? null);
+        $draftTerbaru = $this->isDraftLatest(
+            $draftKey,
+            $lastRejectionAt,
+            !empty($row['draft_proposal_updated_at']) ? (string) $row['draft_proposal_updated_at'] : null,
+            !empty($row['updated_at']) ? (string) $row['updated_at'] : null
+        );
 
         $decisionInfo = $this->resolveDecisionInfo(
             $taStatus,
@@ -565,119 +598,103 @@ class DosenPengajuanSemproModel
         }
     }
 
-    private function getRejectionHistory(string $tugasAkhirId, string $tahunAkademikId, string $currentStatus): array
-    {
-        $advisorStmt = $this->db->prepare("
-            SELECT COUNT(*) AS cnt, MAX(created_at) AS last_at
-            FROM log_tugas_akhir
-            WHERE tugas_akhir_id = ?
-              AND tipe = 'sempro'
-              AND (
-                  aktivitas ILIKE '%ditolak pembimbing%'
-                  OR (status_lama = 'pengajuan_seminar' AND status_baru = 'bimbingan_proposal')
-              )
-        ");
-        $advisorStmt->execute([$tugasAkhirId]);
-        $advisorRow = $advisorStmt->fetch(PDO::FETCH_ASSOC);
-        $advisorCount = (int) ($advisorRow['cnt'] ?? 0);
-        $advisorLastAt = !empty($advisorRow['last_at']) ? (string) $advisorRow['last_at'] : null;
+    private function getRejectionHistory(
+        string $tugasAkhirId,
+        string $tahunAkademikId,
+        string $currentStatus,
+        ?int $advisorCount = null,
+        ?string $taLastRejectedAt = null
+    ): array {
+        if ($advisorCount === null) {
+            $taStmt = $this->db->prepare('
+                SELECT COALESCE(sempro_rejection_count, 0) AS sempro_rejection_count,
+                       sempro_last_rejected_at
+                FROM tugas_akhir
+                WHERE id = ? AND deleted_at IS NULL
+                LIMIT 1
+            ');
+            $taStmt->execute([$tugasAkhirId]);
+            $taRow = $taStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            $advisorCount = max(0, (int) ($taRow['sempro_rejection_count'] ?? 0));
+            $taLastRejectedAt = !empty($taRow['sempro_last_rejected_at']) ? (string) $taRow['sempro_last_rejected_at'] : null;
+        } else {
+            $advisorCount = max(0, $advisorCount);
+        }
 
-        $logStmt = $this->db->prepare("
-            SELECT COUNT(*) AS cnt, MAX(created_at) AS last_at
-            FROM log_tugas_akhir
-            WHERE tugas_akhir_id = ?
-              AND tipe = 'sempro'
-              AND (
-                  (status_lama = 'seminar_proposal' AND status_baru IN ('bimbingan_proposal', 'tidak_lulus'))
-                  OR aktivitas ILIKE '%ditolak penguji%'
-                  OR aktivitas ILIKE '%tidak diterima%'
-              )
-        ");
-        $logStmt->execute([$tugasAkhirId]);
-        $logRow = $logStmt->fetch(PDO::FETCH_ASSOC);
-        $logCount = (int) ($logRow['cnt'] ?? 0);
-        $logLastAt = !empty($logRow['last_at']) ? (string) $logRow['last_at'] : null;
-
-        $jadwalSql = "
-            SELECT COUNT(*) AS cnt, MAX(created_at) AS last_at
+        $jadwalStmt = $this->db->prepare("
+            SELECT id, result_snapshot, session_closed, updated_at, created_at
             FROM jadwal
             WHERE tugas_akhir_id = ?
               AND tahun_akademik_id = ?
               AND type = 'sempro'
               AND deleted_at IS NULL
-        ";
-        if (!in_array($currentStatus, ['bimbingan_proposal', 'pengajuan_seminar'], true)) {
-            $jadwalSql .= ' AND status = FALSE';
+              AND (
+                  final_decision = 'tidak_lulus'
+                  OR needs_reschedule = TRUE
+                  OR (
+                      status = FALSE
+                      AND final_decision IS NULL
+                      AND ? IN ('bimbingan_proposal', 'pengajuan_seminar', 'seminar_proposal')
+                  )
+              )
+            ORDER BY COALESCE(session_closed, updated_at, created_at) DESC
+        ");
+        $jadwalStmt->execute([$tugasAkhirId, $tahunAkademikId, $currentStatus]);
+        $rejectedJadwals = $jadwalStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $examinerCount = count($rejectedJadwals);
+        $examinerLastAt = null;
+        if ($examinerCount > 0) {
+            $latestJadwal = $rejectedJadwals[0];
+            $examinerLastAt = (string) ($latestJadwal['session_closed'] ?? $latestJadwal['updated_at'] ?? $latestJadwal['created_at'] ?? '');
+            if ($examinerLastAt === '') {
+                $examinerLastAt = null;
+            }
         }
 
-        $jadwalStmt = $this->db->prepare($jadwalSql);
-        $jadwalStmt->execute([$tugasAkhirId, $tahunAkademikId]);
-        $jadwalRow = $jadwalStmt->fetch(PDO::FETCH_ASSOC);
-        $jadwalCount = (int) ($jadwalRow['cnt'] ?? 0);
-        $jadwalLastAt = !empty($jadwalRow['last_at']) ? (string) $jadwalRow['last_at'] : null;
-
-        $examinerCount = max($logCount, $jadwalCount);
-        $examinerLastAt = $logLastAt;
-        if ($jadwalLastAt !== null && ($examinerLastAt === null || $this->isAfterTimestamp($jadwalLastAt, $examinerLastAt))) {
-            $examinerLastAt = $jadwalLastAt;
-        }
-
-        $lastAt = $advisorLastAt;
+        $lastAt = $taLastRejectedAt;
         if ($examinerLastAt !== null && ($lastAt === null || $this->isAfterTimestamp($examinerLastAt, $lastAt))) {
             $lastAt = $examinerLastAt;
         }
 
         $examinerMinBimbingan = 0;
         if ($examinerCount > 0 && $examinerLastAt !== null) {
-            $latestRejStmt = $this->db->prepare("
-                SELECT keterangan, created_at
-                FROM log_tugas_akhir
-                WHERE tugas_akhir_id = ?
-                  AND tipe = 'sempro'
-                  AND (
-                      (status_lama = 'seminar_proposal' AND status_baru IN ('bimbingan_proposal', 'tidak_lulus'))
-                      OR aktivitas ILIKE '%ditolak penguji%'
-                      OR aktivitas ILIKE '%tidak diterima%'
-                  )
-                ORDER BY created_at DESC
-                LIMIT 1
-            ");
-            $latestRejStmt->execute([$tugasAkhirId]);
-            $latestRej = $latestRejStmt->fetch(PDO::FETCH_ASSOC);
-            if ($latestRej) {
-                $decoded = json_decode((string) ($latestRej['keterangan'] ?? ''), true);
-                if (is_array($decoded) && isset($decoded['min_bimbingan_baru']) && (int) $decoded['min_bimbingan_baru'] > 0) {
+            $latestJadwal = $rejectedJadwals[0];
+            $decoded = json_decode((string) ($latestJadwal['result_snapshot'] ?? ''), true);
+            $advisorRejectionsBefore = null;
+            if (is_array($decoded)) {
+                if (isset($decoded['min_bimbingan_baru']) && (int) $decoded['min_bimbingan_baru'] > 0) {
                     $examinerMinBimbingan = (int) $decoded['min_bimbingan_baru'];
-                } else {
-                    $beforeStmt = $this->db->prepare("
-                        SELECT COUNT(*)
-                        FROM bimbingan
-                        WHERE tugas_akhir_id = ?
-                          AND tahun_akademik_id = ?
-                          AND tipe = 'sempro'
-                          AND status = 'diterima'
-                          AND deleted_at IS NULL
-                          AND COALESCE(updated_at, created_at) <= ?
-                    ");
-                    $beforeStmt->execute([$tugasAkhirId, $tahunAkademikId, (string) $latestRej['created_at']]);
-                    $examinerMinBimbingan = ((int) $beforeStmt->fetchColumn()) + 1;
+                }
+                if (array_key_exists('advisor_rejections_before', $decoded) && $decoded['advisor_rejections_before'] !== null) {
+                    $advisorRejectionsBefore = max(0, (int) $decoded['advisor_rejections_before']);
                 }
             }
 
-            if ($examinerMinBimbingan > 0) {
-                $advAfterStmt = $this->db->prepare("
+            if ($examinerMinBimbingan === 0) {
+                $beforeStmt = $this->db->prepare("
                     SELECT COUNT(*)
-                    FROM log_tugas_akhir
+                    FROM bimbingan
                     WHERE tugas_akhir_id = ?
+                      AND tahun_akademik_id = ?
                       AND tipe = 'sempro'
-                      AND created_at > ?
-                      AND (
-                          aktivitas ILIKE '%ditolak pembimbing%'
-                          OR (status_lama = 'pengajuan_seminar' AND status_baru = 'bimbingan_proposal')
-                      )
+                      AND status = 'diterima'
+                      AND deleted_at IS NULL
+                      AND COALESCE(updated_at, created_at) <= ?
                 ");
-                $advAfterStmt->execute([$tugasAkhirId, $examinerLastAt]);
-                $examinerMinBimbingan += (int) $advAfterStmt->fetchColumn();
+                $beforeStmt->execute([$tugasAkhirId, $tahunAkademikId, $examinerLastAt]);
+                $examinerMinBimbingan = ((int) $beforeStmt->fetchColumn()) + 1;
+            }
+
+            if ($examinerMinBimbingan > 0) {
+                if ($advisorRejectionsBefore !== null) {
+                    $advAfter = max(0, $advisorCount - $advisorRejectionsBefore);
+                } elseif ($advisorCount > 0 && $taLastRejectedAt !== null && $this->isAfterTimestamp($taLastRejectedAt, $examinerLastAt)) {
+                    $advAfter = 1;
+                } else {
+                    $advAfter = 0;
+                }
+                $examinerMinBimbingan += $advAfter;
             }
         }
 
@@ -693,7 +710,7 @@ class DosenPengajuanSemproModel
         ];
     }
 
-    private function isDraftLatest(string $tugasAkhirId, ?string $draftKey, ?string $lastRejectionAt, ?string $taUpdatedAt): bool
+    private function isDraftLatest(?string $draftKey, ?string $lastRejectionAt, ?string $draftUpdatedAt, ?string $taUpdatedAt): bool
     {
         if ($draftKey === null || trim($draftKey) === '') {
             return false;
@@ -703,21 +720,11 @@ class DosenPengajuanSemproModel
             return true;
         }
 
-        $uploadStmt = $this->db->prepare("
-            SELECT MAX(created_at)
-            FROM log_tugas_akhir
-            WHERE tugas_akhir_id = ?
-              AND tipe = 'sempro'
-              AND aktivitas = 'Unggah draft proposal'
-        ");
-        $uploadStmt->execute([$tugasAkhirId]);
-        $lastUploadAt = $uploadStmt->fetchColumn();
-
-        if ($lastUploadAt !== false && $lastUploadAt !== null) {
-            return $this->isAfterTimestamp((string) $lastUploadAt, $lastRejectionAt);
+        if ($draftUpdatedAt !== null && trim($draftUpdatedAt) !== '') {
+            return $this->isAfterTimestamp($draftUpdatedAt, $lastRejectionAt);
         }
 
-        if ($taUpdatedAt !== null) {
+        if ($taUpdatedAt !== null && trim($taUpdatedAt) !== '') {
             return $this->isAfterTimestamp($taUpdatedAt, $lastRejectionAt);
         }
 

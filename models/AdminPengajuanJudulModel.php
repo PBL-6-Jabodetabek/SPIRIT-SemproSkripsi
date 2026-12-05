@@ -891,7 +891,15 @@ class AdminPengajuanJudulModel
             ");
             $softDelBimSempro->execute([$taId]);
 
-            $clearDraft = $this->db->prepare('UPDATE tugas_akhir SET draft_proposal = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND draft_proposal IS NOT NULL');
+            $clearDraft = $this->db->prepare('
+                UPDATE tugas_akhir
+                SET draft_proposal = NULL,
+                    draft_proposal_updated_at = NULL,
+                    sempro_rejection_count = 0,
+                    sempro_last_rejected_at = NULL,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            ');
             $clearDraft->execute([$taId]);
         }
 

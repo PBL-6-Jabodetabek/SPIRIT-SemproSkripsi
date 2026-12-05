@@ -52,7 +52,7 @@ class DosenMahasiswaBimbinganModel
                    p.nama_prodi,
                    tak.tahun AS tahun_akademik,
                    tak.semester AS tahun_semester,
-                   8 AS min_sempro_bimbingan,
+                   3 AS min_sempro_bimbingan,
                    (
                        SELECT COUNT(*)
                        FROM bimbingan b1
