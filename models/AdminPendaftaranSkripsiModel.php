@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -477,24 +478,25 @@ class AdminPendaftaranSkripsiModel
             if ($ta) {
                 $taId = (string) $ta['id'];
                 $statusTa = (string) $ta['status'];
-                $aktivitasLog = 'Verifikasi Sertifikat: ' . ($status === 'valid' ? 'Valid (Diterima)' : 'Tidak Valid (Ditolak)');
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $taId);
+                $statusLabel = $status === 'valid' ? 'Valid' : 'Tidak Valid';
+                $msg = 'Admin memverifikasi sertifikat "' . $certName . '" (' . $statusLabel . ')';
                 $keteranganLog = 'Berkas "' . $certName . '" diverifikasi oleh admin.' . (!empty($catatan) ? ' Catatan: ' . trim($catatan) : '');
-
-                $logStmt = $this->db->prepare("
-                    INSERT INTO log_tugas_akhir (
-                        id, tugas_akhir_id, user_id, tipe, aktivitas,
-                        status_lama, status_baru, keterangan, created_at
-                    ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                ");
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
+                $recipients = [];
+                if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                    $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/pendaftaran'];
+                }
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $taId,
-                    $adminUserId,
-                    $aktivitasLog,
+                    (string) $adminUserId,
+                    'skripsi',
+                    $msg,
                     $statusTa,
                     $statusTa,
-                    $keteranganLog,
-                ]);
+                    $recipients,
+                    $keteranganLog
+                );
             }
 
             if (!$hasOuterTx) {
@@ -819,20 +821,25 @@ class AdminPendaftaranSkripsiModel
                 $this->syncActivePembimbing((string) $ta['mahasiswa_id'], $dosenId);
             }
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', 'Pendaftaran Sidang Skripsi dicatat admin', ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
-                $taId,
-                $adminUserId,
-                $currentStatus,
-                $newStatus,
-                $catatan !== '' ? $catatan : 'Admin mencatatkan pendaftaran sidang skripsi mahasiswa.',
-            ]);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $taId);
+            $recipients = [];
+            if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/pendaftaran'];
+            }
+            if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/pendaftaran'];
+            }
+            LogTugasAkhirModel::notify(
+                $this->db,
+                (string) $taId,
+                (string) $adminUserId,
+                'skripsi',
+                'Admin mencatat pendaftaran Sidang Skripsi',
+                (string) $currentStatus,
+                (string) $newStatus,
+                $recipients,
+                $catatan !== '' ? $catatan : 'Admin mencatatkan pendaftaran sidang skripsi mahasiswa.'
+            );
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -897,20 +904,25 @@ class AdminPendaftaranSkripsiModel
             }
 
             if ($catatan !== '') {
-                $logStmt = $this->db->prepare("
-                    INSERT INTO log_tugas_akhir (
-                        id, tugas_akhir_id, user_id, tipe, aktivitas,
-                        status_lama, status_baru, keterangan, created_at
-                    ) VALUES (?, ?, ?, 'skripsi', 'Pembaruan pendaftaran sidang skripsi oleh admin', ?, ?, ?, CURRENT_TIMESTAMP)
-                ");
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
-                    $tugasAkhirId,
-                    $adminUserId,
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $tugasAkhirId);
+                $recipients = [];
+                if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                    $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/pendaftaran'];
+                }
+                if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/pendaftaran'];
+                }
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    (string) $tugasAkhirId,
+                    (string) $adminUserId,
+                    'skripsi',
+                    'Admin memperbarui pendaftaran Sidang Skripsi',
                     (string) $ta['status'],
                     (string) $ta['status'],
-                    $catatan,
-                ]);
+                    $recipients,
+                    $catatan
+                );
             }
 
             if (!$hasOuterTx) {
@@ -1006,20 +1018,25 @@ class AdminPendaftaranSkripsiModel
             ");
             $upd->execute([$newStatus, $tugasAkhirId]);
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', 'Pendaftaran Sidang Skripsi dibatalkan oleh admin', ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
-                $tugasAkhirId,
-                $adminUserId,
-                $currentStatus,
-                $newStatus,
-                'Admin membatalkan status pendaftaran sidang skripsi dan mengembalikan status ke bimbingan skripsi.',
-            ]);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $tugasAkhirId);
+            $recipients = [];
+            if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/pendaftaran'];
+            }
+            if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/pendaftaran'];
+            }
+            LogTugasAkhirModel::notify(
+                $this->db,
+                (string) $tugasAkhirId,
+                (string) $adminUserId,
+                'skripsi',
+                'Admin membatalkan pendaftaran Sidang Skripsi',
+                (string) $currentStatus,
+                (string) $newStatus,
+                $recipients,
+                'Admin membatalkan status pendaftaran sidang skripsi dan mengembalikan status ke bimbingan skripsi.'
+            );
 
             if (!$hasOuterTx) {
                 $this->db->commit();

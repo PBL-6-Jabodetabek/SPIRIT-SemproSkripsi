@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -419,20 +420,24 @@ class DosenPengajuanSkripsiModel
                 $logNote = 'Dosen pembimbing menyetujui pengajuan maju sidang skripsi.';
             }
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', 'Pengajuan sidang disetujui pembimbing', ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+            $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Dosen Pembimbing');
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $recipients = !empty($taCtx['mahasiswa_user_id'])
+                ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/pendaftaran']]
+                : [];
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $tugasAkhirId,
                 $userId,
+                'skripsi',
+                "{$dosenNama} menyetujui persetujuan pendaftaran sidang skripsi {$mhsNama}",
                 (string) $ta['status'],
                 (string) $ta['status'],
-                $logNote,
-            ]);
+                $recipients,
+                $logNote
+            );
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -517,20 +522,24 @@ class DosenPengajuanSkripsiModel
             ");
             $updateTa->execute([$newStatus, $note, $tugasAkhirId]);
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', 'Pengajuan sidang ditolak pembimbing', ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+            $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Dosen Pembimbing');
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $recipients = !empty($taCtx['mahasiswa_user_id'])
+                ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/pendaftaran']]
+                : [];
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $tugasAkhirId,
                 $userId,
+                'skripsi',
+                "{$dosenNama} menolak persetujuan pendaftaran sidang skripsi {$mhsNama}",
                 $currentStatus,
                 $newStatus,
-                $note,
-            ]);
+                $recipients,
+                $note
+            );
 
             if (!$hasOuterTx) {
                 $this->db->commit();

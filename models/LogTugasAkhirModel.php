@@ -1,0 +1,271 @@
+<?php
+
+require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../config/database.php';
+
+use Ramsey\Uuid\Uuid;
+
+class LogTugasAkhirModel
+{
+    private PDO $db;
+
+    public function __construct(?PDO $db = null)
+    {
+        if ($db !== null) {
+            $this->db = $db;
+        } else {
+            global $conn;
+            $this->db = $conn;
+        }
+    }
+
+    /**
+     * Mencatat log tugas akhir sekaligus notifikasi untuk 1 atau lebih penerima pada tabel `log_tugas_akhir`.
+     *
+     * @param PDO   $db
+     * @param array $recipients Array of ['user_id' => string, 'role' => 'mahasiswa'|'dosen'|'admin', 'url' => ?string]
+     */
+    public static function notify(
+        PDO $db,
+        string $tugasAkhirId,
+        string $actorUserId,
+        string $tipe,
+        string $message,
+        string $statusLama,
+        string $statusBaru,
+        array $recipients = [],
+        ?string $keterangan = null
+    ): void {
+        if (!Uuid::isValid($tugasAkhirId) || !Uuid::isValid($actorUserId)) {
+            return;
+        }
+
+        $tipe = in_array($tipe, ['sempro', 'skripsi', 'lainnya'], true) ? $tipe : 'lainnya';
+        $message = mb_substr(trim($message), 0, 255);
+        if ($message === '') {
+            return;
+        }
+        $ket = $keterangan !== null && trim($keterangan) !== '' ? trim($keterangan) : $message;
+        $statusLama = mb_substr(trim($statusLama) !== '' ? trim($statusLama) : 'belum_ada', 0, 50);
+        $statusBaru = mb_substr(trim($statusBaru) !== '' ? trim($statusBaru) : 'belum_ada', 0, 50);
+
+        $stmt = $db->prepare('
+            INSERT INTO log_tugas_akhir (
+                id,
+                tugas_akhir_id,
+                user_id,
+                recipient_user_id,
+                recipient_role,
+                tipe,
+                aktivitas,
+                status_lama,
+                status_baru,
+                keterangan,
+                target_url,
+                is_read,
+                created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, CURRENT_TIMESTAMP)
+        ');
+
+        // Deduplikasi penerima berdasarkan user_id
+        $uniqueRecipients = [];
+        foreach ($recipients as $rcp) {
+            $rUid = trim((string) ($rcp['user_id'] ?? ''));
+            if (!Uuid::isValid($rUid)) {
+                continue;
+            }
+            if (!isset($uniqueRecipients[$rUid])) {
+                $uniqueRecipients[$rUid] = [
+                    'user_id' => $rUid,
+                    'role'    => trim((string) ($rcp['role'] ?? '')) ?: null,
+                    'url'     => isset($rcp['url']) && trim((string) $rcp['url']) !== '' ? mb_substr(trim((string) $rcp['url']), 0, 255) : null,
+                ];
+            }
+        }
+
+        if (empty($uniqueRecipients)) {
+            // Tetap simpan 1 baris log umum bila belum ada penerima spesifik
+            $stmt->execute([
+                Uuid::uuid4()->toString(),
+                $tugasAkhirId,
+                $actorUserId,
+                null,
+                null,
+                $tipe,
+                $message,
+                $statusLama,
+                $statusBaru,
+                $ket,
+                null,
+            ]);
+            return;
+        }
+
+        foreach ($uniqueRecipients as $rcp) {
+            $stmt->execute([
+                Uuid::uuid4()->toString(),
+                $tugasAkhirId,
+                $actorUserId,
+                $rcp['user_id'],
+                $rcp['role'],
+                $tipe,
+                $message,
+                $statusLama,
+                $statusBaru,
+                $ket,
+                $rcp['url'],
+            ]);
+        }
+    }
+
+    /**
+     * Ambil seluruh user_id admin aktif.
+     *
+     * @return array<int, array{user_id: string, role: string, url: ?string}>
+     */
+    public static function getAdminRecipients(PDO $db, ?string $url = null): array
+    {
+        $stmt = $db->query("
+            SELECT id
+            FROM users
+            WHERE role = 'admin'
+              AND is_active = TRUE
+              AND deleted_at IS NULL
+        ");
+        $ids = $stmt ? ($stmt->fetchAll(PDO::FETCH_COLUMN) ?: []) : [];
+        $list = [];
+        foreach ($ids as $id) {
+            if (Uuid::isValid((string) $id)) {
+                $list[] = ['user_id' => (string) $id, 'role' => 'admin', 'url' => $url];
+            }
+        }
+        return $list;
+    }
+
+    /**
+     * Ambil info ringkas tugas akhir + mahasiswa + dosen pembimbing.
+     */
+    public static function getTugasAkhirContext(PDO $db, string $tugasAkhirId): ?array
+    {
+        if (!Uuid::isValid($tugasAkhirId)) {
+            return null;
+        }
+
+        $stmt = $db->prepare('
+            SELECT ta.id AS tugas_akhir_id,
+                   ta.judul,
+                   ta.status,
+                   ta.dosen_pembimbing_id,
+                   m.id AS mahasiswa_id,
+                   m.user_id AS mahasiswa_user_id,
+                   m.nama_lengkap AS mahasiswa_nama,
+                   d.user_id AS pembimbing_user_id,
+                   d.nama_lengkap AS pembimbing_nama
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            WHERE ta.id = ?
+              AND ta.deleted_at IS NULL
+            LIMIT 1
+        ');
+        $stmt->execute([$tugasAkhirId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+
+    /**
+     * Ambil user_id & nama dosen berdasarkan dosen.id.
+     */
+    public static function getDosenById(PDO $db, string $dosenId): ?array
+    {
+        if (!Uuid::isValid($dosenId)) {
+            return null;
+        }
+
+        $stmt = $db->prepare('
+            SELECT id, user_id, nama_lengkap
+            FROM dosen
+            WHERE id = ? AND deleted_at IS NULL
+            LIMIT 1
+        ');
+        $stmt->execute([$dosenId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+
+    /**
+     * Ambil daftar penerima dosen penguji berdasarkan tugas_akhir_id dan kategori ('sempro' | 'skripsi').
+     *
+     * @return array<int, array{user_id: string, role: string, url: ?string, dosen_id: string, nama_lengkap: string, peran: string}>
+     */
+    public static function getExaminerRecipients(PDO $db, string $tugasAkhirId, string $kategori, ?string $url = null): array
+    {
+        if (!Uuid::isValid($tugasAkhirId)) {
+            return [];
+        }
+
+        $stmt = $db->prepare("
+            SELECT DISTINCT ON (d.user_id)
+                   d.id AS dosen_id,
+                   d.user_id,
+                   d.nama_lengkap,
+                   pg.peran
+            FROM penguji pg
+            JOIN dosen d ON d.id = pg.dosen_id AND d.deleted_at IS NULL
+            WHERE pg.tugas_akhir_id = ?
+              AND pg.kategori = ?
+              AND pg.deleted_at IS NULL
+              AND LOWER(COALESCE(pg.peran, '')) <> 'pembimbing'
+            ORDER BY d.user_id, pg.created_at ASC
+        ");
+        $stmt->execute([$tugasAkhirId, $kategori]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $list = [];
+        foreach ($rows as $row) {
+            if (!empty($row['user_id']) && Uuid::isValid((string) $row['user_id'])) {
+                $list[] = [
+                    'user_id'      => (string) $row['user_id'],
+                    'role'         => 'dosen',
+                    'url'          => $url,
+                    'dosen_id'     => (string) $row['dosen_id'],
+                    'nama_lengkap' => (string) ($row['nama_lengkap'] ?? 'Dosen'),
+                    'peran'        => (string) ($row['peran'] ?? 'Penguji'),
+                ];
+            }
+        }
+        return $list;
+    }
+
+    /**
+     * Ambil daftar notifikasi terbaru untuk user yang sedang login dari `log_tugas_akhir`.
+     */
+    public static function getNotificationsForUser(PDO $db, string $userId, int $limit = 15): array
+    {
+        if (!Uuid::isValid($userId)) {
+            return [];
+        }
+
+        $stmt = $db->prepare('
+            SELECT l.id,
+                   l.tugas_akhir_id,
+                   l.tipe,
+                   l.aktivitas,
+                   l.keterangan,
+                   l.target_url,
+                   l.is_read,
+                   l.created_at,
+                   m.nama_lengkap AS mhs_nama
+            FROM log_tugas_akhir l
+            LEFT JOIN tugas_akhir ta ON ta.id = l.tugas_akhir_id AND ta.deleted_at IS NULL
+            LEFT JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            WHERE l.recipient_user_id = ?
+            ORDER BY l.created_at DESC
+            LIMIT ' . max(1, min(50, $limit)) . '
+        ');
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+}

@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -306,24 +307,55 @@ class DosenRevisiSkripsiModel
                 }
             }
 
-            $note = $isPembimbing
-                ? 'Revisi skripsi disetujui oleh Dosen Pembimbing sebagai penutup revisi (Mahasiswa Lulus).'
-                : "Revisi skripsi disetujui oleh {$peranLabel}.";
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+            $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? $peranLabel);
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $mhsRecipients = !empty($taCtx['mahasiswa_user_id'])
+                ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/revisi']]
+                : [];
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
-                $tugasAkhirId,
-                $userId,
-                $isPembimbing ? 'Persetujuan Revisi Skripsi (Penutup - Pembimbing)' : "Persetujuan Revisi Skripsi ({$peranLabel})",
-                $oldTaStatus,
-                $newTaStatus,
-                $note,
-            ]);
+            if ($isPembimbing) {
+                // #28: Pembimbing menerima revisi & notifikasi penyelesaian skripsi -> ke Mahasiswa
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    $tugasAkhirId,
+                    $userId,
+                    'skripsi',
+                    "{$dosenNama} menerima revisi skripsi {$mhsNama}. Skripsi selesai, selamat Anda lulus",
+                    $oldTaStatus,
+                    $newTaStatus,
+                    $mhsRecipients
+                );
+            } else {
+                // #25: Penguji menerima revisi skripsi -> ke Mahasiswa
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    $tugasAkhirId,
+                    $userId,
+                    'skripsi',
+                    "{$dosenNama} ({$peranLabel}) menerima revisi skripsi {$mhsNama}",
+                    $oldTaStatus,
+                    $newTaStatus,
+                    $mhsRecipients
+                );
+
+                // #27: Jika seluruh dosen penguji sudah menerima -> notifikasi ke Dosen Pembimbing untuk finalisasi
+                $newApprovedCount = (int) ($panelSummary['examiner_approved_count'] ?? 0) + 1;
+                $totalExaminers = (int) ($panelSummary['examiner_total_count'] ?? 0);
+                if ($totalExaminers > 0 && $newApprovedCount >= $totalExaminers && !empty($taCtx['pembimbing_user_id'])) {
+                    LogTugasAkhirModel::notify(
+                        $this->db,
+                        $tugasAkhirId,
+                        $userId,
+                        'skripsi',
+                        "Seluruh penguji telah menerima revisi skripsi {$mhsNama}. Menunggu finalisasi dosen pembimbing",
+                        $oldTaStatus,
+                        $newTaStatus,
+                        [['user_id' => (string) $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/revisi']]
+                    );
+                }
+            }
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -411,19 +443,31 @@ class DosenRevisiSkripsiModel
             $updTa = $this->db->prepare("UPDATE tugas_akhir SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL AND status = 'revisi_skripsi'");
             $updTa->execute([$tugasAkhirId]);
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', ?, ?, 'revisi_skripsi', ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+            $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? $peranLabel);
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $mhsRecipients = !empty($taCtx['mahasiswa_user_id'])
+                ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/revisi']]
+                : [];
+            $isPembimbingReject = !empty($panelSummary['current_is_pembimbing']);
+
+            // #25 (penguji tolak) & #29 (pembimbing tolak) -> ke Mahasiswa
+            $rejectMessage = $isPembimbingReject
+                ? "{$dosenNama} menolak revisi skripsi {$mhsNama}. Silakan kirim ulang revisi"
+                : "{$dosenNama} ({$peranLabel}) menolak revisi skripsi {$mhsNama}";
+
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $tugasAkhirId,
                 $userId,
-                "Penolakan Revisi Skripsi ({$peranLabel})",
+                'skripsi',
+                $rejectMessage,
                 $taStatus,
-                $note,
-            ]);
+                'revisi_skripsi',
+                $mhsRecipients,
+                $note
+            );
 
             if (!$hasOuterTx) {
                 $this->db->commit();

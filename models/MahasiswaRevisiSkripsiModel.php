@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -520,6 +521,9 @@ class MahasiswaRevisiSkripsiModel
 
             $affectedIds = [];
             $isResubmit = false;
+            $rejectedExaminerDosenIds = [];
+            $rejectedPembimbingDosenId = null;
+            $initialExaminerDosenIds = [];
             foreach ($panel as $member) {
                 $dosenId = (string) $member['dosen_id'];
                 if (!Uuid::isValid($dosenId)) {
@@ -535,27 +539,90 @@ class MahasiswaRevisiSkripsiModel
                     if (($existing['approval_status'] ?? '') === 'disetujui' || $this->toBool($existing['status'])) {
                         continue;
                     }
+                    if (($existing['approval_status'] ?? '') === 'ditolak') {
+                        if (!empty($member['is_examiner'])) {
+                            $rejectedExaminerDosenIds[] = $dosenId;
+                        } else {
+                            $rejectedPembimbingDosenId = $dosenId;
+                        }
+                    }
                     $revisiId = (string) $existing['id'];
                     $updStmt->execute([$catatan, $revisiId]);
                 } else {
+                    if (!empty($member['is_examiner'])) {
+                        $initialExaminerDosenIds[] = $dosenId;
+                    }
                     $revisiId = Uuid::uuid4()->toString();
                     $insStmt->execute([$revisiId, $dosenId, $tugasAkhirId, $catatan]);
                 }
                 $affectedIds[] = $revisiId;
             }
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', ?, 'revisi_skripsi', 'revisi_skripsi', ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
-                $tugasAkhirId,
-                $userId,
-                $isResubmit ? 'Kirim Ulang Catatan Revisi Skripsi' : 'Pengajuan Revisi Skripsi',
-                $catatan,
-            ]);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+
+            if (!$isResubmit) {
+                // #24: Pengajuan revisi skripsi awal -> ke Ketua Penguji, Penguji 2, Penguji 3
+                $recipients = [];
+                foreach ($initialExaminerDosenIds as $exDosenId) {
+                    $dInfo = LogTugasAkhirModel::getDosenById($this->db, $exDosenId);
+                    if ($dInfo !== null && !empty($dInfo['user_id'])) {
+                        $recipients[] = ['user_id' => (string) $dInfo['user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/revisi'];
+                    }
+                }
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    $tugasAkhirId,
+                    $userId,
+                    'skripsi',
+                    "{$mhsNama} mengajukan revisi skripsi",
+                    'revisi_skripsi',
+                    'revisi_skripsi',
+                    $recipients,
+                    $catatan
+                );
+            } else {
+                // #26: Kirim ulang ke dosen penguji yang menolak
+                if (!empty($rejectedExaminerDosenIds)) {
+                    $exRecipients = [];
+                    foreach ($rejectedExaminerDosenIds as $exDosenId) {
+                        $dInfo = LogTugasAkhirModel::getDosenById($this->db, $exDosenId);
+                        if ($dInfo !== null && !empty($dInfo['user_id'])) {
+                            $exRecipients[] = ['user_id' => (string) $dInfo['user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/revisi'];
+                        }
+                    }
+                    LogTugasAkhirModel::notify(
+                        $this->db,
+                        $tugasAkhirId,
+                        $userId,
+                        'skripsi',
+                        "{$mhsNama} mengirim ulang revisi skripsi",
+                        'revisi_skripsi',
+                        'revisi_skripsi',
+                        $exRecipients,
+                        $catatan
+                    );
+                }
+
+                // #30: Kirim ulang ke dosen pembimbing jika sebelumnya ditolak pembimbing
+                if ($rejectedPembimbingDosenId !== null) {
+                    $pInfo = LogTugasAkhirModel::getDosenById($this->db, $rejectedPembimbingDosenId);
+                    $pRecipients = ($pInfo !== null && !empty($pInfo['user_id']))
+                        ? [['user_id' => (string) $pInfo['user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/revisi']]
+                        : [];
+                    LogTugasAkhirModel::notify(
+                        $this->db,
+                        $tugasAkhirId,
+                        $userId,
+                        'skripsi',
+                        "{$mhsNama} mengirim ulang revisi skripsi ke dosen pembimbing",
+                        'revisi_skripsi',
+                        'revisi_skripsi',
+                        $pRecipients,
+                        $catatan
+                    );
+                }
+            }
 
             if (!$hasOuterTx) {
                 $this->db->commit();

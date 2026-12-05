@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -630,12 +631,6 @@ class MahasiswaPendaftaranSkripsiModel
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             ");
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', 'Pengajuan Mau Sidang Skripsi', ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
 
             $sentCount = 0;
             foreach ($taIds as $taId) {
@@ -674,15 +669,22 @@ class MahasiswaPendaftaranSkripsiModel
 
                 $updateApprovalStmt->execute([$taId]);
 
-                // Catat log pengajuan sidang skripsi
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
+                // #18: Catat log & notifikasi pengajuan persetujuan sidang skripsi ke Dosen Pembimbing
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $taId);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $recipients = !empty($taCtx['pembimbing_user_id'])
+                    ? [['user_id' => (string) $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/pengajuan']]
+                    : [];
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $taId,
                     $userId,
+                    'skripsi',
+                    "{$mhsNama} mengajukan persetujuan pendaftaran sidang skripsi",
                     $currentStatus,
                     $currentStatus,
-                    'Mahasiswa mengajukan persetujuan maju sidang skripsi ke dosen pembimbing.',
-                ]);
+                    $recipients
+                );
 
                 $sentCount++;
             }
@@ -751,12 +753,6 @@ class MahasiswaPendaftaranSkripsiModel
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             ");
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'skripsi', 'Pendaftaran Sidang Skripsi terkirim', ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
 
             $registeredCount = 0;
             foreach ($taIds as $taId) {
@@ -795,14 +791,20 @@ class MahasiswaPendaftaranSkripsiModel
 
                 $updateStmt->execute([$newStatus, $taId]);
 
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
+                // #20: Catat log & notifikasi pendaftaran sidang skripsi ke Admin
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $taId);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $adminRecipients = LogTugasAkhirModel::getAdminRecipients($this->db, '/admin/skripsi/pendaftaran');
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $taId,
                     $userId,
+                    'skripsi',
+                    "{$mhsNama} mendaftar sidang skripsi",
                     $currentStatus,
                     $newStatus,
-                    'Mahasiswa menyelesaikan pendaftaran sidang skripsi dan menunggu penjadwalan admin.',
-                ]);
+                    $adminRecipients
+                );
 
                 $registeredCount++;
             }

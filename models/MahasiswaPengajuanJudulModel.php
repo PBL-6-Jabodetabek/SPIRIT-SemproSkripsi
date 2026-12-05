@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -318,34 +319,39 @@ class MahasiswaPengajuanJudulModel
                 INSERT INTO pembimbing_diajukan (id, dosen_id, mahasiswa_id, tugas_akhir_id, urutan, status, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
-            $logStmt = $this->db->prepare('
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ');
             $memberId = $data['mahasiswa_id'];
             $stmt->execute([$id, $memberId, $data['topik_dosen_id'] ?: null, $data['judul'], $data['type'], $assignedAdvisorId, $data['tahun_akademik_id'], $taskStatus, $data['sub_judul'], $data['abstrak'], $data['sumber_referensi']]);
+            $recipients = [];
             foreach ($data['pembimbing_ids'] as $advisorIndex => $advisorId) {
                 $advisorStatus = $inheritedAdvisorStatuses[$advisorId] ?? 'pending';
                 $advisorStmt->execute([Uuid::uuid4()->toString(), $advisorId, $memberId, $id, $advisorIndex + 1, $advisorStatus]);
+                $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, (string) $advisorId);
+                if ($dosenInfo !== null && !empty($dosenInfo['user_id'])) {
+                    $recipients[] = [
+                        'user_id' => (string) $dosenInfo['user_id'],
+                        'role'    => 'dosen',
+                        'url'     => '/dosen/pengajuan-judul',
+                    ];
+                }
             }
             if ($assignedAdvisorId !== null) {
                 $insertAssignedAdvisor = $this->db->prepare('INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at) SELECT ?, ?, ?, CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM pembimbing WHERE dosen_id = ? AND mahasiswa_id = ? AND deleted_at IS NULL)');
                 $insertAssignedAdvisor->execute([Uuid::uuid4()->toString(), $assignedAdvisorId, $memberId, $assignedAdvisorId, $memberId]);
             }
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $id);
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $judul = trim((string) ($data['judul'] ?? ''));
+            $message = "{$mhsNama} mengajukan pengajuan judul \"{$judul}\"";
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $id,
-                $data['user_id'],
+                (string) $data['user_id'],
                 'lainnya',
-                $taskStatus === 'bimbingan_proposal' ? 'Pengajuan judul dibuat (disetujui otomatis)' : 'Pengajuan judul dibuat',
+                $message,
                 'belum_ada',
                 $taskStatus,
-                $taskStatus === 'bimbingan_proposal'
-                    ? 'Mahasiswa mengirim pengajuan judul tugas akhir (mengikuti dosen pembimbing kelompok yang telah disetujui).'
-                    : 'Mahasiswa mengirim pengajuan judul tugas akhir.'
-            ]);
+                $recipients
+            );
             if (!$data['group_id'] && count($members) > 1) {
                 $groupId = Uuid::uuid4()->toString();
                 $groupStmt = $this->db->prepare('INSERT INTO kelompok (id, tugas_akhir_id, created_at) VALUES (?, ?, CURRENT_TIMESTAMP)');

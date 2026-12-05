@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -360,13 +361,6 @@ class AdminPenjadwalanSemproModel
                     tanggal, waktu_mulai, waktu_selesai, created_at
                 ) VALUES (?, ?, ?, TRUE, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-
             $primaryJadwalId = $id;
             foreach ($groupTaIds as $idx => $memberTaId) {
                 $memberJadwalId = $idx === 0 ? $id : Uuid::uuid4()->toString();
@@ -383,16 +377,29 @@ class AdminPenjadwalanSemproModel
 
                 $this->saveExaminers($memberTaId, $type, (array) ($data['penguji_ids'] ?? []), false);
 
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $memberTaId);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $recipients = [];
+                if (!empty($taCtx['mahasiswa_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/pendaftaran'];
+                }
+                if (!empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/penjadwalan'];
+                }
+                foreach (LogTugasAkhirModel::getExaminerRecipients($this->db, $memberTaId, 'sempro', '/dosen/sempro/penjadwalan') as $exRcp) {
+                    $recipients[] = $exRcp;
+                }
+
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $memberTaId,
                     $userId,
                     $type,
-                    'Penjadwalan Seminar Proposal',
+                    "Admin menjadwalkan seminar proposal {$mhsNama} pada {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}",
                     (string) $ta['status'],
                     (string) $ta['status'],
-                    "Jadwal ditentukan pada {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}.",
-                ]);
+                    $recipients
+                );
             }
 
             $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $primaryJadwalId);
@@ -470,13 +477,6 @@ class AdminPenjadwalanSemproModel
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             ');
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-
             $groupJadwalRows = $this->getGroupJadwalRows((string) $current['tugas_akhir_id'], $type, $id);
             foreach ($groupJadwalRows as $gj) {
                 $gjId = (string) $gj['id'];
@@ -491,16 +491,30 @@ class AdminPenjadwalanSemproModel
                     $gjId,
                 ]);
                 $this->saveExaminers($gjTaId, $type, (array) ($data['penguji_ids'] ?? []), true);
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
+
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $gjTaId);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $recipients = [];
+                if (!empty($taCtx['mahasiswa_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/pendaftaran'];
+                }
+                if (!empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/penjadwalan'];
+                }
+                foreach (LogTugasAkhirModel::getExaminerRecipients($this->db, $gjTaId, 'sempro', '/dosen/sempro/penjadwalan') as $exRcp) {
+                    $recipients[] = $exRcp;
+                }
+
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $gjTaId,
                     $userId,
                     $type,
-                    'Pembaruan Jadwal Seminar Proposal',
+                    "Admin memperbarui jadwal seminar proposal {$mhsNama} ke {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}",
                     (string) $ta['status'],
                     (string) $ta['status'],
-                    "Jadwal diperbarui ke {$tanggal} pukul {$waktuMulai}-{$waktuSelesai}.",
-                ]);
+                    $recipients
+                );
             }
 
             $this->assertNoDosenScheduleConflicts($taId, $type, $tanggal, $waktuMulai, $waktuSelesai, $id);
@@ -565,22 +579,30 @@ class AdminPenjadwalanSemproModel
             }
 
             if (!empty($current['tugas_akhir_id'])) {
-                $logStmt = $this->db->prepare("
-                    INSERT INTO log_tugas_akhir (
-                        id, tugas_akhir_id, user_id, tipe, aktivitas,
-                        status_lama, status_baru, keterangan, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                ");
-                $logStmt->execute([
-                    Uuid::uuid4()->toString(),
-                    (string) $current['tugas_akhir_id'],
+                $delTaId = (string) $current['tugas_akhir_id'];
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $delTaId);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $recipients = [];
+                if (!empty($taCtx['mahasiswa_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/pendaftaran'];
+                }
+                if (!empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = ['user_id' => (string) $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/penjadwalan'];
+                }
+                foreach (LogTugasAkhirModel::getExaminerRecipients($this->db, $delTaId, 'sempro', '/dosen/sempro/penjadwalan') as $exRcp) {
+                    $recipients[] = $exRcp;
+                }
+
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    $delTaId,
                     $userId,
                     (string) ($current['type'] ?? self::TYPE),
-                    'Penghapusan Jadwal',
+                    "Admin menghapus jadwal seminar proposal {$mhsNama}",
                     (string) ($current['ta_status'] ?? 'seminar_proposal'),
                     (string) ($current['ta_status'] ?? 'seminar_proposal'),
-                    'Jadwal pada tanggal ' . ($current['tanggal'] ?? '-') . ' dihapus oleh admin.',
-                ]);
+                    $recipients
+                );
             }
 
             if (!$hasOuterTx) {

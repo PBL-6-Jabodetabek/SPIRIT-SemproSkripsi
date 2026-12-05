@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -951,21 +952,13 @@ class AdminPengajuanJudulModel
             $closeAllJadwal->execute([$taId]);
         }
 
-        // 10. Jika Admin memajukan status melewati registrasi sempro/skripsi, pastikan log persetujuan & registrasi tercatat
+        // 10. Jika Admin memajukan status melewati registrasi sempro/skripsi, catat notifikasi perubahan status
         if ($adminUserId !== null && Uuid::isValid($adminUserId)) {
-            $logStmt = $this->db->prepare('
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ');
-
             $regStateStmt = $this->db->prepare('SELECT sempro_registered_at, skripsi_registered_at FROM tugas_akhir WHERE id = ? LIMIT 1');
             $regStateStmt->execute([$taId]);
             $regState = $regStateStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
             if ($oldRank < 2 && $newRank >= 2 && $newRank !== 8) {
-                $wasSemproRegistered = !empty($regState['sempro_registered_at']);
                 $syncSemproCols = $this->db->prepare("
                     UPDATE tugas_akhir
                     SET sempro_approval_status = 'disetujui',
@@ -974,14 +967,9 @@ class AdminPengajuanJudulModel
                     WHERE id = ?
                 ");
                 $syncSemproCols->execute([$taId]);
-                if (!$wasSemproRegistered) {
-                    $logStmt->execute([Uuid::uuid4()->toString(), $taId, $adminUserId, 'sempro', 'Pengajuan seminar disetujui pembimbing', $oldStatus, $newStatus, 'Persetujuan pembimbing dicatat otomatis oleh admin saat perubahan status.']);
-                    $logStmt->execute([Uuid::uuid4()->toString(), $taId, $adminUserId, 'sempro', 'Pendaftaran Seminar Proposal', $oldStatus, $newStatus, 'Pendaftaran seminar proposal dicatat otomatis oleh admin saat perubahan status.']);
-                }
             }
 
             if ($oldRank < 5 && $newRank >= 5 && $newRank !== 8) {
-                $wasSkripsiRegistered = !empty($regState['skripsi_registered_at']);
                 $syncSkripsiCols = $this->db->prepare("
                     UPDATE tugas_akhir
                     SET skripsi_approval_status = 'disetujui',
@@ -990,23 +978,28 @@ class AdminPengajuanJudulModel
                     WHERE id = ?
                 ");
                 $syncSkripsiCols->execute([$taId]);
-                if (!$wasSkripsiRegistered) {
-                    $logStmt->execute([Uuid::uuid4()->toString(), $taId, $adminUserId, 'skripsi', 'Pengajuan sidang disetujui pembimbing', $oldStatus, $newStatus, 'Persetujuan pembimbing sidang dicatat otomatis oleh admin saat perubahan status.']);
-                    $logStmt->execute([Uuid::uuid4()->toString(), $taId, $adminUserId, 'skripsi', 'Pendaftaran Sidang Skripsi dicatat admin', $oldStatus, $newStatus, 'Pendaftaran sidang skripsi dicatat otomatis oleh admin saat perubahan status.']);
-                }
             }
 
-            // Catat perubahan status admin pada log_tugas_akhir
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $taId);
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $recipients = [];
+            if (!empty($taCtx['mahasiswa_user_id'])) {
+                $recipients[] = ['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/dashboard'];
+            }
+            if (!empty($taCtx['pembimbing_user_id'])) {
+                $recipients[] = ['user_id' => (string) $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/bimbingan'];
+            }
+
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $taId,
                 $adminUserId,
                 'lainnya',
-                'Status Tugas Akhir Diubah Admin',
+                "Admin mengubah status tugas akhir {$mhsNama} menjadi {$newStatus}",
                 $oldStatus,
                 $newStatus,
-                "Admin mengubah status tugas akhir dari {$oldStatus} menjadi {$newStatus} beserta sinkronisasi data terkait.",
-            ]);
+                $recipients
+            );
         }
     }
 

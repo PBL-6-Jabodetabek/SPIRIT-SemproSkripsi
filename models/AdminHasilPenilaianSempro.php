@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -277,16 +278,27 @@ class AdminHasilPenilaianSempro
                     ");
                     $updTa->execute([$keputusan, $keputusan, $keputusan, $keputusan, $keputusan, $taId]);
 
-                    $logStmt = $this->db->prepare("INSERT INTO log_tugas_akhir (id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at) VALUES (?, ?, ?, 'sempro', ?, ?, ?, ?, CURRENT_TIMESTAMP)");
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $taId,
-                        $actorUserId,
-                        $keputusan === 'revisi_proposal' ? 'Hasil Sempro: Lulus (Admin)' : 'Hasil Sempro: Tidak Lulus (Admin)',
-                        $oldStatus,
-                        $keputusan,
-                        'Status hasil seminar proposal diperbarui melalui manajemen hasil sempro.',
-                    ]);
+                    $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $taId);
+                    $hasilLabel = $keputusan === 'revisi_proposal' ? 'Lulus (Revisi Proposal)' : 'Tidak Lulus';
+                    $msg = 'Admin memperbarui hasil nilai Seminar Proposal (' . $hasilLabel . ')';
+                    $recipients = [];
+                    if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                        $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/nilai'];
+                    }
+                    if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                        $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/penilaian'];
+                    }
+                    LogTugasAkhirModel::notify(
+                        $this->db,
+                        (string) $taId,
+                        (string) $actorUserId,
+                        'sempro',
+                        $msg,
+                        (string) $oldStatus,
+                        (string) $keputusan,
+                        $recipients,
+                        'Status hasil seminar proposal diperbarui oleh admin.'
+                    );
                 }
             }
 

@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/DosenPenilaianSkripsiModel.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -574,33 +575,39 @@ class AdminPenilaianSkripsiModel
             $startJadwal->execute($linkedJadwalIds);
 
             if (!$wasStarted) {
-                $startLogStmt = $this->db->prepare("
-                    INSERT INTO log_tugas_akhir (
-                        id, tugas_akhir_id, user_id, tipe, aktivitas,
-                        status_lama, status_baru, keterangan, created_at
-                    ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                ");
-
                 foreach ($memberRows as $memberRow) {
                     $mTaId = (string) $memberRow['tugas_akhir_id'];
                     $chairPengujiId = $this->syncExaminersForMember($mTaId, $examiners, $chairDosenId);
                     $this->softDeleteStaleScores($chairPengujiId);
 
-                    $startLogStmt->execute([
-                        Uuid::uuid4()->toString(),
+                    $taCtxStart = LogTugasAkhirModel::getTugasAkhirContext($this->db, $mTaId);
+                    $recipientsStart = [];
+                    if ($taCtxStart && !empty($taCtxStart['mahasiswa_user_id'])) {
+                        $recipientsStart[] = ['user_id' => $taCtxStart['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/jadwal'];
+                    }
+                    if ($taCtxStart && !empty($taCtxStart['pembimbing_user_id'])) {
+                        $recipientsStart[] = ['user_id' => $taCtxStart['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penilaian'];
+                    }
+                    foreach (LogTugasAkhirModel::getExaminerRecipients($this->db, $mTaId, 'skripsi', '/dosen/skripsi/penilaian') as $ex) {
+                        $recipientsStart[] = $ex;
+                    }
+                    LogTugasAkhirModel::notify(
+                        $this->db,
                         $mTaId,
                         $adminUserId,
-                        self::EVENT_SESSION_STARTED,
+                        'skripsi',
+                        'Sesi Sidang Skripsi dimulai oleh admin',
                         (string) $memberRow['status_ta'],
                         (string) $memberRow['status_ta'],
+                        $recipientsStart,
                         json_encode([
                             'event'               => 'session_started',
                             'jadwal_id'           => $jadwalId,
                             'started_by_dosen_id' => $chairDosenId,
                             'started_by_admin_id' => $adminUserId,
                             'started_at'          => $nowIso,
-                        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                    ]);
+                        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                    );
                 }
             }
 
@@ -816,12 +823,6 @@ class AdminPenilaianSkripsiModel
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
         ");
-        $insertLogStmt = $this->db->prepare("
-            INSERT INTO log_tugas_akhir (
-                id, tugas_akhir_id, user_id, tipe, aktivitas,
-                status_lama, status_baru, keterangan, created_at
-            ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-        ");
 
         $allowedStatuses = $wasClosed
             ? ['sidang_skripsi', 'revisi_skripsi', 'bimbingan_skripsi']
@@ -990,15 +991,26 @@ class AdminPenilaianSkripsiModel
                 ');
                 $updLog->execute([$aktivitas, $newStatus, $snapshot, $existingLogId]);
             } else {
-                $insertLogStmt->execute([
-                    Uuid::uuid4()->toString(),
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $memberTaId);
+                $msg = 'Admin memfinalisasi hasil Sidang Skripsi (' . $keputusanFinal . ')';
+                $recipients = [];
+                if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                    $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/nilai'];
+                }
+                if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penilaian'];
+                }
+                LogTugasAkhirModel::notify(
+                    $this->db,
                     $memberTaId,
                     $adminUserId,
-                    $aktivitas,
+                    'skripsi',
+                    $msg,
                     $oldStatus,
                     $newStatus,
-                    $snapshot,
-                ]);
+                    $recipients,
+                    $snapshot
+                );
             }
 
         }
@@ -1474,25 +1486,29 @@ class AdminPenilaianSkripsiModel
         ");
         $updJadwal->execute([$payload, $payload, $jadwalId, $tugasAkhirId]);
 
-        $stmt = $this->db->prepare("
-            INSERT INTO log_tugas_akhir (
-                id, tugas_akhir_id, user_id, tipe, aktivitas,
-                status_lama, status_baru, keterangan, created_at
-            ) VALUES (?, ?, ?, 'skripsi', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-        ");
-        $stmt->execute([
-            Uuid::uuid4()->toString(),
+        $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+        $recipients = [];
+        if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+            $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/nilai'];
+        }
+        if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+            $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penilaian'];
+        }
+        LogTugasAkhirModel::notify(
+            $this->db,
             $tugasAkhirId,
             $userId,
-            self::EVENT_DRAFT_NOTE,
+            'skripsi',
+            'Admin menyimpan draf catatan Sidang Skripsi',
             $statusTa,
             $statusTa,
+            $recipients,
             json_encode([
                 'event'     => 'admin_draft_note',
                 'jadwal_id' => $jadwalId,
                 'note'      => $note,
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        ]);
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+        );
     }
 
     private function syncExaminersForMember(string $targetTaId, array $sourceExaminers, string $chairDosenId): string

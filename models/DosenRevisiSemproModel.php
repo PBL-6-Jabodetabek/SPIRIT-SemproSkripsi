@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -275,20 +276,25 @@ class DosenRevisiSemproModel
                 throw new RuntimeException('Status tugas akhir berubah sebelum revisi dapat disetujui.');
             }
 
-            // 3. Log ke log_tugas_akhir
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', 'Persetujuan Revisi Proposal', ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            // 3. #12 & #14: Log & notifikasi penerimaan + penyelesaian sempro ke Mahasiswa
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+            $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Dosen Pembimbing');
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $recipients = !empty($taCtx['mahasiswa_user_id'])
+                ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/revisi']]
+                : [];
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $tugasAkhirId,
                 $userId,
+                'sempro',
+                "{$dosenNama} menerima revisi seminar proposal {$mhsNama}. Seminar proposal selesai",
                 $oldTaStatus,
                 $newTaStatus,
-                $note,
-            ]);
+                $recipients,
+                $note
+            );
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -367,19 +373,25 @@ class DosenRevisiSemproModel
             $updTa = $this->db->prepare("UPDATE tugas_akhir SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL AND status = 'revisi_proposal'");
             $updTa->execute([$tugasAkhirId]);
 
-            // 2. Log ke log_tugas_akhir
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', 'Penolakan Revisi Proposal', ?, 'revisi_proposal', ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            // 2. #12: Log & notifikasi penolakan revisi sempro ke Mahasiswa
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
+            $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Dosen Pembimbing');
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $recipients = !empty($taCtx['mahasiswa_user_id'])
+                ? [['user_id' => (string) $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/revisi']]
+                : [];
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $tugasAkhirId,
                 $userId,
+                'sempro',
+                "{$dosenNama} menolak revisi seminar proposal {$mhsNama}",
                 $taStatus,
-                $note,
-            ]);
+                'revisi_proposal',
+                $recipients,
+                $note
+            );
 
             if (!$hasOuterTx) {
                 $this->db->commit();

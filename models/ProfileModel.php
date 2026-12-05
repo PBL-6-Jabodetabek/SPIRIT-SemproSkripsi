@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../core/S3.php';
 
@@ -455,6 +456,29 @@ class ProfileModel
                     $existingMhsId,
                     $userId
                 ]);
+
+                // #17: Jika mahasiswa mengunggah/memperbarui sertifikat -> notifikasi ke Admin
+                $oldSertifikat = isset($current['sertifikat'])
+                    ? (is_array($current['sertifikat']) ? json_encode($current['sertifikat']) : (string) $current['sertifikat'])
+                    : null;
+                if (array_key_exists('sertifikat', $data) && $sertifikat !== null && $sertifikat !== $oldSertifikat) {
+                    $taStmt = $this->db->prepare('SELECT id, status FROM tugas_akhir WHERE mahasiswa_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1');
+                    $taStmt->execute([$existingMhsId]);
+                    $taRow = $taStmt->fetch(PDO::FETCH_ASSOC);
+                    if ($taRow) {
+                        $adminRecipients = LogTugasAkhirModel::getAdminRecipients($this->db, '/admin/verifikasi-berkas');
+                        LogTugasAkhirModel::notify(
+                            $this->db,
+                            (string) $taRow['id'],
+                            $userId,
+                            'skripsi',
+                            "{$namaLengkap} mengunggah sertifikat untuk verifikasi",
+                            (string) $taRow['status'],
+                            (string) $taRow['status'],
+                            $adminRecipients
+                        );
+                    }
+                }
 
             }
 
