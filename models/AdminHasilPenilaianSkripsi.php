@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -271,7 +270,6 @@ class AdminHasilPenilaianSkripsi
                 }
             }
 
-            AuditTrailModel::log('UPDATE', 'nilai_skripsi', ['tugas_akhir_id' => $taId, 'keputusan' => $keputusan], [], $actorUserId, $this->db);
             $this->db->commit();
         } catch (\Throwable $e) {
             if ($this->db->inTransaction()) {
@@ -297,7 +295,6 @@ class AdminHasilPenilaianSkripsi
         $stmt->execute([$taId]);
         $affected = $stmt->rowCount() > 0;
         if ($affected) {
-            AuditTrailModel::log('DELETE', 'nilai_skripsi', ['tugas_akhir_id' => $taId], [], $actorUserId, $this->db);
         }
         return $affected;
     }

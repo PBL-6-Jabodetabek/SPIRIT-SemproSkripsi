@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -432,15 +431,6 @@ class DosenPenilaianSemproModel
                 $payload,
             ]);
 
-            AuditTrailModel::log('UPDATE', 'jadwal', [
-                'id'           => $jadwalId,
-                'session_aksi' => 'mulai_sesi',
-                'started_by'   => $dosenId,
-            ], [
-                'id'     => $jadwalId,
-                'status' => true,
-            ], $userId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -541,12 +531,6 @@ class DosenPenilaianSemproModel
                     'has_revision'      => $revisionNote !== '',
                 ];
             }
-
-            AuditTrailModel::log('UPDATE', 'nilai_sempro', [
-                'jadwal_id' => $jadwalId,
-                'mode'      => 'draft',
-                'members'   => $savedSummary,
-            ], [], $userId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -764,17 +748,6 @@ class DosenPenilaianSemproModel
                     $snapshotPayload,
                 ]);
 
-                AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                    'id'                 => $memberTaId,
-                    'status'             => $newStatus,
-                    'hasil_sempro'       => $statusLabel,
-                    'total_nilai'        => $totalScore,
-                    'min_bimbingan_baru' => $minBimbinganBaru,
-                ], [
-                    'id'     => $memberTaId,
-                    'status' => $oldStatus,
-                ], $userId, $this->db);
-
                 $resultsSummary[] = [
                     'tugas_akhir_id'     => $memberTaId,
                     'nama'               => (string) $memberRow['nama_lengkap'],
@@ -796,16 +769,6 @@ class DosenPenilaianSemproModel
                 WHERE id IN ($closePlaceholders)
             ");
             $closeJadwal->execute($linkedJadwalIds);
-
-            AuditTrailModel::log('UPDATE', 'jadwal', [
-                'id'           => $jadwalId,
-                'status'       => false,
-                'session_aksi' => 'tutup_sesi',
-                'results'      => $resultsSummary,
-            ], [
-                'id'     => $jadwalId,
-                'status' => true,
-            ], $userId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

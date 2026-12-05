@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -346,7 +346,6 @@ class MahasiswaPengajuanJudulModel
                     ? 'Mahasiswa mengirim pengajuan judul tugas akhir (mengikuti dosen pembimbing kelompok yang telah disetujui).'
                     : 'Mahasiswa mengirim pengajuan judul tugas akhir.'
             ]);
-            AuditTrailModel::log('INSERT', 'tugas_akhir', ['id' => $id, 'mahasiswa_id' => $memberId, 'status' => $taskStatus] + $data, [], null, $this->db);
             if (!$data['group_id'] && count($members) > 1) {
                 $groupId = Uuid::uuid4()->toString();
                 $groupStmt = $this->db->prepare('INSERT INTO kelompok (id, tugas_akhir_id, created_at) VALUES (?, ?, CURRENT_TIMESTAMP)');

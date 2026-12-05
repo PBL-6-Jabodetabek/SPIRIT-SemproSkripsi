@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -194,13 +194,6 @@ class AdminProdiModel
             $jenjang,
         ]);
 
-        AuditTrailModel::log('INSERT', 'prodi', [
-            'id'         => $id,
-            'kode_prodi' => $kodeProdi,
-            'nama_prodi' => $namaProdi,
-            'jenjang'    => $jenjang,
-        ], [], null, $this->db);
-
         return $id;
     }
 
@@ -233,12 +226,6 @@ class AdminProdiModel
         ]);
 
         if ($result) {
-            AuditTrailModel::log('UPDATE', 'prodi', [
-                'id'         => $id,
-                'kode_prodi' => $kodeProdi,
-                'nama_prodi' => $namaProdi,
-                'jenjang'    => $jenjang,
-            ], $old ?: [], null, $this->db);
         }
 
         return $result;
@@ -260,9 +247,6 @@ class AdminProdiModel
         $result = $stmt->execute([$id]);
 
         if ($result) {
-            AuditTrailModel::log('DELETE', 'prodi', [
-                'deleted_at' => date('Y-m-d H:i:s'),
-            ], $old ?: ['id' => $id], null, $this->db);
         }
 
         return $result;

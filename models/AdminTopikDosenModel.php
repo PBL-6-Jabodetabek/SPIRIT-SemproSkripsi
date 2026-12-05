@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -238,16 +238,6 @@ class AdminTopikDosenModel
 
         $stmt->execute();
 
-        AuditTrailModel::log('INSERT', 'topik_dosen', [
-            'id'                => $id,
-            'dosen_id'          => $data['dosen_id'],
-            'tahun_akademik_id' => $data['tahun_akademik_id'],
-            'judul'             => $data['judul'],
-            'uraian'            => $data['uraian'],
-            'kuota_min'         => (int) $data['kuota_min'],
-            'kuota_max'         => (int) $data['kuota_max'],
-        ], [], null, $this->db);
-
         return $id;
     }
 
@@ -285,15 +275,6 @@ class AdminTopikDosenModel
         $result = $stmt->execute();
 
         if ($result) {
-            AuditTrailModel::log('UPDATE', 'topik_dosen', [
-                'id'                => $id,
-                'dosen_id'          => $data['dosen_id'],
-                'tahun_akademik_id' => $data['tahun_akademik_id'],
-                'judul'             => $data['judul'],
-                'uraian'            => $data['uraian'],
-                'kuota_min'         => (int) $data['kuota_min'],
-                'kuota_max'         => (int) $data['kuota_max'],
-            ], $old ?: [], null, $this->db);
         }
 
         return $result;
@@ -318,9 +299,6 @@ class AdminTopikDosenModel
         $result = $stmt->execute([$id]);
 
         if ($result) {
-            AuditTrailModel::log('DELETE', 'topik_dosen', [
-                'deleted_at' => date('Y-m-d H:i:s'),
-            ], $old ?: ['id' => $id], null, $this->db);
         }
 
         return $result;

@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -528,11 +527,6 @@ class DosenPenilaianSkripsiModel
                 ]);
             }
 
-            AuditTrailModel::log('INSERT', 'jadwal', [
-                'jadwal_id' => $jadwalId,
-                'action'    => 'start_session',
-            ], [], $userId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -668,14 +662,6 @@ class DosenPenilaianSkripsiModel
                     'has_revision'      => $revisionNote !== '',
                 ];
             }
-
-            AuditTrailModel::log('UPDATE', 'nilai_skripsi', [
-                'jadwal_id' => $jadwalId,
-                'dosen_id'  => $dosenId,
-                'peran'     => $assessorInfo['peran'],
-                'mode'      => 'draft',
-                'members'   => $savedSummary,
-            ], [], $userId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -1053,17 +1039,6 @@ class DosenPenilaianSkripsiModel
                     $snapshotPayload,
                 ]);
 
-                AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                    'id'                 => $memberTaId,
-                    'status'             => $newStatus,
-                    'hasil_skripsi'      => $statusLabel,
-                    'total_nilai'        => $totalScore,
-                    'min_bimbingan_baru' => $minBimbinganBaru,
-                ], [
-                    'id'     => $memberTaId,
-                    'status' => $oldStatus,
-                ], $userId, $this->db);
-
                 $resultsSummary[$memberTaId] = [
                     'nama'         => (string) $memberRow['nama_lengkap'],
                     'nim'          => (string) $memberRow['nim'],
@@ -1083,16 +1058,6 @@ class DosenPenilaianSkripsiModel
                 WHERE id IN ($closePlaceholders)
             ");
             $updateJadwalStmt->execute($linkedJadwalIds);
-
-            AuditTrailModel::log('UPDATE', 'jadwal', [
-                'id'          => $jadwalId,
-                'status'      => false,
-                'action'      => 'close_session',
-                'results'     => $resultsSummary,
-            ], [
-                'id'     => $jadwalId,
-                'status' => $schedule['jadwal_aktif'],
-            ], $userId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

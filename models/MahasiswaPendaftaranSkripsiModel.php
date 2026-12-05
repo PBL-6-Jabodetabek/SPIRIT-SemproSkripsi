@@ -2,7 +2,6 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -685,14 +684,6 @@ class MahasiswaPendaftaranSkripsiModel
                     'Mahasiswa mengajukan persetujuan maju sidang skripsi ke dosen pembimbing.',
                 ]);
 
-                AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                    'id'               => $taId,
-                    'pengajuan_sidang' => 'dikirim',
-                ], [
-                    'id'     => $taId,
-                    'status' => $currentStatus,
-                ], $userId, $this->db);
-
                 $sentCount++;
             }
 
@@ -812,14 +803,6 @@ class MahasiswaPendaftaranSkripsiModel
                     $newStatus,
                     'Mahasiswa menyelesaikan pendaftaran sidang skripsi dan menunggu penjadwalan admin.',
                 ]);
-
-                AuditTrailModel::log('UPDATE', 'tugas_akhir', [
-                    'id'     => $taId,
-                    'status' => $newStatus,
-                ], [
-                    'id'     => $taId,
-                    'status' => $currentStatus,
-                ], $userId, $this->db);
 
                 $registeredCount++;
             }

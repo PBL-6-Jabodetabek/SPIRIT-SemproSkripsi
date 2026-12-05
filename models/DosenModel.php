@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -332,25 +332,6 @@ class DosenModel
                 $userId,
             ]);
 
-            AuditTrailModel::log('INSERT', 'users', [
-                'id'        => $userId,
-                'email'     => strtolower(trim($data['email'])),
-                'role'      => 'dosen',
-                'is_active' => $isActive,
-            ], [], null, $this->db);
-
-            AuditTrailModel::log('INSERT', 'dosen', [
-                'id'             => $dosenId,
-                'nip'            => trim($data['nip']),
-                'nidn'           => trim($data['nidn']),
-                'nama_lengkap'   => trim($data['nama_lengkap']),
-                'gelar_depan'    => isset($data['gelar_depan']) && trim($data['gelar_depan']) !== '' ? trim($data['gelar_depan']) : null,
-                'gelar_belakang' => isset($data['gelar_belakang']) && trim($data['gelar_belakang']) !== '' ? trim($data['gelar_belakang']) : null,
-                'peminatan'      => isset($data['peminatan']) && trim($data['peminatan']) !== '' ? trim($data['peminatan']) : null,
-                'prodi_id'       => $data['prodi_id'],
-                'user_id'        => $userId,
-            ], [], null, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -437,36 +418,6 @@ class DosenModel
                 ]);
             }
 
-            AuditTrailModel::log('UPDATE', 'dosen', [
-                'id'             => $id,
-                'nip'            => trim($data['nip']),
-                'nidn'           => trim($data['nidn']),
-                'nama_lengkap'   => trim($data['nama_lengkap']),
-                'gelar_depan'    => isset($data['gelar_depan']) && trim($data['gelar_depan']) !== '' ? trim($data['gelar_depan']) : null,
-                'gelar_belakang' => isset($data['gelar_belakang']) && trim($data['gelar_belakang']) !== '' ? trim($data['gelar_belakang']) : null,
-                'peminatan'      => isset($data['peminatan']) && trim($data['peminatan']) !== '' ? trim($data['peminatan']) : null,
-                'prodi_id'       => $data['prodi_id'],
-            ], [
-                'id'             => $id,
-                'nip'            => $current['nip'],
-                'nidn'           => $current['nidn'],
-                'nama_lengkap'   => $current['nama_lengkap'],
-                'gelar_depan'    => $current['gelar_depan'],
-                'gelar_belakang' => $current['gelar_belakang'],
-                'peminatan'      => $current['peminatan'],
-                'prodi_id'       => $current['prodi_id'],
-            ], null, $this->db);
-
-            AuditTrailModel::log('UPDATE', 'users', [
-                'id'        => $current['user_id'],
-                'email'     => strtolower(trim($data['email'])),
-                'is_active' => $isActive,
-            ], [
-                'id'        => $current['user_id'],
-                'email'     => $current['email'],
-                'is_active' => !empty($current['is_active']),
-            ], null, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -509,17 +460,6 @@ class DosenModel
                 WHERE id = ?
             ');
             $userStmt->execute([$current['user_id']]);
-
-            AuditTrailModel::log('DELETE', 'dosen', [
-                'deleted_at' => date('Y-m-d H:i:s'),
-            ], $current, null, $this->db);
-
-            AuditTrailModel::log('DELETE', 'users', [
-                'deleted_at' => date('Y-m-d H:i:s'),
-                'is_active'  => false,
-            ], [
-                'id' => $current['user_id'],
-            ], null, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

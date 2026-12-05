@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/DosenPenilaianSemproModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
@@ -719,18 +718,6 @@ class AdminPenilaianSemproModel
                     ]);
                 }
 
-                AuditTrailModel::log($isCreate ? 'INSERT' : 'UPDATE', 'tugas_akhir', [
-                    'id'                 => $memberTaId,
-                    'status'             => $newStatus,
-                    'hasil_sempro'       => $statusLabel,
-                    'total_nilai'        => $totalScore,
-                    'min_bimbingan_baru' => $minBimbinganBaru,
-                ], [
-                    'id'          => $memberTaId,
-                    'status'      => $oldStatus,
-                    'total_nilai' => $prevSnap['total_score'] ?? null,
-                ], $adminUserId, $this->db);
-
                 $results[] = [
                     'tugas_akhir_id' => $memberTaId,
                     'nama'           => (string) $memberRow['nama_lengkap'],
@@ -782,21 +769,7 @@ class AdminPenilaianSemproModel
                 ");
                 $reopenJadwal->execute($linkedJadwalIds);
 
-                AuditTrailModel::log('UPDATE', 'jadwal', [
-                    'id'     => $jadwalId,
-                    'status' => true,
-                    'action' => 'admin_reopen_to_draft',
-                ], [
-                    'id'     => $jadwalId,
-                    'status' => false,
-                ], $adminUserId, $this->db);
             }
-
-            AuditTrailModel::log($isCreate ? 'INSERT' : 'UPDATE', 'nilai_sempro', [
-                'jadwal_id' => $jadwalId,
-                'mode'      => $mode,
-                'results'   => $results,
-            ], [], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -910,14 +883,6 @@ class AdminPenilaianSemproModel
                 WHERE id IN ($reopenPlaceholders)
             ");
             $reopenJadwal->execute($linkedJadwalIds);
-
-            AuditTrailModel::log('DELETE', 'nilai_sempro', [
-                'jadwal_id'  => $jadwalId,
-                'deleted_at' => date('Y-m-d H:i:s'),
-            ], [
-                'jadwal_id' => $jadwalId,
-                'snapshots' => $oldSnapshots,
-            ], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

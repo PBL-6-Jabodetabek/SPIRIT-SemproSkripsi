@@ -35,7 +35,9 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/core/Loader.php';
 require_once __DIR__ . '/core/Auth.php';
 require_once __DIR__ . '/core/Router.php';
+require_once __DIR__ . '/models/AuditTrailModel.php';
 Auth::startSession();
+AuditTrailModel::syncDbSessionContext($conn);
 
 // parser URL, this line will divide the uri into several parts
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);

@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -245,13 +244,6 @@ class AdminRevisiSkripsiModel
                 $updTa->execute([$tugasAkhirId]);
             }
 
-            AuditTrailModel::log('INSERT', 'revisi_skripsi', [
-                'id'             => $newId,
-                'tugas_akhir_id' => $tugasAkhirId,
-                'dosen_id'       => $dosenId,
-                'status'         => $status,
-            ], [], $adminUserId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -309,16 +301,6 @@ class AdminRevisiSkripsiModel
                 $updTa->execute([$taId]);
             }
 
-            AuditTrailModel::log('UPDATE', 'revisi_skripsi', [
-                'id'      => $id,
-                'status'  => $status,
-                'catatan' => $catatan,
-            ], [
-                'id'      => $id,
-                'status'  => $existing['status'],
-                'catatan' => $existing['catatan'],
-            ], $adminUserId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -354,15 +336,6 @@ class AdminRevisiSkripsiModel
         try {
             $stmt = $this->db->prepare('DELETE FROM revisi_skripsi WHERE id = ?');
             $stmt->execute([$id]);
-
-            AuditTrailModel::log('DELETE', 'revisi_skripsi', [
-                'id' => $id,
-            ], [
-                'id'             => $id,
-                'tugas_akhir_id' => $existing['tugas_akhir_id'],
-                'dosen_id'       => $existing['dosen_id'],
-                'status'         => $existing['status'],
-            ], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

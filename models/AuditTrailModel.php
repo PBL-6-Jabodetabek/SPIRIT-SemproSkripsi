@@ -8,6 +8,35 @@ use Ramsey\Uuid\Uuid;
 
 class AuditTrailModel
 {
+    /**
+     * Daftar tabel yang memiliki trigger PL/pgSQL `trg_audit_*`.
+     * Seluruh pencatatan INSERT/UPDATE/DELETE ditangani otomatis di level database.
+     */
+    public const TRIGGERED_TABLES = [
+        'users',
+        'admin',
+        'dosen',
+        'mahasiswa',
+        'prodi',
+        'tahun_akademik',
+        'lokasi',
+        'topik_dosen',
+        'rubrik',
+        'komponen_penilaian',
+        'tugas_akhir',
+        'kelompok',
+        'pembimbing',
+        'pembimbing_diajukan',
+        'kuota_topik',
+        'bimbingan',
+        'jadwal',
+        'penguji',
+        'nilai_sempro',
+        'nilai_skripsi',
+        'revisi_sempro',
+        'revisi_skripsi',
+    ];
+
     private PDO $db;
 
     public function __construct(?PDO $db = null)
@@ -21,126 +50,163 @@ class AuditTrailModel
     }
 
     /**
-     * Catat aktivitas audit trail ke dalam database secara otomatis.
-     *
-     * @param string      $action    Jenis aksi: INSERT, UPDATE, DELETE
-     * @param string      $tableName Nama tabel target
-     * @param array       $newData   Data baru setelah operasi (array asosiatif)
-     * @param array       $oldData   Data lama sebelum operasi (array asosiatif)
-     * @param string|null $userId    ID user pelaksana (opsional, default dari session Auth)
-     * @param PDO|null    $customDb  Instance PDO khusus jika berada di dalam transaksi
-     * @return string|null ID UUID dari log yang dibuat, atau null jika gagal
+     * Menyetel variabel konteks sesi PostgreSQL (`app.*`) agar trigger PL/pgSQL
+     * dapat mengisi user_id, ip_address, user_agent, request_method, dan request_url.
      */
-    public static function log(
+    public static function syncDbSessionContext(?PDO $db = null, ?string $userId = null): void
+    {
+        try {
+            global $conn;
+            $pdo = $db ?? $conn;
+            if (!$pdo instanceof PDO) {
+                return;
+            }
+            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql') {
+                return;
+            }
+
+            if ($userId === null || !Uuid::isValid($userId)) {
+                $sessionUser = Auth::user();
+                if (!empty($sessionUser['id']) && Uuid::isValid((string) $sessionUser['id'])) {
+                    $userId = (string) $sessionUser['id'];
+                } else {
+                    $userId = '';
+                }
+            }
+
+            $ipAddress = self::extractClientIp();
+            $userAgent = substr(trim((string) ($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 1000);
+            $method    = substr(strtoupper(trim((string) ($_SERVER['REQUEST_METHOD'] ?? (PHP_SAPI === 'cli' ? 'CLI' : '')))), 0, 10);
+            $url       = substr(trim((string) ($_SERVER['REQUEST_URI'] ?? '')), 0, 2000);
+
+            $stmt = $pdo->prepare("
+                SELECT set_config('app.current_user_id', ?, false),
+                       set_config('app.ip_address', ?, false),
+                       set_config('app.user_agent', ?, false),
+                       set_config('app.request_method', ?, false),
+                       set_config('app.request_url', ?, false)
+            ");
+            $stmt->execute([$userId, $ipAddress, $userAgent, $method, $url]);
+        } catch (Throwable $e) {
+            error_log('AuditTrailModel::syncDbSessionContext Error: ' . $e->getMessage());
+        }
+    }
+
+    private static function extractClientIp(): string
+    {
+        $forwarded = trim((string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''));
+        if ($forwarded !== '') {
+            $firstIp = trim(explode(',', $forwarded)[0]);
+            if (filter_var($firstIp, FILTER_VALIDATE_IP)) {
+                return substr($firstIp, 0, 45);
+            }
+        }
+
+        $remoteAddr = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+        if ($remoteAddr !== '' && filter_var($remoteAddr, FILTER_VALIDATE_IP)) {
+            return substr($remoteAddr, 0, 45);
+        }
+
+        return '';
+    }
+
+    /**
+     * Mencatat event autentikasi (LOGIN, LOGOUT, LOGIN_FAILED) ke tabel audit_trail.
+     */
+    public static function logAuthEvent(
         string $action,
-        string $tableName,
-        array $newData = [],
-        array $oldData = [],
         ?string $userId = null,
+        array $newData = [],
+        ?string $description = null,
+        string $status = 'success',
         ?PDO $customDb = null
     ): ?string {
         try {
             global $conn;
             $db = $customDb ?? $conn;
-
-            if (!$db) {
+            if (!$db instanceof PDO) {
                 return null;
             }
 
-            // Normalisasi aksi
-            $action = strtoupper(trim($action));
-            if ($action === 'CREATE') {
-                $action = 'INSERT';
-            }
-            if (!in_array($action, ['INSERT', 'UPDATE', 'DELETE'], true)) {
-                $action = 'UPDATE';
+            $action = substr(strtoupper(trim($action)), 0, 50);
+            if ($action === '') {
+                return null;
             }
 
-            // Normalisasi nama tabel
-            $tableName = strtolower(trim($tableName));
+            $status = strtolower(trim($status));
+            if (!in_array($status, ['success', 'failed', 'pending'], true)) {
+                $status = 'success';
+            }
 
-            // Tentukan ID User yang melakukan aksi (tanpa fallback ke admin pertama agar tidak salah atribusi)
-            if ($userId === null || !Uuid::isValid($userId)) {
-                $sessionUser = Auth::user();
-                if (!empty($sessionUser['id']) && Uuid::isValid($sessionUser['id'])) {
-                    $userId = (string) $sessionUser['id'];
+            $validUserId = ($userId !== null && Uuid::isValid($userId)) ? $userId : null;
+            $recordId = $validUserId;
+
+            $sanitized = [];
+            foreach ($newData as $k => $v) {
+                $kLower = strtolower((string) $k);
+                if (in_array($kLower, ['password', 'password_hash', 'token', 'remember_token', 'secret', 'api_key'], true) || str_contains($kLower, 'password')) {
+                    $sanitized[$k] = '********';
                 } else {
-                    $userId = null;
+                    $sanitized[$k] = $v;
                 }
             }
-
-            // Sensor data sensitif (password, password_hash, token)
-            $sanitizedNew = self::sanitizeData($newData);
-            $sanitizedOld = self::sanitizeData($oldData);
-
-            $newJson = json_encode(empty($sanitizedNew) ? (object)[] : $sanitizedNew, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            $oldJson = json_encode(empty($sanitizedOld) ? (object)[] : $sanitizedOld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
+            $newJson = empty($sanitized) ? null : json_encode($sanitized, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if ($newJson === false) {
-                $newJson = '{}';
+                $newJson = null;
             }
-            if ($oldJson === false) {
-                $oldJson = '{}';
-            }
+
+            $ipAddress = self::extractClientIp();
+            $userAgent = substr(trim((string) ($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 1000);
+            $method    = substr(strtoupper(trim((string) ($_SERVER['REQUEST_METHOD'] ?? (PHP_SAPI === 'cli' ? 'CLI' : '')))), 0, 10);
+            $url       = substr(trim((string) ($_SERVER['REQUEST_URI'] ?? '')), 0, 2000);
 
             $id = Uuid::uuid4()->toString();
 
-            $stmt = $db->prepare('
+            $stmt = $db->prepare("
                 INSERT INTO audit_trail (
                     id,
                     user_id,
                     action,
                     table_name,
-                    new_data,
+                    record_id,
                     old_data,
+                    new_data,
+                    description,
+                    ip_address,
+                    user_agent,
+                    request_method,
+                    request_url,
+                    status,
                     created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ');
+                ) VALUES (
+                    ?, ?, ?, 'users', ?,
+                    NULL,
+                    CAST(? AS JSONB),
+                    ?, ?, ?, ?, ?,
+                    CAST(? AS enum_audit_trail_status),
+                    CURRENT_TIMESTAMP
+                )
+            ");
 
             $stmt->execute([
                 $id,
-                $userId,
+                $validUserId,
                 $action,
-                $tableName,
+                $recordId,
                 $newJson,
-                $oldJson,
+                $description !== null && trim($description) !== '' ? trim($description) : null,
+                $ipAddress !== '' ? $ipAddress : null,
+                $userAgent !== '' ? $userAgent : null,
+                $method !== '' ? $method : null,
+                $url !== '' ? $url : null,
+                $status,
             ]);
 
             return $id;
         } catch (Throwable $e) {
-            // Jangan sampai kegagalan audit merusak alur transaksi utama aplikasi
-            error_log('AuditTrailModel::log Error: ' . $e->getMessage());
+            error_log('AuditTrailModel::logAuthEvent Error: ' . $e->getMessage());
             return null;
         }
-    }
-
-    /**
-     * Sensor data sensitif seperti password sebelum disimpan ke audit trail.
-     */
-    private static function sanitizeData(array $data): array
-    {
-        $sensitiveKeys = [
-            'password',
-            'password_hash',
-            'token',
-            'remember_token',
-            'secret',
-            'api_key',
-        ];
-
-        $sanitized = [];
-        foreach ($data as $key => $value) {
-            $keyLower = strtolower((string)$key);
-            if (in_array($keyLower, $sensitiveKeys, true) || str_contains($keyLower, 'password')) {
-                $sanitized[$key] = '********';
-            } elseif (is_array($value)) {
-                $sanitized[$key] = self::sanitizeData($value);
-            } else {
-                $sanitized[$key] = $value;
-            }
-        }
-
-        return $sanitized;
     }
 
     /**
@@ -157,13 +223,17 @@ class AuditTrailModel
             $sql .= ' AND (
                 a.table_name ILIKE ? OR
                 a.action ILIKE ? OR
-                a.new_data ILIKE ? OR
-                a.old_data ILIKE ? OR
+                a.record_id ILIKE ? OR
+                a.description ILIKE ? OR
+                a.new_data::TEXT ILIKE ? OR
+                a.old_data::TEXT ILIKE ? OR
                 u.email ILIKE ? OR
                 adm.nama_lengkap ILIKE ? OR
                 dsn.nama_lengkap ILIKE ? OR
                 mhs.nama_lengkap ILIKE ?
             )';
+            $params[] = $keyword;
+            $params[] = $keyword;
             $params[] = $keyword;
             $params[] = $keyword;
             $params[] = $keyword;
@@ -184,6 +254,12 @@ class AuditTrailModel
         if (!empty($filters['table'])) {
             $sql .= ' AND a.table_name = ?';
             $params[] = strtolower(trim((string)$filters['table']));
+        }
+
+        // Filter berdasarkan status
+        if (!empty($filters['status']) && in_array(strtolower(trim((string)$filters['status'])), ['success', 'failed', 'pending'], true)) {
+            $sql .= ' AND a.status = CAST(? AS enum_audit_trail_status)';
+            $params[] = strtolower(trim((string)$filters['status']));
         }
 
         // Filter berdasarkan tanggal awal
@@ -215,8 +291,15 @@ class AuditTrailModel
                 a.user_id,
                 a.action,
                 a.table_name,
+                a.record_id,
                 a.new_data,
                 a.old_data,
+                a.description,
+                a.ip_address,
+                a.user_agent,
+                a.request_method,
+                a.request_url,
+                a.status,
                 a.created_at,
                 u.email AS user_email,
                 u.role AS user_role,
@@ -273,8 +356,15 @@ class AuditTrailModel
                 a.user_id,
                 a.action,
                 a.table_name,
+                a.record_id,
                 a.new_data,
                 a.old_data,
+                a.description,
+                a.ip_address,
+                a.user_agent,
+                a.request_method,
+                a.request_url,
+                a.status,
                 a.created_at,
                 u.email AS user_email,
                 u.role AS user_role,
@@ -298,15 +388,16 @@ class AuditTrailModel
      */
     public function getDistinctTables(): array
     {
-        $defaultTables = ['prodi', 'tahun_akademik', 'topik_dosen', 'dosen', 'mahasiswa', 'users', 'admin'];
+        $defaultTables = self::TRIGGERED_TABLES;
 
         try {
-            $stmt = $this->db->query('SELECT DISTINCT table_name FROM audit_trail ORDER BY table_name ASC');
+            $stmt = $this->db->query("SELECT DISTINCT table_name FROM audit_trail WHERE table_name IS NOT NULL AND table_name <> '' ORDER BY table_name ASC");
             $tablesInDb = $stmt ? $stmt->fetchAll(PDO::FETCH_COLUMN) : [];
             $allTables = array_unique(array_merge($defaultTables, $tablesInDb));
             sort($allTables);
             return $allTables;
         } catch (Throwable $e) {
+            sort($defaultTables);
             return $defaultTables;
         }
     }

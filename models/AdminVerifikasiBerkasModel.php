@@ -2,7 +2,6 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -392,14 +391,6 @@ class AdminVerifikasiBerkasModel
             ');
             $upd->execute([$newJson, $mahasiswaId]);
 
-            AuditTrailModel::log('UPDATE', 'mahasiswa', [
-                'id'               => $mahasiswaId,
-                'added_sertifikat' => count($newCerts),
-            ], [
-                'id'               => $mahasiswaId,
-                'prev_sertifikat'  => count($existing),
-            ], $adminUserId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -499,15 +490,6 @@ class AdminVerifikasiBerkasModel
             ');
             $upd->execute([$newJson, $mahasiswaId]);
 
-            AuditTrailModel::log('UPDATE', 'mahasiswa', [
-                'id'                => $mahasiswaId,
-                'total_sertifikat'  => count($finalList),
-                'removed_count'     => count($deletedKeys),
-                'added_count'       => count($newCerts),
-            ], [
-                'id' => $mahasiswaId,
-            ], $adminUserId, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -566,13 +548,6 @@ class AdminVerifikasiBerkasModel
                 WHERE id = ?
             ');
             $upd->execute([$mahasiswaId]);
-
-            AuditTrailModel::log('DELETE', 'mahasiswa', [
-                'id'                 => $mahasiswaId,
-                'cleared_sertifikat' => count($deletedKeys),
-            ], [
-                'id' => $mahasiswaId,
-            ], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -683,14 +658,6 @@ class AdminVerifikasiBerkasModel
                     $keteranganLog,
                 ]);
             }
-
-            AuditTrailModel::log('UPDATE', 'mahasiswa', [
-                'id'                => $mahasiswaId,
-                'sertifikat_key'    => $certKey,
-                'status_verifikasi' => $status,
-            ], [
-                'id' => $mahasiswaId,
-            ], $adminUserId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

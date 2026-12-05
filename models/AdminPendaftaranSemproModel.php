@@ -2,7 +2,6 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -453,15 +452,6 @@ class AdminPendaftaranSemproModel
                 'Admin menghapus data pendaftaran seminar proposal.',
             ]);
 
-            AuditTrailModel::log('DELETE', 'pendaftaran_sempro', [
-                'id'     => $taId,
-                'status' => 'bimbingan_proposal',
-            ], [
-                'id'             => $taId,
-                'status'         => $oldStatus,
-                'draft_proposal' => $oldDraft,
-            ], $userId, $this->db);
-
             $oldKeysToDelete = [];
             if ($oldDraft !== null) {
                 $refStmt = $this->db->prepare('SELECT COUNT(*) FROM tugas_akhir WHERE draft_proposal = ? AND deleted_at IS NULL');
@@ -727,18 +717,6 @@ class AdminPendaftaranSemproModel
                     ]);
                 }
 
-                AuditTrailModel::log($isCreate ? 'CREATE' : 'UPDATE', 'pendaftaran_sempro', [
-                    'id'                  => $curTaId,
-                    'status'              => $targetStatus,
-                    'dosen_pembimbing_id' => $finalDosen,
-                    'draft_proposal'      => $finalDraft,
-                    'stage'               => $stage,
-                ], [
-                    'id'                  => $curTaId,
-                    'status'              => $oldStatus,
-                    'dosen_pembimbing_id' => $oldDosen,
-                    'draft_proposal'      => $oldDraft,
-                ], $userId, $this->db);
             }
 
             $keysToDelete = [];

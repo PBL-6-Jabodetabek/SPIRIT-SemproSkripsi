@@ -2,7 +2,6 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -269,16 +268,6 @@ class MahasiswaRevisiSemproModel
                 $userId,
                 $catatan,
             ]);
-
-            AuditTrailModel::log($existing ? 'UPDATE' : 'INSERT', 'revisi_sempro', [
-                'id'             => $revisiId,
-                'tugas_akhir_id' => $tugasAkhirId,
-                'file_path'      => $filePath,
-                'catatan'        => $catatan,
-            ], $existing ? [
-                'id'             => $revisiId,
-                'file_path'      => $oldFilePath,
-            ] : [], $userId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

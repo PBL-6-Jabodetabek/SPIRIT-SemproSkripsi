@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -557,13 +556,6 @@ class MahasiswaRevisiSkripsiModel
                 $isResubmit ? 'Kirim Ulang Catatan Revisi Skripsi' : 'Pengajuan Revisi Skripsi',
                 $catatan,
             ]);
-
-            AuditTrailModel::log('UPDATE', 'revisi_skripsi', [
-                'revisi_ids'     => $affectedIds,
-                'tugas_akhir_id' => $tugasAkhirId,
-                'catatan'        => $catatan,
-                'is_resubmit'    => $isResubmit,
-            ], [], $userId, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

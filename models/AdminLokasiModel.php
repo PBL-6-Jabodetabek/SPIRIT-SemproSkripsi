@@ -1,7 +1,6 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 
 class AdminLokasiModel
 {
@@ -218,14 +217,6 @@ class AdminLokasiModel
 
             $stmt->execute();
 
-            AuditTrailModel::log('INSERT', 'lokasi', [
-                'id'                => $id,
-                'gedung'            => $gedung,
-                'ruangan'           => $ruangan,
-                'jenis_pelaksanaan' => $jenisPelaksanaan,
-                'link'              => $link,
-            ], [], null, $this->db);
-
             if ($ownsTransaction && $this->db->inTransaction()) {
                 $this->db->commit();
             }
@@ -283,13 +274,6 @@ class AdminLokasiModel
         $result = $stmt->execute();
 
         if ($result) {
-            AuditTrailModel::log('UPDATE', 'lokasi', [
-                'id'                => $id,
-                'gedung'            => $gedung,
-                'ruangan'           => $ruangan,
-                'jenis_pelaksanaan' => $jenisPelaksanaan,
-                'link'              => $link,
-            ], $old, null, $this->db);
         }
 
         return $result;
@@ -317,9 +301,6 @@ class AdminLokasiModel
         $result = $stmt->execute([$id]);
 
         if ($result) {
-            AuditTrailModel::log('DELETE', 'lokasi', [
-                'deleted_at' => date('Y-m-d H:i:s'),
-            ], $old, null, $this->db);
         }
 
         return $result;
