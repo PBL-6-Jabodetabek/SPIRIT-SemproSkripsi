@@ -39,7 +39,7 @@ class AuditTrail
     public function index(): void
     {
         $search    = isset($_GET['q']) ? trim((string)$_GET['q']) : null;
-        $action    = isset($_GET['action']) && in_array(strtoupper(trim((string)$_GET['action'])), ['INSERT', 'UPDATE', 'DELETE'], true)
+        $action    = isset($_GET['action']) && in_array(strtoupper(trim((string)$_GET['action'])), ['INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'LOGOUT', 'LOGIN_FAILED'], true)
                         ? strtoupper(trim((string)$_GET['action']))
                         : null;
         $table     = isset($_GET['table']) ? strtolower(trim((string)$_GET['table'])) : null;

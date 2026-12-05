@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../models/LoginModel.php';
+require_once __DIR__ . '/../models/AuditTrailModel.php';
 require_once __DIR__ . '/../core/Auth.php';
 
 class Login
@@ -33,6 +34,13 @@ class Login
         $attempt = $_SESSION['_login_attempts'][$attemptKey] ?? null;
         if (is_array($attempt) && ($attempt['locked_until'] ?? 0) > time()) {
             $remaining = (int) $attempt['locked_until'] - time();
+            AuditTrailModel::logAuthEvent(
+                'LOGIN_FAILED',
+                null,
+                ['email' => trim((string) ($_POST['email'] ?? '')), 'reason' => 'rate_limited'],
+                "Percobaan login ditolak karena batas percobaan terlampaui ({$remaining}s tersisa).",
+                'failed'
+            );
             $this->fail("Terlalu banyak percobaan login. Coba lagi dalam {$remaining} detik.");
         }
 
@@ -46,6 +54,13 @@ class Login
 
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
             $this->recordFailedAttempt($attemptKey);
+            AuditTrailModel::logAuthEvent(
+                'LOGIN_FAILED',
+                null,
+                ['email' => $email, 'reason' => 'invalid_input'],
+                'Gagal login: format email atau password tidak valid.',
+                'failed'
+            );
             $this->fail('Email dan password wajib diisi dengan format yang valid.');
         }
 
@@ -56,6 +71,13 @@ class Login
             || !Auth::isSupportedRole((string) $user['role'])
         ) {
             $this->recordFailedAttempt($attemptKey);
+            AuditTrailModel::logAuthEvent(
+                'LOGIN_FAILED',
+                isset($user['id']) ? (string) $user['id'] : null,
+                ['email' => $email, 'reason' => $user === null ? 'user_not_found' : 'invalid_credentials'],
+                'Gagal login: email atau password salah.',
+                'failed'
+            );
             $this->fail('Email atau password salah.');
         }
 
@@ -68,6 +90,14 @@ class Login
             'role'          => $user['role'],
             'password_hash' => $user['password_hash'],
         ]);
+
+        AuditTrailModel::logAuthEvent(
+            'LOGIN',
+            (string) $user['id'],
+            ['email' => $user['email'], 'role' => $user['role']],
+            'User berhasil login ke sistem.',
+            'success'
+        );
 
         header('Location: ' . BASE_URL . '/dashboard');
         exit;

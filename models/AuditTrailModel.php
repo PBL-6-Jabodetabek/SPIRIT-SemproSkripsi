@@ -111,6 +111,105 @@ class AuditTrailModel
     }
 
     /**
+     * Mencatat event autentikasi (LOGIN, LOGOUT, LOGIN_FAILED) ke tabel audit_trail.
+     */
+    public static function logAuthEvent(
+        string $action,
+        ?string $userId = null,
+        array $newData = [],
+        ?string $description = null,
+        string $status = 'success',
+        ?PDO $customDb = null
+    ): ?string {
+        try {
+            global $conn;
+            $db = $customDb ?? $conn;
+            if (!$db instanceof PDO) {
+                return null;
+            }
+
+            $action = substr(strtoupper(trim($action)), 0, 50);
+            if ($action === '') {
+                return null;
+            }
+
+            $status = strtolower(trim($status));
+            if (!in_array($status, ['success', 'failed', 'pending'], true)) {
+                $status = 'success';
+            }
+
+            $validUserId = ($userId !== null && Uuid::isValid($userId)) ? $userId : null;
+            $recordId = $validUserId;
+
+            $sanitized = [];
+            foreach ($newData as $k => $v) {
+                $kLower = strtolower((string) $k);
+                if (in_array($kLower, ['password', 'password_hash', 'token', 'remember_token', 'secret', 'api_key'], true) || str_contains($kLower, 'password')) {
+                    $sanitized[$k] = '********';
+                } else {
+                    $sanitized[$k] = $v;
+                }
+            }
+            $newJson = empty($sanitized) ? null : json_encode($sanitized, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($newJson === false) {
+                $newJson = null;
+            }
+
+            $ipAddress = self::extractClientIp();
+            $userAgent = substr(trim((string) ($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 1000);
+            $method    = substr(strtoupper(trim((string) ($_SERVER['REQUEST_METHOD'] ?? (PHP_SAPI === 'cli' ? 'CLI' : '')))), 0, 10);
+            $url       = substr(trim((string) ($_SERVER['REQUEST_URI'] ?? '')), 0, 2000);
+
+            $id = Uuid::uuid4()->toString();
+
+            $stmt = $db->prepare("
+                INSERT INTO audit_trail (
+                    id,
+                    user_id,
+                    action,
+                    table_name,
+                    record_id,
+                    old_data,
+                    new_data,
+                    description,
+                    ip_address,
+                    user_agent,
+                    request_method,
+                    request_url,
+                    status,
+                    created_at
+                ) VALUES (
+                    ?, ?, ?, 'users', ?,
+                    NULL,
+                    CAST(? AS JSONB),
+                    ?, ?, ?, ?, ?,
+                    CAST(? AS enum_audit_trail_status),
+                    CURRENT_TIMESTAMP
+                )
+            ");
+
+            $stmt->execute([
+                $id,
+                $validUserId,
+                $action,
+                $recordId,
+                $newJson,
+                $description !== null && trim($description) !== '' ? trim($description) : null,
+                $ipAddress !== '' ? $ipAddress : null,
+                $userAgent !== '' ? $userAgent : null,
+                $method !== '' ? $method : null,
+                $url !== '' ? $url : null,
+                $status,
+            ]);
+
+            return $id;
+        } catch (Throwable $e) {
+            error_log('AuditTrailModel::logAuthEvent Error: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Membangun klausa WHERE dan parameter untuk filter jejak audit.
      */
     private function buildWhere(array $filters = []): array
