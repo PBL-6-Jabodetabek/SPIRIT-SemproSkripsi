@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder
             ProdiSeeder::class,
         ]);
         
-        if (strtolower((string) env('APP_ENV', 'local')) === 'production') {
+        if (strtolower(trim((string) env('APP_ENV', 'production'))) === 'production') {
             echo "\tINFO | APP_ENV=production terdeteksi: UserSeeder dan Dummy*Seeder dilewati.\n";
             return;
         }

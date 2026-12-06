@@ -22,7 +22,7 @@ class AdminSeeder extends Seeder
         $userId  = Uuid::uuid4()->toString();
         $adminId = Uuid::uuid4()->toString();
 
-        $appEnv   = strtolower(trim((string) env('APP_ENV', 'local')));
+        $appEnv   = strtolower(trim((string) env('APP_ENV', 'production')));
         $envPass  = trim((string) env('ADMIN_PASSWORD', ''));
 
         if ($appEnv !== 'local' && ($envPass === '' || strlen($envPass) < 8 || $envPass === 'admin#123')) {
