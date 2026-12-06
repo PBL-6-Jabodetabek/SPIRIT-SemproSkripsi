@@ -108,7 +108,7 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title><?= $title ?? 'SPIRIT Academic - Dashboard Admin' ?></title>
+  <title><?= htmlspecialchars((string) ($title ?? 'SPIRIT Academic - Dashboard Admin'), ENT_QUOTES, 'UTF-8') ?></title>
   <link rel="icon" type="image/png" href="<?= BASE_URL ?>/assets/img/logo.png">
 
   <!-- Google Fonts: Plus Jakarta Sans -->
