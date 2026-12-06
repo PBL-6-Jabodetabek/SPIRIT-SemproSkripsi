@@ -745,7 +745,21 @@ class AdminPenilaianSkripsiModel
         ]);
 
         $reopenPlaceholders = implode(',', array_fill(0, count($linkedJadwalIds), '?'));
-        $reopenJadwal = $this->db->prepare("UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id IN ($reopenPlaceholders)");
+        $reopenJadwal = $this->db->prepare("
+            UPDATE jadwal
+            SET status = TRUE,
+                session_closed = NULL,
+                final_decision = NULL,
+                total_score = NULL,
+                result_snapshot = NULL,
+                needs_reschedule = FALSE,
+                draft_sent_at = NULL,
+                draft_decision = NULL,
+                student_confirmation_action = NULL,
+                student_confirmed_at = NULL,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id IN ($reopenPlaceholders)
+        ");
         $reopenJadwal->execute($linkedJadwalIds);
 
     }
