@@ -10,6 +10,10 @@ class LogTugasAkhirModel
 {
     private PDO $db;
 
+    /** @var array<int, array{db: PDO, items: array<int, array{log_id: string, email: string, nama: string, payload: array}>}> */
+    private static array $pendingEmails = [];
+    private static bool $shutdownRegistered = false;
+
     public function __construct(?PDO $db = null)
     {
         if ($db !== null) {
@@ -102,9 +106,11 @@ class LogTugasAkhirModel
             return;
         }
 
-        foreach ($uniqueRecipients as $rcp) {
+        $insertedLogIds = [];
+        foreach ($uniqueRecipients as $uid => $rcp) {
+            $logId = Uuid::uuid4()->toString();
             $stmt->execute([
-                Uuid::uuid4()->toString(),
+                $logId,
                 $tugasAkhirId,
                 $actorUserId,
                 $rcp['user_id'],
@@ -116,16 +122,19 @@ class LogTugasAkhirModel
                 $ket,
                 $rcp['url'],
             ]);
+            $insertedLogIds[$uid] = $logId;
         }
 
-        // Kirim notifikasi email HTML+CSS secara fail-safe (tidak menggagalkan CRUD jika SMTP error)
-        self::dispatchEmailNotifications($db, $tugasAkhirId, $tipe, $message, $ket, $uniqueRecipients);
+        // Kirim notifikasi email HTML+CSS hanya setelah transaksi commit (mencegah lock contention & phantom email)
+        self::dispatchEmailNotifications($db, $tugasAkhirId, $tipe, $message, $ket, $uniqueRecipients, $insertedLogIds);
     }
 
     /**
-     * Mengambil email & nama penerima lalu mengirim email notifikasi HTML+CSS secara fail-safe.
+     * Menyiapkan payload email dan mengirimkannya langsung jika di luar transaksi,
+     * atau menundanya hingga transaksi benar-benar ter-commit.
      *
      * @param array<string, array{user_id: string, role: ?string, url: ?string}> $uniqueRecipients
+     * @param array<string, string> $insertedLogIds Map user_id => log_tugas_akhir.id
      */
     private static function dispatchEmailNotifications(
         PDO $db,
@@ -133,7 +142,8 @@ class LogTugasAkhirModel
         string $tipe,
         string $message,
         string $keterangan,
-        array $uniqueRecipients
+        array $uniqueRecipients,
+        array $insertedLogIds = []
     ): void {
         try {
             if (empty($uniqueRecipients) || !Mailer::isEnabled()) {
@@ -171,6 +181,7 @@ class LogTugasAkhirModel
             };
             $subject = $subjectPrefix . ' ' . mb_substr($message, 0, 120);
 
+            $emailItems = [];
             foreach ($users as $u) {
                 $uid = (string) ($u['id'] ?? '');
                 $email = trim((string) ($u['email'] ?? ''));
@@ -179,18 +190,109 @@ class LogTugasAkhirModel
                     continue;
                 }
 
-                Mailer::sendNotification($email, $nama, [
-                    'subject'    => $subject,
-                    'message'    => $message,
-                    'keterangan' => $keterangan,
-                    'judul'      => $judul,
-                    'tipe'       => $tipe,
-                    'target_url' => $uniqueRecipients[$uid]['url'] ?? null,
-                ]);
+                $emailItems[] = [
+                    'log_id'  => $insertedLogIds[$uid] ?? '',
+                    'email'   => $email,
+                    'nama'    => $nama,
+                    'payload' => [
+                        'subject'    => $subject,
+                        'message'    => $message,
+                        'keterangan' => $keterangan,
+                        'judul'      => $judul,
+                        'tipe'       => $tipe,
+                        'target_url' => $uniqueRecipients[$uid]['url'] ?? null,
+                    ],
+                ];
+            }
+
+            if (empty($emailItems)) {
+                return;
+            }
+
+            // Jika sedang dalam transaksi DB, tunda SMTP I/O agar tidak menahan lock & mencegah phantom email saat rollback.
+            if ($db->inTransaction()) {
+                $dbKey = spl_object_id($db);
+                if (!isset(self::$pendingEmails[$dbKey])) {
+                    self::$pendingEmails[$dbKey] = ['db' => $db, 'items' => []];
+                }
+                foreach ($emailItems as $item) {
+                    self::$pendingEmails[$dbKey]['items'][] = $item;
+                }
+
+                if (!self::$shutdownRegistered) {
+                    self::$shutdownRegistered = true;
+                    register_shutdown_function(static function (): void {
+                        if (function_exists('fastcgi_finish_request')) {
+                            @fastcgi_finish_request();
+                        }
+                        self::flushPendingEmails();
+                    });
+                }
+                return;
+            }
+
+            foreach ($emailItems as $item) {
+                Mailer::sendNotification($item['email'], $item['nama'], $item['payload']);
             }
         } catch (Throwable $e) {
             error_log('LogTugasAkhirModel::dispatchEmailNotifications Error: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Kirim email yang tertunda hanya jika transaksi sudah commit (terverifikasi ada di `log_tugas_akhir`).
+     */
+    public static function flushPendingEmails(?PDO $targetDb = null): int
+    {
+        $sentCount = 0;
+        $targetKey = $targetDb !== null ? spl_object_id($targetDb) : null;
+
+        foreach (self::$pendingEmails as $dbKey => $bucket) {
+            if ($targetKey !== null && $dbKey !== $targetKey) {
+                continue;
+            }
+
+            $db = $bucket['db'];
+            $items = $bucket['items'];
+
+            // Jangan kirim jika transaksi masih aktif/belum di-commit
+            if ($db->inTransaction()) {
+                continue;
+            }
+
+            unset(self::$pendingEmails[$dbKey]);
+            if (empty($items) || !Mailer::isEnabled()) {
+                continue;
+            }
+
+            try {
+                $logIds = array_values(array_filter(array_column($items, 'log_id'), static fn ($id): bool => $id !== ''));
+                $committedMap = [];
+                if (!empty($logIds)) {
+                    $ph = implode(',', array_fill(0, count($logIds), '?'));
+                    $chk = $db->prepare("SELECT id FROM log_tugas_akhir WHERE id IN ($ph)");
+                    $chk->execute($logIds);
+                    foreach ($chk->fetchAll(PDO::FETCH_COLUMN) ?: [] as $cid) {
+                        $committedMap[(string) $cid] = true;
+                    }
+                }
+
+                foreach ($items as $item) {
+                    $logId = (string) ($item['log_id'] ?? '');
+                    if ($logId !== '' && !isset($committedMap[$logId])) {
+                        // Transaksi di-rollback: batalkan pengiriman email (anti phantom email)
+                        continue;
+                    }
+                    if (Mailer::sendNotification($item['email'], $item['nama'], $item['payload'])) {
+                        $sentCount++;
+                    }
+                }
+            } catch (Throwable $e) {
+                error_log('LogTugasAkhirModel::flushPendingEmails Error: ' . $e->getMessage());
+            }
+        }
+
+        return $sentCount;
     }
 
     /**
