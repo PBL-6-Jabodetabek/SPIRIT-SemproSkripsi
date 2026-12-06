@@ -794,9 +794,14 @@ class AdminPengajuanJudulModel
                     result_snapshot = NULL,
                     needs_reschedule = FALSE,
                     updated_at = CURRENT_TIMESTAMP
-                WHERE tugas_akhir_id = ? AND type = 'skripsi' AND deleted_at IS NULL
+                WHERE id = (
+                    SELECT id FROM jadwal
+                    WHERE tugas_akhir_id = ? AND type = 'skripsi' AND deleted_at IS NULL
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                )
             ");
-            $reopenSkripsiJadwal->execute([$taId]);
+            $reopenSkripsiJadwal->execute([$taId, $taId]);
             $this->clearStageLogs($taId, 'skripsi', false);
         }
 
@@ -865,9 +870,14 @@ class AdminPengajuanJudulModel
                     result_snapshot = NULL,
                     needs_reschedule = FALSE,
                     updated_at = CURRENT_TIMESTAMP
-                WHERE tugas_akhir_id = ? AND type = 'sempro' AND deleted_at IS NULL
+                WHERE id = (
+                    SELECT id FROM jadwal
+                    WHERE tugas_akhir_id = ? AND type = 'sempro' AND deleted_at IS NULL
+                    ORDER BY created_at DESC
+                    LIMIT 1
+                )
             ");
-            $reopenSemproJadwal->execute([$taId]);
+            $reopenSemproJadwal->execute([$taId, $taId]);
             $this->clearStageLogs($taId, 'sempro', false);
         }
 
@@ -1028,36 +1038,8 @@ class AdminPengajuanJudulModel
 
     private function softDeleteSchedules(string $taId, string $type): void
     {
-        $activeGroupStatuses = $type === 'sempro'
-            ? "('seminar_proposal')"
-            : "('sidang_skripsi')";
-
-        $otherActiveStmt = $this->db->prepare("
-            SELECT ta_other.id
-            FROM tugas_akhir ta_self
-            JOIN mahasiswa m_self ON m_self.id = ta_self.mahasiswa_id AND m_self.deleted_at IS NULL
-            JOIN mahasiswa m_other ON m_other.kelompok_id = m_self.kelompok_id AND m_other.deleted_at IS NULL
-            JOIN tugas_akhir ta_other ON ta_other.mahasiswa_id = m_other.id AND ta_other.deleted_at IS NULL
-            WHERE ta_self.id = ?
-              AND m_self.kelompok_id IS NOT NULL
-              AND ta_other.id <> ?
-              AND ta_other.status IN {$activeGroupStatuses}
-            ORDER BY ta_other.created_at ASC
-            LIMIT 1
-        ");
-        $otherActiveStmt->execute([$taId, $taId]);
-        $otherActiveTaId = $otherActiveStmt->fetchColumn();
-
-        if ($otherActiveTaId !== false && Uuid::isValid((string) $otherActiveTaId)) {
-            $reassign = $this->db->prepare('
-                UPDATE jadwal
-                SET tugas_akhir_id = ?, updated_at = CURRENT_TIMESTAMP
-                WHERE tugas_akhir_id = ? AND type = ? AND deleted_at IS NULL
-            ');
-            $reassign->execute([(string) $otherActiveTaId, $taId, $type]);
-            return;
-        }
-
+        // Soft-delete jadwal milik TA yang diturunkan (hindari reassign ke TA lain yang
+        // bisa memicu pelanggaran partial unique index uq_jadwal_ta_type_active).
         $stmt = $this->db->prepare('
             UPDATE jadwal
             SET status = FALSE, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
