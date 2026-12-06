@@ -135,7 +135,7 @@ require_once __DIR__ . '/../layout/header.php';
                         id="peminatan"
                         name="peminatan"
                         value="<?= htmlspecialchars($value('peminatan')) ?>"
-                        maxlength="150"
+                        maxlength="100"
                         class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                     >
                 </div>

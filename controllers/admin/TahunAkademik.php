@@ -209,7 +209,7 @@ class TahunAkademik
         $minSkripsi = null;
         if ($minSkripsiRaw === '') {
             $errors[] = 'Nilai minimum skripsi wajib diisi.';
-        } elseif (!is_numeric($minSkripsiRaw)) {
+        } elseif (!is_numeric($minSkripsiRaw) || !is_finite((float) $minSkripsiRaw)) {
             $errors[] = 'Nilai minimum skripsi harus berupa angka numerik.';
         } else {
             $minSkripsi = (float)$minSkripsiRaw;

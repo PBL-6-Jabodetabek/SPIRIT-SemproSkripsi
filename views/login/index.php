@@ -55,7 +55,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
 
             <!-- Area maskot, tanpa kartu ungu -->
-            <section class="rounded-[1.5rem] p-8 sm:p-10 flex flex-col justify-between text-neutral-dark">
+            <section class="rounded-3xl p-8 sm:p-10 flex flex-col justify-between text-neutral-dark">
                 <div id="dino-head" class="dino-stage">
                     <img
                         src="<?= BASE_URL ?>/assets/img/dino-body.svg"

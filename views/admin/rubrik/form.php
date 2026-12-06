@@ -76,7 +76,7 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
       </div>
       <div id="component-list" class="space-y-3">
         <?php foreach ($componentNames as $i => $name): ?>
-          <div class="component-row grid grid-cols-1 md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_9rem_9rem_2.5rem] gap-3 items-center rounded-xl border border-slate-200 bg-white p-3">
+          <div class="component-row grid grid-cols-1 md:grid-cols-rubrik gap-3 items-center rounded-xl border border-slate-200 bg-white p-3">
             <input type="hidden" name="komponen_id[]" value="<?= htmlspecialchars((string) ($componentIds[$i] ?? '')) ?>">
             <span class="component-number flex items-center justify-center w-10 h-10 rounded-lg bg-slate-100 text-sm font-bold text-slate-600"><?= $i + 1 ?></span>
             <input name="komponen_nama[]" type="text" maxlength="150" required value="<?= htmlspecialchars((string) $name) ?>" placeholder="Nama komponen" aria-label="Nama komponen <?= $i + 1 ?>" class="component-name <?= $inputClass ?>">
@@ -102,7 +102,7 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
         </datalist>
       <?php endif; ?>
       <template id="component-template">
-        <div class="component-row grid grid-cols-1 md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_9rem_9rem_2.5rem] gap-3 items-center rounded-xl border border-slate-200 bg-white p-3">
+        <div class="component-row grid grid-cols-1 md:grid-cols-rubrik gap-3 items-center rounded-xl border border-slate-200 bg-white p-3">
           <input type="hidden" name="komponen_id[]" value="">
           <span class="component-number flex items-center justify-center w-10 h-10 rounded-lg bg-slate-100 text-sm font-bold text-slate-600"></span>
           <input name="komponen_nama[]" type="text" maxlength="150" required placeholder="Nama komponen" class="component-name <?= $inputClass ?>">

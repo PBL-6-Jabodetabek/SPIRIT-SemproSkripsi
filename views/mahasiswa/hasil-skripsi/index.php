@@ -306,7 +306,7 @@ $initials = static function (string $name): string {
                                             <tr>
                                                 <td class="px-4 py-2.5 text-slate-700">
                                                     <?php if (!empty($compScore['parameter_uji'])): ?>
-                                                        <span class="block text-[11px] font-semibold uppercase tracking-wide text-slate-400"><?= $escape($compScore['parameter_uji']) ?></span>
+                                                        <span class="block text-xs font-semibold uppercase tracking-wide text-slate-400"><?= $escape($compScore['parameter_uji']) ?></span>
                                                     <?php endif; ?>
                                                     <span class="font-medium"><?= $escape($compScore['nama'] ?? '-') ?></span>
                                                 </td>
@@ -341,12 +341,12 @@ $initials = static function (string $name): string {
             <div class="flex flex-wrap items-baseline gap-4 sm:text-right">
                 <?php if (isset($result['total_sum_4_assessors'])): ?>
                     <div>
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total (4 Penilai)</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total (4 Penilai)</p>
                         <p class="text-2xl font-extrabold tabular-nums text-primary"><?= $escape($result['total_sum_4_assessors']) ?></p>
                     </div>
                 <?php endif; ?>
                 <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Nilai Akhir (÷ 4)</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nilai Akhir (÷ 4)</p>
                     <p class="text-3xl font-bold tabular-nums tracking-tight text-slate-900">
                         <?= $totalScore ?><span class="ml-1 text-base font-semibold text-slate-400">/ <?= (float) ($result['max_score'] ?? 100) ?></span>
                     </p>

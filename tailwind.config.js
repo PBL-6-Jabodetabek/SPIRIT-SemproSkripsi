@@ -10,6 +10,9 @@ module.exports = {
             fontFamily: {
                 sans: ['"Plus Jakarta Sans"', 'sans-serif'],
             },
+            gridTemplateColumns: {
+                rubrik: '2.5rem minmax(0, 1fr) minmax(0, 1fr) 9rem 9rem 2.5rem',
+            },
             colors: {
                 primary: {
                     DEFAULT: '#6D28D9', // Aksi utama

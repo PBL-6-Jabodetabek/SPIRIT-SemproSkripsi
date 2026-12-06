@@ -101,7 +101,7 @@ foreach ($members as $mCheck) {
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-right">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Akumulasi 4 Penilai</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Akumulasi 4 Penilai</p>
                         <p class="text-xl font-extrabold tabular-nums <?= $meetsMin ? 'text-emerald-700' : 'text-red-700' ?>">
                             <?= $escape($formatNumber($assessorsSum)) ?>
                             <span class="text-xs font-semibold text-slate-500">(Rata-rata: <?= $escape($formatNumber($assessorsAvg)) ?>)</span>
@@ -139,12 +139,12 @@ foreach ($members as $mCheck) {
                         <?php foreach ($assessors as $a): ?>
                             <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-[11px] font-bold uppercase tracking-wider text-primary"><?= $escape($a['peran'] ?? '-') ?></span>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-primary"><?= $escape($a['peran'] ?? '-') ?></span>
                                     <span class="text-base font-extrabold tabular-nums text-slate-800"><?= $escape($formatNumber((float) ($a['total_score'] ?? 0))) ?></span>
                                 </div>
                                 <p class="truncate text-xs font-semibold text-slate-700"><?= $escape($a['nama'] ?? '-') ?></p>
                                 <?php $aNote = trim((string) ($a['catatan_revisi'] ?? '')); ?>
-                                <p class="text-[11px] leading-relaxed <?= $aNote !== '' ? 'text-slate-600' : 'italic text-slate-400' ?>">
+                                <p class="text-xs leading-relaxed <?= $aNote !== '' ? 'text-slate-600' : 'italic text-slate-400' ?>">
                                     <?= $escape($aNote !== '' ? $aNote : 'Tidak ada catatan revisi.') ?>
                                 </p>
                             </div>
@@ -156,7 +156,7 @@ foreach ($members as $mCheck) {
                 <?php if (!empty($components) && !empty($assessors)): ?>
                     <div class="overflow-x-auto rounded-xl border border-slate-200">
                         <table class="w-full border-collapse text-left text-xs">
-                            <thead class="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                            <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-600">
                                 <tr>
                                     <th class="px-4 py-3 text-center w-10">No</th>
                                     <th class="px-4 py-3 min-w-52">Komponen Penilaian</th>
@@ -164,7 +164,7 @@ foreach ($members as $mCheck) {
                                     <?php foreach ($assessors as $aCol): ?>
                                         <th class="px-3 py-3 text-right whitespace-nowrap">
                                             <div><?= $escape($aCol['peran'] ?? '-') ?></div>
-                                            <div class="text-[10px] font-medium normal-case text-slate-500 truncate max-w-28"><?= $escape($aCol['nama'] ?? '-') ?></div>
+                                            <div class="text-xs font-medium normal-case text-slate-500 truncate max-w-28"><?= $escape($aCol['nama'] ?? '-') ?></div>
                                         </th>
                                     <?php endforeach; ?>
                                 </tr>
@@ -179,7 +179,7 @@ foreach ($members as $mCheck) {
                                         <td class="px-4 py-3 text-center font-semibold text-slate-500"><?= $cIdx + 1 ?></td>
                                         <td class="px-4 py-3">
                                             <?php if ($paramUji !== ''): ?>
-                                                <p class="text-[10px] font-bold uppercase tracking-wider text-primary"><?= $escape($paramUji) ?></p>
+                                                <p class="text-xs font-bold uppercase tracking-wider text-primary"><?= $escape($paramUji) ?></p>
                                             <?php endif; ?>
                                             <p class="font-semibold text-slate-800"><?= $escape($comp['nama'] ?? '-') ?></p>
                                         </td>
@@ -201,7 +201,7 @@ foreach ($members as $mCheck) {
                             </tbody>
                             <tfoot class="border-t-2 border-slate-200 bg-slate-50/80 font-bold text-slate-800">
                                 <tr>
-                                    <td colspan="3" class="px-4 py-3 text-right uppercase tracking-wider text-[11px] text-slate-600">Total Skor per Dosen</td>
+                                    <td colspan="3" class="px-4 py-3 text-right uppercase tracking-wider text-xs text-slate-600">Total Skor per Dosen</td>
                                     <?php foreach ($assessors as $aCol): ?>
                                         <td class="px-3 py-3 text-right text-sm font-extrabold text-primary tabular-nums">
                                             <?= $escape($formatNumber((float) ($aCol['total_score'] ?? 0))) ?>

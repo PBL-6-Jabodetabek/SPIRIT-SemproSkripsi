@@ -152,7 +152,7 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
                                     <span class="inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold <?= $escape($row['status_badge']) ?>">
                                         <?= $escape($row['status_revisi']) ?>
                                     </span>
-                                    <p class="mt-1 text-[11px] font-medium text-slate-500">
+                                    <p class="mt-1 text-xs font-medium text-slate-500">
                                         Peran: <span class="font-semibold text-slate-700"><?= $escape($row['peran_label']) ?></span>
                                         · Penguji ACC: <span class="font-semibold text-slate-700"><?= (int) $row['examiner_approved_count'] ?>/<?= (int) $row['examiner_total_count'] ?></span>
                                     </p>
