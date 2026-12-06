@@ -323,32 +323,33 @@ class Profile
                         continue;
                     }
 
+                    $certFileName = (string) ($names[$i] ?? 'Sertifikat');
                     if ($errorCodes[$i] !== UPLOAD_ERR_OK) {
-                        $errors[] = 'Gagal mengunggah sertifikat ' . htmlspecialchars($names[$i]) . ' (kode error: ' . $errorCodes[$i] . ').';
+                        $errors[] = 'Gagal mengunggah sertifikat ' . $certFileName . ' (kode error: ' . $errorCodes[$i] . ').';
                         continue;
                     }
 
-                    $ext = strtolower(pathinfo($names[$i], PATHINFO_EXTENSION));
+                    $ext = strtolower(pathinfo($certFileName, PATHINFO_EXTENSION));
                     $mime = $this->detectMimeType($tmpNames[$i]);
 
                     if (!in_array($ext, $allowedCertExts, true) || !in_array($mime, $allowedCertMimes, true)) {
-                        $errors[] = 'Format file sertifikat "' . htmlspecialchars($names[$i]) . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';
+                        $errors[] = 'Format file sertifikat "' . $certFileName . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';
                     } elseif ($sizes[$i] > 10 * 1024 * 1024) {
-                        $errors[] = 'Ukuran sertifikat "' . htmlspecialchars($names[$i]) . '" melebihi 10MB.';
+                        $errors[] = 'Ukuran sertifikat "' . $certFileName . '" melebihi 10MB.';
                     } else {
                         $s3CertKey = 'mahasiswa/sertifikat/' . $mahasiswaId . '_' . time() . '_' . $i . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
                         try {
                             S3::uploadFile($s3CertKey, $tmpNames[$i], $mime);
                             $newCertObjects[] = [
                                 'key'         => $s3CertKey,
-                                'name'        => $names[$i],
+                                'name'        => $certFileName,
                                 'size'        => $sizes[$i],
                                 'mime'        => $mime,
                                 'uploaded_at' => date('Y-m-d H:i:s'),
                             ];
                         } catch (Throwable $e) {
                             error_log('Profile::update sertifikat S3 upload error: ' . $e->getMessage());
-                            $errors[] = 'Gagal mengunggah sertifikat "' . htmlspecialchars($names[$i]) . '" ke penyimpanan cloud. Silakan coba kembali.';
+                            $errors[] = 'Gagal mengunggah sertifikat "' . $certFileName . '" ke penyimpanan cloud. Silakan coba kembali.';
                         }
                     }
                 }
