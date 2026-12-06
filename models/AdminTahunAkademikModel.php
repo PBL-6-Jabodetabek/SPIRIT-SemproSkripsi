@@ -63,7 +63,7 @@ class AdminTahunAkademikModel
             $keyword = '%' . trim($search) . '%';
             $sql .= ' AND (
                 CAST(tahun AS TEXT) ILIKE ? OR
-                semester ILIKE ? OR
+                semester::text ILIKE ? OR
                 CONCAT(CAST(tahun AS TEXT), \'/\', CAST(tahun + 1 AS TEXT)) ILIKE ?
             )';
             $params = [$keyword, $keyword, $keyword];
