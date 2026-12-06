@@ -284,6 +284,22 @@ class AdminHasilPenilaianSempro
                     ");
                     $updTa->execute([$keputusan, $keputusan, $keputusan, $keputusan, $keputusan, $taId]);
 
+                    $updJadwal = $this->db->prepare("
+                        UPDATE jadwal
+                        SET status = FALSE,
+                            session_closed = COALESCE(session_closed, CURRENT_TIMESTAMP),
+                            final_decision = CASE WHEN ? = 'revisi_proposal' THEN 'lulus'::enum_final_decision ELSE 'tidak_lulus'::enum_final_decision END,
+                            needs_reschedule = (? = 'bimbingan_proposal'),
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = (
+                            SELECT id FROM jadwal
+                            WHERE tugas_akhir_id = ? AND type = 'sempro' AND deleted_at IS NULL
+                            ORDER BY created_at DESC
+                            LIMIT 1
+                        )
+                    ");
+                    $updJadwal->execute([$keputusan, $keputusan, $taId]);
+
                     $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $taId);
                     $hasilLabel = $keputusan === 'revisi_proposal' ? 'Lulus (Revisi Proposal)' : 'Tidak Lulus';
                     $msg = 'Admin memperbarui hasil nilai Seminar Proposal (' . $hasilLabel . ')';
@@ -320,6 +336,12 @@ class AdminHasilPenilaianSempro
     public function delete(string $taId, ?string $actorUserId = null): bool
     {
         if (!Uuid::isValid($taId)) {
+            return false;
+        }
+        $taStmt = $this->db->prepare('SELECT status FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL LIMIT 1');
+        $taStmt->execute([$taId]);
+        $taStatus = (string) ($taStmt->fetchColumn() ?: '');
+        if (in_array($taStatus, ['lulus', 'tidak_lulus'], true)) {
             return false;
         }
         $stmt = $this->db->prepare("
