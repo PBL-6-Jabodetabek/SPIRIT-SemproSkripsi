@@ -571,6 +571,9 @@ class DosenPenilaianSkripsiModel
                 throw new RuntimeException('Jadwal sidang skripsi tidak ditemukan.', 404);
             }
 
+            $memberRows = $this->fetchSessionMembers($schedule, $jadwalId, false);
+            $assessorInfo = $this->assertPanelAssessor($schedule, $dosenId, $memberRows);
+
             $logs = $this->getSessionLogs($jadwalId, (string) $schedule['tugas_akhir_id']);
             if ($logs['closed_at'] !== null || !$this->toBool($schedule['jadwal_aktif'] ?? false)) {
                 throw new RuntimeException('Sesi sidang skripsi sudah ditutup sehingga penilaian tidak dapat diubah.');
@@ -578,9 +581,6 @@ class DosenPenilaianSkripsiModel
             if ($logs['started_at'] === null) {
                 throw new RuntimeException('Sesi sidang skripsi belum dimulai. Ketua Penguji harus memulai sesi terlebih dahulu sebelum mengisi penilaian.');
             }
-
-            $memberRows = $this->fetchSessionMembers($schedule, $jadwalId, false);
-            $assessorInfo = $this->assertPanelAssessor($schedule, $dosenId, $memberRows);
 
             $draftSentSnapshots = $this->getDraftSentSnapshotsByTask($jadwalId, array_column($memberRows, 'tugas_akhir_id'));
             foreach ($memberRows as $memberRow) {
@@ -626,10 +626,27 @@ class DosenPenilaianSkripsiModel
             foreach ($memberRows as $memberRow) {
                 $memberTaId = (string) $memberRow['tugas_akhir_id'];
                 $memberName = (string) $memberRow['nama_lengkap'];
+
+                $memberPanel = $this->fetchPanelAssessors($schedule, $memberTaId, $memberRow);
+                $memberAssessor = null;
+                foreach ($memberPanel as $pa) {
+                    if ((string) ($pa['dosen_id'] ?? '') === $dosenId) {
+                        $memberAssessor = $pa;
+                        break;
+                    }
+                }
+                if ($memberAssessor === null) {
+                    continue;
+                }
+
+                $memberRoleForDb = !empty($memberAssessor['is_chair'])
+                    ? 'ketua'
+                    : (($memberAssessor['role_key'] ?? '') === 'pembimbing' ? 'pembimbing' : 'anggota');
+
                 if ($chairDosenId !== null) {
                     $this->syncExaminersForMember($memberTaId, $examiners, $chairDosenId);
                 }
-                $myPengujiId = $this->ensurePengujiRowForDosen($memberTaId, $dosenId, $roleForDb);
+                $myPengujiId = $this->ensurePengujiRowForDosen($memberTaId, $dosenId, $memberRoleForDb);
 
                 $memberScores = is_array($scoresInput[$memberTaId] ?? null) ? $scoresInput[$memberTaId] : [];
                 $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
