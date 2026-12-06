@@ -390,7 +390,7 @@ $initials = static function (string $name): string {
         </div>
     </section>
     <!-- Card 3: Berita Acara & Surat Keputusan (SK) Sidang Skripsi -->
-    <?php if (!$isWaiting && ($isAlreadyConfirmed || !$passed)): ?>
+    <?php if (!$isWaiting && ($isAlreadyConfirmed || !$passed) && !empty($result['session_closed'])): ?>
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="documents-heading">
             <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <div>
