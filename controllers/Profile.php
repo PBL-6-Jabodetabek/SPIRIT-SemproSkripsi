@@ -380,7 +380,7 @@ class Profile
             }
 
             $oldSafe = $_POST;
-            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn']);
+            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn'], $oldSafe['current_password'], $oldSafe['password'], $oldSafe['password_confirmation'], $oldSafe['_csrf_token']);
             Auth::flash('errors', json_encode($errors));
             Auth::flash('old', json_encode($oldSafe));
             header('Location: ' . $redirectBack);
@@ -440,7 +440,7 @@ class Profile
             }
 
             $oldSafe = $_POST;
-            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn']);
+            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn'], $oldSafe['current_password'], $oldSafe['password'], $oldSafe['password_confirmation'], $oldSafe['_csrf_token']);
             error_log('Profile::update database error: ' . $e->getMessage());
             Auth::flash('errors', json_encode(['Gagal memperbarui profil. Silakan coba kembali.']));
             Auth::flash('old', json_encode($oldSafe));
