@@ -383,7 +383,7 @@ $logs = is_array($request['logs'] ?? null) ? $request['logs'] : [];
                     ?>
                     <li class="relative text-xs">
                         <!-- Dot -->
-                        <span class="absolute -left-[1.4375rem] top-1 flex h-3.5 w-3.5 items-center justify-center">
+                        <span class="absolute -left-6 top-1 flex h-3.5 w-3.5 items-center justify-center">
                             <span class="h-2.5 w-2.5 rounded-full <?= $dotClass ?> ring-2 ring-white"></span>
                         </span>
 

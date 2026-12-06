@@ -135,7 +135,7 @@ $upcomingSchedules = is_array($data['upcoming_schedules'] ?? null) ? $data['upco
                     <div class="text-xs text-slate-400 mt-0.5">NIM: <?= $escape($log['nim']) ?></div>
                   </td>
                   <td class="py-4 px-4 max-w-xs">
-                    <span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600 mb-1 uppercase"><?= $escape($log['tipe']) ?></span>
+                    <span class="inline-block px-2 py-0.5 rounded text-xs font-bold bg-slate-100 text-slate-600 mb-1 uppercase"><?= $escape($log['tipe']) ?></span>
                     <p class="text-xs text-slate-600 truncate font-medium"><?= $escape($log['tujuan']) ?></p>
                   </td>
                   <td class="py-4 px-4 whitespace-nowrap">

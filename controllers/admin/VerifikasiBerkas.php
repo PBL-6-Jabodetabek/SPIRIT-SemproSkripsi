@@ -341,7 +341,7 @@ class VerifikasiBerkas
 
             $fileName = (string) ($names[$i] ?? 'Sertifikat');
             if (($errorCodes[$i] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-                $errors[] = 'Gagal mengunggah sertifikat ' . htmlspecialchars($fileName) . ' (kode error: ' . (int) $errorCodes[$i] . ').';
+                $errors[] = 'Gagal mengunggah sertifikat ' . $fileName . ' (kode error: ' . (int) $errorCodes[$i] . ').';
                 continue;
             }
 
@@ -351,9 +351,9 @@ class VerifikasiBerkas
             $size    = (int) ($sizes[$i] ?? 0);
 
             if (!in_array($ext, $allowedCertExts, true) || !in_array($mime, $allowedCertMimes, true)) {
-                $errors[] = 'Format file sertifikat "' . htmlspecialchars($fileName) . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';
+                $errors[] = 'Format file sertifikat "' . $fileName . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';
             } elseif ($size > 10 * 1024 * 1024) {
-                $errors[] = 'Ukuran sertifikat "' . htmlspecialchars($fileName) . '" melebihi 10MB.';
+                $errors[] = 'Ukuran sertifikat "' . $fileName . '" melebihi 10MB.';
             } else {
                 $s3CertKey = 'mahasiswa/sertifikat/' . $mahasiswaId . '_' . time() . '_' . $i . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
                 try {
@@ -374,7 +374,7 @@ class VerifikasiBerkas
                     $newCertObjects[] = $obj;
                 } catch (\Throwable $e) {
                     error_log('Admin VerifikasiBerkas S3 upload error: ' . $e->getMessage());
-                    $errors[] = 'Gagal mengunggah sertifikat "' . htmlspecialchars($fileName) . '" ke penyimpanan cloud. Silakan coba kembali.';
+                    $errors[] = 'Gagal mengunggah sertifikat "' . $fileName . '" ke penyimpanan cloud. Silakan coba kembali.';
                 }
             }
         }

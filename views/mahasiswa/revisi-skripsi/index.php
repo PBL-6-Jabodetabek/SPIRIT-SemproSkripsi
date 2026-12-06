@@ -233,7 +233,7 @@ $initials = static function (string $name): string {
                                             <p class="text-xs font-bold text-slate-800"><?= $escape($app['peran_label'] ?? '-') ?></p>
                                             <p class="truncate text-xs text-slate-500"><?= $escape($app['nama_lengkap'] ?? '-') ?></p>
                                         </div>
-                                        <span class="shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold <?= $appBadgeClass ?>">
+                                        <span class="shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold <?= $appBadgeClass ?>">
                                             <?= $escape($appStatusText) ?>
                                         </span>
                                     </div>

@@ -125,6 +125,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
           fontFamily: {
             sans: ['"Plus Jakarta Sans"', 'sans-serif'],
           },
+          gridTemplateColumns: {
+            rubrik: '2.5rem minmax(0, 1fr) minmax(0, 1fr) 9rem 9rem 2.5rem',
+          },
           colors: {
             primary: '#6D28D9',
             primaryhover: '#5B21B6',
