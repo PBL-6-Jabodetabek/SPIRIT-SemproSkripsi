@@ -227,6 +227,7 @@ class AdminHasilPenilaianSkripsi
 
         $this->db->beginTransaction();
         try {
+            $savedAnyScore = false;
             foreach ($assessors as $assessor) {
                 $pgId = $assessor['penguji_id'];
                 $pgScores = is_array($scoresInput[$pgId] ?? null) ? $scoresInput[$pgId] : [];
@@ -250,7 +251,11 @@ class AdminHasilPenilaianSkripsi
 
                 if (!empty($scoredByCompId)) {
                     $this->saveSingleScoreRow($pgId, $components, $scoredByCompId, $pgNote);
+                    $savedAnyScore = true;
                 }
+            }
+            if (!$savedAnyScore) {
+                throw new \InvalidArgumentException('Minimal satu nilai komponen penguji wajib diisi.');
             }
 
             if (in_array($keputusan, ['revisi_skripsi', 'lulus', 'tidak_lulus'], true)) {

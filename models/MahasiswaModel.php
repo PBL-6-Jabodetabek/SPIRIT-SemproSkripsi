@@ -188,8 +188,8 @@ class MahasiswaModel
                 p.nama_prodi,
                 p.jenjang
             FROM mahasiswa m
-            JOIN users u ON m.user_id = u.id
-            LEFT JOIN prodi p ON m.prodi_id = p.id
+            JOIN users u ON m.user_id = u.id AND u.deleted_at IS NULL
+            LEFT JOIN prodi p ON m.prodi_id = p.id AND p.deleted_at IS NULL
             WHERE m.id = ? 
               AND m.deleted_at IS NULL
             LIMIT 1
