@@ -109,7 +109,7 @@ class DosenPenilaianSemproModel
 
         $maxScore = 0.0;
         foreach ($components as $component) {
-            $maxScore += (float) $component['max_nilai'];
+            $maxScore += 5.0 * $this->resolveEffectiveBobot($component);
         }
 
         $minSemproRaw = $schedule['min_sempro'] ?? null;
@@ -250,10 +250,11 @@ class DosenPenilaianSemproModel
             foreach ($components as $component) {
                 $compId = (string) $component['id'];
                 if (isset($scores[$compId]) && $scores[$compId] !== '') {
-                    $totalScore += (float) $scores[$compId];
+                    $totalScore += $this->computeWeightedComponentScore((float) $scores[$compId], $component);
                     $filledCount++;
                 }
             }
+            $totalScore = round($totalScore, 2);
 
             $allFilled = count($components) > 0 && $filledCount === count($components);
             if ($statusHasil === null && $isClosed && $allFilled && !$delayPending) {
@@ -638,13 +639,17 @@ class DosenPenilaianSemproModel
                         );
                     }
 
-                    $scoreValue = $this->parseValidatedScore($raw, $maxNilai, $memberName, (string) $component['nama']);
+                    $scoreValue = $this->parseValidatedScore($raw, 5.0, $memberName, (string) $component['nama']);
+                    $effBobot = $this->resolveEffectiveBobot($component);
+                    $weightedVal = $this->computeWeightedComponentScore($scoreValue, $component);
                     $parsedScores[$compId] = [
                         'nama'      => (string) $component['nama'],
                         'skor'      => $scoreValue,
-                        'max_nilai' => (int) $component['max_nilai'],
+                        'bobot'     => $effBobot,
+                        'nilai'     => $weightedVal,
+                        'max_nilai' => 5,
                     ];
-                    $totalScore += $scoreValue;
+                    $totalScore += $weightedVal;
                 }
 
                 $validatedByMember[$memberTaId] = [
@@ -1482,14 +1487,17 @@ class DosenPenilaianSemproModel
         $stmt->execute([$rubrikId]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-        return array_map(static function (array $row): array {
-            $max = (int) ($row['max_nilai'] ?? 100);
+        return array_map(function (array $row): array {
+            $rawBobot = (float) ($row['bobot'] ?? 0);
+            $effBobot = ($rawBobot > 0 && $rawBobot <= 1.0) ? round($rawBobot * 100.0, 2) : ($rawBobot > 0 ? round($rawBobot, 2) : 1.0);
             return [
-                'id'        => (string) $row['id'],
-                'nama'      => (string) $row['nama'],
-                'name'      => (string) $row['nama'],
-                'bobot'     => (float) ($row['bobot'] ?? 0),
-                'max_nilai' => $max > 0 ? $max : 100,
+                'id'              => (string) $row['id'],
+                'nama'            => (string) $row['nama'],
+                'name'            => (string) $row['nama'],
+                'bobot'           => $effBobot,
+                'effective_bobot' => $effBobot,
+                'max_nilai'       => 5,
+                'max_weighted'    => round(5.0 * $effBobot, 2),
             ];
         }, $rows);
     }
@@ -1779,21 +1787,38 @@ class DosenPenilaianSemproModel
         return (int) $stmt->fetchColumn();
     }
 
+    private function resolveEffectiveBobot(array $component): float
+    {
+        if (isset($component['effective_bobot']) && (float) $component['effective_bobot'] > 0) {
+            return (float) $component['effective_bobot'];
+        }
+        $rawBobot = (float) ($component['bobot'] ?? 0);
+        if ($rawBobot > 0 && $rawBobot <= 1.0) {
+            return round($rawBobot * 100.0, 2);
+        }
+        return $rawBobot > 0 ? round($rawBobot, 2) : 1.0;
+    }
+
+    private function computeWeightedComponentScore(float $rawScore, array $component): float
+    {
+        return round($rawScore * $this->resolveEffectiveBobot($component), 2);
+    }
+
     private function parseValidatedScore(string $raw, float $maxNilai, string $memberName, string $componentName): float
     {
         $normalized = str_replace(',', '.', $raw);
         if (!is_numeric($normalized)) {
-            throw new RuntimeException("Nilai komponen \"{$componentName}\" untuk {$memberName} harus berupa angka.");
+            throw new RuntimeException("Skor komponen \"{$componentName}\" untuk {$memberName} harus berupa angka.");
         }
 
-        $value = round((float) $normalized, 2);
-        if (!is_finite($value) || $value < 0 || $value > $maxNilai) {
+        $value = (float) $normalized;
+        if (!is_finite($value) || $value < 1 || $value > 5 || floor($value) !== $value) {
             throw new RuntimeException(
-                "Nilai komponen \"{$componentName}\" untuk {$memberName} harus berada di antara 0 hingga " . $this->formatScoreNumber($maxNilai) . '.'
+                "Skor komponen \"{$componentName}\" untuk {$memberName} harus berupa pilihan skala 1 hingga 5."
             );
         }
 
-        return $value;
+        return round($value, 2);
     }
 
     private function isChairRole(string $peran): bool
@@ -1893,14 +1918,18 @@ class DosenPenilaianSemproModel
                 continue;
             }
             $val = round((float) $scoresByCompId[$compId], 2);
+            $effBobot = $this->resolveEffectiveBobot($comp);
+            $weightedVal = $this->computeWeightedComponentScore($val, $comp);
             if ($primaryKomponenId === null) {
                 $primaryKomponenId = $compId;
             }
             $items[] = [
-                'nama' => (string) ($comp['nama'] ?? 'Komponen'),
-                'skor' => $val,
+                'nama'  => (string) ($comp['nama'] ?? 'Komponen'),
+                'skor'  => $val,
+                'bobot' => $effBobot,
+                'nilai' => $weightedVal,
             ];
-            $sumSkor += $val;
+            $sumSkor += $weightedVal;
         }
 
         if ($primaryKomponenId === null || empty($items)) {
@@ -1909,7 +1938,8 @@ class DosenPenilaianSemproModel
         }
 
         $skor = round($sumSkor, 2);
-        $skorRata = round($skor / 4, 2);
+        $divisor = max(1, count($components));
+        $skorRata = round($skor / $divisor, 2);
         $jsonPayload = json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
         $normalizedNote = $catatan !== '' ? $catatan : null;
 
