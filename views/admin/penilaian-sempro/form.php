@@ -170,19 +170,19 @@ $formAction = $isEdit
                                 <div class="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                                     <div>
                                         <p class="text-sm font-semibold text-slate-800"><?= $compIndex + 1 ?>. <?= $escape($comp['nama'] ?? '-') ?></p>
-                                        <p class="text-xs text-slate-500">Rentang nilai: 0–<?= $compMax ?></p>
+                                        <p class="text-xs text-slate-500">Bobot: <?= $escape($formatNumber((float) ($comp['bobot'] ?? 0))) ?> · Skor 1–5 · Nilai = Skor × Bobot</p>
                                     </div>
                                     <div class="w-full sm:w-40">
-                                        <label for="score-<?= $memberIndex ?>-<?= $escape($compId) ?>" class="sr-only">Nilai <?= $escape($comp['nama'] ?? '') ?></label>
+                                        <label for="score-<?= $memberIndex ?>-<?= $escape($compId) ?>" class="sr-only">Skor <?= $escape($comp['nama'] ?? '') ?></label>
                                         <input
                                             id="score-<?= $memberIndex ?>-<?= $escape($compId) ?>"
                                             name="scores[<?= $escape($memberTaId) ?>][<?= $escape($compId) ?>]"
                                             type="number"
-                                            min="0"
-                                            max="<?= $compMax ?>"
-                                            step="0.01"
-                                            inputmode="decimal"
-                                            placeholder="0–<?= $compMax ?>"
+                                            min="1"
+                                            max="5"
+                                            step="1"
+                                            inputmode="numeric"
+                                            placeholder="1–5"
                                             value="<?= $escape($val) ?>"
                                             class="<?= $inputClass ?>"
                                         >
