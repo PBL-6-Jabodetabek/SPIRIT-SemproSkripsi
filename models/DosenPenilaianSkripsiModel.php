@@ -1505,9 +1505,7 @@ class DosenPenilaianSkripsiModel
                 }
             }
 
-            $confirmSince = $sessionClosed
-                ? $logs['closed_at']
-                : ($draftSnap !== null ? (string) ($draftSnap['sent_at'] ?? '') : null);
+            $confirmSince = ($draftSnap !== null ? (string) ($draftSnap['sent_at'] ?? '') : null);
             $confirmInfo = $this->getStudentConfirmationForTask($mTaId, $confirmSince !== '' ? $confirmSince : null);
             $confirmationAction = $confirmInfo !== null ? strtolower(trim((string) ($confirmInfo['action'] ?? ''))) : '';
             $studentConfirmed = $confirmInfo !== null;
@@ -3003,7 +3001,7 @@ class DosenPenilaianSkripsiModel
             $statusLama = (string) $tugasAkhir['status'];
 
             // 3. Validasi status tugas akhir (mencegah bypass dari tahap seperti bimbingan_proposal, pengajuan_judul, dsb)
-            $allowedStatuses = ['revisi_skripsi', 'sidang_skripsi', 'lulus'];
+            $allowedStatuses = ['revisi_skripsi', 'sidang_skripsi'];
             if (!in_array($statusLama, $allowedStatuses, true)) {
                 if (!$hasOuterTx && $this->db->inTransaction()) {
                     $this->db->rollBack();
@@ -3038,6 +3036,13 @@ class DosenPenilaianSkripsiModel
                     $this->db->rollBack();
                 }
                 return ['success' => false, 'message' => 'Draf hasil sidang skripsi belum dikirim oleh Ketua Penguji.'];
+            }
+
+            if (!empty($closureJadwal['session_closed'])) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return ['success' => false, 'message' => 'Sidang skripsi sudah ditutup; konfirmasi hasil tidak dapat dilakukan.'];
             }
 
             $closureJadwalId = (string) $closureJadwal['id'];
