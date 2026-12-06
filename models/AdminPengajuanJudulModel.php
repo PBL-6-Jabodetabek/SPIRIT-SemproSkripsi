@@ -801,7 +801,7 @@ class AdminPengajuanJudulModel
                     LIMIT 1
                 )
             ");
-            $reopenSkripsiJadwal->execute([$taId, $taId]);
+            $reopenSkripsiJadwal->execute([$taId]);
             $this->clearStageLogs($taId, 'skripsi', false);
         }
 
@@ -877,7 +877,7 @@ class AdminPengajuanJudulModel
                     LIMIT 1
                 )
             ");
-            $reopenSemproJadwal->execute([$taId, $taId]);
+            $reopenSemproJadwal->execute([$taId]);
             $this->clearStageLogs($taId, 'sempro', false);
         }
 
