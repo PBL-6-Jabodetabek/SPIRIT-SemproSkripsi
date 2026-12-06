@@ -366,6 +366,7 @@ $currentMember = $displayMembers[0];
                             <?php foreach ($components as $compIndex => $comp): ?>
                                 <?php
                                 $compId = (string) $comp['id'];
+                                $compMin = (float) ($comp['min_nilai'] ?? 0);
                                 $compMax = (float) ($comp['max_nilai'] ?? 100);
                                 $rawBobot = (float) ($comp['bobot'] ?? 0);
                                 if ($totalRawBobot > 1.000001) {
@@ -399,7 +400,7 @@ $currentMember = $displayMembers[0];
                                                 </label>
                                             </div>
                                             <p class="text-xs text-slate-500 mt-1 ml-8">
-                                                Batas nilai: 0–<?= $compMax ?> · Bobot: <span class="font-semibold text-slate-800"><?= $escape($formatNumber($compBobot)) ?>%</span>
+                                                Rentang nilai: <?= $escape($formatNumber($compMin)) ?>–<?= $escape($formatNumber($compMax)) ?> · Bobot: <span class="font-semibold text-slate-800"><?= $escape($formatNumber($compBobot)) ?>%</span>
                                             </p>
                                         </div>
                                         <div class="w-full sm:w-48 ml-8 sm:ml-0">

@@ -9,7 +9,8 @@ return new class {
                 rubrik_id UUID NOT NULL,
                 nama VARCHAR(150) NOT NULL,
                 bobot DOUBLE PRECISION NOT NULL CHECK (bobot >= 0),
-                max_nilai INTEGER NOT NULL CHECK (max_nilai > 0),
+                max_nilai NUMERIC(5,2) NOT NULL DEFAULT 0,
+                min_nilai NUMERIC(5,2) NOT NULL DEFAULT 0,
 
                 parameter_uji VARCHAR(150) DEFAULT NULL,
 

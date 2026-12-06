@@ -679,7 +679,8 @@ class DosenPenilaianSkripsiModel
                         continue;
                     }
 
-                    $scoreValue = $this->parseValidatedScore($raw, $maxNilai, $memberName, (string) $component['nama']);
+                    $minNilai = (float) ($component['min_nilai'] ?? 0);
+                    $scoreValue = $this->parseValidatedScore($raw, $maxNilai, $memberName, (string) $component['nama'], $minNilai);
                     $scoredByCompId[$compId] = $scoreValue;
                     $filledCount++;
                 }
@@ -2557,7 +2558,7 @@ class DosenPenilaianSkripsiModel
         }
 
         $stmt = $this->db->prepare("
-            SELECT id, rubrik_id, nama, parameter_uji, max_nilai, bobot
+            SELECT id, rubrik_id, nama, parameter_uji, min_nilai, max_nilai, bobot
             FROM komponen_penilaian
             WHERE rubrik_id = ? AND deleted_at IS NULL
             ORDER BY parameter_uji ASC NULLS LAST, created_at ASC, nama ASC
@@ -3046,7 +3047,7 @@ class DosenPenilaianSkripsiModel
         $stmt->execute([$tugasAkhirId]);
     }
 
-    private function parseValidatedScore(string $raw, float $maxNilai, string $studentName, string $componentName): float
+    private function parseValidatedScore(string $raw, float $maxNilai, string $studentName, string $componentName, float $minNilai = 0.0): float
     {
         $sanitized = str_replace(',', '.', trim($raw));
         if (!is_numeric($sanitized)) {
@@ -3054,8 +3055,8 @@ class DosenPenilaianSkripsiModel
         }
 
         $val = (float) $sanitized;
-        if ($val < 0) {
-            throw new RuntimeException("Nilai untuk {$studentName} pada \"{$componentName}\" tidak boleh bernilai negatif.");
+        if ($val < 0 || ($minNilai > 0 && $val < $minNilai)) {
+            throw new RuntimeException("Nilai untuk {$studentName} pada \"{$componentName}\" ({$val}) di bawah batas minimum ({$minNilai}).");
         }
         if ($maxNilai > 0 && $val > $maxNilai) {
             throw new RuntimeException("Nilai untuk {$studentName} pada \"{$componentName}\" ({$val}) melebihi batas maksimum ({$maxNilai}).");
