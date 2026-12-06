@@ -128,12 +128,16 @@ class S3
     /**
      * Buat pre-signed URL untuk unduh sementara
      */
-    public static function getPresignedUrl(string $key, string $expires = '+1 hour'): string
+    public static function getPresignedUrl(string $key, string $expires = '+1 hour', bool $asAttachment = true): string
     {
-        $cmd = self::client()->getCommand('GetObject', [
+        $params = [
             'Bucket' => self::bucket(),
             'Key'    => ltrim($key, '/'),
-        ]);
+        ];
+        if ($asAttachment) {
+            $params['ResponseContentDisposition'] = 'attachment';
+        }
+        $cmd = self::client()->getCommand('GetObject', $params);
         
         $request = self::client()->createPresignedRequest($cmd, $expires);
         return (string)$request->getUri();
