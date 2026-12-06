@@ -84,7 +84,9 @@ class AuditTrailModel
                        set_config('app.ip_address', ?, false),
                        set_config('app.user_agent', ?, false),
                        set_config('app.request_method', ?, false),
-                       set_config('app.request_url', ?, false)
+                       set_config('app.request_url', ?, false),
+                       set_config('app.audit_disabled', 'false', false),
+                       set_config('app.audit_description', '', false)
             ");
             $stmt->execute([$userId, $ipAddress, $userAgent, $method, $url]);
         } catch (Throwable $e) {

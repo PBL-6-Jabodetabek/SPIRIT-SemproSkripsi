@@ -98,6 +98,7 @@ class Mailer
                 : $appUrl . '/' . ltrim($targetPath, '/');
         }
         $safeActionUrl = htmlspecialchars($actionUrl, ENT_QUOTES, 'UTF-8');
+        $safeLogoUrl = htmlspecialchars($appUrl . '/assets/img/logo.png', ENT_QUOTES, 'UTF-8');
 
         $hariList = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
         $bulanList = [
@@ -140,7 +141,7 @@ class Mailer
         <table cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 16px;">
           <tr>
             <td style="vertical-align: middle;">
-              <img src="https://spirit.jabodetabek-pnj.web.id/assets/img/logo.png" alt="Logo" height="32" style="display: block; border: 0; height: 32px; width: auto;">
+              <img src="{$safeLogoUrl}" alt="Logo" height="32" style="display: block; border: 0; height: 32px; width: auto;">
             </td>
             <td style="vertical-align: middle; padding-left: 10px;">
               <span style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #2563eb;">

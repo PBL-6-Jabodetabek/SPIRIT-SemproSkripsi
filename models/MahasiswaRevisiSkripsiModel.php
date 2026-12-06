@@ -530,6 +530,7 @@ class MahasiswaRevisiSkripsiModel
             $rejectedExaminerDosenIds = [];
             $rejectedPembimbingDosenId = null;
             $initialExaminerDosenIds = [];
+            $resubmitFallbackDosenIds = [];
             foreach ($panel as $member) {
                 $dosenId = (string) $member['dosen_id'];
                 if (!Uuid::isValid($dosenId)) {
@@ -554,12 +555,14 @@ class MahasiswaRevisiSkripsiModel
                     }
                     $revisiId = (string) $existing['id'];
                     $updStmt->execute([$catatan, $revisiId]);
+                    $resubmitFallbackDosenIds[] = $dosenId;
                 } else {
                     if (!empty($member['is_examiner'])) {
                         $initialExaminerDosenIds[] = $dosenId;
                     }
                     $revisiId = Uuid::uuid4()->toString();
                     $insStmt->execute([$revisiId, $dosenId, $tugasAkhirId, $catatan]);
+                    $resubmitFallbackDosenIds[] = $dosenId;
                 }
                 $affectedIds[] = $revisiId;
             }
@@ -629,6 +632,28 @@ class MahasiswaRevisiSkripsiModel
                         'revisi_skripsi',
                         'revisi_skripsi',
                         $pRecipients,
+                        $catatan
+                    );
+                }
+
+                // Fallback: kirim notifikasi ke seluruh slot yang ter-update/ter-insert jika tidak ada slot berstatus ditolak
+                if (empty($rejectedExaminerDosenIds) && $rejectedPembimbingDosenId === null && !empty($resubmitFallbackDosenIds)) {
+                    $fallbackRecipients = [];
+                    foreach (array_unique($resubmitFallbackDosenIds) as $fDosenId) {
+                        $dInfo = LogTugasAkhirModel::getDosenById($this->db, (string) $fDosenId);
+                        if ($dInfo !== null && !empty($dInfo['user_id'])) {
+                            $fallbackRecipients[] = ['user_id' => (string) $dInfo['user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/revisi'];
+                        }
+                    }
+                    LogTugasAkhirModel::notify(
+                        $this->db,
+                        $tugasAkhirId,
+                        $userId,
+                        'skripsi',
+                        "{$mhsNama} memperbarui pengajuan revisi skripsi",
+                        'revisi_skripsi',
+                        'revisi_skripsi',
+                        $fallbackRecipients,
                         $catatan
                     );
                 }
