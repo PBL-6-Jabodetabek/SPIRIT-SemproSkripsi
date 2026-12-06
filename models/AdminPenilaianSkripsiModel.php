@@ -1485,15 +1485,18 @@ class AdminPenilaianSkripsiModel
 
     private function fetchLatestDraftNote(string $tugasAkhirId, string $jadwalId): ?string
     {
+        $linkedIds = $this->dosenModel->getLinkedJadwalIds($jadwalId, [$tugasAkhirId]);
+        $ph = implode(',', array_fill(0, count($linkedIds), '?'));
         $stmt = $this->db->prepare("
             SELECT result_snapshot
             FROM jadwal
-            WHERE id = ?
-              AND tugas_akhir_id = ?
+            WHERE tugas_akhir_id = ?
+              AND id IN ($ph)
               AND deleted_at IS NULL
+            ORDER BY COALESCE(updated_at, created_at) DESC
             LIMIT 1
         ");
-        $stmt->execute([$jadwalId, $tugasAkhirId]);
+        $stmt->execute(array_merge([$tugasAkhirId], $linkedIds));
         $raw = $stmt->fetchColumn();
         if (!$raw) {
             return null;
@@ -1526,6 +1529,8 @@ class AdminPenilaianSkripsiModel
             'note'      => $note,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
+        $linkedIds = $this->dosenModel->getLinkedJadwalIds($jadwalId, [$tugasAkhirId]);
+        $ph = implode(',', array_fill(0, count($linkedIds), '?'));
         $updJadwal = $this->db->prepare("
             UPDATE jadwal
             SET result_snapshot = CASE
@@ -1534,9 +1539,9 @@ class AdminPenilaianSkripsiModel
                     ELSE CAST(? AS JSONB)
                 END,
                 updated_at = CURRENT_TIMESTAMP
-            WHERE id = ? AND tugas_akhir_id = ? AND deleted_at IS NULL
+            WHERE tugas_akhir_id = ? AND id IN ($ph) AND deleted_at IS NULL
         ");
-        $updJadwal->execute([$payload, $payload, $jadwalId, $tugasAkhirId]);
+        $updJadwal->execute(array_merge([$payload, $payload, $tugasAkhirId], $linkedIds));
 
         $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
         $recipients = [];
