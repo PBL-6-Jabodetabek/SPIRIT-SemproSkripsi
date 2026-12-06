@@ -458,10 +458,9 @@ class ProfileModel
                 ]);
 
                 // #17: Jika mahasiswa mengunggah/memperbarui sertifikat -> notifikasi ke Admin
-                $oldSertifikat = isset($current['sertifikat'])
-                    ? (is_array($current['sertifikat']) ? json_encode($current['sertifikat']) : (string) $current['sertifikat'])
-                    : null;
-                if (array_key_exists('sertifikat', $data) && $sertifikat !== null && $sertifikat !== $oldSertifikat) {
+                $oldNorm = $this->normalizeCertificatesForCompare($current['sertifikat'] ?? null);
+                $newNorm = $this->normalizeCertificatesForCompare($data['sertifikat'] ?? null);
+                if (array_key_exists('sertifikat', $data) && !empty($newNorm) && $newNorm !== $oldNorm) {
                     $taStmt = $this->db->prepare('SELECT id, status FROM tugas_akhir WHERE mahasiswa_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1');
                     $taStmt->execute([$existingMhsId]);
                     $taRow = $taStmt->fetch(PDO::FETCH_ASSOC);
@@ -493,5 +492,31 @@ class ProfileModel
             }
             throw $e;
         }
+    }
+
+    /**
+     * Normalisasi daftar sertifikat dengan membuang field ephemeral (mis. presigned URL) sebelum dibandingkan.
+     */
+    private function normalizeCertificatesForCompare(mixed $raw): array
+    {
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $items = is_array($decoded) ? $decoded : [];
+        } elseif (is_array($raw)) {
+            $items = $raw;
+        } else {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            unset($item['url']);
+            ksort($item);
+            $normalized[] = $item;
+        }
+        return $normalized;
     }
 }

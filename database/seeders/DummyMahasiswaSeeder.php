@@ -4,6 +4,7 @@ if (!class_exists('Seeder')) {
     require_once dirname(__DIR__, 2) . '/tools/make-seeder.php';
 }
 
+require_once dirname(__DIR__, 2) . '/core/Env.php';
 require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -18,6 +19,10 @@ class DummyMahasiswaSeeder extends Seeder
      */
     public function run(PDO $pdo): void
     {
+        if (strtolower(trim((string) env('APP_ENV', 'production'))) !== 'local') {
+            throw new RuntimeException('DummyMahasiswaSeeder hanya dapat dijalankan pada APP_ENV=local.');
+        }
+
         $passwordHash = password_hash('User#123', PASSWORD_BCRYPT);
 
         $mahasiswas = [

@@ -35,6 +35,17 @@ class DosenHasilPenilaianSkripsi
             return [];
         }
 
+        $search = trim((string) ($filters['q'] ?? ''));
+        $params = [$dosenId, $dosenId, $dosenId, $dosenId, $dosenId];
+        $searchSql = '';
+        if ($search !== '') {
+            $kw = '%' . $search . '%';
+            $searchSql = ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ? OR ta.judul ILIKE ?)';
+            $params[] = $kw;
+            $params[] = $kw;
+            $params[] = $kw;
+        }
+
         $sql = "
             SELECT
                 ta.id AS tugas_akhir_id,
@@ -100,19 +111,21 @@ class DosenHasilPenilaianSkripsi
                   OR j.tanggal IS NOT NULL
                   OR ta.status IN ('sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus')
               )
+              {$searchSql}
             ORDER BY j.tanggal DESC NULLS LAST, m.nama_lengkap ASC
+            LIMIT 500
         ";
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([$dosenId, $dosenId, $dosenId, $dosenId, $dosenId]);
+        $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-        $search = strtolower(trim((string) ($filters['q'] ?? '')));
+        $search = '';
         $statusFilter = trim((string) ($filters['status'] ?? ''));
         $kategoriFilter = strtolower(trim((string) ($filters['kategori'] ?? '')));
 
         $items = [];
         foreach ($rows as $row) {
-            $isPembimbing = !empty($row['is_pembimbing']);
+            $isPembimbing = filter_var($row['is_pembimbing'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $peranPengujiRaw = trim((string) ($row['peran_penguji'] ?? ''));
             $isPenguji = $peranPengujiRaw !== '' && strtolower($peranPengujiRaw) !== 'pembimbing';
 
@@ -215,11 +228,24 @@ class DosenHasilPenilaianSkripsi
                 ) AS peran_penguji
             FROM tugas_akhir ta
             WHERE ta.id = ? AND ta.deleted_at IS NULL
+              AND (
+                  ta.dosen_pembimbing_id = ?
+                  OR EXISTS (
+                      SELECT 1 FROM pembimbing pb
+                      WHERE pb.mahasiswa_id = ta.mahasiswa_id AND pb.dosen_id = ? AND pb.deleted_at IS NULL
+                  )
+                  OR EXISTS (
+                      SELECT 1 FROM penguji pg2
+                      WHERE pg2.tugas_akhir_id = ta.id AND pg2.kategori = 'skripsi' AND pg2.dosen_id = ? AND pg2.deleted_at IS NULL
+                  )
+              )
             LIMIT 1
         ");
-        $check->execute([$dosenId, $dosenId, $dosenId, $taId]);
+        $check->execute([$dosenId, $dosenId, $dosenId, $taId, $dosenId, $dosenId, $dosenId]);
         $rel = $check->fetch(PDO::FETCH_ASSOC);
-        if (!$rel || (empty($rel['is_pembimbing']) && empty($rel['peran_penguji']))) {
+        $isPembimbing = $rel ? filter_var($rel['is_pembimbing'] ?? false, FILTER_VALIDATE_BOOLEAN) : false;
+        $peranRaw = $rel ? trim((string) ($rel['peran_penguji'] ?? '')) : '';
+        if (!$rel || (!$isPembimbing && $peranRaw === '')) {
             return null;
         }
 
@@ -228,8 +254,6 @@ class DosenHasilPenilaianSkripsi
             return null;
         }
 
-        $isPembimbing = !empty($rel['is_pembimbing']);
-        $peranRaw = trim((string) ($rel['peran_penguji'] ?? ''));
         $isPenguji = $peranRaw !== '' && strtolower($peranRaw) !== 'pembimbing';
 
         $roles = [];

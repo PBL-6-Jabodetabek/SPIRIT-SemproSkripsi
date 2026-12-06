@@ -85,7 +85,11 @@ foreach ($members as $mCheck) {
         <?php
         $memberTaId = (string) ($member['tugas_akhir_id'] ?? '');
         $assessorsSum = (float) ($member['assessors_sum'] ?? 0);
-        $assessorsAvg = (float) ($member['assessors_average'] ?? round($assessorsSum / 4, 2));
+        $nrpVal = (float) ($member['nrp'] ?? 0);
+        $nrbVal = (float) ($member['nrb'] ?? 0);
+        $nsVal = (float) ($member['ns'] ?? ($member['assessors_average'] ?? round($assessorsSum / 4, 2)));
+        $angkaMutu = (float) ($member['angka_mutu'] ?? 0);
+        $hurufMutu = (string) ($member['huruf_mutu'] ?? '-');
         $meetsMin = !empty($member['meets_minimum']);
         $draftSent = !empty($member['draft_sent']);
         $studentConfirmed = !empty($member['student_confirmed']);
@@ -101,11 +105,12 @@ foreach ($members as $mCheck) {
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-right">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Akumulasi 4 Penilai</p>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nilai Sidang (NS = (NRB + 2&times;NRP) / 3)</p>
                         <p class="text-xl font-extrabold tabular-nums <?= $meetsMin ? 'text-emerald-700' : 'text-red-700' ?>">
-                            <?= $escape($formatNumber($assessorsSum)) ?>
-                            <span class="text-xs font-semibold text-slate-500">(Rata-rata: <?= $escape($formatNumber($assessorsAvg)) ?>)</span>
+                            <?= $escape($formatNumber($nsVal)) ?> / 100
+                            <span class="text-xs font-semibold text-slate-600">· Mutu: <?= $escape($hurufMutu) ?> (<?= $escape($formatNumber($angkaMutu)) ?>)</span>
                         </p>
+                        <p class="text-xs text-slate-500">NRP: <?= $escape($formatNumber($nrpVal)) ?> · NRB: <?= $escape($formatNumber($nrbVal)) ?></p>
                     </div>
                     <div class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-right">
                         <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">NRP / NRB / NS</p>

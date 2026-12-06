@@ -412,7 +412,10 @@ $initials = static function (string $name): string {
                     <p class="text-xs text-slate-600">Status Kelulusan: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
                     <p class="text-xs text-slate-600">Jadwal: <strong class="text-slate-800"><?= $escape(($result['date'] ?? '-') . ' · ' . ($result['time'] ?? '-')) ?></strong></p>
                     <p class="text-xs text-slate-600">Lokasi: <strong class="text-slate-800"><?= $escape($result['location'] ?? '-') ?></strong></p>
-                    <?php if (isset($result['total_sum_4_assessors'])): ?>
+                    <?php if (isset($result['ns'])): ?>
+                        <p class="text-xs text-slate-600">Nilai Sidang (NS): <strong class="text-slate-800"><?= $escape($result['ns']) ?> / 100</strong><?php if (isset($result['nrp'], $result['nrb'])): ?> (NRB: <?= $escape($result['nrb']) ?> · NRP: <?= $escape($result['nrp']) ?>)<?php endif; ?></p>
+                        <p class="text-xs text-slate-600">Huruf &amp; Angka Mutu: <strong class="text-slate-800"><?= $escape($result['huruf_mutu'] ?? '-') ?> (<?= $escape($result['angka_mutu'] ?? '-') ?>)</strong></p>
+                    <?php elseif (isset($result['total_sum_4_assessors'])): ?>
                         <p class="text-xs text-slate-600">Rincian Nilai: <strong class="text-slate-800">Jumlah <?= $escape($result['total_sum_4_assessors']) ?> ÷ 4 = <?= $totalScore ?> / 100</strong></p>
                     <?php else: ?>
                         <p class="text-xs text-slate-600">Nilai Akhir: <strong class="text-slate-800"><?= $totalScore ?> / 100</strong></p>

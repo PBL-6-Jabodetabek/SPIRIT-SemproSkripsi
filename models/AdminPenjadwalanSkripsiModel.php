@@ -281,10 +281,11 @@ class AdminPenjadwalanSkripsiModel
             LEFT JOIN tahun_akademik tak ON tak.id = j.tahun_akademik_id AND tak.deleted_at IS NULL
             LEFT JOIN lokasi l ON l.id = j.lokasi_id AND l.deleted_at IS NULL
             WHERE j.id = ?
+              AND j.type = ?
               AND j.deleted_at IS NULL
             LIMIT 1
         ");
-        $stmt->execute([$id]);
+        $stmt->execute([$id, self::TYPE]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$row) {
@@ -443,8 +444,7 @@ class AdminPenjadwalanSkripsiModel
             return false;
         }
 
-        $taId = (string) ($data['tugas_akhir_id'] ?? '');
-        $type = (string) ($data['type'] ?? self::TYPE);
+        $type = self::TYPE;
         $tanggal = (string) ($data['tanggal'] ?? '');
         $waktuMulai = (string) ($data['waktu_mulai'] ?? '');
         $waktuSelesai = (string) ($data['waktu_selesai'] ?? '');
@@ -458,10 +458,10 @@ class AdminPenjadwalanSkripsiModel
             $lokasiId = $this->resolveLocationId($data);
             $curStmt = $this->db->prepare('
                 SELECT * FROM jadwal
-                WHERE id = ? AND deleted_at IS NULL
+                WHERE id = ? AND type = ? AND deleted_at IS NULL
                 FOR UPDATE
             ');
-            $curStmt->execute([$id]);
+            $curStmt->execute([$id, self::TYPE]);
             $current = $curStmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$current) {
@@ -471,6 +471,7 @@ class AdminPenjadwalanSkripsiModel
                 return false;
             }
 
+            $taId = (string) $current['tugas_akhir_id'];
             $ta = $this->validateEntitiesAndConflicts(
                 $taId,
                 $lokasiId,
@@ -568,10 +569,10 @@ class AdminPenjadwalanSkripsiModel
                 SELECT j.*, ta.status AS ta_status
                 FROM jadwal j
                 LEFT JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id
-                WHERE j.id = ? AND j.deleted_at IS NULL
+                WHERE j.id = ? AND j.type = ? AND j.deleted_at IS NULL
                 FOR UPDATE OF j
             ');
-            $curStmt->execute([$id]);
+            $curStmt->execute([$id, self::TYPE]);
             $current = $curStmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$current) {
@@ -1013,18 +1014,6 @@ class AdminPenjadwalanSkripsiModel
         string $waktuSelesai,
         ?string $excludeJadwalId = null
     ): void {
-        $dosenIds = array_values(array_unique(array_filter(
-            array_merge(
-                $this->getAdvisorIdsForTugasAkhir($taId),
-                $this->getScheduleExaminerIds($taId, $type)
-            ),
-            static fn ($v): bool => trim((string) $v) !== ''
-        )));
-
-        if (empty($dosenIds)) {
-            return;
-        }
-
         $kelompokStmt = $this->db->prepare('
             SELECT m.kelompok_id
             FROM tugas_akhir ta
@@ -1034,6 +1023,40 @@ class AdminPenjadwalanSkripsiModel
         ');
         $kelompokStmt->execute([$taId]);
         $kelompokId = $kelompokStmt->fetchColumn();
+
+        $groupTaIds = [$taId];
+        if (!empty($kelompokId)) {
+            $grpStmt = $this->db->prepare('
+                SELECT ta.id
+                FROM tugas_akhir ta
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                WHERE m.kelompok_id = ? AND ta.deleted_at IS NULL
+            ');
+            $grpStmt->execute([$kelompokId]);
+            $fetchedTaIds = $grpStmt->fetchAll(PDO::FETCH_COLUMN) ?: [];
+            if (!empty($fetchedTaIds)) {
+                $groupTaIds = array_values(array_unique(array_merge([$taId], $fetchedTaIds)));
+            }
+        }
+
+        $collectedDosenIds = [];
+        foreach ($groupTaIds as $memberTaId) {
+            foreach ($this->getAdvisorIdsForTugasAkhir((string) $memberTaId) as $dId) {
+                $collectedDosenIds[] = $dId;
+            }
+            foreach ($this->getScheduleExaminerIds((string) $memberTaId, $type) as $dId) {
+                $collectedDosenIds[] = $dId;
+            }
+        }
+
+        $dosenIds = array_values(array_unique(array_filter(
+            $collectedDosenIds,
+            static fn ($v): bool => trim((string) $v) !== ''
+        )));
+
+        if (empty($dosenIds)) {
+            return;
+        }
 
         $placeholders = implode(', ', array_fill(0, count($dosenIds), '?'));
         $params = array_merge($dosenIds, [$tanggal, $waktuSelesai, $waktuMulai]);

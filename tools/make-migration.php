@@ -123,7 +123,7 @@ function runFresh(PDO $pdo, string $dir): void
     if (!function_exists('env')) {
         require_once dirname(__DIR__) . '/core/Env.php';
     }
-    if (strtolower(trim((string) env('APP_ENV', 'local'))) === 'production') {
+    if (strtolower(trim((string) env('APP_ENV', 'production'))) === 'production') {
         fwrite(STDERR, "\n\t[ERROR] Perintah migrate:fresh diblokir saat APP_ENV=production.\n\n");
         exit(1);
     }

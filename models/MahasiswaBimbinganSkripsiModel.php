@@ -309,9 +309,9 @@ class MahasiswaBimbinganSkripsiModel
 
         $params[] = $id;
 
-        $sql = 'UPDATE bimbingan SET ' . implode(', ', $fields) . ' WHERE id = ? AND deleted_at IS NULL';
+        $sql = "UPDATE bimbingan SET " . implode(', ', $fields) . " WHERE id = ? AND status <> 'diterima' AND deleted_at IS NULL";
         $stmt = $this->db->prepare($sql);
-        return $stmt->execute($params);
+        return $stmt->execute($params) && $stmt->rowCount() === 1;
     }
 
     /**
@@ -323,8 +323,8 @@ class MahasiswaBimbinganSkripsiModel
             return false;
         }
 
-        $stmt = $this->db->prepare("UPDATE bimbingan SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL");
-        return $stmt->execute([$id]);
+        $stmt = $this->db->prepare("UPDATE bimbingan SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending' AND deleted_at IS NULL");
+        return $stmt->execute([$id]) && $stmt->rowCount() === 1;
     }
 
     /**

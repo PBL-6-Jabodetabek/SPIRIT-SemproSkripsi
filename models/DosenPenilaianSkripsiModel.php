@@ -279,7 +279,8 @@ class DosenPenilaianSkripsiModel
                     }
 
                     $aAllFilled = count($components) > 0 && $aFilledCount === count($components);
-                    $aTotal = $this->calculateWeightedScore($components, $aScores);
+                    $aBreakdown = $this->calculateNaNbTotal($components, $aScores);
+                    $aTotal = $aBreakdown['total'];
                     $assessorsSum += $aTotal;
                     if (!$aAllFilled) {
                         $allAssessorsFilled = false;
@@ -291,6 +292,8 @@ class DosenPenilaianSkripsiModel
                         'peran'          => (string) $assessor['peran'],
                         'role_key'       => (string) $assessor['role_key'],
                         'is_chair'       => !empty($assessor['is_chair']),
+                        'na'             => $aBreakdown['na'],
+                        'nb'             => $aBreakdown['nb'],
                         'total_score'    => round($aTotal, 2),
                         'all_filled'     => $aAllFilled,
                         'filled_count'   => $aFilledCount,
@@ -308,6 +311,12 @@ class DosenPenilaianSkripsiModel
                 $assessorsAverage = round($assessorsSum / 4, 2);
             }
 
+            $panelAgg = $this->calculatePanelAggregation($assessorBreakdowns);
+            $nrpScore = $panelAgg['nrp'];
+            $nrbScore = $panelAgg['nrb'];
+            $nsScore  = $panelAgg['ns'];
+            $mutuInfo = $panelAgg['mutu'];
+
             $filledCount = 0;
             foreach ($components as $component) {
                 $compId = (string) $component['id'];
@@ -315,11 +324,12 @@ class DosenPenilaianSkripsiModel
                     $filledCount++;
                 }
             }
-            $totalScore = $this->calculateWeightedScore($components, $scores);
+            $ownBreakdown = $this->calculateNaNbTotal($components, $scores);
+            $totalScore = $ownBreakdown['total'];
             $allFilled = count($components) > 0 && $filledCount === count($components);
 
             if ($statusHasil === null && $isClosed && $allFilled) {
-                $statusHasil = $assessorsSum >= $minimumScore ? 'Diterima' : 'Tidak Diterima';
+                $statusHasil = $nsScore >= $minimumScore ? 'Diterima' : 'Tidak Diterima';
                 if ($statusHasil === 'Tidak Diterima') {
                     $minBimbinganBaru = $bimbinganSebelum + 1;
                 }
@@ -340,7 +350,7 @@ class DosenPenilaianSkripsiModel
 
             $studentConfirmed = $confirmInfo !== null;
             $confirmationAction = $confirmInfo !== null ? (string) ($confirmInfo['action'] ?? '') : '';
-            $effectiveTotalForMin = $allAssessorsFilled ? $assessorsSum : $totalScore;
+            $effectiveTotalForMin = $allAssessorsFilled ? $nsScore : $totalScore;
             $meetsMinimum = $effectiveTotalForMin >= $minimumScore;
             if ($meetsMinimum) {
                 $hasPassingMember = true;
@@ -362,10 +372,17 @@ class DosenPenilaianSkripsiModel
                 'hidden_score_components'  => [],
                 'revision'                 => $revision,
                 'revision_hidden_by_delay' => false,
+                'na'                       => $ownBreakdown['na'],
+                'nb'                       => $ownBreakdown['nb'],
                 'total_score'              => $totalScore,
                 'assessors'                => $assessorBreakdowns,
                 'assessors_sum'            => $assessorsSum,
                 'assessors_average'        => $assessorsAverage,
+                'nrp'                      => $nrpScore,
+                'nrb'                      => $nrbScore,
+                'ns'                       => $nsScore,
+                'angka_mutu'               => $mutuInfo['angka'],
+                'huruf_mutu'               => $mutuInfo['huruf'],
                 'all_assessors_filled'     => $allAssessorsFilled && count($memberPanelAssessors) >= 4,
                 'filled_count'             => $filledCount,
                 'component_count'          => count($components),
@@ -571,6 +588,9 @@ class DosenPenilaianSkripsiModel
                 throw new RuntimeException('Jadwal sidang skripsi tidak ditemukan.', 404);
             }
 
+            $memberRows = $this->fetchSessionMembers($schedule, $jadwalId, false);
+            $assessorInfo = $this->assertPanelAssessor($schedule, $dosenId, $memberRows);
+
             $logs = $this->getSessionLogs($jadwalId, (string) $schedule['tugas_akhir_id']);
             if ($logs['closed_at'] !== null || !$this->toBool($schedule['jadwal_aktif'] ?? false)) {
                 throw new RuntimeException('Sesi sidang skripsi sudah ditutup sehingga penilaian tidak dapat diubah.');
@@ -578,9 +598,6 @@ class DosenPenilaianSkripsiModel
             if ($logs['started_at'] === null) {
                 throw new RuntimeException('Sesi sidang skripsi belum dimulai. Ketua Penguji harus memulai sesi terlebih dahulu sebelum mengisi penilaian.');
             }
-
-            $memberRows = $this->fetchSessionMembers($schedule, $jadwalId, false);
-            $assessorInfo = $this->assertPanelAssessor($schedule, $dosenId, $memberRows);
 
             $draftSentSnapshots = $this->getDraftSentSnapshotsByTask($jadwalId, array_column($memberRows, 'tugas_akhir_id'));
             foreach ($memberRows as $memberRow) {
@@ -626,10 +643,27 @@ class DosenPenilaianSkripsiModel
             foreach ($memberRows as $memberRow) {
                 $memberTaId = (string) $memberRow['tugas_akhir_id'];
                 $memberName = (string) $memberRow['nama_lengkap'];
+
+                $memberPanel = $this->fetchPanelAssessors($schedule, $memberTaId, $memberRow);
+                $memberAssessor = null;
+                foreach ($memberPanel as $pa) {
+                    if ((string) ($pa['dosen_id'] ?? '') === $dosenId) {
+                        $memberAssessor = $pa;
+                        break;
+                    }
+                }
+                if ($memberAssessor === null) {
+                    continue;
+                }
+
+                $memberRoleForDb = !empty($memberAssessor['is_chair'])
+                    ? 'ketua'
+                    : (($memberAssessor['role_key'] ?? '') === 'pembimbing' ? 'pembimbing' : 'anggota');
+
                 if ($chairDosenId !== null) {
                     $this->syncExaminersForMember($memberTaId, $examiners, $chairDosenId);
                 }
-                $myPengujiId = $this->ensurePengujiRowForDosen($memberTaId, $dosenId, $roleForDb);
+                $myPengujiId = $this->ensurePengujiRowForDosen($memberTaId, $dosenId, $memberRoleForDb);
 
                 $memberScores = is_array($scoresInput[$memberTaId] ?? null) ? $scoresInput[$memberTaId] : [];
                 $revisionNote = trim((string) ($revisionsInput[$memberTaId] ?? ''));
@@ -861,9 +895,10 @@ class DosenPenilaianSkripsiModel
                 }
 
                 $sumFourScores = round($sumFourScores, 2);
-                $finalAverageScore = round($sumFourScores / 4, 2);
+                $panelAgg = $this->calculatePanelAggregation($assessorSnapshots);
+                $finalAverageScore = $panelAgg['ns'];
 
-                if ($sumFourScores >= $minimumScore && !in_array($memberStatusTa, ['revisi_skripsi', 'lulus'], true)) {
+                if ($finalAverageScore >= $minimumScore && !in_array($memberStatusTa, ['revisi_skripsi', 'lulus'], true)) {
                     throw new RuntimeException(
                         "Mahasiswa {$memberName} belum mengonfirmasi draf hasil sidang. Kirim draf ke mahasiswa dari Halaman Draf dan tunggu konfirmasi Terima/Tolak sebelum menetapkan hasil akhir."
                     );
@@ -894,6 +929,11 @@ class DosenPenilaianSkripsiModel
                     'assessors'          => $assessorSnapshots,
                     'total_sum'          => $sumFourScores,
                     'total_score'        => $finalAverageScore,
+                    'nrp'                => $panelAgg['nrp'],
+                    'nrb'                => $panelAgg['nrb'],
+                    'ns'                 => $panelAgg['ns'],
+                    'angka_mutu'         => $panelAgg['mutu']['angka'],
+                    'huruf_mutu'         => $panelAgg['mutu']['huruf'],
                     'revisions'          => $revisionsList,
                     'revision_note'      => $combinedRevisionText,
                 ];
@@ -1003,6 +1043,11 @@ class DosenPenilaianSkripsiModel
                     'sk_status'                   => 'coming_soon',
                     'total_score'                 => $totalScore,
                     'total_sum_4_assessors'       => $item['total_sum'],
+                    'nrp'                         => $item['nrp'] ?? null,
+                    'nrb'                         => $item['nrb'] ?? null,
+                    'ns'                          => $item['ns'] ?? $totalScore,
+                    'angka_mutu'                  => $item['angka_mutu'] ?? self::calculateMutu((float) $totalScore)['angka'],
+                    'huruf_mutu'                  => $item['huruf_mutu'] ?? self::calculateMutu((float) $totalScore)['huruf'],
                     'assessor_count'              => 4,
                     'assessors'                   => $item['assessors'],
                     'minimum_score'               => $minimumScore,
@@ -1252,7 +1297,9 @@ class DosenPenilaianSkripsiModel
                 }
 
                 $sumFourScores = round($sumFourScores, 2);
-                if ($sumFourScores < $minimumScore) {
+                $panelAgg = $this->calculatePanelAggregation($assessorSnapshots);
+                $finalAverageScore = $panelAgg['ns'];
+                if ($finalAverageScore < $minimumScore) {
                     continue;
                 }
 
@@ -1262,8 +1309,6 @@ class DosenPenilaianSkripsiModel
                         "Keputusan draf (Lulus atau Lulus dengan Revisi) untuk mahasiswa {$memberName} wajib dipilih sebelum dikirim ke mahasiswa."
                     );
                 }
-
-                $finalAverageScore = round($sumFourScores / 4, 2);
                 $averagedScores = [];
                 foreach ($components as $comp) {
                     $cId = (string) $comp['id'];
@@ -1290,6 +1335,11 @@ class DosenPenilaianSkripsiModel
                     'keputusan_final'       => $rawDecision,
                     'total_score'           => $finalAverageScore,
                     'total_sum_4_assessors' => $sumFourScores,
+                    'nrp'                   => $panelAgg['nrp'],
+                    'nrb'                   => $panelAgg['nrb'],
+                    'ns'                    => $panelAgg['ns'],
+                    'angka_mutu'            => $panelAgg['mutu']['angka'],
+                    'huruf_mutu'            => $panelAgg['mutu']['huruf'],
                     'assessor_count'        => 4,
                     'assessors'             => $assessorSnapshots,
                     'minimum_score'         => $minimumScore,
@@ -1533,6 +1583,11 @@ class DosenPenilaianSkripsiModel
                 'scores'                => $scoresList,
                 'assessors'             => $snap !== null && is_array($snap['assessors'] ?? null) ? $snap['assessors'] : [],
                 'total_sum_4_assessors' => $snap !== null && isset($snap['total_sum_4_assessors']) ? (float) $snap['total_sum_4_assessors'] : null,
+                'nrp'                   => $snap !== null && isset($snap['nrp']) ? (float) $snap['nrp'] : null,
+                'nrb'                   => $snap !== null && isset($snap['nrb']) ? (float) $snap['nrb'] : null,
+                'ns'                    => $snap !== null && isset($snap['ns']) ? (float) $snap['ns'] : $totalScore,
+                'angka_mutu'            => $snap !== null && isset($snap['angka_mutu']) ? (float) $snap['angka_mutu'] : self::calculateMutu($totalScore)['angka'],
+                'huruf_mutu'            => $snap !== null && isset($snap['huruf_mutu']) ? (string) $snap['huruf_mutu'] : self::calculateMutu($totalScore)['huruf'],
                 'total'                 => $totalScore,
                 'minimum_score'         => $minSkripsi,
                 'max_score'             => $maxScore,
@@ -2228,20 +2283,32 @@ class DosenPenilaianSkripsiModel
         return 100.0;
     }
 
-    public function calculateWeightedScore(array $components, array $scoresByCompId): float
+    /**
+     * Hitung subtotal NA (Pengetahuan), NB (Keterampilan), dan NILAI TOTAL = NA + NB (0-100).
+     * Mendukung rubrik langsung (sum max_nilai <= 100) maupun rubrik bobot pecahan lama.
+     *
+     * @return array{na: float, nb: float, total: float}
+     */
+    public function calculateNaNbTotal(array $components, array $scoresByCompId): array
     {
         if (empty($components)) {
-            return 0.0;
+            return ['na' => 0.0, 'nb' => 0.0, 'total' => 0.0];
         }
 
+        $sumMax = 0.0;
         $totalRawBobot = 0.0;
         foreach ($components as $comp) {
+            $sumMax += (float) ($comp['max_nilai'] ?? 100);
             $totalRawBobot += (float) ($comp['bobot'] ?? 0);
         }
 
+        $isDirectAdditive = $sumMax > 0 && $sumMax <= 100.01;
+        $na = 0.0;
+        $nb = 0.0;
         $total = 0.0;
         $compCount = count($components);
-        foreach ($components as $comp) {
+
+        foreach ($components as $idx => $comp) {
             $compId = (string) $comp['id'];
             if (!isset($scoresByCompId[$compId]) || $scoresByCompId[$compId] === '') {
                 continue;
@@ -2251,21 +2318,124 @@ class DosenPenilaianSkripsiModel
             if ($maxVal <= 0) {
                 $maxVal = 100.0;
             }
+            $sanitizedVal = min(max($val, 0.0), $maxVal);
 
-            $rawBobot = (float) ($comp['bobot'] ?? 0);
-            if ($totalRawBobot > 1.000001) {
-                $weight = $rawBobot;
-            } elseif ($rawBobot > 0) {
-                $weight = $rawBobot * 100.0;
+            if ($isDirectAdditive) {
+                $contrib = $sanitizedVal;
             } else {
-                $weight = 100.0 / max(1, $compCount);
+                $rawBobot = (float) ($comp['bobot'] ?? 0);
+                if ($totalRawBobot > 1.000001) {
+                    $weight = $rawBobot;
+                } elseif ($rawBobot > 0) {
+                    $weight = $rawBobot * 100.0;
+                } else {
+                    $weight = 100.0 / max(1, $compCount);
+                }
+                $contrib = ($sanitizedVal / $maxVal) * $weight;
             }
 
-            $sanitizedVal = min(max($val, 0.0), $maxVal);
-            $total += ($sanitizedVal / $maxVal) * $weight;
+            $paramLabel = strtolower(trim((string) ($comp['parameter_uji'] ?? '')));
+            $nameLabel = strtolower(trim((string) ($comp['nama'] ?? '')));
+            if (
+                str_contains($paramLabel, 'pengetahuan')
+                || str_starts_with($paramLabel, 'a')
+                || str_starts_with($nameLabel, 'a')
+            ) {
+                $na += $contrib;
+            } else {
+                $nb += $contrib;
+            }
+            $total += $contrib;
         }
 
-        return round($total, 2);
+        return [
+            'na'    => round($na, 2),
+            'nb'    => round($nb, 2),
+            'total' => round($total, 2),
+        ];
+    }
+
+    /**
+     * Agregasi resmi Sidang Skripsi:
+     * NRP = rata-rata 3 Penguji, NRB = rata-rata Pembimbing, NS = (NRB + 2 * NRP) / 3 (skala 0-100).
+     *
+     * @return array{nrp: float, nrb: float, ns: float, sum_4: float, mutu: array{huruf: string, angka: float}}
+     */
+    public function calculatePanelAggregation(array $assessorBreakdowns): array
+    {
+        $examinerScores = [];
+        $advisorScores = [];
+        $sumAll = 0.0;
+
+        foreach ($assessorBreakdowns as $a) {
+            $score = (float) ($a['total_score'] ?? 0);
+            $sumAll += $score;
+            $roleKey = strtolower(trim((string) ($a['role_key'] ?? '')));
+            $peran = strtolower(trim((string) ($a['peran'] ?? '')));
+            if ($roleKey === 'pembimbing' || str_contains($peran, 'pembimbing')) {
+                $advisorScores[] = $score;
+            } else {
+                $examinerScores[] = $score;
+            }
+        }
+
+        $nrp = !empty($examinerScores) ? round(array_sum($examinerScores) / count($examinerScores), 2) : 0.0;
+        $nrb = !empty($advisorScores) ? round(array_sum($advisorScores) / count($advisorScores), 2) : 0.0;
+
+        if (!empty($examinerScores) && !empty($advisorScores)) {
+            $ns = round(($nrb + (2.0 * $nrp)) / 3.0, 2);
+        } elseif (!empty($examinerScores)) {
+            $ns = $nrp;
+        } else {
+            $ns = $nrb;
+        }
+
+        return [
+            'nrp'   => $nrp,
+            'nrb'   => $nrb,
+            'ns'    => $ns,
+            'sum_4' => round($sumAll, 2),
+            'mutu'  => self::calculateMutu($ns),
+        ];
+    }
+
+    /**
+     * Konversi Nilai Sidang (NS, 0-100) ke Huruf Mutu & Angka Mutu.
+     *
+     * @return array{huruf: string, angka: float}
+     */
+    public static function calculateMutu(float $ns): array
+    {
+        if ($ns >= 81.0) {
+            return ['huruf' => 'A', 'angka' => 4.0];
+        }
+        if ($ns >= 76.0) {
+            return ['huruf' => 'A-', 'angka' => 3.7];
+        }
+        if ($ns >= 72.0) {
+            return ['huruf' => 'B+', 'angka' => 3.3];
+        }
+        if ($ns >= 68.0) {
+            return ['huruf' => 'B', 'angka' => 3.0];
+        }
+        if ($ns >= 64.0) {
+            return ['huruf' => 'B-', 'angka' => 2.7];
+        }
+        if ($ns >= 60.0) {
+            return ['huruf' => 'C+', 'angka' => 2.3];
+        }
+        if ($ns >= 56.0) {
+            return ['huruf' => 'C', 'angka' => 2.0];
+        }
+        if ($ns >= 41.0) {
+            return ['huruf' => 'D', 'angka' => 1.0];
+        }
+        return ['huruf' => 'E', 'angka' => 0.0];
+    }
+
+    public function calculateWeightedScore(array $components, array $scoresByCompId): float
+    {
+        return $this->calculateNaNbTotal($components, $scoresByCompId)['total'];
     }
 
     public function isChairRole(string $peran): bool
@@ -2684,15 +2854,18 @@ class DosenPenilaianSkripsiModel
             return null;
         }
 
+        $linkedIds = $this->getLinkedJadwalIds($jadwalId, [$tugasAkhirId]);
+        $ph = implode(',', array_fill(0, count($linkedIds), '?'));
         $stmt = $this->db->prepare("
             SELECT result_snapshot, updated_at
             FROM jadwal
-            WHERE id = ?
-              AND tugas_akhir_id = ?
+            WHERE tugas_akhir_id = ?
+              AND id IN ($ph)
               AND deleted_at IS NULL
+            ORDER BY COALESCE(updated_at, created_at) DESC
             LIMIT 1
         ");
-        $stmt->execute([$jadwalId, $tugasAkhirId]);
+        $stmt->execute(array_merge([$tugasAkhirId], $linkedIds));
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$row || empty($row['result_snapshot'])) {
             return null;
@@ -2750,6 +2923,8 @@ class DosenPenilaianSkripsiModel
         $payload = json_encode($noteObj, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         $dosenKey = ($dosenId !== null && $dosenId !== '') ? $dosenId : '_default';
+        $linkedIds = $this->getLinkedJadwalIds($jadwalId, [$tugasAkhirId]);
+        $ph = implode(',', array_fill(0, count($linkedIds), '?'));
         $updJadwal = $this->db->prepare("
             UPDATE jadwal
             SET result_snapshot = jsonb_set(
@@ -2764,15 +2939,12 @@ class DosenPenilaianSkripsiModel
                     true
                 ),
                 updated_at = CURRENT_TIMESTAMP
-            WHERE id = ? AND tugas_akhir_id = ? AND deleted_at IS NULL
+            WHERE tugas_akhir_id = ? AND id IN ($ph) AND deleted_at IS NULL
         ");
-        $updJadwal->execute([$dosenKey, $payload, $jadwalId, $tugasAkhirId]);
+        $updJadwal->execute(array_merge([$dosenKey, $payload, $tugasAkhirId], $linkedIds));
 
         $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
         $recipients = [];
-        if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
-            $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/nilai'];
-        }
         if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
             $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penilaian'];
         }

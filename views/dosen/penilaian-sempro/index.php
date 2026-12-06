@@ -219,40 +219,42 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                         <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
                             <h3 id="rubric-heading-<?= $memberIndex ?>" class="text-base font-bold text-slate-800">Form Penilaian &amp; Rubrik</h3>
                             <p class="mt-1 text-sm text-slate-500">
-                                Nilai akhir = Σ (Skor × Bobot) dari <?= count($components) ?> komponen. Skor 1–5, total bobot <?= $escape($formatNumber(array_sum(array_map(static fn($c) => (float) ($c['bobot'] ?? 0), $components)))) ?>, maksimum <?= $escape($formatNumber($maxScore)) ?>.
+                                Rumus: <strong>Nilai = Skor &times; Bobot</strong>; <strong>Total Nilai = <?= implode(' + ', array_map(static fn ($i): string => 'N' . ($i + 1), array_keys($components))) ?></strong> (Total Bobot <?= $escape($formatNumber(array_sum(array_map(static fn($c) => (float) ($c['bobot'] ?? 0), $components)))) ?>, Maksimum <?= $escape($formatNumber($maxScore)) ?>).
                             </p>
                         </div>
                         <div class="divide-y divide-slate-100">
                             <?php foreach ($components as $componentIndex => $component): ?>
                                 <?php
                                 $componentId = (string) ($component['id'] ?? $componentIndex);
-                                $componentMax = (int) ($component['max_nilai'] ?? 100);
+                                $componentBobot = (float) ($component['effective_bobot'] ?? ($component['bobot'] ?? 0));
                                 $isHiddenByDelay = !empty($hiddenComponents[$componentId]);
                                 $scoreVal = $isHiddenByDelay ? '' : (string) ($memberScores[$componentId] ?? '');
+                                $selectedScale = $scoreVal !== '' ? (int) round((float) $scoreVal) : 0;
                                 ?>
                                 <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                                     <div class="min-w-0 flex-1">
                                         <div class="flex items-center gap-2">
-                                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600"><?= $componentIndex + 1 ?></span>
+                                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">N<?= $componentIndex + 1 ?></span>
                                             <h4 class="text-sm font-semibold text-slate-800"><?= $escape($component['nama'] ?? $component['name'] ?? '-') ?></h4>
                                         </div>
-                                        <p class="mt-1 pl-9 text-xs text-slate-500">Bobot komponen: <?= $escape($formatNumber((float) ($component['bobot'] ?? 0))) ?> · Skor 1–5 · Nilai = Skor × Bobot</p>
+                                        <p class="mt-1 pl-9 text-xs text-slate-500">Bobot: <?= $escape($formatNumber($componentBobot)) ?> · Skala Skor 1–5 (Maks: <?= $escape($formatNumber(5 * $componentBobot)) ?>)</p>
                                     </div>
-                                    <div class="w-full sm:w-40">
+                                    <div class="w-full sm:w-44">
                                         <label for="score-<?= $memberIndex ?>-<?= $escape($componentId) ?>" class="mb-1 block text-xs font-semibold text-slate-600">Skor (1–5)</label>
-                                        <input
+                                        <select
                                             id="score-<?= $memberIndex ?>-<?= $escape($componentId) ?>"
                                             name="scores[<?= $escape($memberTaId) ?>][<?= $escape($componentId) ?>]"
-                                            type="number"
-                                            min="1"
-                                            max="5"
-                                            step="1"
-                                            inputmode="numeric"
-                                            placeholder="<?= $isHiddenByDelay ? 'Sinkronisasi...' : '1–5' ?>"
-                                            value="<?= $escape($scoreVal) ?>"
+                                            data-searchable="false"
                                             class="<?= $inputClass ?>"
                                             <?= $canEdit ? '' : 'disabled' ?>
                                         >
+                                            <option value=""><?= $isHiddenByDelay ? 'Sinkronisasi...' : 'Pilih skor (1–5)' ?></option>
+                                            <?php for ($scale = 1; $scale <= 5; $scale++): ?>
+                                                <option value="<?= $scale ?>" <?= $selectedScale === $scale ? 'selected' : '' ?>>
+                                                    <?= $scale ?> (Nilai: <?= $escape($formatNumber($scale * $componentBobot)) ?>)
+                                                </option>
+                                            <?php endfor; ?>
+                                        </select>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
@@ -297,7 +299,7 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                 <div class="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
                     <svg class="mt-0.5 h-5 w-5 shrink-0 text-blue-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10A8 8 0 112 10a8 8 0 0116 0zm-8-4a1 1 0 100 2 1 1 0 000-2zm-1 4a1 1 0 000 2h.5v2a1 1 0 002 0v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
                     <p class="text-sm leading-relaxed text-blue-900">
-                        Nilai minimum kelulusan: <strong><?= $escape($formatNumber($minimumScore)) ?> dari <?= $escape($formatNumber($maxScore)) ?></strong>
+                        Total Nilai &ge; <strong><?= $escape($formatNumber($minimumScore)) ?></strong> (Diterima) ; Nilai Total &lt; <strong><?= $escape($formatNumber($minimumScore)) ?></strong> (Ditolak). Maksimum <?= $escape($formatNumber($maxScore)) ?>.
                     </p>
                 </div>
 
@@ -335,7 +337,7 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                                 <?php endif; ?>
                             <?php elseif (!empty($member['all_filled']) && !$delayPending): ?>
                                 <p class="mt-2 text-xs font-semibold <?= !empty($member['meets_minimum']) ? 'text-emerald-700' : 'text-red-700' ?>">
-                                    Pratinjau: <?= !empty($member['meets_minimum']) ? 'Memenuhi nilai minimum (Diterima)' : 'Di bawah nilai minimum (Tidak Diterima)' ?>
+                                    Pratinjau: <?= !empty($member['meets_minimum']) ? 'Total Nilai ≥ ' . $escape($formatNumber($minimumScore)) . ' (Diterima)' : 'Nilai Total < ' . $escape($formatNumber($minimumScore)) . ' (Ditolak)' ?>
                                 </p>
                             <?php elseif ($delayPending && !$isChair): ?>
                                 <p class="mt-2 text-xs font-medium text-blue-700">Menunggu jeda sinkronisasi nilai (±<?= $delayRemainingSeconds ?> detik).</p>

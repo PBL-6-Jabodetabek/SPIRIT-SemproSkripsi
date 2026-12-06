@@ -147,10 +147,29 @@ class VerifikasiBerkas
             Auth::flash('success', 'Sertifikat mahasiswa berhasil ditambahkan.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($mahasiswaId));
             exit;
+        } catch (\InvalidArgumentException | \DomainException $e) {
+            $this->cleanupS3Keys(array_column($newCertObjects, 'key'));
+            Auth::flash('error', $e->getMessage());
+            Auth::flash('old', json_encode($_POST));
+            header('Location: ' . BASE_URL . $this->baseRoute . '/create');
+            exit;
+        } catch (\PDOException $e) {
+            $this->cleanupS3Keys(array_column($newCertObjects, 'key'));
+            error_log('Admin VerifikasiBerkas::store DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menyimpan sertifikat karena gangguan database. Silakan coba kembali.');
+            Auth::flash('old', json_encode($_POST));
+            header('Location: ' . BASE_URL . $this->baseRoute . '/create');
+            exit;
+        } catch (\RuntimeException $e) {
+            $this->cleanupS3Keys(array_column($newCertObjects, 'key'));
+            Auth::flash('error', $e->getMessage());
+            Auth::flash('old', json_encode($_POST));
+            header('Location: ' . BASE_URL . $this->baseRoute . '/create');
+            exit;
         } catch (\Throwable $e) {
             $this->cleanupS3Keys(array_column($newCertObjects, 'key'));
             error_log('Admin VerifikasiBerkas::store error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal menyimpan sertifikat: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan saat menyimpan sertifikat. Silakan coba kembali.');
             Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . $this->baseRoute . '/create');
             exit;
@@ -228,10 +247,26 @@ class VerifikasiBerkas
             Auth::flash('success', 'Data sertifikat mahasiswa berhasil diperbarui.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($id));
             exit;
+        } catch (\InvalidArgumentException | \DomainException $e) {
+            $this->cleanupS3Keys(array_column($newCertObjects, 'key'));
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($id) . '/edit');
+            exit;
+        } catch (\PDOException $e) {
+            $this->cleanupS3Keys(array_column($newCertObjects, 'key'));
+            error_log('Admin VerifikasiBerkas::update DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal memperbarui sertifikat karena gangguan database. Silakan coba kembali.');
+            header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($id) . '/edit');
+            exit;
+        } catch (\RuntimeException $e) {
+            $this->cleanupS3Keys(array_column($newCertObjects, 'key'));
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($id) . '/edit');
+            exit;
         } catch (\Throwable $e) {
             $this->cleanupS3Keys(array_column($newCertObjects, 'key'));
             error_log('Admin VerifikasiBerkas::update error: ' . $e->getMessage());
-            Auth::flash('error', $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan saat memperbarui sertifikat. Silakan coba kembali.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($id) . '/edit');
             exit;
         }
@@ -258,9 +293,16 @@ class VerifikasiBerkas
             $deletedKeys = $this->model->clearCertificates($id, $adminUserId);
             $this->cleanupS3Keys($deletedKeys);
             Auth::flash('success', 'Seluruh berkas sertifikat mahasiswa berhasil dihapus.');
+        } catch (\InvalidArgumentException | \DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+        } catch (\PDOException $e) {
+            error_log('Admin VerifikasiBerkas::delete DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menghapus sertifikat karena gangguan database. Silakan coba kembali.');
+        } catch (\RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (\Throwable $e) {
             error_log('Admin VerifikasiBerkas::delete error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal menghapus sertifikat mahasiswa: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan saat menghapus sertifikat mahasiswa.');
         }
 
         header('Location: ' . BASE_URL . $this->baseRoute);
@@ -305,9 +347,16 @@ class VerifikasiBerkas
             $this->model->verifySertifikat($id, $certKey, $status, $adminUserId);
             $actionLabel = ($status === 'valid') ? 'diterima (valid)' : 'ditolak (tidak valid)';
             Auth::flash('success', 'Status sertifikat berhasil diperbarui menjadi ' . $actionLabel . '.');
+        } catch (\InvalidArgumentException | \DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+        } catch (\PDOException $e) {
+            error_log('Admin VerifikasiBerkas::verifySertifikat DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal memverifikasi sertifikat karena gangguan database. Silakan coba kembali.');
+        } catch (\RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (\Throwable $e) {
             error_log('Admin VerifikasiBerkas::verifySertifikat error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal memverifikasi sertifikat: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan saat memverifikasi sertifikat.');
         }
 
         header('Location: ' . BASE_URL . $this->baseRoute . '/' . urlencode($id));
@@ -331,8 +380,12 @@ class VerifikasiBerkas
         $errorCodes = is_array($certFiles['error']) ? $certFiles['error'] : [$certFiles['error']];
         $sizes      = is_array($certFiles['size']) ? $certFiles['size'] : [$certFiles['size']];
 
-        $allowedCertExts  = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
-        $allowedCertMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+        $allowedCertMap = [
+            'application/pdf' => ['pdf'],
+            'image/jpeg'      => ['jpg', 'jpeg'],
+            'image/png'       => ['png'],
+            'image/webp'      => ['webp'],
+        ];
 
         for ($i = 0; $i < count($names); $i++) {
             if (($errorCodes[$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
@@ -346,11 +399,16 @@ class VerifikasiBerkas
             }
 
             $tmpPath = (string) ($tmpNames[$i] ?? '');
+            if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+                $errors[] = 'File unggahan sertifikat "' . $fileName . '" tidak valid.';
+                continue;
+            }
+
             $ext     = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
             $mime    = $this->detectMimeType($tmpPath);
             $size    = (int) ($sizes[$i] ?? 0);
 
-            if (!in_array($ext, $allowedCertExts, true) || !in_array($mime, $allowedCertMimes, true)) {
+            if (!isset($allowedCertMap[$mime]) || !in_array($ext, $allowedCertMap[$mime], true)) {
                 $errors[] = 'Format file sertifikat "' . $fileName . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';
             } elseif ($size > 10 * 1024 * 1024) {
                 $errors[] = 'Ukuran sertifikat "' . $fileName . '" melebihi 10MB.';

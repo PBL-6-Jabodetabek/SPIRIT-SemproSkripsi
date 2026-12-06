@@ -772,7 +772,11 @@ class AdminPengajuanJudulModel
             $delRevSkripsiDecisionLogs = $this->db->prepare("
                 DELETE FROM log_tugas_akhir
                 WHERE tugas_akhir_id = ? AND tipe = 'skripsi'
-                  AND aktivitas IN ('Persetujuan Revisi Skripsi', 'Penolakan Revisi Skripsi')
+                  AND (
+                      aktivitas IN ('Persetujuan Revisi Skripsi', 'Penolakan Revisi Skripsi')
+                      OR aktivitas ILIKE '%revisi skripsi%'
+                      OR aktivitas ILIKE '%penyelesaian skripsi%'
+                  )
             ");
             $delRevSkripsiDecisionLogs->execute([$taId]);
         }
@@ -801,7 +805,7 @@ class AdminPengajuanJudulModel
                     LIMIT 1
                 )
             ");
-            $reopenSkripsiJadwal->execute([$taId, $taId]);
+            $reopenSkripsiJadwal->execute([$taId]);
             $this->clearStageLogs($taId, 'skripsi', false);
         }
 
@@ -848,7 +852,12 @@ class AdminPengajuanJudulModel
             $delRevSemproDecisionLogs = $this->db->prepare("
                 DELETE FROM log_tugas_akhir
                 WHERE tugas_akhir_id = ? AND tipe = 'sempro'
-                  AND aktivitas IN ('Persetujuan Revisi Proposal', 'Penolakan Revisi Proposal')
+                  AND (
+                      aktivitas IN ('Persetujuan Revisi Proposal', 'Penolakan Revisi Proposal')
+                      OR aktivitas ILIKE '%revisi sempro%'
+                      OR aktivitas ILIKE '%revisi proposal%'
+                      OR aktivitas ILIKE '%penyelesaian sempro%'
+                  )
             ");
             $delRevSemproDecisionLogs->execute([$taId]);
         }
@@ -877,7 +886,7 @@ class AdminPengajuanJudulModel
                     LIMIT 1
                 )
             ");
-            $reopenSemproJadwal->execute([$taId, $taId]);
+            $reopenSemproJadwal->execute([$taId]);
             $this->clearStageLogs($taId, 'sempro', false);
         }
 
@@ -1072,6 +1081,11 @@ class AdminPengajuanJudulModel
                           'Persetujuan Revisi Proposal',
                           'Penolakan Revisi Proposal'
                       )
+                      OR aktivitas ILIKE '%sesi seminar proposal%'
+                      OR aktivitas ILIKE '%hasil nilai seminar proposal%'
+                      OR aktivitas ILIKE '%revisi sempro%'
+                      OR aktivitas ILIKE '%revisi proposal%'
+                      OR aktivitas ILIKE '%penyelesaian sempro%'
                       OR status_lama IN ('seminar_proposal', 'revisi_proposal')
                   )
             ");
@@ -1091,6 +1105,10 @@ class AdminPengajuanJudulModel
                           'Penolakan Revisi Skripsi'
                       )
                       OR aktivitas ILIKE '%hasil sidang%'
+                      OR aktivitas ILIKE '%sesi sidang skripsi%'
+                      OR aktivitas ILIKE '%hasil nilai sidang skripsi%'
+                      OR aktivitas ILIKE '%revisi skripsi%'
+                      OR aktivitas ILIKE '%penyelesaian skripsi%'
                       OR status_lama IN ('sidang_skripsi', 'revisi_skripsi', 'lulus')
                   )
             ");
@@ -1153,6 +1171,9 @@ class AdminPengajuanJudulModel
 
                     $delGroup = $this->db->prepare('UPDATE kelompok SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
                     $delGroup->execute([$groupId]);
+
+                    $delKuota = $this->db->prepare('UPDATE kuota_topik SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE kelompok_id = ? AND deleted_at IS NULL');
+                    $delKuota->execute([$groupId]);
                 } else {
                     $updAnchor = $this->db->prepare('UPDATE kelompok SET tugas_akhir_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tugas_akhir_id = ? AND deleted_at IS NULL');
                     $updAnchor->execute([$remainingTasks[0]['tugas_akhir_id'], $groupId, $id]);

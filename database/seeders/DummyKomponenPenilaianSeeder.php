@@ -43,27 +43,27 @@ class DummyKomponenPenilaianSeeder extends Seeder
             throw new RuntimeException('Rubrik sempro atau skripsi tidak ditemukan. Jalankan DummyRubrikPenilaianSeeder terlebih dahulu.');
         }
 
-        // 3. Komponen Penilaian Sempro (4 komponen, bobot 0.25 masing-masing = total 1.0)
+        // 3. Komponen Penilaian Sempro (4 komponen, skala skor 1-5 x bobot = total maks 500)
         $komponenSempro = [
             [
                 'nama'      => 'Tata Tulis dan Format Proposal',
-                'bobot'     => 0.25,
-                'max_nilai' => 100,
+                'bobot'     => 25,
+                'max_nilai' => 5,
             ],
             [
                 'nama'      => 'Latar Belakang dan Perumusan Masalah',
-                'bobot'     => 0.25,
-                'max_nilai' => 100,
+                'bobot'     => 25,
+                'max_nilai' => 5,
             ],
             [
                 'nama'      => 'Tinjauan Pustaka dan Metodologi',
-                'bobot'     => 0.25,
-                'max_nilai' => 100,
+                'bobot'     => 25,
+                'max_nilai' => 5,
             ],
             [
                 'nama'      => 'Presentasi dan Penguasaan Materi',
-                'bobot'     => 0.25,
-                'max_nilai' => 100,
+                'bobot'     => 25,
+                'max_nilai' => 5,
             ],
         ];
 

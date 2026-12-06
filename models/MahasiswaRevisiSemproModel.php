@@ -215,6 +215,13 @@ class MahasiswaRevisiSemproModel
         }
 
         try {
+            $taStmt = $this->db->prepare('SELECT status FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
+            $taStmt->execute([$tugasAkhirId]);
+            $taStatus = (string) ($taStmt->fetchColumn() ?: '');
+            if ($taStatus !== 'revisi_proposal') {
+                throw new RuntimeException('Revisi seminar proposal tidak dapat diajukan pada status tugas akhir saat ini.');
+            }
+
             // Ambil data revisi existing jika ada
             $checkStmt = $this->db->prepare('
                 SELECT id, file_path, status, catatan_dosen
@@ -231,6 +238,11 @@ class MahasiswaRevisiSemproModel
             $revisiId = null;
 
             if ($existing) {
+                $isApproved = $existing['status'] === true || $existing['status'] === 't' || $existing['status'] === 1 || $existing['status'] === '1';
+                if ($isApproved) {
+                    throw new RuntimeException('Revisi seminar proposal sudah disetujui dan tidak dapat diajukan ulang.');
+                }
+
                 $revisiId = (string) $existing['id'];
                 $oldFilePath = (string) $existing['file_path'];
 
@@ -243,6 +255,7 @@ class MahasiswaRevisiSemproModel
                         status = FALSE,
                         created_at = CURRENT_TIMESTAMP
                     WHERE id = ?
+                      AND status = FALSE
                 ');
                 $updStmt->execute([$filePath, $catatan, $revisiId]);
             } else {

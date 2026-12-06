@@ -18,6 +18,15 @@ class AdminHasilPenilaianSkripsi
 
     public function getList(array $filters = []): array
     {
+        $search = trim((string) ($filters['q'] ?? ''));
+        $params = [];
+        $searchSql = '';
+        if ($search !== '') {
+            $kw = '%' . $search . '%';
+            $searchSql = ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ? OR ta.judul ILIKE ? OR COALESCE(d.nama_lengkap, \'\') ILIKE ?)';
+            $params = [$kw, $kw, $kw, $kw];
+        }
+
         $sql = "
             SELECT
                 ta.id AS tugas_akhir_id,
@@ -70,27 +79,19 @@ class AdminHasilPenilaianSkripsi
                   OR j.tanggal IS NOT NULL
                   OR ta.status IN ('sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus')
               )
+              {$searchSql}
             ORDER BY j.tanggal DESC NULLS LAST, m.nama_lengkap ASC
+            LIMIT 500
         ";
 
-        $rows = $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        $search = strtolower(trim((string) ($filters['q'] ?? '')));
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         $statusFilter = trim((string) ($filters['status'] ?? ''));
 
         $items = [];
         foreach ($rows as $row) {
             $item = $this->hydrateRow($row);
-            if ($search !== '') {
-                $haystack = strtolower(implode(' ', [
-                    $item['mahasiswa_nama'],
-                    $item['nim'],
-                    $item['judul'],
-                    $item['pembimbing_nama'],
-                ]));
-                if (!str_contains($haystack, $search)) {
-                    continue;
-                }
-            }
             if ($statusFilter !== '' && $item['status_hasil'] !== $statusFilter) {
                 continue;
             }
@@ -226,6 +227,7 @@ class AdminHasilPenilaianSkripsi
 
         $this->db->beginTransaction();
         try {
+            $savedAnyScore = false;
             foreach ($assessors as $assessor) {
                 $pgId = $assessor['penguji_id'];
                 $pgScores = is_array($scoresInput[$pgId] ?? null) ? $scoresInput[$pgId] : [];
@@ -249,7 +251,11 @@ class AdminHasilPenilaianSkripsi
 
                 if (!empty($scoredByCompId)) {
                     $this->saveSingleScoreRow($pgId, $components, $scoredByCompId, $pgNote);
+                    $savedAnyScore = true;
                 }
+            }
+            if (!$savedAnyScore) {
+                throw new \InvalidArgumentException('Minimal satu nilai komponen penguji wajib diisi.');
             }
 
             if (in_array($keputusan, ['revisi_skripsi', 'lulus', 'tidak_lulus'], true)) {
@@ -258,12 +264,32 @@ class AdminHasilPenilaianSkripsi
                     $updTa = $this->db->prepare('UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
                     $updTa->execute([$keputusan, $taId]);
 
+                    $updJadwal = $this->db->prepare("
+                        UPDATE jadwal
+                        SET status = FALSE,
+                            session_closed = COALESCE(session_closed, CURRENT_TIMESTAMP),
+                            final_decision = CASE
+                                WHEN ? = 'lulus' THEN 'lulus'::enum_final_decision
+                                WHEN ? = 'revisi_skripsi' THEN 'lulus_revisi'::enum_final_decision
+                                ELSE 'tidak_lulus'::enum_final_decision
+                            END,
+                            needs_reschedule = (? = 'tidak_lulus'),
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = (
+                            SELECT id FROM jadwal
+                            WHERE tugas_akhir_id = ? AND type = 'skripsi' AND deleted_at IS NULL
+                            ORDER BY created_at DESC
+                            LIMIT 1
+                        )
+                    ");
+                    $updJadwal->execute([$keputusan, $keputusan, $keputusan, $taId]);
+
                     $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $taId);
                     $hasilLabel = $keputusan === 'tidak_lulus' ? 'Tidak Lulus' : 'Lulus';
                     $msg = 'Admin memperbarui hasil nilai Sidang Skripsi (' . $hasilLabel . ')';
                     $recipients = [];
                     if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
-                        $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/nilai'];
+                        $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/hasil'];
                     }
                     if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
                         $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penilaian'];
@@ -294,6 +320,12 @@ class AdminHasilPenilaianSkripsi
     public function delete(string $taId, ?string $actorUserId = null): bool
     {
         if (!Uuid::isValid($taId)) {
+            return false;
+        }
+        $taStmt = $this->db->prepare('SELECT status FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL LIMIT 1');
+        $taStmt->execute([$taId]);
+        $taStatus = (string) ($taStmt->fetchColumn() ?: '');
+        if (in_array($taStatus, ['lulus', 'tidak_lulus'], true)) {
             return false;
         }
         $stmt = $this->db->prepare("

@@ -108,9 +108,16 @@ class RevisiSempro
         try {
             $this->model->terimaRevisi($id, $dosenId, $userId, $catatanDosen !== '' ? $catatanDosen : null);
             Auth::flash('success', 'Hasil revisi proposal berhasil disetujui. Mahasiswa resmi melanjutkan ke tahap Bimbingan Skripsi.');
+        } catch (InvalidArgumentException | DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+        } catch (PDOException $e) {
+            error_log('DosenRevisiSempro::terima DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menyetujui revisi proposal karena gangguan database.');
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (Throwable $e) {
             error_log('DosenRevisiSempro::terima error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal menyetujui revisi proposal: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat menyetujui revisi proposal.');
         }
 
         header('Location: ' . BASE_URL . '/dosen/sempro/revisi');
@@ -142,9 +149,16 @@ class RevisiSempro
         try {
             $this->model->tolakRevisi($id, $dosenId, $userId, $catatanDosen);
             Auth::flash('success', 'Hasil revisi proposal ditolak. Catatan perbaikan telah dikirim ke mahasiswa.');
+        } catch (InvalidArgumentException | DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+        } catch (PDOException $e) {
+            error_log('DosenRevisiSempro::tolak DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menolak revisi proposal karena gangguan database.');
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (Throwable $e) {
             error_log('DosenRevisiSempro::tolak error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal menolak revisi proposal: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat menolak revisi proposal.');
         }
 
         header('Location: ' . BASE_URL . '/dosen/sempro/revisi');

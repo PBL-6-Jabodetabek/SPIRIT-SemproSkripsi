@@ -98,6 +98,7 @@ class Mailer
                 : $appUrl . '/' . ltrim($targetPath, '/');
         }
         $safeActionUrl = htmlspecialchars($actionUrl, ENT_QUOTES, 'UTF-8');
+        $safeLogoUrl = htmlspecialchars($appUrl . '/assets/img/logo.png', ENT_QUOTES, 'UTF-8');
 
         $hariList = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
         $bulanList = [
@@ -140,7 +141,7 @@ class Mailer
         <table cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 16px;">
           <tr>
             <td style="vertical-align: middle;">
-              <img src="https://spirit.jabodetabek-pnj.web.id/assets/img/logo.png" alt="Logo" height="32" style="display: block; border: 0; height: 32px; width: auto;">
+              <img src="{$safeLogoUrl}" alt="Logo" height="32" style="display: block; border: 0; height: 32px; width: auto;">
             </td>
             <td style="vertical-align: middle; padding-left: 10px;">
               <span style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #2563eb;">
@@ -208,21 +209,31 @@ HTML;
     private static function sendSmtp(string $toEmail, string $toName, string $subject, string $htmlBody): bool
     {
         $cfg        = self::config();
-        $host       = (string) $cfg['host'];
+        $host       = trim((string) $cfg['host']);
         $port       = (int) $cfg['port'];
-        $encryption = (string) $cfg['encryption'];
+        $encryption = strtolower(trim((string) $cfg['encryption']));
         $username   = (string) $cfg['username'];
         $password   = (string) $cfg['password'];
         $fromEmail  = (string) $cfg['from_address'];
         $fromName   = (string) $cfg['from_name'];
         $timeout    = max(3, (int) ($cfg['timeout'] ?? 10));
 
+        if ($encryption !== '' && !in_array($encryption, ['ssl', 'tls'], true)) {
+            throw new RuntimeException("Unsupported MAIL_ENCRYPTION '{$encryption}'. Use 'tls', 'ssl', or empty.");
+        }
+
+        $isEncrypted = in_array($encryption, ['ssl', 'tls'], true);
+        $isLocalHost = in_array(strtolower($host), ['localhost', '127.0.0.1', '::1'], true);
+        if ($username !== '' && $password !== '' && !$isEncrypted && !$isLocalHost) {
+            throw new RuntimeException('Refusing SMTP AUTH LOGIN over unencrypted connection on non-local host.');
+        }
+
         $remote = ($encryption === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
         $context = stream_context_create([
             'ssl' => [
-                'verify_peer'       => false,
-                'verify_peer_name'  => false,
-                'allow_self_signed' => true,
+                'verify_peer'       => true,
+                'verify_peer_name'  => true,
+                'allow_self_signed' => false,
             ],
         ]);
 

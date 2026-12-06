@@ -256,6 +256,7 @@ class DosenBimbinganSkripsiModel
                   SELECT 1 FROM pembimbing p
                   JOIN tugas_akhir ta ON ta.id = bimbingan.tugas_akhir_id AND ta.deleted_at IS NULL
                   WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                    AND ta.status = 'bimbingan_skripsi'
                     AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)
               )");
         $stmt->execute($params);
@@ -321,6 +322,7 @@ class DosenBimbinganSkripsiModel
                   SELECT 1 FROM pembimbing p
                   JOIN tugas_akhir ta ON ta.id = bimbingan.tugas_akhir_id AND ta.deleted_at IS NULL
                   WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                    AND ta.status = 'bimbingan_skripsi'
                     AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)
               )");
         $stmt->execute([
@@ -348,6 +350,7 @@ class DosenBimbinganSkripsiModel
                   SELECT 1 FROM pembimbing p
                   JOIN tugas_akhir ta ON ta.id = bimbingan.tugas_akhir_id AND ta.deleted_at IS NULL
                   WHERE p.id = bimbingan.pembimbing_id AND p.dosen_id = ? AND p.deleted_at IS NULL
+                    AND ta.status = 'bimbingan_skripsi'
                     AND (ta.dosen_pembimbing_id IS NULL OR ta.dosen_pembimbing_id = p.dosen_id)
               )");
         $stmt->execute([$id, $dosenId]);

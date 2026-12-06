@@ -96,16 +96,17 @@ class PendaftaranSkripsi
     }
 
     /**
-     * Menampilkan halaman pendaftaran sidang skripsi mahasiswa.
+     * Memastikan mahasiswa sudah membuka tahap Skripsi (tidak terkunci di Sempro/Revisi Sempro).
      */
-    public function index(): void
+    private function assertSkripsiUnlocked(?array $tugasAkhir, bool $renderGate = false): bool
     {
-        $mahasiswaId = $this->getMahasiswaId();
-        $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
-
         $unlockedStages = ['bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus'];
         $statusTa = (string) ($tugasAkhir['status'] ?? '');
-        if ($tugasAkhir === null || !in_array($statusTa, $unlockedStages, true)) {
+        if ($tugasAkhir !== null && in_array($statusTa, $unlockedStages, true)) {
+            return true;
+        }
+
+        if ($renderGate) {
             $this->load->view('views/mahasiswa/skripsi-gate.php', [
                 'page'          => 'skripsi',
                 'title'         => 'Pendaftaran Sidang Skripsi Terkunci - SPIRIT Academic',
@@ -113,6 +114,23 @@ class PendaftaranSkripsi
                 'currentStatus' => $statusTa,
                 'judul'         => (string) ($tugasAkhir['judul'] ?? ''),
             ]);
+            return false;
+        }
+
+        Auth::flash('error', 'Pendaftaran Sidang Skripsi belum tersedia pada tahap tugas akhir Anda saat ini.');
+        header('Location: ' . BASE_URL . $this->baseRoute);
+        exit;
+    }
+
+    /**
+     * Menampilkan halaman pendaftaran sidang skripsi mahasiswa.
+     */
+    public function index(): void
+    {
+        $mahasiswaId = $this->getMahasiswaId();
+        $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
+
+        if (!$this->assertSkripsiUnlocked($tugasAkhir, true)) {
             return;
         }
 
@@ -166,11 +184,7 @@ class PendaftaranSkripsi
         $mahasiswaId = $this->getMahasiswaId();
         $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
 
-        if ($tugasAkhir === null) {
-            Auth::flash('error', 'Data tugas akhir aktif belum ditemukan.');
-            header('Location: ' . BASE_URL . $this->baseRoute);
-            exit;
-        }
+        $this->assertSkripsiUnlocked($tugasAkhir, false);
 
         $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
         if (!$windowStatus['is_open']) {
@@ -267,11 +281,7 @@ class PendaftaranSkripsi
         $mahasiswaId = $this->getMahasiswaId();
         $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
 
-        if ($tugasAkhir === null) {
-            Auth::flash('error', 'Data tugas akhir aktif belum ditemukan.');
-            header('Location: ' . BASE_URL . $this->baseRoute);
-            exit;
-        }
+        $this->assertSkripsiUnlocked($tugasAkhir, false);
 
         $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
         if (!$windowStatus['is_open']) {

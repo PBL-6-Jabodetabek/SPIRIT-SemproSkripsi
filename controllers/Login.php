@@ -6,6 +6,8 @@ require_once __DIR__ . '/../core/Auth.php';
 
 class Login
 {
+    private const DUMMY_BCRYPT_HASH = '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+
     private LoginModel $model;
     private Loader $load;
 
@@ -30,30 +32,23 @@ class Login
 
     public function authenticate(): void
     {
-        $attemptKey = $this->loginAttemptKey();
-        $attempt = $_SESSION['_login_attempts'][$attemptKey] ?? null;
-        if (is_array($attempt) && ($attempt['locked_until'] ?? 0) > time()) {
-            $remaining = (int) $attempt['locked_until'] - time();
+        $ipAddress = AuditTrailModel::extractClientIp();
+        $email = trim((string) ($_POST['email'] ?? ''));
+        $password = (string) ($_POST['password'] ?? '');
+
+        $remaining = $this->model->getLoginRateLimitRemainingSeconds($ipAddress, $email);
+        if ($remaining > 0) {
             AuditTrailModel::logAuthEvent(
                 'LOGIN_FAILED',
                 null,
-                ['email' => trim((string) ($_POST['email'] ?? '')), 'reason' => 'rate_limited'],
+                ['email' => $email, 'reason' => 'rate_limited'],
                 "Percobaan login ditolak karena batas percobaan terlampaui ({$remaining}s tersisa).",
                 'failed'
             );
             $this->fail("Terlalu banyak percobaan login. Coba lagi dalam {$remaining} detik.");
         }
 
-        // Hapus lock yang sudah kedaluwarsa sebelum memulai rangkaian baru.
-        if (is_array($attempt) && ($attempt['locked_until'] ?? 0) > 0) {
-            unset($_SESSION['_login_attempts'][$attemptKey]);
-        }
-
-        $email = trim((string) ($_POST['email'] ?? ''));
-        $password = (string) ($_POST['password'] ?? '');
-
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
-            $this->recordFailedAttempt($attemptKey);
             AuditTrailModel::logAuthEvent(
                 'LOGIN_FAILED',
                 null,
@@ -65,12 +60,16 @@ class Login
         }
 
         $user = $this->model->findActiveUserByEmail($email);
+        $hashToVerify = ($user !== null && !empty($user['password_hash']))
+            ? (string) $user['password_hash']
+            : self::DUMMY_BCRYPT_HASH;
+        $passwordValid = password_verify($password, $hashToVerify);
+
         if (
             $user === null
-            || !password_verify($password, $user['password_hash'])
+            || !$passwordValid
             || !Auth::isSupportedRole((string) $user['role'])
         ) {
-            $this->recordFailedAttempt($attemptKey);
             AuditTrailModel::logAuthEvent(
                 'LOGIN_FAILED',
                 isset($user['id']) ? (string) $user['id'] : null,
@@ -81,7 +80,6 @@ class Login
             $this->fail('Email atau password salah.');
         }
 
-        unset($_SESSION['_login_attempts'][$attemptKey]);
         $user['role'] = strtolower((string) $user['role']);
 
         Auth::login([
@@ -108,22 +106,5 @@ class Login
         Auth::flash('login_error', $message);
         header('Location: ' . BASE_URL . '/login');
         exit;
-    }
-
-    /** Kunci state per alamat IP tanpa menyimpan IP mentah di sesi. */
-    private function loginAttemptKey(): string
-    {
-        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
-        return hash('sha256', $ip);
-    }
-
-    private function recordFailedAttempt(string $key): void
-    {
-        $attempt = $_SESSION['_login_attempts'][$key] ?? ['count' => 0, 'locked_until' => 0];
-        $count = (int) ($attempt['count'] ?? 0) + 1;
-        $_SESSION['_login_attempts'][$key] = [
-            'count' => $count,
-            'locked_until' => $count >= 5 ? time() + 300 : 0,
-        ];
     }
 }

@@ -181,8 +181,8 @@ class DosenModel
                 p.nama_prodi,
                 p.jenjang
             FROM dosen d
-            JOIN users u ON d.user_id = u.id
-            LEFT JOIN prodi p ON d.prodi_id = p.id
+            JOIN users u ON d.user_id = u.id AND u.deleted_at IS NULL
+            LEFT JOIN prodi p ON d.prodi_id = p.id AND p.deleted_at IS NULL
             WHERE d.id = ? 
               AND d.deleted_at IS NULL
             LIMIT 1

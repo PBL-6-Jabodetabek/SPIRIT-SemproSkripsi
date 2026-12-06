@@ -100,8 +100,9 @@ $formAction = $isEdit
             <div class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
                 <span><strong>Jadwal:</strong> <?= $escape($assessment['tanggal'] ?? '-') ?> · <?= $escape($assessment['waktu_mulai'] ?? '-') ?>–<?= $escape($assessment['waktu_selesai'] ?? '-') ?> WIB</span>
                 <span><strong>Ketua Penguji:</strong> <?= $escape($assessment['ketua_penguji'] ?? '-') ?></span>
-                <span><strong>Minimum Lulus:</strong> <?= $escape($formatNumber($minimumScore)) ?> / <?= $escape($formatNumber($maxScore)) ?></span>
+                <span><strong>Ketentuan:</strong> Total Nilai &ge; <?= $escape($formatNumber($minimumScore)) ?> (Diterima) ; Nilai Total &lt; <?= $escape($formatNumber($minimumScore)) ?> (Ditolak) · Maks <?= $escape($formatNumber($maxScore)) ?></span>
             </div>
+            <p class="mt-2 text-xs text-slate-500">Rumus: <strong>Nilai = Skor &times; Bobot</strong>; <strong>Total Nilai = <?= implode(' + ', array_map(static fn ($i): string => 'N' . ($i + 1), array_keys($components))) ?></strong></p>
         </section>
 
         <?php if (empty($components)): ?>
@@ -164,28 +165,30 @@ $formAction = $isEdit
                             <?php foreach ($components as $compIndex => $comp): ?>
                                 <?php
                                 $compId = (string) $comp['id'];
-                                $compMax = (int) ($comp['max_nilai'] ?? 100);
+                                $compBobot = (float) ($comp['effective_bobot'] ?? ($comp['bobot'] ?? 0));
                                 $val = (string) ($memberScores[$compId] ?? '');
+                                $selectedScale = $val !== '' ? (int) round((float) $val) : 0;
                                 ?>
                                 <div class="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                                     <div>
-                                        <p class="text-sm font-semibold text-slate-800"><?= $compIndex + 1 ?>. <?= $escape($comp['nama'] ?? '-') ?></p>
-                                        <p class="text-xs text-slate-500">Bobot: <?= $escape($formatNumber((float) ($comp['bobot'] ?? 0))) ?> · Skor 1–5 · Nilai = Skor × Bobot</p>
+                                        <p class="text-sm font-semibold text-slate-800">N<?= $compIndex + 1 ?>. <?= $escape($comp['nama'] ?? '-') ?></p>
+                                        <p class="text-xs text-slate-500">Bobot: <?= $escape($formatNumber($compBobot)) ?> · Skala Skor 1–5 (Maks: <?= $escape($formatNumber(5 * $compBobot)) ?>)</p>
                                     </div>
-                                    <div class="w-full sm:w-40">
+                                    <div class="w-full sm:w-44">
                                         <label for="score-<?= $memberIndex ?>-<?= $escape($compId) ?>" class="sr-only">Skor <?= $escape($comp['nama'] ?? '') ?></label>
-                                        <input
+                                        <select
                                             id="score-<?= $memberIndex ?>-<?= $escape($compId) ?>"
                                             name="scores[<?= $escape($memberTaId) ?>][<?= $escape($compId) ?>]"
-                                            type="number"
-                                            min="1"
-                                            max="5"
-                                            step="1"
-                                            inputmode="numeric"
-                                            placeholder="1–5"
-                                            value="<?= $escape($val) ?>"
+                                            data-searchable="false"
                                             class="<?= $inputClass ?>"
                                         >
+                                            <option value="">Pilih skor (1–5)</option>
+                                            <?php for ($scale = 1; $scale <= 5; $scale++): ?>
+                                                <option value="<?= $scale ?>" <?= $selectedScale === $scale ? 'selected' : '' ?>>
+                                                    <?= $scale ?> (Nilai: <?= $escape($formatNumber($scale * $compBobot)) ?>)
+                                                </option>
+                                            <?php endfor; ?>
+                                        </select>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
@@ -206,7 +209,7 @@ $formAction = $isEdit
                             <div>
                                 <label for="decision-<?= $memberIndex ?>" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Status Hasil Sempro (Saat Status Final)</label>
                                 <select id="decision-<?= $memberIndex ?>" name="keputusan_final[<?= $escape($memberTaId) ?>]" data-searchable="false" class="<?= $inputClass ?>">
-                                    <option value="" <?= $memberDecision === '' ? 'selected' : '' ?>>Otomatis berdasarkan nilai minimum (≥ <?= $escape($formatNumber($minimumScore)) ?>)</option>
+                                    <option value="" <?= $memberDecision === '' ? 'selected' : '' ?>>Otomatis (Total Nilai ≥ <?= $escape($formatNumber($minimumScore)) ?> Diterima ; &lt; <?= $escape($formatNumber($minimumScore)) ?> Ditolak)</option>
                                     <option value="Diterima" <?= $memberDecision === 'Diterima' ? 'selected' : '' ?>>Diterima (Status TA: Revisi Proposal)</option>
                                     <option value="Tidak Diterima" <?= $memberDecision === 'Tidak Diterima' ? 'selected' : '' ?>>Tidak Diterima (Status TA: Bimbingan Proposal)</option>
                                 </select>
