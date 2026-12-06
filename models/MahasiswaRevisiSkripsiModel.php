@@ -480,17 +480,23 @@ class MahasiswaRevisiSkripsiModel
             throw new InvalidArgumentException('ID tugas akhir tidak valid.');
         }
 
-        $panel = $this->getPanelDosen($tugasAkhirId);
-        if (empty($panel)) {
-            throw new RuntimeException('Dewan penguji atau dosen pembimbing tugas akhir ini belum lengkap.');
-        }
-
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
             $this->db->beginTransaction();
         }
 
         try {
+            $taStmt = $this->db->prepare('SELECT status FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
+            $taStmt->execute([$tugasAkhirId]);
+            $taStatus = (string) ($taStmt->fetchColumn() ?: '');
+            if ($taStatus !== 'revisi_skripsi') {
+                throw new RuntimeException('Revisi skripsi tidak dapat diajukan pada status tugas akhir saat ini.');
+            }
+
+            $panel = $this->getPanelDosen($tugasAkhirId);
+            if (empty($panel)) {
+                throw new RuntimeException('Dewan penguji atau dosen pembimbing tugas akhir ini belum lengkap.');
+            }
             $findStmt = $this->db->prepare('
                 SELECT id, status, approval_status
                 FROM revisi_skripsi
@@ -556,6 +562,10 @@ class MahasiswaRevisiSkripsiModel
                     $insStmt->execute([$revisiId, $dosenId, $tugasAkhirId, $catatan]);
                 }
                 $affectedIds[] = $revisiId;
+            }
+
+            if (empty($affectedIds)) {
+                throw new RuntimeException('Seluruh catatan revisi skripsi sudah disetujui atau tidak ada revisi yang perlu diajukan.');
             }
 
             $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
