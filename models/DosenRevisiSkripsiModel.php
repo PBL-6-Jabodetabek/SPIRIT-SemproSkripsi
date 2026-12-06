@@ -60,6 +60,17 @@ class DosenRevisiSkripsiModel
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
             WHERE r.dosen_id = ?
+              AND (
+                  ta.dosen_pembimbing_id = r.dosen_id
+                  OR EXISTS (
+                      SELECT 1 FROM penguji pg_act
+                      WHERE pg_act.tugas_akhir_id = ta.id
+                        AND pg_act.dosen_id = r.dosen_id
+                        AND pg_act.kategori = 'skripsi'
+                        AND pg_act.deleted_at IS NULL
+                        AND LOWER(COALESCE(pg_act.peran, '')) <> 'pembimbing'
+                  )
+              )
         ";
 
         $params = [$dosenId];
@@ -166,6 +177,17 @@ class DosenRevisiSkripsiModel
             LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
             WHERE r.id = ?
               AND r.dosen_id = ?
+              AND (
+                  ta.dosen_pembimbing_id = r.dosen_id
+                  OR EXISTS (
+                      SELECT 1 FROM penguji pg_act
+                      WHERE pg_act.tugas_akhir_id = ta.id
+                        AND pg_act.dosen_id = r.dosen_id
+                        AND pg_act.kategori = 'skripsi'
+                        AND pg_act.deleted_at IS NULL
+                        AND LOWER(COALESCE(pg_act.peran, '')) <> 'pembimbing'
+                  )
+              )
             LIMIT 1
         ");
         $stmt->execute([$revisiId, $dosenId]);
@@ -177,6 +199,10 @@ class DosenRevisiSkripsiModel
 
         $taId = (string) $row['tugas_akhir_id'];
         $panelSummary = $this->getApprovalSummaryForTask($taId, $dosenId);
+        $activePanelIds = array_column($panelSummary['approvals'] ?? [], 'dosen_id');
+        if (!in_array($dosenId, $activePanelIds, true)) {
+            return null;
+        }
         $isAccepted = (($row['approval_status'] ?? '') === 'disetujui') || $this->toBool($row['revisi_status']);
         $isRejected = !$isAccepted && (($row['approval_status'] ?? '') === 'ditolak');
         $isPembimbing = $panelSummary['current_is_pembimbing'];
@@ -241,13 +267,29 @@ class DosenRevisiSkripsiModel
                 JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
                 WHERE r.id = ?
                   AND r.dosen_id = ?
+                  AND (
+                      ta.dosen_pembimbing_id = r.dosen_id
+                      OR EXISTS (
+                          SELECT 1 FROM penguji pg_act
+                          WHERE pg_act.tugas_akhir_id = ta.id
+                            AND pg_act.dosen_id = r.dosen_id
+                            AND pg_act.kategori = 'skripsi'
+                            AND pg_act.deleted_at IS NULL
+                            AND LOWER(COALESCE(pg_act.peran, '')) <> 'pembimbing'
+                      )
+                  )
                 FOR UPDATE OF r, ta
             ");
             $stmt->execute([$revisiId, $dosenId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$row) {
-                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau bukan milik Anda.');
+                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan panel aktif.');
+            }
+
+            $panelCheck = $this->getApprovalSummaryForTask((string) $row['tugas_akhir_id'], $dosenId);
+            if (!in_array($dosenId, array_column($panelCheck['approvals'] ?? [], 'dosen_id'), true)) {
+                throw new RuntimeException('Anda tidak lagi terdaftar sebagai penguji atau pembimbing aktif pada tugas akhir ini.');
             }
 
             if (($row['approval_status'] ?? '') === 'disetujui' || $this->toBool($row['status'])) {
@@ -394,13 +436,29 @@ class DosenRevisiSkripsiModel
                 JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
                 WHERE r.id = ?
                   AND r.dosen_id = ?
+                  AND (
+                      ta.dosen_pembimbing_id = r.dosen_id
+                      OR EXISTS (
+                          SELECT 1 FROM penguji pg_act
+                          WHERE pg_act.tugas_akhir_id = ta.id
+                            AND pg_act.dosen_id = r.dosen_id
+                            AND pg_act.kategori = 'skripsi'
+                            AND pg_act.deleted_at IS NULL
+                            AND LOWER(COALESCE(pg_act.peran, '')) <> 'pembimbing'
+                      )
+                  )
                 FOR UPDATE OF r, ta
             ");
             $stmt->execute([$revisiId, $dosenId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$row) {
-                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau bukan milik Anda.');
+                throw new RuntimeException('Data pengajuan revisi tidak ditemukan atau Anda bukan panel aktif.');
+            }
+
+            $panelCheck = $this->getApprovalSummaryForTask((string) $row['tugas_akhir_id'], $dosenId);
+            if (!in_array($dosenId, array_column($panelCheck['approvals'] ?? [], 'dosen_id'), true)) {
+                throw new RuntimeException('Anda tidak lagi terdaftar sebagai penguji atau pembimbing aktif pada tugas akhir ini.');
             }
 
             if (($row['approval_status'] ?? '') === 'disetujui' || $this->toBool($row['status'])) {
