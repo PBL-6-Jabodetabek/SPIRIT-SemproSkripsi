@@ -25,6 +25,12 @@ $statusInfoMap = [
         'url'   => BASE_URL . '/mahasiswa/sempro/bimbingan',
         'cta'   => 'Ke Bimbingan Proposal',
     ],
+    'pengajuan_seminar' => [
+        'label' => 'Pengajuan Sempro',
+        'desc'  => 'Pengajuan Seminar Proposal Anda sedang diproses. Selesaikan persetujuan dosen dan pastikan draft tersedia agar dapat mengikuti Seminar Proposal dan membuka tahap Skripsi.',
+        'url'   => BASE_URL . '/mahasiswa/sempro/pengajuan',
+        'cta'   => 'Ke Pengajuan Sempro',
+    ],
     'seminar_proposal' => [
         'label' => 'Seminar Proposal',
         'desc'  => 'Anda sedang berada pada tahap Seminar Proposal. Setelah hasil seminar diumumkan dan Revisi Proposal disetujui, tahap Skripsi akan terbuka.',
