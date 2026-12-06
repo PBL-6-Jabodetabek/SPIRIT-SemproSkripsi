@@ -578,7 +578,7 @@ class AdminPenilaianSkripsiModel
                 foreach ($memberRows as $memberRow) {
                     $mTaId = (string) $memberRow['tugas_akhir_id'];
                     $chairPengujiId = $this->syncExaminersForMember($mTaId, $examiners, $chairDosenId);
-                    $this->softDeleteStaleScores($chairPengujiId);
+                    $this->softDeleteStaleScoresForTask($mTaId);
 
                     $taCtxStart = LogTugasAkhirModel::getTugasAkhirContext($this->db, $mTaId);
                     $recipientsStart = [];
@@ -1279,6 +1279,19 @@ class AdminPenilaianSkripsiModel
         $stmt->execute([$pengujiId]);
     }
 
+    private function softDeleteStaleScoresForTask(string $tugasAkhirId): void
+    {
+        $stmt = $this->db->prepare("
+            UPDATE nilai_skripsi
+            SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+            WHERE penguji_id IN (
+                SELECT id FROM penguji WHERE tugas_akhir_id = ? AND kategori = 'skripsi' AND deleted_at IS NULL
+            )
+              AND deleted_at IS NULL
+        ");
+        $stmt->execute([$tugasAkhirId]);
+    }
+
     private function fetchSkripsiRubrik(string $tahunAkademikId): ?array
     {
         if (Uuid::isValid($tahunAkademikId)) {
@@ -1417,6 +1430,14 @@ class AdminPenilaianSkripsiModel
 
     private function fetchScoresForMember(string $tugasAkhirId, ?string $chairDosenId): array
     {
+        $startedAt = null;
+        $stStmt = $this->db->prepare("SELECT MAX(session_started) AS s FROM jadwal WHERE tugas_akhir_id = ? AND type = 'skripsi' AND deleted_at IS NULL");
+        $stStmt->execute([$tugasAkhirId]);
+        $stRow = $stStmt->fetch(PDO::FETCH_ASSOC);
+        if ($stRow && !empty($stRow['s'])) {
+            $startedAt = (string) $stRow['s'];
+        }
+
         $sql = "
             SELECT ns.komponen_penilaian_id,
                    ns.komponen_nilai_skripsi,
@@ -1433,6 +1454,11 @@ class AdminPenilaianSkripsiModel
         if ($chairDosenId !== null && Uuid::isValid($chairDosenId)) {
             $sql .= ' AND peng.dosen_id = ?';
             $params[] = $chairDosenId;
+        }
+
+        if ($startedAt !== null) {
+            $sql .= ' AND ns.updated_at >= ?';
+            $params[] = $startedAt;
         }
 
         $sql .= ' ORDER BY ns.updated_at DESC';

@@ -490,7 +490,7 @@ class DosenPenilaianSkripsiModel
             foreach ($memberRows as $member) {
                 $mTaId = (string) $member['tugas_akhir_id'];
                 $chairPengujiId = $this->syncExaminersForMember($mTaId, $examiners, $dosenId);
-                $this->softDeleteStaleScores($chairPengujiId);
+                $this->softDeleteStaleScoresForTask($mTaId);
             }
 
             $linkedJadwalIds = $this->getLinkedJadwalIds($jadwalId, array_column($memberRows, 'tugas_akhir_id'), $schedule);
@@ -2639,6 +2639,14 @@ class DosenPenilaianSkripsiModel
             return [];
         }
 
+        $startedAt = null;
+        $stStmt = $this->db->prepare("SELECT MAX(session_started) AS s FROM jadwal WHERE tugas_akhir_id = ? AND type = 'skripsi' AND deleted_at IS NULL");
+        $stStmt->execute([$tugasAkhirId]);
+        $stRow = $stStmt->fetch(PDO::FETCH_ASSOC);
+        if ($stRow && !empty($stRow['s'])) {
+            $startedAt = (string) $stRow['s'];
+        }
+
         $sql = "
             SELECT ns.komponen_penilaian_id,
                    ns.komponen_nilai_skripsi,
@@ -2657,6 +2665,11 @@ class DosenPenilaianSkripsiModel
         if ($chairDosenId !== null && Uuid::isValid($chairDosenId)) {
             $sql .= ' AND peng.dosen_id = ?';
             $params[] = $chairDosenId;
+        }
+
+        if ($startedAt !== null) {
+            $sql .= ' AND ns.updated_at >= ?';
+            $params[] = $startedAt;
         }
 
         $sql .= ' ORDER BY ns.updated_at DESC';
@@ -2848,6 +2861,19 @@ class DosenPenilaianSkripsiModel
             WHERE penguji_id = ? AND deleted_at IS NULL
         ");
         $stmt->execute([$pengujiId]);
+    }
+
+    private function softDeleteStaleScoresForTask(string $tugasAkhirId): void
+    {
+        $stmt = $this->db->prepare("
+            UPDATE nilai_skripsi
+            SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+            WHERE penguji_id IN (
+                SELECT id FROM penguji WHERE tugas_akhir_id = ? AND kategori = 'skripsi' AND deleted_at IS NULL
+            )
+              AND deleted_at IS NULL
+        ");
+        $stmt->execute([$tugasAkhirId]);
     }
 
     private function parseValidatedScore(string $raw, float $maxNilai, string $studentName, string $componentName): float
