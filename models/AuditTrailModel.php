@@ -92,22 +92,85 @@ class AuditTrailModel
         }
     }
 
-    private static function extractClientIp(): string
+    public static function extractClientIp(): string
     {
-        $forwarded = trim((string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''));
-        if ($forwarded !== '') {
-            $firstIp = trim(explode(',', $forwarded)[0]);
-            if (filter_var($firstIp, FILTER_VALIDATE_IP)) {
-                return substr($firstIp, 0, 45);
+        $remoteAddr = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+        $validRemote = ($remoteAddr !== '' && filter_var($remoteAddr, FILTER_VALIDATE_IP)) ? $remoteAddr : '';
+
+        if ($validRemote !== '' && self::isTrustedProxy($validRemote)) {
+            $forwarded = trim((string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''));
+            if ($forwarded !== '') {
+                $parts = array_reverse(array_map('trim', explode(',', $forwarded)));
+                foreach ($parts as $candidate) {
+                    if ($candidate !== '' && filter_var($candidate, FILTER_VALIDATE_IP) && !self::isTrustedProxy($candidate)) {
+                        return substr($candidate, 0, 45);
+                    }
+                }
             }
         }
 
-        $remoteAddr = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
-        if ($remoteAddr !== '' && filter_var($remoteAddr, FILTER_VALIDATE_IP)) {
-            return substr($remoteAddr, 0, 45);
+        return $validRemote !== '' ? substr($validRemote, 0, 45) : '';
+    }
+
+    private static function isTrustedProxy(string $ip): bool
+    {
+        $raw = function_exists('env')
+            ? (string) (env('TRUSTED_PROXIES', '') ?? '')
+            : (string) (getenv('TRUSTED_PROXIES') ?: '');
+        $raw = trim($raw);
+        if ($raw === '') {
+            return false;
         }
 
-        return '';
+        foreach (explode(',', $raw) as $entry) {
+            $entry = trim($entry);
+            if ($entry === '') {
+                continue;
+            }
+            if ($entry === $ip) {
+                return true;
+            }
+            if (str_contains($entry, '/') && self::ipInCidr($ip, $entry)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function ipInCidr(string $ip, string $cidr): bool
+    {
+        [$subnet, $maskBits] = array_pad(explode('/', $cidr, 2), 2, null);
+        if ($subnet === null || $maskBits === null || !ctype_digit($maskBits)) {
+            return false;
+        }
+
+        $ipBin = @inet_pton($ip);
+        $subBin = @inet_pton($subnet);
+        if ($ipBin === false || $subBin === false || strlen($ipBin) !== strlen($subBin)) {
+            return false;
+        }
+
+        $bits = (int) $maskBits;
+        $maxBits = strlen($ipBin) * 8;
+        if ($bits < 0 || $bits > $maxBits) {
+            return false;
+        }
+
+        $fullBytes = intdiv($bits, 8);
+        $remBits = $bits % 8;
+
+        if ($fullBytes > 0 && substr($ipBin, 0, $fullBytes) !== substr($subBin, 0, $fullBytes)) {
+            return false;
+        }
+        if ($remBits > 0) {
+            $mask = (0xFF << (8 - $remBits)) & 0xFF;
+            if ((ord($ipBin[$fullBytes]) & $mask) !== (ord($subBin[$fullBytes]) & $mask)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
