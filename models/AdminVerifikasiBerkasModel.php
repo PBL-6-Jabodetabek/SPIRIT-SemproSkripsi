@@ -249,6 +249,9 @@ class AdminVerifikasiBerkasModel
             if ($key === '') {
                 continue;
             }
+            $isValidS3Key = str_starts_with($key, 'mahasiswa/sertifikat/')
+                && !str_contains($key, '..')
+                && !preg_match('#^https?://#i', $key);
 
             $name = trim((string) ($item['name'] ?? 'Sertifikat'));
             $uploadedAt = !empty($item['uploaded_at']) ? (string) $item['uploaded_at'] : null;
@@ -260,7 +263,7 @@ class AdminVerifikasiBerkasModel
             $verifiedBy = !empty($item['verified_by']) ? (string) $item['verified_by'] : null;
 
             $url = null;
-            if ($withUrls) {
+            if ($withUrls && $isValidS3Key) {
                 try {
                     $url = S3::getPresignedUrl($key);
                 } catch (\Throwable $e) {

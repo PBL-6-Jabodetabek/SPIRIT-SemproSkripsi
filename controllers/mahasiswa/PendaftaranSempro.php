@@ -257,6 +257,10 @@ class PendaftaranSempro
         }
 
         foreach ($oldKeys as $oldKey) {
+            $oldKey = trim((string) $oldKey);
+            if ($oldKey === '' || preg_match('#^https?://#i', $oldKey)) {
+                continue;
+            }
             try {
                 S3::delete($oldKey);
             } catch (Throwable $e) {

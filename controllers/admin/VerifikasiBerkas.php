@@ -380,8 +380,12 @@ class VerifikasiBerkas
         $errorCodes = is_array($certFiles['error']) ? $certFiles['error'] : [$certFiles['error']];
         $sizes      = is_array($certFiles['size']) ? $certFiles['size'] : [$certFiles['size']];
 
-        $allowedCertExts  = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
-        $allowedCertMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+        $allowedCertMap = [
+            'application/pdf' => ['pdf'],
+            'image/jpeg'      => ['jpg', 'jpeg'],
+            'image/png'       => ['png'],
+            'image/webp'      => ['webp'],
+        ];
 
         for ($i = 0; $i < count($names); $i++) {
             if (($errorCodes[$i] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
@@ -395,11 +399,16 @@ class VerifikasiBerkas
             }
 
             $tmpPath = (string) ($tmpNames[$i] ?? '');
+            if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+                $errors[] = 'File unggahan sertifikat "' . $fileName . '" tidak valid.';
+                continue;
+            }
+
             $ext     = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
             $mime    = $this->detectMimeType($tmpPath);
             $size    = (int) ($sizes[$i] ?? 0);
 
-            if (!in_array($ext, $allowedCertExts, true) || !in_array($mime, $allowedCertMimes, true)) {
+            if (!isset($allowedCertMap[$mime]) || !in_array($ext, $allowedCertMap[$mime], true)) {
                 $errors[] = 'Format file sertifikat "' . $fileName . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';
             } elseif ($size > 10 * 1024 * 1024) {
                 $errors[] = 'Ukuran sertifikat "' . $fileName . '" melebihi 10MB.';
