@@ -111,9 +111,16 @@ class RevisiSkripsi
                 $peran = (string) ($res['peran_label'] ?? 'Penguji');
                 Auth::flash('success', "Persetujuan revisi ({$peran}) berhasil disimpan. Menunggu penguji lainnya dan persetujuan akhir Dosen Pembimbing.");
             }
+        } catch (InvalidArgumentException | DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+        } catch (PDOException $e) {
+            error_log('DosenRevisiSkripsi::terima DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menyetujui revisi skripsi karena gangguan database.');
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (Throwable $e) {
             error_log('DosenRevisiSkripsi::terima error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal menyetujui revisi skripsi: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat menyetujui revisi skripsi.');
         }
 
         header('Location: ' . BASE_URL . '/dosen/skripsi/revisi');
@@ -138,9 +145,16 @@ class RevisiSkripsi
         try {
             $this->model->tolakRevisi($id, $dosenId, $userId);
             Auth::flash('success', 'Hasil revisi skripsi ditolak. Mahasiswa harus mengirim ulang catatan revisi agar status pengajuan kembali Menunggu.');
+        } catch (InvalidArgumentException | DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+        } catch (PDOException $e) {
+            error_log('DosenRevisiSkripsi::tolak DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menolak revisi skripsi karena gangguan database.');
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (Throwable $e) {
             error_log('DosenRevisiSkripsi::tolak error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal menolak revisi skripsi: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat menolak revisi skripsi.');
         }
 
         header('Location: ' . BASE_URL . '/dosen/skripsi/revisi');

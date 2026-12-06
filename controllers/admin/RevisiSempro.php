@@ -101,9 +101,22 @@ class RevisiSempro
             Auth::flash('success', 'Data revisi proposal berhasil ditambahkan.');
             header('Location: ' . BASE_URL . '/admin/sempro/revisi');
             exit;
+        } catch (InvalidArgumentException | DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . '/admin/sempro/revisi/create');
+            exit;
+        } catch (PDOException $e) {
+            error_log('AdminRevisiSempro::store DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menambahkan revisi proposal karena gangguan database.');
+            header('Location: ' . BASE_URL . '/admin/sempro/revisi/create');
+            exit;
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . '/admin/sempro/revisi/create');
+            exit;
         } catch (Throwable $e) {
             error_log('AdminRevisiSempro::store error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal menambahkan revisi proposal: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat menambahkan revisi proposal.');
             header('Location: ' . BASE_URL . '/admin/sempro/revisi/create');
             exit;
         }
@@ -146,9 +159,22 @@ class RevisiSempro
             Auth::flash('success', 'Data revisi proposal berhasil diperbarui.');
             header('Location: ' . BASE_URL . '/admin/sempro/revisi');
             exit;
+        } catch (InvalidArgumentException | DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . '/admin/sempro/revisi/' . $id . '/edit');
+            exit;
+        } catch (PDOException $e) {
+            error_log('AdminRevisiSempro::update DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal memperbarui revisi proposal karena gangguan database.');
+            header('Location: ' . BASE_URL . '/admin/sempro/revisi/' . $id . '/edit');
+            exit;
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . '/admin/sempro/revisi/' . $id . '/edit');
+            exit;
         } catch (Throwable $e) {
             error_log('AdminRevisiSempro::update error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal memperbarui revisi proposal: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat memperbarui revisi proposal.');
             header('Location: ' . BASE_URL . '/admin/sempro/revisi/' . $id . '/edit');
             exit;
         }
@@ -165,9 +191,16 @@ class RevisiSempro
         try {
             $this->model->delete($id, $adminUserId);
             Auth::flash('success', 'Data revisi proposal berhasil dihapus.');
+        } catch (InvalidArgumentException | DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+        } catch (PDOException $e) {
+            error_log('AdminRevisiSempro::delete DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menghapus revisi proposal karena gangguan database.');
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (Throwable $e) {
             error_log('AdminRevisiSempro::delete error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal menghapus revisi proposal: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat menghapus revisi proposal.');
         }
 
         header('Location: ' . BASE_URL . '/admin/sempro/revisi');

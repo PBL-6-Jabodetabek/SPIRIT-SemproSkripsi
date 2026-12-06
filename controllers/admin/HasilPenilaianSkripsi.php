@@ -77,8 +77,22 @@ class HasilPenilaianSkripsi
             Auth::flash('success', 'Hasil sidang skripsi berhasil disimpan.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($taId));
             exit;
-        } catch (Throwable $e) {
+        } catch (InvalidArgumentException | DomainException $e) {
             Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . $this->baseRoute . '/create' . ($taId !== '' ? '?tugas_akhir_id=' . rawurlencode($taId) : ''));
+            exit;
+        } catch (PDOException $e) {
+            error_log('Admin HasilPenilaianSkripsi::store DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menyimpan hasil sidang skripsi karena gangguan database.');
+            header('Location: ' . BASE_URL . $this->baseRoute . '/create' . ($taId !== '' ? '?tugas_akhir_id=' . rawurlencode($taId) : ''));
+            exit;
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . $this->baseRoute . '/create' . ($taId !== '' ? '?tugas_akhir_id=' . rawurlencode($taId) : ''));
+            exit;
+        } catch (Throwable $e) {
+            error_log('Admin HasilPenilaianSkripsi::store error: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat menyimpan hasil sidang skripsi.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/create' . ($taId !== '' ? '?tugas_akhir_id=' . rawurlencode($taId) : ''));
             exit;
         }
@@ -136,8 +150,22 @@ class HasilPenilaianSkripsi
             Auth::flash('success', 'Hasil sidang skripsi berhasil diperbarui.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id));
             exit;
-        } catch (Throwable $e) {
+        } catch (InvalidArgumentException | DomainException $e) {
             Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id) . '/edit');
+            exit;
+        } catch (PDOException $e) {
+            error_log('Admin HasilPenilaianSkripsi::update DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal memperbarui hasil sidang skripsi karena gangguan database.');
+            header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id) . '/edit');
+            exit;
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id) . '/edit');
+            exit;
+        } catch (Throwable $e) {
+            error_log('Admin HasilPenilaianSkripsi::update error: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat memperbarui hasil sidang skripsi.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id) . '/edit');
             exit;
         }

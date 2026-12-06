@@ -101,9 +101,22 @@ class RevisiSkripsi
             Auth::flash('success', 'Data revisi skripsi berhasil ditambahkan.');
             header('Location: ' . BASE_URL . '/admin/skripsi/revisi');
             exit;
+        } catch (InvalidArgumentException | DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . '/admin/skripsi/revisi/create');
+            exit;
+        } catch (PDOException $e) {
+            error_log('AdminRevisiSkripsi::store DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menambahkan revisi skripsi karena gangguan database.');
+            header('Location: ' . BASE_URL . '/admin/skripsi/revisi/create');
+            exit;
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . '/admin/skripsi/revisi/create');
+            exit;
         } catch (Throwable $e) {
             error_log('AdminRevisiSkripsi::store error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal menambahkan revisi skripsi: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat menambahkan revisi skripsi.');
             header('Location: ' . BASE_URL . '/admin/skripsi/revisi/create');
             exit;
         }
@@ -146,9 +159,22 @@ class RevisiSkripsi
             Auth::flash('success', 'Data revisi skripsi berhasil diperbarui.');
             header('Location: ' . BASE_URL . '/admin/skripsi/revisi');
             exit;
+        } catch (InvalidArgumentException | DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . '/admin/skripsi/revisi/' . $id . '/edit');
+            exit;
+        } catch (PDOException $e) {
+            error_log('AdminRevisiSkripsi::update DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal memperbarui revisi skripsi karena gangguan database.');
+            header('Location: ' . BASE_URL . '/admin/skripsi/revisi/' . $id . '/edit');
+            exit;
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . '/admin/skripsi/revisi/' . $id . '/edit');
+            exit;
         } catch (Throwable $e) {
             error_log('AdminRevisiSkripsi::update error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal memperbarui revisi skripsi: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat memperbarui revisi skripsi.');
             header('Location: ' . BASE_URL . '/admin/skripsi/revisi/' . $id . '/edit');
             exit;
         }
@@ -165,9 +191,16 @@ class RevisiSkripsi
         try {
             $this->model->delete($id, $adminUserId);
             Auth::flash('success', 'Data revisi skripsi berhasil dihapus.');
+        } catch (InvalidArgumentException | DomainException $e) {
+            Auth::flash('error', $e->getMessage());
+        } catch (PDOException $e) {
+            error_log('AdminRevisiSkripsi::delete DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menghapus revisi skripsi karena gangguan database.');
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
         } catch (Throwable $e) {
             error_log('AdminRevisiSkripsi::delete error: ' . $e->getMessage());
-            Auth::flash('error', 'Gagal menghapus revisi skripsi: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat menghapus revisi skripsi.');
         }
 
         header('Location: ' . BASE_URL . '/admin/skripsi/revisi');

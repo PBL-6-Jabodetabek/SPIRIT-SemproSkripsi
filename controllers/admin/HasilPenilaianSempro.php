@@ -77,8 +77,22 @@ class HasilPenilaianSempro
             Auth::flash('success', 'Hasil seminar proposal berhasil disimpan.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($taId));
             exit;
-        } catch (Throwable $e) {
+        } catch (InvalidArgumentException | DomainException $e) {
             Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . $this->baseRoute . '/create' . ($taId !== '' ? '?tugas_akhir_id=' . rawurlencode($taId) : ''));
+            exit;
+        } catch (PDOException $e) {
+            error_log('Admin HasilPenilaianSempro::store DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal menyimpan hasil seminar proposal karena gangguan database.');
+            header('Location: ' . BASE_URL . $this->baseRoute . '/create' . ($taId !== '' ? '?tugas_akhir_id=' . rawurlencode($taId) : ''));
+            exit;
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . $this->baseRoute . '/create' . ($taId !== '' ? '?tugas_akhir_id=' . rawurlencode($taId) : ''));
+            exit;
+        } catch (Throwable $e) {
+            error_log('Admin HasilPenilaianSempro::store error: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat menyimpan hasil seminar proposal.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/create' . ($taId !== '' ? '?tugas_akhir_id=' . rawurlencode($taId) : ''));
             exit;
         }
@@ -136,8 +150,22 @@ class HasilPenilaianSempro
             Auth::flash('success', 'Hasil seminar proposal berhasil diperbarui.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id));
             exit;
-        } catch (Throwable $e) {
+        } catch (InvalidArgumentException | DomainException $e) {
             Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id) . '/edit');
+            exit;
+        } catch (PDOException $e) {
+            error_log('Admin HasilPenilaianSempro::update DB error: ' . $e->getMessage());
+            Auth::flash('error', 'Gagal memperbarui hasil seminar proposal karena gangguan database.');
+            header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id) . '/edit');
+            exit;
+        } catch (RuntimeException $e) {
+            Auth::flash('error', $e->getMessage());
+            header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id) . '/edit');
+            exit;
+        } catch (Throwable $e) {
+            error_log('Admin HasilPenilaianSempro::update error: ' . $e->getMessage());
+            Auth::flash('error', 'Terjadi kesalahan sistem saat memperbarui hasil seminar proposal.');
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . rawurlencode($id) . '/edit');
             exit;
         }
