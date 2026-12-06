@@ -67,31 +67,63 @@ class DummyKomponenPenilaianSeeder extends Seeder
             ],
         ];
 
-        // 4. Komponen Penilaian Skripsi (4 komponen, bobot proporsional: 0.35 + 0.25 + 0.20 + 0.20 = total 1.00)
+        // 4. Komponen Penilaian Skripsi (8 komponen: A1-A3 Pengetahuan [maks 40], B1-B5 Keterampilan [maks 60], total = 100)
         $komponenSkripsi = [
             [
-                'nama'          => 'Kualitas Produk / Sistem / Hasil Karya',
-                'parameter_uji' => 'Produk / Sistem',
-                'bobot'         => 0.35,
-                'max_nilai'     => 100,
+                'nama'          => 'A1. Penguasaan Konsep dan Teori Pendukung',
+                'parameter_uji' => 'Pengetahuan (NA)',
+                'bobot'         => 15,
+                'min_nilai'     => 5.5,
+                'max_nilai'     => 15,
             ],
             [
-                'nama'          => 'Metodologi dan Analisis Pembahasan',
-                'parameter_uji' => 'Laporan & Metodologi',
-                'bobot'         => 0.25,
-                'max_nilai'     => 100,
+                'nama'          => 'A2. Penguasaan Metodologi dan Analisis',
+                'parameter_uji' => 'Pengetahuan (NA)',
+                'bobot'         => 15,
+                'min_nilai'     => 5.5,
+                'max_nilai'     => 15,
             ],
             [
-                'nama'          => 'Tata Tulis Laporan Skripsi dan Publikasi Ilmiah',
-                'parameter_uji' => 'Laporan & Metodologi',
-                'bobot'         => 0.20,
-                'max_nilai'     => 100,
+                'nama'          => 'A3. Kemampuan Argumentasi dan Tanya Jawab',
+                'parameter_uji' => 'Pengetahuan (NA)',
+                'bobot'         => 10,
+                'min_nilai'     => 4.5,
+                'max_nilai'     => 10,
             ],
             [
-                'nama'          => 'Presentasi, Demonstrasi, dan Tanya Jawab',
-                'parameter_uji' => 'Presentasi & Tanya Jawab',
-                'bobot'         => 0.20,
-                'max_nilai'     => 100,
+                'nama'          => 'B1. Kualitas Produk / Sistem / Hasil Karya',
+                'parameter_uji' => 'Keterampilan (NB)',
+                'bobot'         => 15,
+                'min_nilai'     => 5.5,
+                'max_nilai'     => 15,
+            ],
+            [
+                'nama'          => 'B2. Implementasi dan Pengujian Sistem',
+                'parameter_uji' => 'Keterampilan (NB)',
+                'bobot'         => 15,
+                'min_nilai'     => 5.5,
+                'max_nilai'     => 15,
+            ],
+            [
+                'nama'          => 'B3. Tata Tulis dan Sistematika Laporan',
+                'parameter_uji' => 'Keterampilan (NB)',
+                'bobot'         => 10,
+                'min_nilai'     => 4.5,
+                'max_nilai'     => 10,
+            ],
+            [
+                'nama'          => 'B4. Penyajian Presentasi dan Demonstrasi',
+                'parameter_uji' => 'Keterampilan (NB)',
+                'bobot'         => 10,
+                'min_nilai'     => 4.5,
+                'max_nilai'     => 10,
+            ],
+            [
+                'nama'          => 'B5. Etika Akademik dan Sikap Ilmiah',
+                'parameter_uji' => 'Keterampilan (NB)',
+                'bobot'         => 10,
+                'min_nilai'     => 4.5,
+                'max_nilai'     => 10,
             ],
         ];
 
@@ -117,19 +149,20 @@ class DummyKomponenPenilaianSeeder extends Seeder
                 if ($existingId) {
                     $updateStmt = $pdo->prepare('
                         UPDATE komponen_penilaian 
-                        SET parameter_uji = ?, bobot = ?, max_nilai = ?, updated_at = CURRENT_TIMESTAMP 
+                        SET parameter_uji = ?, bobot = ?, min_nilai = ?, max_nilai = ?, updated_at = CURRENT_TIMESTAMP 
                         WHERE id = ?
                     ');
                     $updateStmt->execute([
                         $parameterUji,
                         $k['bobot'],
+                        (float) ($k['min_nilai'] ?? 0),
                         $k['max_nilai'],
                         $existingId,
                     ]);
                 } else {
                     $insertStmt = $pdo->prepare('
-                        INSERT INTO komponen_penilaian (id, rubrik_id, nama, parameter_uji, bobot, max_nilai, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                        INSERT INTO komponen_penilaian (id, rubrik_id, nama, parameter_uji, bobot, min_nilai, max_nilai, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                     ');
                     $insertStmt->execute([
                         Uuid::uuid4()->toString(),
@@ -137,6 +170,7 @@ class DummyKomponenPenilaianSeeder extends Seeder
                         $k['nama'],
                         $parameterUji,
                         $k['bobot'],
+                        (float) ($k['min_nilai'] ?? 0),
                         $k['max_nilai'],
                     ]);
                 }

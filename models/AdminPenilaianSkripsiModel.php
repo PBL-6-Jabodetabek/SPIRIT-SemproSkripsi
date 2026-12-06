@@ -367,16 +367,22 @@ class AdminPenilaianSkripsiModel
                     $filledCount++;
                 }
             }
+            $ownBreakdown = $this->dosenModel->calculateNaNbTotal($components, $scores);
             $totalScore = $snapshot !== null && isset($snapshot['total_score'])
                 ? (float) $snapshot['total_score']
-                : $this->dosenModel->calculateWeightedScore($components, $scores);
+                : $ownBreakdown['total'];
             $assessorsSum = round($assessorsSum, 2);
-            $assessorsAverage = $snapshot !== null && isset($snapshot['total_score'])
-                ? (float) $snapshot['total_score']
-                : round($assessorsSum / 4, 2);
+            $panelAgg = $this->dosenModel->calculatePanelAggregation($memberAssessors);
+            $nsScore = $snapshot !== null && isset($snapshot['ns'])
+                ? (float) $snapshot['ns']
+                : (!empty($memberAssessors) ? $panelAgg['ns'] : $totalScore);
+            $nrpScore = $snapshot !== null && isset($snapshot['nrp']) ? (float) $snapshot['nrp'] : $panelAgg['nrp'];
+            $nrbScore = $snapshot !== null && isset($snapshot['nrb']) ? (float) $snapshot['nrb'] : $panelAgg['nrb'];
+            $mutuInfo = DosenPenilaianSkripsiModel::calculateMutu($nsScore);
+            $assessorsAverage = $nsScore;
 
             $allFilled = count($components) > 0 && $filledCount === count($components);
-            $effectiveCompareScore = $assessorsSum > 0 ? $assessorsSum : $totalScore;
+            $effectiveCompareScore = $nsScore;
             if ($statusHasil === null && $isClosed && $allFilled) {
                 $statusHasil = $effectiveCompareScore >= $minimumScore ? 'Diterima' : 'Tidak Diterima';
             }
@@ -428,11 +434,18 @@ class AdminPenilaianSkripsiModel
                 'assessors'             => $memberAssessors,
                 'total_sum_4_assessors' => $assessorsSum,
                 'assessors_average'     => $assessorsAverage,
+                'na'                    => $ownBreakdown['na'],
+                'nb'                    => $ownBreakdown['nb'],
+                'nrp'                   => $nrpScore,
+                'nrb'                   => $nrbScore,
+                'ns'                    => $nsScore,
+                'angka_mutu'            => $snapshot !== null && isset($snapshot['angka_mutu']) ? (float) $snapshot['angka_mutu'] : $mutuInfo['angka'],
+                'huruf_mutu'            => $snapshot !== null && isset($snapshot['huruf_mutu']) ? (string) $snapshot['huruf_mutu'] : $mutuInfo['huruf'],
                 'total_score'           => $totalScore,
                 'filled_count'          => $filledCount,
                 'component_count'       => count($components),
                 'all_filled'            => $allFilled,
-                'meets_minimum'         => ($assessorsSum > 0 ? $assessorsSum : $totalScore) >= $minimumScore,
+                'meets_minimum'         => $effectiveCompareScore >= $minimumScore,
                 'status_hasil'          => $statusHasil,
                 'keputusan_final'       => $keputusanFinal,
                 'min_bimbingan_baru'    => $minBimbinganBaru,
@@ -679,7 +692,8 @@ class AdminPenilaianSkripsiModel
                     continue;
                 }
 
-                $scoreVal = $this->parseScore($raw, $maxNilai, $memberName, (string) $component['nama']);
+                $minNilai = (float) ($component['min_nilai'] ?? 0);
+                $scoreVal = $this->parseScore($raw, $maxNilai, $memberName, (string) $component['nama'], $minNilai);
                 $scoredByCompId[$compId] = $scoreVal;
                 $filledCount++;
             }
@@ -817,7 +831,8 @@ class AdminPenilaianSkripsiModel
                     throw new RuntimeException("Nilai \"{$component['nama']}\" untuk {$memberName} wajib diisi.");
                 }
 
-                $scoreVal = $this->parseScore($raw, $maxNilai, $memberName, (string) $component['nama']);
+                $minNilai = (float) ($component['min_nilai'] ?? 0);
+                $scoreVal = $this->parseScore($raw, $maxNilai, $memberName, (string) $component['nama'], $minNilai);
                 $parsedScores[$compId] = [
                     'nama'          => (string) $component['nama'],
                     'parameter_uji' => $component['parameter_uji'] ?? null,
@@ -921,10 +936,9 @@ class AdminPenilaianSkripsiModel
             }
 
             if ($preservePanelBreakdown) {
-                $total = (float) ($prevSnap['total_score'] ?? $total);
-                $prevTotalSum = isset($prevSnap['total_sum_4_assessors']) ? (float) $prevSnap['total_sum_4_assessors'] : $total;
+                $total = (float) ($prevSnap['ns'] ?? ($prevSnap['total_score'] ?? $total));
                 if ($decision === '') {
-                    $accepted = $prevTotalSum >= $minimumScore;
+                    $accepted = $total >= $minimumScore;
                     $statusLabel = $accepted ? 'Diterima' : 'Tidak Diterima';
                     $newStatus = $accepted ? 'revisi_skripsi' : 'bimbingan_skripsi';
                     $keputusanFinal = $accepted ? 'Lulus dengan Revisi' : 'Tidak Lulus';
@@ -938,6 +952,7 @@ class AdminPenilaianSkripsiModel
 
             $updateTaStmt->execute([$newStatus, $newStatus, $newStatus, $newStatus, $newStatus, $memberTaId]);
 
+            $mutuInfo = DosenPenilaianSkripsiModel::calculateMutu($total);
             $snapshotData = [
                 'event'               => 'session_closed',
                 'jadwal_id'           => $jadwalId,
@@ -945,6 +960,11 @@ class AdminPenilaianSkripsiModel
                 'status'              => $statusLabel,
                 'keputusan_final'     => $keputusanFinal,
                 'total_score'         => $total,
+                'nrp'                 => $prevSnap['nrp'] ?? null,
+                'nrb'                 => $prevSnap['nrb'] ?? null,
+                'ns'                  => $total,
+                'angka_mutu'          => $mutuInfo['angka'],
+                'huruf_mutu'          => $mutuInfo['huruf'],
                 'minimum_score'       => $minimumScore,
                 'max_score'           => $maxScore,
                 'bimbingan_sebelum'   => $bimbinganSebelum,
@@ -1354,7 +1374,7 @@ class AdminPenilaianSkripsiModel
         }
 
         $stmt = $this->db->prepare("
-            SELECT id, rubrik_id, nama, parameter_uji, max_nilai, bobot
+            SELECT id, rubrik_id, nama, parameter_uji, min_nilai, max_nilai, bobot
             FROM komponen_penilaian
             WHERE rubrik_id = ? AND deleted_at IS NULL
             ORDER BY parameter_uji ASC NULLS LAST, created_at ASC, nama ASC
@@ -1627,7 +1647,7 @@ class AdminPenilaianSkripsiModel
         return $chairPengujiId;
     }
 
-    private function parseScore(string $raw, float $maxNilai, string $studentName, string $componentName): float
+    private function parseScore(string $raw, float $maxNilai, string $studentName, string $componentName, float $minNilai = 0.0): float
     {
         $sanitized = str_replace(',', '.', trim($raw));
         if (!is_numeric($sanitized)) {
@@ -1635,8 +1655,8 @@ class AdminPenilaianSkripsiModel
         }
 
         $val = (float) $sanitized;
-        if ($val < 0) {
-            throw new RuntimeException("Nilai untuk {$studentName} pada \"{$componentName}\" tidak boleh negatif.");
+        if ($val < 0 || ($minNilai > 0 && $val < $minNilai)) {
+            throw new RuntimeException("Nilai untuk {$studentName} pada \"{$componentName}\" ({$val}) di bawah batas minimum ({$minNilai}).");
         }
         if ($maxNilai > 0 && $val > $maxNilai) {
             throw new RuntimeException("Nilai untuk {$studentName} pada \"{$componentName}\" ({$val}) melebihi batas ({$maxNilai}).");
