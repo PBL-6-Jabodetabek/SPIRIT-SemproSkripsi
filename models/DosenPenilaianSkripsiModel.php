@@ -1944,9 +1944,9 @@ class DosenPenilaianSkripsiModel
             return [];
         }
 
-        $jadwalIds = array_unique(array_map(static fn (array $r): string => (string) $r['jadwal_id'], $rows));
+        $jadwalIds = array_values(array_unique(array_map(static fn (array $r): string => (string) $r['jadwal_id'], $rows)));
         $sessionMap = $this->getSessionStatusesForSchedules($jadwalIds);
-        $taskIds = array_unique(array_map(static fn (array $r): string => (string) $r['tugas_akhir_id'], $rows));
+        $taskIds = array_values(array_unique(array_map(static fn (array $r): string => (string) $r['tugas_akhir_id'], $rows)));
 
         $placeholders = implode(',', array_fill(0, count($taskIds), '?'));
         $snapStmt = $this->db->prepare("
