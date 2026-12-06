@@ -283,7 +283,7 @@ class AdminHasilPenilaianSempro
                     $msg = 'Admin memperbarui hasil nilai Seminar Proposal (' . $hasilLabel . ')';
                     $recipients = [];
                     if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
-                        $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/nilai'];
+                        $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/hasil'];
                     }
                     if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
                         $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/penilaian'];

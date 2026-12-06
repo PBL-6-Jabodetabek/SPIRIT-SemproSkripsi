@@ -1021,7 +1021,7 @@ class AdminPenilaianSkripsiModel
                 $msg = 'Admin memfinalisasi hasil Sidang Skripsi (' . $keputusanFinal . ')';
                 $recipients = [];
                 if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
-                    $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/nilai'];
+                    $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/hasil'];
                 }
                 if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
                     $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penilaian'];
@@ -1540,9 +1540,6 @@ class AdminPenilaianSkripsiModel
 
         $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $tugasAkhirId);
         $recipients = [];
-        if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
-            $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/skripsi/nilai'];
-        }
         if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
             $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/skripsi/penilaian'];
         }
