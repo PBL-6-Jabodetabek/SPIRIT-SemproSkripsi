@@ -54,9 +54,9 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
 // Data mahasiswa
 $defaultStudent = [
     'tugas_akhir_id' => $session['tugas_akhir_id'] ?? '1',
-    'name'           => $session['student_name'] ?? ($session['nama_mahasiswa'] ?? 'Mahasiswa Skripsi'),
-    'nim'            => $session['student_nim'] ?? ($session['nim'] ?? '12345678'),
-    'title'          => $session['title'] ?? ($session['judul'] ?? 'Judul Skripsi Mahasiswa'),
+    'name'           => $session['student_name'] ?? ($session['nama_mahasiswa'] ?? '-'),
+    'nim'            => $session['student_nim'] ?? ($session['nim'] ?? '-'),
+    'title'          => $session['title'] ?? ($session['judul'] ?? '-'),
     'scores'         => [],
     'revision'       => '',
     'total_score'    => 0,

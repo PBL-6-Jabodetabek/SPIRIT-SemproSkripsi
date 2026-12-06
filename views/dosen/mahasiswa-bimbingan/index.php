@@ -13,6 +13,7 @@ $stageConfig = [
     'bimbingan_proposal' => ['label' => 'Bimbingan Proposal', 'progress' => 25,  'badge' => 'border-blue-200 bg-blue-50 text-blue-700'],
     'pengajuan_seminar'  => ['label' => 'Pengajuan Sempro',   'progress' => 30,  'badge' => 'border-sky-200 bg-sky-50 text-sky-700'],
     'seminar_proposal'   => ['label' => 'Seminar Proposal',   'progress' => 40,  'badge' => 'border-violet-200 bg-violet-50 text-violet-700'],
+    'seminar_ditolak'    => ['label' => 'Seminar Ditolak',    'progress' => 0,   'badge' => 'border-red-200 bg-red-50 text-red-700'],
     'revisi_proposal'    => ['label' => 'Revisi Proposal',    'progress' => 50,  'badge' => 'border-amber-200 bg-amber-50 text-amber-800'],
     'bimbingan_skripsi'  => ['label' => 'Bimbingan Skripsi',  'progress' => 65,  'badge' => 'border-indigo-200 bg-indigo-50 text-indigo-700'],
     'sidang_skripsi'     => ['label' => 'Sidang Skripsi',     'progress' => 80,  'badge' => 'border-purple-200 bg-purple-50 text-purple-700'],

@@ -16,7 +16,7 @@ $totalScore = (float) ($result['total'] ?? 0);
 $passed = ($result['status'] ?? '') === 'Diterima';
 $isWaiting = ($result['status'] ?? '') === 'Menunggu';
 
-$studentName = (string) ($result['student'] ?? 'Bagas Wicaksono');
+$studentName = (string) ($result['student'] ?? '-');
 $reviewer = (string) ($result['reviewer'] ?? '-');
 $reviewerRole = (string) ($result['reviewer_role'] ?? 'Ketua Penguji');
 $revisionNote = (string) ($result['revision'] ?? '');

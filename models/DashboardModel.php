@@ -414,6 +414,7 @@ class DashboardModel
                 LEFT JOIN lokasi l ON l.id = j.lokasi_id AND l.deleted_at IS NULL
                 WHERE j.deleted_at IS NULL
                   AND j.status = TRUE
+                  AND j.tanggal >= CURRENT_DATE
                   AND (
                       j.tugas_akhir_id = ?
                       " . ($kelompokId !== null && Uuid::isValid($kelompokId) ? ' OR m.kelompok_id = ?' : '') . "
