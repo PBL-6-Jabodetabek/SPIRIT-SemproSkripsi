@@ -234,62 +234,78 @@ class AdminTahunAkademikModel
         $id = Uuid::uuid4()->toString();
         $isActive = !empty($data['is_active']);
 
-        // Jika diset sebagai aktif, nonaktifkan tahun akademik lain yang aktif
-        if ($isActive) {
-            $this->db->exec('
-                UPDATE tahun_akademik 
-                SET is_active = FALSE 
-                WHERE deleted_at IS NULL
-            ');
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
         }
 
-        $stmt = $this->db->prepare('
-            INSERT INTO tahun_akademik (
-                id,
-                tahun,
-                semester,
-                is_active,
-                open_sempro,
-                close_sempro,
-                open_skripsi,
-                close_skripsi,
-                kuota_bimbingan_dosen,
-                min_sempro,
-                min_skripsi,
-                created_at
-            ) VALUES (
-                :id,
-                :tahun,
-                :semester,
-                :is_active,
-                :open_sempro,
-                :close_sempro,
-                :open_skripsi,
-                :close_skripsi,
-                :kuota_bimbingan_dosen,
-                :min_sempro,
-                :min_skripsi,
-                CURRENT_TIMESTAMP
-            )
-        ');
+        try {
+            // Jika diset sebagai aktif, nonaktifkan tahun akademik lain yang aktif
+            if ($isActive) {
+                $this->db->exec('
+                    UPDATE tahun_akademik 
+                    SET is_active = FALSE 
+                    WHERE deleted_at IS NULL
+                ');
+            }
 
-        $stmt->bindValue(':id', $id);
-        $stmt->bindValue(':tahun', (int) $data['tahun'], PDO::PARAM_INT);
-        $stmt->bindValue(':semester', trim($data['semester']));
-        $stmt->bindValue(':is_active', $isActive, PDO::PARAM_BOOL);
-        $stmt->bindValue(':kuota_bimbingan_dosen', (int) ($data['kuota_bimbingan_dosen'] ?? 0), PDO::PARAM_INT);
+            $stmt = $this->db->prepare('
+                INSERT INTO tahun_akademik (
+                    id,
+                    tahun,
+                    semester,
+                    is_active,
+                    open_sempro,
+                    close_sempro,
+                    open_skripsi,
+                    close_skripsi,
+                    kuota_bimbingan_dosen,
+                    min_sempro,
+                    min_skripsi,
+                    created_at
+                ) VALUES (
+                    :id,
+                    :tahun,
+                    :semester,
+                    :is_active,
+                    :open_sempro,
+                    :close_sempro,
+                    :open_skripsi,
+                    :close_skripsi,
+                    :kuota_bimbingan_dosen,
+                    :min_sempro,
+                    :min_skripsi,
+                    CURRENT_TIMESTAMP
+                )
+            ');
 
-        $this->bindNullableTimestamp($stmt, ':open_sempro', $data['open_sempro'] ?? null);
-        $this->bindNullableTimestamp($stmt, ':close_sempro', $data['close_sempro'] ?? null);
-        $this->bindNullableTimestamp($stmt, ':open_skripsi', $data['open_skripsi'] ?? null);
-        $this->bindNullableTimestamp($stmt, ':close_skripsi', $data['close_skripsi'] ?? null);
+            $stmt->bindValue(':id', $id);
+            $stmt->bindValue(':tahun', (int) $data['tahun'], PDO::PARAM_INT);
+            $stmt->bindValue(':semester', trim($data['semester']));
+            $stmt->bindValue(':is_active', $isActive, PDO::PARAM_BOOL);
+            $stmt->bindValue(':kuota_bimbingan_dosen', (int) ($data['kuota_bimbingan_dosen'] ?? 0), PDO::PARAM_INT);
 
-        $stmt->bindValue(':min_sempro', (int) ($data['min_sempro'] ?? 0), PDO::PARAM_INT);
-        $stmt->bindValue(':min_skripsi', (string) (float) ($data['min_skripsi'] ?? 0), PDO::PARAM_STR);
+            $this->bindNullableTimestamp($stmt, ':open_sempro', $data['open_sempro'] ?? null);
+            $this->bindNullableTimestamp($stmt, ':close_sempro', $data['close_sempro'] ?? null);
+            $this->bindNullableTimestamp($stmt, ':open_skripsi', $data['open_skripsi'] ?? null);
+            $this->bindNullableTimestamp($stmt, ':close_skripsi', $data['close_skripsi'] ?? null);
 
-        $stmt->execute();
+            $stmt->bindValue(':min_sempro', (int) ($data['min_sempro'] ?? 0), PDO::PARAM_INT);
+            $stmt->bindValue(':min_skripsi', (string) (float) ($data['min_skripsi'] ?? 0), PDO::PARAM_STR);
 
-        return $id;
+            $stmt->execute();
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return $id;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**
@@ -301,56 +317,68 @@ class AdminTahunAkademikModel
             return false;
         }
 
-        $old = $this->getById($id);
         $isActive = !empty($data['is_active']);
 
-        // Jika diset sebagai aktif, nonaktifkan tahun akademik lain yang aktif
-        if ($isActive) {
-            $deactStmt = $this->db->prepare('
-                UPDATE tahun_akademik 
-                SET is_active = FALSE 
-                WHERE id != ? AND deleted_at IS NULL
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            // Jika diset sebagai aktif, nonaktifkan tahun akademik lain yang aktif
+            if ($isActive) {
+                $deactStmt = $this->db->prepare('
+                    UPDATE tahun_akademik 
+                    SET is_active = FALSE 
+                    WHERE id != ? AND deleted_at IS NULL
+                ');
+                $deactStmt->execute([$id]);
+            }
+
+            $stmt = $this->db->prepare('
+                UPDATE tahun_akademik SET
+                    tahun = :tahun,
+                    semester = :semester,
+                    is_active = :is_active,
+                    open_sempro = :open_sempro,
+                    close_sempro = :close_sempro,
+                    open_skripsi = :open_skripsi,
+                    close_skripsi = :close_skripsi,
+                    kuota_bimbingan_dosen = :kuota_bimbingan_dosen,
+                    min_sempro = :min_sempro,
+                    min_skripsi = :min_skripsi,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = :id AND deleted_at IS NULL
             ');
-            $deactStmt->execute([$id]);
+
+            $stmt->bindValue(':tahun', (int) $data['tahun'], PDO::PARAM_INT);
+            $stmt->bindValue(':semester', trim($data['semester']));
+            $stmt->bindValue(':is_active', $isActive, PDO::PARAM_BOOL);
+            $stmt->bindValue(':kuota_bimbingan_dosen', (int) ($data['kuota_bimbingan_dosen'] ?? 0), PDO::PARAM_INT);
+
+            $this->bindNullableTimestamp($stmt, ':open_sempro', $data['open_sempro'] ?? null);
+            $this->bindNullableTimestamp($stmt, ':close_sempro', $data['close_sempro'] ?? null);
+            $this->bindNullableTimestamp($stmt, ':open_skripsi', $data['open_skripsi'] ?? null);
+            $this->bindNullableTimestamp($stmt, ':close_skripsi', $data['close_skripsi'] ?? null);
+
+            $stmt->bindValue(':min_sempro', (int) ($data['min_sempro'] ?? 0), PDO::PARAM_INT);
+            $stmt->bindValue(':min_skripsi', (string) (float) ($data['min_skripsi'] ?? 0), PDO::PARAM_STR);
+
+            $stmt->bindValue(':id', $id);
+
+            $result = $stmt->execute();
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return $result;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
         }
-
-        $stmt = $this->db->prepare('
-            UPDATE tahun_akademik SET
-                tahun = :tahun,
-                semester = :semester,
-                is_active = :is_active,
-                open_sempro = :open_sempro,
-                close_sempro = :close_sempro,
-                open_skripsi = :open_skripsi,
-                close_skripsi = :close_skripsi,
-                kuota_bimbingan_dosen = :kuota_bimbingan_dosen,
-                min_sempro = :min_sempro,
-                min_skripsi = :min_skripsi,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE id = :id AND deleted_at IS NULL
-        ');
-
-        $stmt->bindValue(':tahun', (int) $data['tahun'], PDO::PARAM_INT);
-        $stmt->bindValue(':semester', trim($data['semester']));
-        $stmt->bindValue(':is_active', $isActive, PDO::PARAM_BOOL);
-        $stmt->bindValue(':kuota_bimbingan_dosen', (int) ($data['kuota_bimbingan_dosen'] ?? 0), PDO::PARAM_INT);
-
-        $this->bindNullableTimestamp($stmt, ':open_sempro', $data['open_sempro'] ?? null);
-        $this->bindNullableTimestamp($stmt, ':close_sempro', $data['close_sempro'] ?? null);
-        $this->bindNullableTimestamp($stmt, ':open_skripsi', $data['open_skripsi'] ?? null);
-        $this->bindNullableTimestamp($stmt, ':close_skripsi', $data['close_skripsi'] ?? null);
-
-        $stmt->bindValue(':min_sempro', (int) ($data['min_sempro'] ?? 0), PDO::PARAM_INT);
-        $stmt->bindValue(':min_skripsi', (string) (float) ($data['min_skripsi'] ?? 0), PDO::PARAM_STR);
-
-        $stmt->bindValue(':id', $id);
-
-        $result = $stmt->execute();
-
-        if ($result) {
-        }
-
-        return $result;
     }
 
     /**
