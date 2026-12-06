@@ -35,6 +35,17 @@ class DosenHasilPenilaianSempro
             return [];
         }
 
+        $search = trim((string) ($filters['q'] ?? ''));
+        $params = [$dosenId, $dosenId, $dosenId, $dosenId, $dosenId];
+        $searchSql = '';
+        if ($search !== '') {
+            $kw = '%' . $search . '%';
+            $searchSql = ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ? OR ta.judul ILIKE ?)';
+            $params[] = $kw;
+            $params[] = $kw;
+            $params[] = $kw;
+        }
+
         $sql = "
             SELECT
                 ta.id AS tugas_akhir_id,
@@ -100,13 +111,15 @@ class DosenHasilPenilaianSempro
                   OR j.tanggal IS NOT NULL
                   OR ta.status IN ('seminar_proposal', 'revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus')
               )
+              {$searchSql}
             ORDER BY j.tanggal DESC NULLS LAST, m.nama_lengkap ASC
+            LIMIT 500
         ";
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([$dosenId, $dosenId, $dosenId, $dosenId, $dosenId]);
+        $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-        $search = strtolower(trim((string) ($filters['q'] ?? '')));
+        $search = '';
         $statusFilter = trim((string) ($filters['status'] ?? ''));
         $kategoriFilter = strtolower(trim((string) ($filters['kategori'] ?? '')));
 

@@ -18,6 +18,15 @@ class AdminHasilPenilaianSempro
 
     public function getList(array $filters = []): array
     {
+        $search = trim((string) ($filters['q'] ?? ''));
+        $params = [];
+        $searchSql = '';
+        if ($search !== '') {
+            $kw = '%' . $search . '%';
+            $searchSql = ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ? OR ta.judul ILIKE ? OR COALESCE(d.nama_lengkap, \'\') ILIKE ?)';
+            $params = [$kw, $kw, $kw, $kw];
+        }
+
         $sql = "
             SELECT
                 ta.id AS tugas_akhir_id,
@@ -70,27 +79,19 @@ class AdminHasilPenilaianSempro
                   OR j.tanggal IS NOT NULL
                   OR ta.status IN ('seminar_proposal', 'revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus')
               )
+              {$searchSql}
             ORDER BY j.tanggal DESC NULLS LAST, m.nama_lengkap ASC
+            LIMIT 500
         ";
 
-        $rows = $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        $search = strtolower(trim((string) ($filters['q'] ?? '')));
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         $statusFilter = trim((string) ($filters['status'] ?? ''));
 
         $items = [];
         foreach ($rows as $row) {
             $item = $this->hydrateRow($row);
-            if ($search !== '') {
-                $haystack = strtolower(implode(' ', [
-                    $item['mahasiswa_nama'],
-                    $item['nim'],
-                    $item['judul'],
-                    $item['pembimbing_nama'],
-                ]));
-                if (!str_contains($haystack, $search)) {
-                    continue;
-                }
-            }
             if ($statusFilter !== '' && $item['status_hasil'] !== $statusFilter) {
                 continue;
             }

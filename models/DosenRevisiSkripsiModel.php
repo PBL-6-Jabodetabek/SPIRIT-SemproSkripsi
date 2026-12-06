@@ -99,10 +99,21 @@ class DosenRevisiSkripsiModel
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
+        $taskIds = array_values(array_unique(array_map(static fn (array $r): string => (string) $r['tugas_akhir_id'], $rows)));
+        $summaryMap = $this->getApprovalSummaryMapForTasks($taskIds, $dosenId);
+
         $result = [];
         foreach ($rows as $row) {
             $taId = (string) $row['tugas_akhir_id'];
-            $panelSummary = $this->getApprovalSummaryForTask($taId, $dosenId);
+            $panelSummary = $summaryMap[$taId] ?? [
+                'approvals'               => [],
+                'examiner_approved_count' => 0,
+                'examiner_total_count'    => 0,
+                'all_examiners_approved'  => false,
+                'pembimbing_approved'     => false,
+                'current_is_pembimbing'   => false,
+                'current_peran_label'     => 'Dosen Penilai',
+            ];
             $isAccepted = (($row['approval_status'] ?? '') === 'disetujui') || $this->toBool($row['revisi_status']);
             $isRejected = !$isAccepted && (($row['approval_status'] ?? '') === 'ditolak');
             $isPembimbing = $panelSummary['current_is_pembimbing'];
@@ -554,6 +565,192 @@ class DosenRevisiSkripsiModel
      * }
      */
     private function getApprovalSummaryForTask(string $tugasAkhirId, string $currentDosenId): array
+    {
+        $map = $this->getApprovalSummaryMapForTasks([$tugasAkhirId], $currentDosenId);
+        return $map[$tugasAkhirId] ?? [
+            'approvals'               => [],
+            'examiner_approved_count' => 0,
+            'examiner_total_count'    => 0,
+            'all_examiners_approved'  => false,
+            'pembimbing_approved'     => false,
+            'current_is_pembimbing'   => false,
+            'current_peran_label'     => 'Dosen Penilai',
+        ];
+    }
+
+    /**
+     * Versi batch dari getApprovalSummaryForTask() untuk mencegah N+1 query di daftar revisi.
+     *
+     * @param array<int, string> $taskIds
+     * @return array<string, array<string, mixed>>
+     */
+    private function getApprovalSummaryMapForTasks(array $taskIds, string $currentDosenId): array
+    {
+        $taskIds = array_values(array_unique(array_filter($taskIds, static fn ($id): bool => Uuid::isValid((string) $id))));
+        if (empty($taskIds)) {
+            return [];
+        }
+
+        $ph = implode(',', array_fill(0, count($taskIds), '?'));
+
+        $taStmt = $this->db->prepare("
+            SELECT ta.id AS tugas_akhir_id,
+                   ta.dosen_pembimbing_id,
+                   d.nama_lengkap AS pembimbing_nama,
+                   d.gelar_depan AS pembimbing_gelar_depan,
+                   d.gelar_belakang AS pembimbing_gelar_belakang
+            FROM tugas_akhir ta
+            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            WHERE ta.id IN ($ph) AND ta.deleted_at IS NULL
+        ");
+        $taStmt->execute($taskIds);
+        $taByTask = [];
+        foreach ($taStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $taByTask[(string) $row['tugas_akhir_id']] = $row;
+        }
+
+        $pgStmt = $this->db->prepare("
+            SELECT DISTINCT ON (pg.tugas_akhir_id, pg.dosen_id)
+                   pg.tugas_akhir_id,
+                   pg.dosen_id,
+                   pg.peran,
+                   pg.created_at,
+                   d.nama_lengkap,
+                   d.gelar_depan,
+                   d.gelar_belakang
+            FROM penguji pg
+            JOIN dosen d ON d.id = pg.dosen_id AND d.deleted_at IS NULL
+            WHERE pg.tugas_akhir_id IN ($ph)
+              AND pg.kategori = 'skripsi'
+              AND pg.deleted_at IS NULL
+              AND LOWER(COALESCE(pg.peran, '')) <> 'pembimbing'
+            ORDER BY pg.tugas_akhir_id, pg.dosen_id, pg.created_at ASC
+        ");
+        $pgStmt->execute($taskIds);
+        $pgByTask = [];
+        foreach ($pgStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $pgByTask[(string) $row['tugas_akhir_id']][] = $row;
+        }
+
+        $revStmt = $this->db->prepare("
+            SELECT tugas_akhir_id, dosen_id, status, approval_status, catatan_penolakan, created_at, updated_at
+            FROM revisi_skripsi
+            WHERE tugas_akhir_id IN ($ph)
+            ORDER BY created_at DESC
+        ");
+        $revStmt->execute($taskIds);
+        $revByTaskDosen = [];
+        foreach ($revStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $rev) {
+            $tId = (string) $rev['tugas_akhir_id'];
+            $dId = (string) $rev['dosen_id'];
+            if (!isset($revByTaskDosen[$tId][$dId])) {
+                $approvalStatus = trim((string) ($rev['approval_status'] ?? 'menunggu'));
+                $revByTaskDosen[$tId][$dId] = [
+                    'status'            => $approvalStatus === 'disetujui' || $this->toBool($rev['status']),
+                    'approval_status'   => $approvalStatus,
+                    'catatan_penolakan' => (string) ($rev['catatan_penolakan'] ?? ''),
+                    'created_at'        => (string) ($rev['created_at'] ?? ''),
+                    'updated_at'        => (string) ($rev['updated_at'] ?? ''),
+                ];
+            }
+        }
+
+        $summaries = [];
+        foreach ($taskIds as $tId) {
+            $ta = $taByTask[$tId] ?? [];
+            $pgRows = $pgByTask[$tId] ?? [];
+            usort($pgRows, static function (array $a, array $b): int {
+                $aChair = str_contains(strtolower((string) ($a['peran'] ?? '')), 'ketua');
+                $bChair = str_contains(strtolower((string) ($b['peran'] ?? '')), 'ketua');
+                if ($aChair !== $bChair) {
+                    return $bChair <=> $aChair;
+                }
+                return strcmp((string) ($a['created_at'] ?? ''), (string) ($b['created_at'] ?? ''));
+            });
+
+            $revByDosen = $revByTaskDosen[$tId] ?? [];
+            $approvals = [];
+            $examinerApproved = 0;
+            $examinerTotal = 0;
+            $pembimbingApproved = false;
+            $currentIsPembimbing = false;
+            $currentPeranLabel = 'Dosen Penilai';
+
+            $examinerIdx = 0;
+            foreach ($pgRows as $pg) {
+                $dId = (string) $pg['dosen_id'];
+                $isChair = str_contains(strtolower((string) ($pg['peran'] ?? '')), 'ketua');
+                if ($isChair) {
+                    $peranLabel = 'Ketua Penguji';
+                    $roleKey = 'ketua_penguji';
+                } else {
+                    $examinerIdx++;
+                    $peranLabel = 'Penguji ' . ($examinerIdx + 1);
+                    $roleKey = 'penguji_' . ($examinerIdx + 1);
+                }
+
+                $revInfo  = $revByDosen[$dId] ?? null;
+                $approved = $revInfo !== null && !empty($revInfo['status']);
+                $rejected = !$approved && $revInfo !== null && ($revInfo['approval_status'] ?? 'menunggu') === 'ditolak';
+
+                $examinerTotal++;
+                if ($approved) {
+                    $examinerApproved++;
+                }
+
+                if ($dId === $currentDosenId) {
+                    $currentIsPembimbing = false;
+                    $currentPeranLabel = $peranLabel;
+                }
+
+                $approvals[] = [
+                    'dosen_id'     => $dId,
+                    'role_key'     => $roleKey,
+                    'peran_label'  => $peranLabel,
+                    'nama_lengkap' => $this->formatDosenName($pg['nama_lengkap'] ?? null, $pg['gelar_depan'] ?? null, $pg['gelar_belakang'] ?? null),
+                    'is_examiner'  => true,
+                    'approved'     => $approved,
+                    'rejected'     => $rejected,
+                ];
+            }
+
+            $pembimbingId = (string) ($ta['dosen_pembimbing_id'] ?? '');
+            if ($pembimbingId !== '') {
+                $revInfo = $revByDosen[$pembimbingId] ?? null;
+                $pembimbingApproved = $revInfo !== null && !empty($revInfo['status']);
+                $pembimbingRejected = !$pembimbingApproved && $revInfo !== null && ($revInfo['approval_status'] ?? 'menunggu') === 'ditolak';
+
+                if ($pembimbingId === $currentDosenId) {
+                    $currentIsPembimbing = true;
+                    $currentPeranLabel = 'Dosen Pembimbing';
+                }
+
+                $approvals[] = [
+                    'dosen_id'     => $pembimbingId,
+                    'role_key'     => 'pembimbing',
+                    'peran_label'  => 'Dosen Pembimbing',
+                    'nama_lengkap' => $this->formatDosenName($ta['pembimbing_nama'] ?? null, $ta['pembimbing_gelar_depan'] ?? null, $ta['pembimbing_gelar_belakang'] ?? null),
+                    'is_examiner'  => false,
+                    'approved'     => $pembimbingApproved,
+                    'rejected'     => $pembimbingRejected,
+                ];
+            }
+
+            $summaries[$tId] = [
+                'approvals'               => $approvals,
+                'examiner_approved_count' => $examinerApproved,
+                'examiner_total_count'    => $examinerTotal,
+                'all_examiners_approved'  => $examinerTotal > 0 && $examinerApproved >= $examinerTotal,
+                'pembimbing_approved'     => $pembimbingApproved,
+                'current_is_pembimbing'   => $currentIsPembimbing,
+                'current_peran_label'     => $currentPeranLabel,
+            ];
+        }
+
+        return $summaries;
+    }
+
+    private function getApprovalSummaryForTaskLegacyUnused(string $tugasAkhirId, string $currentDosenId): array
     {
         $taStmt = $this->db->prepare("
             SELECT ta.dosen_pembimbing_id,
