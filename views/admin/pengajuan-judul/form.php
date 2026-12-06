@@ -168,7 +168,7 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
                     $selectedStatus = $val('status', $current['status'] ?? 'pengajuan_judul');
                     $statusOptions = [
                         'pengajuan_judul' => 'Pengajuan Judul', 'bimbingan_proposal' => 'Bimbingan Proposal',
-                        'seminar_proposal' => 'Seminar Proposal', 'revisi_proposal' => 'Revisi Proposal',
+                        'pengajuan_seminar' => 'Pengajuan Sempro', 'seminar_proposal' => 'Seminar Proposal', 'revisi_proposal' => 'Revisi Proposal',
                         'bimbingan_skripsi' => 'Bimbingan Skripsi', 'sidang_skripsi' => 'Sidang Skripsi',
                         'revisi_skripsi' => 'Revisi Skripsi', 'lulus' => 'Lulus', 'tidak_lulus' => 'Tidak Lulus',
                     ];
