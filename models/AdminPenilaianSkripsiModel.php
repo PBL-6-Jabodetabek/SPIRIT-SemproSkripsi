@@ -703,6 +703,17 @@ class AdminPenilaianSkripsiModel
 
     }
 
+    private function hasLockedPostSkripsiStudent(array $memberRows): bool
+    {
+        foreach ($memberRows as $member) {
+            $status = (string) ($member['status_ta'] ?? '');
+            if (in_array($status, self::LOCKED_POST_SKRIPSI_STATUSES, true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private function reopenClosedSessionToDraft(string $jadwalId, array $memberRows, string $adminUserId): void
     {
         $linkedJadwalIds = $this->dosenModel->getLinkedJadwalIds($jadwalId, array_column($memberRows, 'tugas_akhir_id'));
@@ -728,6 +739,7 @@ class AdminPenilaianSkripsiModel
         }
 
         $this->deleteMatchingSessionLogs($linkedJadwalIds, $memberRows, [
+            self::EVENT_SESSION_STARTED,
             self::EVENT_RESULT_ACCEPTED,
             self::EVENT_RESULT_REJECTED,
         ]);
