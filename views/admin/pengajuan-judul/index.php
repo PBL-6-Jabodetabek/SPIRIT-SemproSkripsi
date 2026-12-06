@@ -134,16 +134,16 @@ $statusClasses = [
                                 <td class="py-4 px-5 text-slate-600 whitespace-nowrap"><?= htmlspecialchars(isset($item['tahun']) ? $item['tahun'] . ' / ' . ucfirst((string) ($item['semester'] ?? '-')) : '-') ?></td>
                                 <td class="py-4 px-5 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center justify-end gap-2">
-                                        <a href="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" title="Lihat Detail" aria-label="Lihat Detail">
+                                        <a href="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30" title="Lihat Detail" aria-label="Lihat Detail">
                                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                         </a>
                                         <?php if (!$isGroup): ?>
-                                            <a href="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>/edit" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" title="Edit Pengajuan" aria-label="Edit Pengajuan">
+                                            <a href="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>/edit" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30" title="Edit Pengajuan" aria-label="Edit Pengajuan">
                                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                                             </a>
                                             <form action="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>/delete" method="POST" class="inline" data-confirm="Yakin ingin menghapus pengajuan ini?">
                                                 <?= Auth::csrfField() ?>
-                                                <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Pengajuan" aria-label="Hapus Pengajuan">
+                                                <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-300" title="Hapus Pengajuan" aria-label="Hapus Pengajuan">
                                                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                                                 </button>
                                             </form>
