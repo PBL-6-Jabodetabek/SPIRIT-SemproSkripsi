@@ -66,7 +66,14 @@ $scheduleId  = (string) ($schedule['id'] ?? '');
                 <dd class="mt-1 break-words text-sm font-medium text-slate-800">
                     <?= $escape($lokasiNama) ?>
                     <?php if ($lokasiLink !== ''): ?>
-                        <div class="mt-1"><a href="<?= htmlspecialchars($lokasiLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="text-primary underline underline-offset-2 hover:text-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30"><?= $escape($lokasiLink) ?></a></div>
+                        <?php $lokasiScheme = strtolower((string) parse_url((string) $lokasiLink, PHP_URL_SCHEME)); ?>
+                        <div class="mt-1">
+                            <?php if (in_array($lokasiScheme, ['http', 'https'], true)): ?>
+                                <a href="<?= htmlspecialchars($lokasiLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="text-primary underline underline-offset-2 hover:text-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30"><?= $escape($lokasiLink) ?></a>
+                            <?php else: ?>
+                                <span><?= $escape($lokasiLink) ?></span>
+                            <?php endif; ?>
+                        </div>
                     <?php endif; ?>
                 </dd>
             </div>

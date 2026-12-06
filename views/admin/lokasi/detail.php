@@ -121,9 +121,14 @@ $displayDate = static function ($value): string {
                     <dt class="text-xs font-semibold uppercase tracking-wider text-slate-400">Link Rapat / Keterangan</dt>
                     <dd class="mt-1 break-words text-sm font-medium text-slate-800">
                         <?php if (!empty($link)): ?>
-                            <a href="<?= htmlspecialchars((string)$link, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-primary underline decoration-primary/40 underline-offset-2 hover:text-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30 rounded-sm">
-                                <?= $display($link) ?> <span aria-hidden="true">↗</span>
-                            </a>
+                            <?php $linkScheme = strtolower((string) parse_url((string) $link, PHP_URL_SCHEME)); ?>
+                            <?php if (in_array($linkScheme, ['http', 'https'], true)): ?>
+                                <a href="<?= htmlspecialchars((string)$link, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-primary underline decoration-primary/40 underline-offset-2 hover:text-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30 rounded-sm">
+                                    <?= $display($link) ?> <span aria-hidden="true">↗</span>
+                                </a>
+                            <?php else: ?>
+                                <span><?= htmlspecialchars((string)$link, ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
                         <?php else: ?>
                             <span class="text-slate-400">-</span>
                         <?php endif; ?>
