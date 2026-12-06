@@ -219,7 +219,7 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                         <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
                             <h3 id="rubric-heading-<?= $memberIndex ?>" class="text-base font-bold text-slate-800">Form Penilaian &amp; Rubrik</h3>
                             <p class="mt-1 text-sm text-slate-500">
-                                Nilai akhir adalah total dari <?= count($components) ?> komponen. Maksimum <?= $escape($formatNumber($maxScore)) ?>.
+                                Nilai akhir = Σ (Skor × Bobot) dari <?= count($components) ?> komponen. Skor 1–5, total bobot <?= $escape($formatNumber(array_sum(array_map(static fn($c) => (float) ($c['bobot'] ?? 0), $components)))) ?>, maksimum <?= $escape($formatNumber($maxScore)) ?>.
                             </p>
                         </div>
                         <div class="divide-y divide-slate-100">
@@ -236,19 +236,19 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                                             <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600"><?= $componentIndex + 1 ?></span>
                                             <h4 class="text-sm font-semibold text-slate-800"><?= $escape($component['nama'] ?? $component['name'] ?? '-') ?></h4>
                                         </div>
-                                        <p class="mt-1 pl-9 text-xs text-slate-500">Skor maksimum komponen: <?= $componentMax ?></p>
+                                        <p class="mt-1 pl-9 text-xs text-slate-500">Bobot komponen: <?= $escape($formatNumber((float) ($component['bobot'] ?? 0))) ?> · Skor 1–5 · Nilai = Skor × Bobot</p>
                                     </div>
                                     <div class="w-full sm:w-40">
-                                        <label for="score-<?= $memberIndex ?>-<?= $escape($componentId) ?>" class="mb-1 block text-xs font-semibold text-slate-600">Nilai (0–<?= $componentMax ?>)</label>
+                                        <label for="score-<?= $memberIndex ?>-<?= $escape($componentId) ?>" class="mb-1 block text-xs font-semibold text-slate-600">Skor (1–5)</label>
                                         <input
                                             id="score-<?= $memberIndex ?>-<?= $escape($componentId) ?>"
                                             name="scores[<?= $escape($memberTaId) ?>][<?= $escape($componentId) ?>]"
                                             type="number"
-                                            min="0"
-                                            max="<?= $componentMax ?>"
-                                            step="0.01"
-                                            inputmode="decimal"
-                                            placeholder="<?= $isHiddenByDelay ? 'Sinkronisasi...' : '0–' . $componentMax ?>"
+                                            min="1"
+                                            max="5"
+                                            step="1"
+                                            inputmode="numeric"
+                                            placeholder="<?= $isHiddenByDelay ? 'Sinkronisasi...' : '1–5' ?>"
                                             value="<?= $escape($scoreVal) ?>"
                                             class="<?= $inputClass ?>"
                                             <?= $canEdit ? '' : 'disabled' ?>
