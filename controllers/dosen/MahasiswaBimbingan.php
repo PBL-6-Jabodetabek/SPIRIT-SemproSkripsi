@@ -41,9 +41,14 @@ class MahasiswaBimbingan
             exit;
         }
 
+        $allowedStatuses = ['pengajuan_judul', 'bimbingan_proposal', 'pengajuan_seminar', 'seminar_ditolak', 'seminar_proposal', 'revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus'];
+        $status = trim((string) ($_GET['status'] ?? ''));
+        if (!in_array($status, $allowedStatuses, true)) {
+            $status = '';
+        }
         $filters = [
             'q'      => trim((string) ($_GET['q'] ?? '')),
-            'status' => trim((string) ($_GET['status'] ?? '')),
+            'status' => $status,
         ];
 
         $students = $this->model->getStudentsByDosen($dosenId, $filters);

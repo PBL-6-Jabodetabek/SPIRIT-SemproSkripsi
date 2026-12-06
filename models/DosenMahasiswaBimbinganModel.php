@@ -91,7 +91,7 @@ class DosenMahasiswaBimbinganModel
 
         $status = trim((string) ($filters['status'] ?? ''));
         if ($status !== '') {
-            $sql .= ' AND ta.status = ?';
+            $sql .= ' AND ta.status::text = ?';
             $params[] = $status;
         }
 
