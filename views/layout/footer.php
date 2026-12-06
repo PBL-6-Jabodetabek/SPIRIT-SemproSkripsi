@@ -20,8 +20,6 @@ document.addEventListener('DOMContentLoaded', function () {
   function enhanceSelect(select) {
     if (!select || select.dataset.searchableEnhanced === '1') return;
     if (select.multiple || select.dataset.searchable === 'false') return;
-    var nonEmptyCount = Array.from(select.options).filter(function (o) { return o.value !== ''; }).length;
-    if (select.dataset.searchable !== 'true' && nonEmptyCount <= 5) return;
 
     select.dataset.searchableEnhanced = '1';
     select.classList.add('pointer-events-none', 'absolute', 'inset-0', 'h-full', 'w-full', 'opacity-0');
@@ -51,7 +49,7 @@ document.addEventListener('DOMContentLoaded', function () {
     trigger.appendChild(chevron);
 
     var menu = document.createElement('div');
-    menu.className = 'absolute left-0 right-0 z-40 hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg';
+    menu.className = 'fixed z-40 hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg';
 
     var searchWrap = document.createElement('div');
     searchWrap.className = 'border-b border-slate-100 p-2';
@@ -156,20 +154,19 @@ document.addEventListener('DOMContentLoaded', function () {
         searchInput.value = '';
         renderOptions('');
 
-        // Auto drop-up if near bottom of viewport
+        // Position as fixed (escapes ancestor overflow:hidden clipping)
         var rect = trigger.getBoundingClientRect();
+        menu.style.width = rect.width + 'px';
+        menu.style.left = rect.left + 'px';
         var spaceBelow = window.innerHeight - rect.bottom;
         var spaceAbove = rect.top;
-        if (spaceBelow < 280 && spaceAbove > spaceBelow) {
-          menu.style.top = 'auto';
-          menu.style.bottom = '100%';
-          menu.style.marginTop = '0';
-          menu.style.marginBottom = '6px';
-        } else {
+        var estimatedHeight = 264;
+        if (spaceBelow < 260 && spaceAbove > spaceBelow) {
+          menu.style.top = Math.max(8, rect.top - estimatedHeight - 6) + 'px';
           menu.style.bottom = 'auto';
-          menu.style.top = '100%';
-          menu.style.marginTop = '6px';
-          menu.style.marginBottom = '0';
+        } else {
+          menu.style.top = (rect.bottom + 6) + 'px';
+          menu.style.bottom = 'auto';
         }
 
         menu.classList.remove('hidden');
@@ -211,6 +208,13 @@ document.addEventListener('DOMContentLoaded', function () {
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeAll();
   });
+
+  // Close open dropdown on scroll/resize to avoid stale fixed positioning
+  window.addEventListener('scroll', function (e) {
+    if (openDropdown && openDropdown.menu.contains(e.target)) return;
+    closeAll();
+  }, true);
+  window.addEventListener('resize', closeAll);
 });
 </script>
 
