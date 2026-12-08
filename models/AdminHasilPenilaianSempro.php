@@ -19,12 +19,29 @@ class AdminHasilPenilaianSempro
     public function getList(array $filters = []): array
     {
         $search = trim((string) ($filters['q'] ?? ''));
+        $statusFilter = trim((string) ($filters['status'] ?? ''));
         $params = [];
         $searchSql = '';
         if ($search !== '') {
             $kw = '%' . $search . '%';
             $searchSql = ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ? OR ta.judul ILIKE ? OR COALESCE(d.nama_lengkap, \'\') ILIKE ?)';
             $params = [$kw, $kw, $kw, $kw];
+        }
+        $statusSql = '';
+        if ($statusFilter !== '') {
+            $statusSql = " AND (
+                CASE
+                    WHEN ta.status IN ('revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus') THEN 'Lulus'
+                    WHEN ta.status = 'tidak_lulus' OR (COALESCE(ns_agg.jumlah_nilai, 0) > 0 AND ta.status = 'bimbingan_proposal') THEN 'Tidak Lulus'
+                    WHEN COALESCE(ns_agg.jumlah_nilai, 0) > 0 THEN
+                        CASE WHEN COALESCE(tak.min_sempro, 0) > 0 AND COALESCE(ns_agg.total_nilai, 0) < COALESCE(tak.min_sempro, 0)
+                            THEN 'Tidak Lulus'
+                            ELSE 'Lulus'
+                        END
+                    ELSE 'Belum Dinilai'
+                END
+            ) = ?";
+            $params[] = $statusFilter;
         }
 
         $sql = "
@@ -80,6 +97,7 @@ class AdminHasilPenilaianSempro
                   OR ta.status IN ('seminar_proposal', 'revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus')
               )
               {$searchSql}
+              {$statusSql}
             ORDER BY j.tanggal DESC NULLS LAST, m.nama_lengkap ASC
             LIMIT 500
         ";
@@ -87,7 +105,6 @@ class AdminHasilPenilaianSempro
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        $statusFilter = trim((string) ($filters['status'] ?? ''));
 
         $items = [];
         foreach ($rows as $row) {
