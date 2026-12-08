@@ -73,7 +73,7 @@ $dashboardTitles = [
     'mahasiswa' => 'Dashboard Mahasiswa',
 ];
 $pageTitles['dashboard'] = $dashboardTitles[$role] ?? 'Dashboard Overview';
-$pageTitle = $isAdminVerifikasiPage ? 'Verifikasi Berkas' : ($isDosenPenjadwalanSemproPage ? 'Jadwal Menguji Seminar Proposal' : ($isDosenPenjadwalanSkripsiPage ? 'Jadwal Menguji Sidang Skripsi' : ($isPengajuanJudulPage ? 'Pengajuan Judul' : ($isRubrikPage ? 'Rubrik Penilaian' : ($isJejakAuditPage ? $pageTitles['jejakAudit'] : (($isTopikPage || $isDosenTopikPage) ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic'))))))))))));
+$pageTitle = ($page ?? '') === 'penjadwalan-sempro' ? 'Penjadwalan Seminar Proposal' : (($page ?? '') === 'penjadwalan-skripsi' ? 'Penjadwalan Sidang Skripsi' : ($isAdminVerifikasiPage ? 'Verifikasi Berkas' : ($isDosenPenjadwalanSemproPage ? 'Jadwal Menguji Seminar Proposal' : ($isDosenPenjadwalanSkripsiPage ? 'Jadwal Menguji Sidang Skripsi' : ($isPengajuanJudulPage ? 'Pengajuan Judul' : ($isRubrikPage ? 'Rubrik Penilaian' : ($isJejakAuditPage ? $pageTitles['jejakAudit'] : (($isTopikPage || $isDosenTopikPage) ? 'Topik Dosen' : ($isDosenPage ? $pageTitles['dosen'] : ($isMahasiswaPage ? $pageTitles['mahasiswa'] : ($isProdiPage ? $pageTitles['prodi'] : ($isTahunAkademikPage ? 'Tahun Akademik' : ($isProfilePage ? $pageTitles['profile'] : ($isDashboardPage ? $pageTitles['dashboard'] : 'SPIRIT Academic'))))))))))))));
 
 $userName = trim((string) ($currentUser['nama_lengkap'] ?? ''));
 
