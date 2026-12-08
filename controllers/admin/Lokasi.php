@@ -94,7 +94,9 @@ class Lokasi
 
         if ($linkRaw !== '') {
             $scheme = strtolower((string) parse_url($linkRaw, PHP_URL_SCHEME));
-            $host = strtolower((string) parse_url($linkRaw, PHP_URL_HOST));
+            $hasScheme = $scheme !== '';
+            $urlForHost = $hasScheme ? $linkRaw : ('https://' . ltrim($linkRaw, '/'));
+            $host = strtolower((string) parse_url($urlForHost, PHP_URL_HOST));
             $allowedDomains = ['zoom.us', 'meet.google.com', 'teams.microsoft.com'];
             $isAllowedHost = false;
             foreach ($allowedDomains as $domain) {
@@ -103,7 +105,6 @@ class Lokasi
                     break;
                 }
             }
-            $hasScheme = $scheme !== '';
             if ($hasScheme) {
                 $isValidHttpUrl = filter_var($linkRaw, FILTER_VALIDATE_URL) !== false && in_array($scheme, ['http', 'https'], true);
                 if (!$isValidHttpUrl) {
@@ -111,7 +112,7 @@ class Lokasi
                 }
             } else {
                 // Tanpa skema: hanya izinkan domain rapat yang dikenal (bukan lookalike)
-                if (!$isAllowedHost) {
+                if (!$isAllowedHost || filter_var($urlForHost, FILTER_VALIDATE_URL) === false) {
                     $errors[] = 'Format link tidak valid. Hanya URL http/https yang diperbolehkan (misal: https://meet.google.com/xyz).';
                 }
             }
