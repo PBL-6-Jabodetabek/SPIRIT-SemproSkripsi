@@ -155,13 +155,6 @@ class PendaftaranSempro
             exit;
         }
 
-        $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
-        if (!$windowStatus['is_open']) {
-            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran seminar proposal belum aktif.'));
-            header('Location: ' . BASE_URL . $this->baseRoute);
-            exit;
-        }
-
         if (!isset($_FILES['draft_proposal']) || $_FILES['draft_proposal']['error'] === UPLOAD_ERR_NO_FILE) {
             Auth::flash('error', 'Silakan pilih file draft proposal (PDF) terlebih dahulu.');
             header('Location: ' . BASE_URL . $this->baseRoute);
