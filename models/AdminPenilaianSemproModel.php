@@ -451,7 +451,7 @@ class AdminPenilaianSemproModel
 
             $maxScore = 0.0;
             foreach ($components as $comp) {
-                $maxScore += (float) $comp['max_nilai'];
+                $maxScore += 5.0 * $this->resolveEffectiveBobot($comp);
             }
             $minSemproRaw = $schedule['min_sempro'] ?? null;
             $minimumScore = ($minSemproRaw !== null && $minSemproRaw !== '')
