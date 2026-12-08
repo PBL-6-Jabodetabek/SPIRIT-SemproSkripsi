@@ -30,6 +30,23 @@ $hasActiveJadwal = !empty($registration['has_active_jadwal']);
 $canDelete = !$hasActiveJadwal && !in_array((string) ($registration['status_ta'] ?? ''), ['revisi_skripsi', 'lulus'], true);
 $bimbinganList = is_array($registration['bimbingan_list'] ?? null) ? $registration['bimbingan_list'] : [];
 $logs = is_array($registration['logs'] ?? null) ? $registration['logs'] : [];
+$dedupedLogs = [];
+$seenLogKeys = [];
+foreach ($logs as $log) {
+    $key = implode('|', [
+        (string) ($log['aktivitas'] ?? ''),
+        (string) ($log['keterangan'] ?? ''),
+        (string) ($log['created_at'] ?? ''),
+        (string) ($log['user_name'] ?? ''),
+        (string) ($log['user_role'] ?? ''),
+    ]);
+    if (isset($seenLogKeys[$key])) {
+        continue;
+    }
+    $seenLogKeys[$key] = true;
+    $dedupedLogs[] = $log;
+}
+$logs = $dedupedLogs;
 $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : null;
 ?>
 

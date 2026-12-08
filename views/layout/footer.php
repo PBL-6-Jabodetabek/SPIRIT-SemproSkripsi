@@ -231,7 +231,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Skip tables that already have server-side pagination in the same card/container
     var container = table.closest('section, div.rounded-2xl, div.bg-white') || table.parentNode;
-    if (container && container.querySelector('nav[aria-label*="Pagination"], nav[aria-label*="pagination"]')) return;
+    if (container && Array.from(container.querySelectorAll('nav')).some(function (n) {
+        var t = (n.textContent || '').toLowerCase();
+        return t.indexOf('sebelumnya') !== -1 || t.indexOf('selanjutnya') !== -1 || t.indexOf('halaman') !== -1 || t.indexOf('pagination') !== -1;
+    })) return;
 
     var rows = Array.from(tbody.querySelectorAll('tr')).filter(function (tr) {
       return !tr.querySelector('td[colspan]');

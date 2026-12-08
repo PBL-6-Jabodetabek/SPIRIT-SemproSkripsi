@@ -27,6 +27,25 @@ $hasActiveJadwal = !empty($registration['has_active_jadwal']);
 $canDelete = !$hasActiveJadwal && !in_array((string) ($registration['status_ta'] ?? ''), ['revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus'], true);
 $anggotaKelompok = is_array($registration['anggota_kelompok'] ?? null) ? $registration['anggota_kelompok'] : [];
 $logs = is_array($registration['logs'] ?? null) ? $registration['logs'] : [];
+// Hilangkan entri duplikat (log disimpan per-penerima notifikasi) agar riwayat aktivitas tidak tampil ganda.
+$dedupedLogs = [];
+$seenLogKeys = [];
+foreach ($logs as $log) {
+    $key = implode('|', [
+        (string) ($log['aktivitas'] ?? ''),
+        (string) ($log['keterangan'] ?? ''),
+        (string) ($log['status_lama'] ?? ''),
+        (string) ($log['status_baru'] ?? ''),
+        (string) ($log['created_at'] ?? ''),
+        (string) ($log['actor_email'] ?? ''),
+    ]);
+    if (isset($seenLogKeys[$key])) {
+        continue;
+    }
+    $seenLogKeys[$key] = true;
+    $dedupedLogs[] = $log;
+}
+$logs = $dedupedLogs;
 $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : null;
 ?>
 
