@@ -47,16 +47,20 @@ function getAuditTrailTestCases(): array
             'group'    => 'admin-audit',
             'category' => 'Positif',
             'priority' => 'P0',
-            'title'    => 'Pencatatan log aktivitas sistem (INSERT, UPDATE, DELETE)',
-            'target'   => 'AuditTrailModel::log() [models/AuditTrailModel.php]',
+            'title'    => 'Pencatatan event autentikasi (LOGIN, LOGOUT, LOGIN_FAILED) lewat AuditTrailModel::logAuthEvent()',
+            'target'   => 'AuditTrailModel::logAuthEvent() [models/AuditTrailModel.php]',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $id = AuditTrailModel::log('INSERT', 'prodi', [
-                    'id'         => '11111111-1111-4111-8111-111111111199',
-                    'kode_prodi' => 'TEST',
-                    'nama_prodi' => 'Test Prodi',
-                ]);
-                BackendTestCase::assertTrue($id !== null && strlen($id) > 10, 'AuditTrailModel::log harus mengembalikan UUID log');
+                $id = AuditTrailModel::logAuthEvent('LOGIN', '22222222-2222-4222-8222-222222222201', [
+                    'email' => 'admin@spirit.ac.id',
+                    'role'  => 'admin',
+                ], 'Login berhasil');
+                BackendTestCase::assertTrue($id !== null && strlen($id) > 10, 'logAuthEvent() harus mengembalikan UUID log');
+
+                $row = $GLOBALS['conn']->tables['audit_trail'][$id] ?? null;
+                BackendTestCase::assertTrue(is_array($row), 'Record audit_trail harus tersimpan');
+                BackendTestCase::assertEquals('LOGIN', $row['action'] ?? null);
+                BackendTestCase::assertEquals('users', $row['table_name'] ?? null);
             },
         ],
         [
@@ -64,16 +68,16 @@ function getAuditTrailTestCases(): array
             'group'    => 'admin-audit',
             'category' => 'Keamanan',
             'priority' => 'P0',
-            'title'    => 'Penyensoran data sensitif (password, password_hash) pada payload log',
-            'target'   => 'AuditTrailModel::log()',
+            'title'    => 'Penyensoran field sensitif (password, password_hash, token, secret) pada AuditTrailModel::logAuthEvent()',
+            'target'   => 'AuditTrailModel::logAuthEvent()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $id = AuditTrailModel::log('INSERT', 'users', [
-                    'id'            => '11111111-1111-4111-8111-111111111199',
+                $id = AuditTrailModel::logAuthEvent('LOGIN_FAILED', '22222222-2222-4222-8222-222222222201', [
                     'email'         => 'user.test@spirit.ac.id',
                     'password'      => 'rahasia123',
                     'password_hash' => '$2y$10$abcdefghijklmnopqrstuvwxyz',
-                ]);
+                    'api_key'       => 'sk-secret-key',
+                ], 'Percobaan gagal', 'failed');
                 BackendTestCase::assertTrue($id !== null);
 
                 $row = $GLOBALS['conn']->tables['audit_trail'][$id] ?? null;
@@ -83,26 +87,40 @@ function getAuditTrailTestCases(): array
                 BackendTestCase::assertEquals('user.test@spirit.ac.id', $decoded['email'] ?? null);
                 BackendTestCase::assertEquals('********', $decoded['password'] ?? null);
                 BackendTestCase::assertEquals('********', $decoded['password_hash'] ?? null);
-                BackendTestCase::assertTrue(!str_contains($rawNew, 'rahasia123'), 'Password plaintext tidak boleh tercatat di log');
-                BackendTestCase::assertTrue(!str_contains($rawNew, '$2y$10$abcdefghijklmnopqrstuvwxyz'), 'Password hash tidak boleh tercatat di log');
+                BackendTestCase::assertEquals('********', $decoded['api_key'] ?? null);
+                BackendTestCase::assertFalse(str_contains($rawNew, 'rahasia123'), 'Password plaintext tidak boleh tercatat di log');
+                BackendTestCase::assertFalse(str_contains($rawNew, '$2y$10$abcdefghijklmnopqrstuvwxyz'), 'Password hash tidak boleh tercatat di log');
             },
         ],
         [
             'id'       => 'TC-ADM-ADT-005',
             'group'    => 'admin-audit',
-            'category' => 'Positif',
-            'priority' => 'P1',
-            'title'    => 'Normalisasi nilai aksi tidak valid menjadi UPDATE',
-            'target'   => 'AuditTrailModel::log()',
+            'category' => 'Keamanan',
+            'priority' => 'P0',
+            'title'    => 'extractClientIp() menolak X-Forwarded-For dari untrusted REMOTE_ADDR & memvalidasi TRUSTED_PROXIES (IP & CIDR)',
+            'target'   => 'AuditTrailModel::extractClientIp(), isTrustedProxy(), ipInCidr()',
             'run'      => function (): void {
-                BackendTestCase::resetState();
-                $id = AuditTrailModel::log('INVALID_ACTION', 'dosen', ['nip' => '12345']);
-                BackendTestCase::assertTrue($id !== null);
+                $prevRemote = $_SERVER['REMOTE_ADDR'] ?? null;
+                $prevXff = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? null;
+                $prevEnv = getenv('TRUSTED_PROXIES');
 
-                $row = $GLOBALS['conn']->tables['audit_trail'][$id] ?? null;
-                BackendTestCase::assertTrue(is_array($row), 'Record audit_trail harus tersimpan');
-                BackendTestCase::assertEquals('UPDATE', $row['action'] ?? null);
-                BackendTestCase::assertEquals('dosen', $row['table_name'] ?? null);
+                try {
+                    putenv('TRUSTED_PROXIES=');
+                    $_ENV['TRUSTED_PROXIES'] = '';
+                    $_SERVER['REMOTE_ADDR'] = '198.51.100.42';
+                    $_SERVER['HTTP_X_FORWARDED_FOR'] = '10.0.0.1';
+                    BackendTestCase::assertEquals('198.51.100.42', AuditTrailModel::extractClientIp());
+
+                    putenv('TRUSTED_PROXIES=10.0.0.0/8,172.16.0.1');
+                    $_ENV['TRUSTED_PROXIES'] = '10.0.0.0/8,172.16.0.1';
+                    $_SERVER['REMOTE_ADDR'] = '10.12.34.56';
+                    $_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.9, 172.16.0.1';
+                    BackendTestCase::assertEquals('203.0.113.9', AuditTrailModel::extractClientIp());
+                } finally {
+                    if ($prevRemote === null) unset($_SERVER['REMOTE_ADDR']); else $_SERVER['REMOTE_ADDR'] = $prevRemote;
+                    if ($prevXff === null) unset($_SERVER['HTTP_X_FORWARDED_FOR']); else $_SERVER['HTTP_X_FORWARDED_FOR'] = $prevXff;
+                    if ($prevEnv === false) { putenv('TRUSTED_PROXIES'); unset($_ENV['TRUSTED_PROXIES']); } else { putenv('TRUSTED_PROXIES=' . $prevEnv); $_ENV['TRUSTED_PROXIES'] = $prevEnv; }
+                }
             },
         ],
         [

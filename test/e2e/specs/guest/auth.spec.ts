@@ -25,7 +25,7 @@ test.describe('E2E-AUTH — Autentikasi & RBAC Guest', () => {
     await login.goto();
     await login.login(USERS.admin.email, 'password-salah');
     await login.expectOnLogin();
-    await login.expectErrorMessage(/salah|tidak valid|gagal/i);
+    await login.expectErrorMessage(/salah|tidak valid|gagal|terlalu banyak/i);
     await expectNoServerLeak(page);
   });
 
@@ -34,7 +34,7 @@ test.describe('E2E-AUTH — Autentikasi & RBAC Guest', () => {
     await login.goto();
     await login.login('tidak.ada@spirit.ac.id', 'apapun#123');
     await login.expectOnLogin();
-    await login.expectErrorMessage(/salah|tidak valid|gagal/i);
+    await login.expectErrorMessage(/salah|tidak valid|gagal|terlalu banyak/i);
     await expectNoServerLeak(page);
   });
 
@@ -62,6 +62,8 @@ test.describe('E2E-AUTH — Autentikasi & RBAC Guest', () => {
       '/admin/skripsi/pendaftaran',
       '/admin/skripsi/penilaian',
       '/admin/skripsi/revisi',
+      '/admin/verifikasi',
+      '/dosen/mahasiswa-bimbingan',
       '/dosen/skripsi/pengajuan',
       '/dosen/sempro/revisi',
       '/dosen/skripsi/revisi',

@@ -7,7 +7,7 @@ require_once dirname(__DIR__, 3) . '/controllers/mahasiswa/PendaftaranSkripsi.ph
 require_once dirname(__DIR__, 3) . '/models/MahasiswaPendaftaranSkripsiModel.php';
 
 function seedMahasiswaPendaftaranSkripsiState(
-    int $acceptedBimbingan = 8,
+    int $acceptedBimbingan = 10,
     ?array $sertifikatList = null,
     string $statusTa = 'bimbingan_skripsi',
     ?string $openSkripsi = null,
@@ -29,7 +29,7 @@ function seedMahasiswaPendaftaranSkripsiState(
 
     $conn->tables['tahun_akademik'][$tahunId]['open_skripsi']  = $openSkripsi ?? date('Y-m-d H:i:s', strtotime('-7 days'));
     $conn->tables['tahun_akademik'][$tahunId]['close_skripsi'] = $closeSkripsi ?? date('Y-m-d H:i:s', strtotime('+14 days'));
-    $conn->tables['tahun_akademik'][$tahunId]['min_skripsi']   = 8;
+    $conn->tables['tahun_akademik'][$tahunId]['min_skripsi']   = 75;
 
     $defaultCerts = [
         [
@@ -65,9 +65,11 @@ function seedMahasiswaPendaftaranSkripsiState(
         'sumber_referensi'    => '[]',
         'type'                => 'mandiri',
         'dosen_pembimbing_id' => $dosen1Id,
-        'tahun_akademik_id'   => $tahunId,
-        'status'              => $statusTa,
-        'draft_proposal'      => null,
+        'tahun_akademik_id'       => $tahunId,
+        'status'                  => $statusTa,
+        'skripsi_approval_status' => $withDosenApproval ? 'disetujui' : 'belum_diajukan',
+        'skripsi_rejection_count' => 0,
+        'draft_proposal'          => null,
         'created_at'          => $now,
         'updated_at'          => $now,
         'deleted_at'          => null,
@@ -162,7 +164,7 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
                 BackendTestCase::assertEquals(403, TestRuntime::run(fn() => new MahasiswaPendaftaranSkripsiController())->statusCode);
 
                 BackendTestCase::resetState();
-                seedMahasiswaPendaftaranSkripsiState(8);
+                seedMahasiswaPendaftaranSkripsiState(10);
                 BackendTestCase::loginAs('mahasiswa');
                 $rIdx = TestRuntime::run(fn() => (new MahasiswaPendaftaranSkripsiController())->index());
                 BackendTestCase::assertEquals(200, $rIdx->statusCode);
@@ -180,7 +182,7 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
                 // Belum dibuka (open_skripsi di masa depan)
                 BackendTestCase::resetState();
                 seedMahasiswaPendaftaranSkripsiState(
-                    8,
+                    10,
                     null,
                     'bimbingan_skripsi',
                     date('Y-m-d H:i:s', strtotime('+5 days')),
@@ -194,7 +196,7 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
                 // Sudah ditutup (close_skripsi di masa lalu)
                 BackendTestCase::resetState();
                 seedMahasiswaPendaftaranSkripsiState(
-                    8,
+                    10,
                     null,
                     'bimbingan_skripsi',
                     date('Y-m-d H:i:s', strtotime('-20 days')),
@@ -214,19 +216,19 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P0',
             'target'   => 'MahasiswaPendaftaranSkripsiController::ajukan()',
-            'title'    => 'ajukan() menolak pengajuan jika bimbingan skripsi < 8, sertifikat kosong, atau seluruh sertifikat ditolak admin',
+            'title'    => 'ajukan() menolak pengajuan jika bimbingan skripsi < 10, sertifikat kosong, atau seluruh sertifikat ditolak admin',
             'run'      => function (): void {
-                // 1) Bimbingan baru 7 (< 8)
+                // 1) Bimbingan baru 9 (< 10)
                 BackendTestCase::resetState();
-                seedMahasiswaPendaftaranSkripsiState(7);
+                seedMahasiswaPendaftaranSkripsiState(9);
                 BackendTestCase::loginAs('mahasiswa');
                 $r1 = TestRuntime::run(fn() => (new MahasiswaPendaftaranSkripsiController())->ajukan());
                 BackendTestCase::assertEquals('/mahasiswa/skripsi/pendaftaran', $r1->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'bimbingan 7/8'));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'bimbingan 9/10'));
 
                 // 2) Sertifikat kosong
                 BackendTestCase::resetState();
-                seedMahasiswaPendaftaranSkripsiState(8, []);
+                seedMahasiswaPendaftaranSkripsiState(10, []);
                 BackendTestCase::loginAs('mahasiswa');
                 $r2 = TestRuntime::run(fn() => (new MahasiswaPendaftaranSkripsiController())->ajukan());
                 BackendTestCase::assertEquals('/mahasiswa/skripsi/pendaftaran', $r2->redirectUrl);
@@ -234,7 +236,7 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
 
                 // 3) Semua sertifikat ditolak admin
                 BackendTestCase::resetState();
-                seedMahasiswaPendaftaranSkripsiState(8, [
+                seedMahasiswaPendaftaranSkripsiState(10, [
                     [
                         'key'     => 'mahasiswa/sertifikat/cert-rej.pdf',
                         'name'    => 'Ditolak.pdf',
@@ -258,11 +260,11 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
-                $seed = seedMahasiswaPendaftaranSkripsiState(8, [
+                $seed = seedMahasiswaPendaftaranSkripsiState(10, [
                     [
-                        'key'    => 'mahasiswa/sertifikat/cert-pending.pdf',
-                        'name'   => 'Sertifikat Pending.pdf',
-                        'status' => 'menunggu',
+                        'key'    => 'mahasiswa/sertifikat/cert-valid.pdf',
+                        'name'   => 'Sertifikat Valid.pdf',
+                        'status' => 'valid',
                     ],
                 ]);
                 BackendTestCase::loginAs('mahasiswa');
@@ -276,7 +278,7 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
                 $members = $model->getGroupMembersWithVerification($seed['mhs1Id'], null, $seed['tahunId']);
                 BackendTestCase::assertEquals(1, count($members));
                 BackendTestCase::assertEquals('menunggu', $members[0]['status_persetujuan_dosen']);
-                BackendTestCase::assertTrue(count($conn->tables['audit_trail']) >= 1);
+                BackendTestCase::assertTrue(count($conn->tables['log_tugas_akhir']) >= 1);
             },
         ],
         [
@@ -289,7 +291,7 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
             'run'      => function (): void {
                 // 1) Anti-IDOR: mahasiswa menyertakan ID mahasiswa lain di luar kelompok
                 BackendTestCase::resetState();
-                $seed = seedMahasiswaPendaftaranSkripsiState(8, null, 'bimbingan_skripsi', null, null, false, true);
+                $seed = seedMahasiswaPendaftaranSkripsiState(10, null, 'bimbingan_skripsi', null, null, false, true);
                 BackendTestCase::loginAs('mahasiswa');
                 $_POST = ['anggota_kelompok' => [$seed['mhs1Id'], $seed['mhs2Id']]];
                 $rIdor = TestRuntime::run(fn() => (new MahasiswaPendaftaranSkripsiController())->daftar());
@@ -298,7 +300,7 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
 
                 // 2) Kelompok: anggota 2 belum memenuhi bimbingan & sertifikat -> ditolak
                 BackendTestCase::resetState();
-                $seedGrp = seedMahasiswaPendaftaranSkripsiState(8, null, 'bimbingan_skripsi', null, null, true, true);
+                $seedGrp = seedMahasiswaPendaftaranSkripsiState(10, null, 'bimbingan_skripsi', null, null, true, true);
                 BackendTestCase::loginAs('mahasiswa');
                 $_POST = ['anggota_kelompok' => [$seedGrp['mhs1Id'], $seedGrp['mhs2Id']]];
                 $rGrp = TestRuntime::run(fn() => (new MahasiswaPendaftaranSkripsiController())->daftar());
@@ -316,7 +318,7 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
-                $seed = seedMahasiswaPendaftaranSkripsiState(8, null, 'bimbingan_skripsi', null, null, false, true);
+                $seed = seedMahasiswaPendaftaranSkripsiState(10, null, 'bimbingan_skripsi', null, null, false, true);
                 BackendTestCase::loginAs('mahasiswa');
 
                 $_POST = ['anggota_kelompok' => [$seed['mhs1Id']]];

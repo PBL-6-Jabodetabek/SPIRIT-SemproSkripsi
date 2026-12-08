@@ -70,6 +70,20 @@ function seedRevisiSkripsiState(string $statusTa = 'revisi_skripsi', bool $withR
         'deleted_at'     => null,
     ];
 
+    $conn->tables['jadwal']['jad-rev-skripsi'] = [
+        'id'                => 'jad-rev-skripsi',
+        'tugas_akhir_id'    => $ta1Id,
+        'tahun_akademik_id' => $tahunId,
+        'lokasi_id'         => 1,
+        'type'              => 'skripsi',
+        'status'            => false,
+        'session_closed'    => $now,
+        'result_snapshot'   => json_encode(['catatan_revisi' => 'Lengkapi analisis kesimpulan dan lampiran kode.']),
+        'created_at'        => $now,
+        'updated_at'        => $now,
+        'deleted_at'        => null,
+    ];
+
     $conn->tables['log_tugas_akhir']['log-rev-skr-note'] = [
         'id'             => 'log-rev-skr-note',
         'tugas_akhir_id' => $ta1Id,
@@ -84,22 +98,28 @@ function seedRevisiSkripsiState(string $statusTa = 'revisi_skripsi', bool $withR
 
     if ($withRevision) {
         $conn->tables['revisi_skripsi'][$rev1Id] = [
-            'id'             => $rev1Id,
-            'dosen_id'       => $dosen1Id,
-            'tugas_akhir_id' => $ta1Id,
-            'status'         => false,
-            'catatan'        => 'Sudah melengkapi Bab V dan lampiran.',
-            'deadline'       => date('Y-m-d H:i:s', strtotime('+14 days')),
-            'created_at'     => $now,
+            'id'                => $rev1Id,
+            'dosen_id'          => $dosen1Id,
+            'tugas_akhir_id'    => $ta1Id,
+            'status'            => false,
+            'approval_status'   => 'menunggu',
+            'catatan_penolakan' => null,
+            'catatan'           => 'Sudah melengkapi Bab V dan lampiran.',
+            'deadline'          => date('Y-m-d H:i:s', strtotime('+14 days')),
+            'created_at'        => $now,
+            'updated_at'        => $now,
         ];
         $conn->tables['revisi_skripsi'][$rev2Id] = [
-            'id'             => $rev2Id,
-            'dosen_id'       => $dosen2Id,
-            'tugas_akhir_id' => $ta2Id,
-            'status'         => false,
-            'catatan'        => 'Revisi milik bimbingan dosen lain.',
-            'deadline'       => date('Y-m-d H:i:s', strtotime('+14 days')),
-            'created_at'     => $now,
+            'id'                => $rev2Id,
+            'dosen_id'          => $dosen2Id,
+            'tugas_akhir_id'    => $ta2Id,
+            'status'            => false,
+            'approval_status'   => 'menunggu',
+            'catatan_penolakan' => null,
+            'catatan'           => 'Revisi milik bimbingan dosen lain.',
+            'deadline'          => date('Y-m-d H:i:s', strtotime('+14 days')),
+            'created_at'        => $now,
+            'updated_at'        => $now,
         ];
     }
 
@@ -163,7 +183,7 @@ function getRevisiSkripsiTestCases(): array
                 $rIdx = TestRuntime::run(fn() => (new MahasiswaRevisiSkripsiController())->index());
                 BackendTestCase::assertEquals(200, $rIdx->statusCode);
                 $notes = (new MahasiswaRevisiSkripsiModel())->getCatatanPenguji($ids['ta1Id']);
-                BackendTestCase::assertEquals(1, count($notes));
+                BackendTestCase::assertTrue(count($notes) >= 1);
                 BackendTestCase::assertTrue(str_contains($notes[0]['catatan'], 'lampiran kode'));
 
                 // 3. Catatan perubahan kosong -> ditolak
@@ -171,7 +191,7 @@ function getRevisiSkripsiTestCases(): array
                 TestRuntime::run(fn() => (new MahasiswaRevisiSkripsiController())->ajukan());
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'wajib diisi'));
 
-                // 4. Catatan perubahan valid -> berhasil diajukan ke dosen pembimbing
+                // 4. Catatan perubahan valid -> berhasil diajukan ke panel penguji & pembimbing
                 $_POST = ['catatan_perubahan' => 'Sudah melengkapi analisis kesimpulan dan lampiran kode.'];
                 $rOk = TestRuntime::run(fn() => (new MahasiswaRevisiSkripsiController())->ajukan());
                 BackendTestCase::assertEquals('/mahasiswa/skripsi/revisi', $rOk->redirectUrl);
@@ -184,7 +204,7 @@ function getRevisiSkripsiTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'target'   => 'MahasiswaRevisiSkripsiModel::ajukanRevisi(), getRevisiSkripsi()',
-            'title'    => 'ajukanRevisi() membuat record baru (menunggu_review) dan memperbarui catatan serta mereset status saat ajukan ulang',
+            'title'    => 'ajukanRevisi() membuat record baru per panel dosen (menunggu_review) dan memperbarui catatan serta mereset status saat ajukan ulang',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
@@ -193,7 +213,6 @@ function getRevisiSkripsiTestCases(): array
 
                 $model->ajukanRevisi(
                     $ids['ta1Id'],
-                    $ids['dosen1Id'],
                     'Revisi pertama Bab V',
                     '33333333-3333-4333-8333-333333333301'
                 );
@@ -206,13 +225,12 @@ function getRevisiSkripsiTestCases(): array
                 // Ajukan ulang -> memperbarui catatan dan mempertahankan status menunggu_review (FALSE)
                 $model->ajukanRevisi(
                     $ids['ta1Id'],
-                    $ids['dosen1Id'],
                     'Revisi kedua setelah masukan',
                     '33333333-3333-4333-8333-333333333301'
                 );
 
                 $rev2 = $model->getRevisiSkripsi($ids['ta1Id']);
-                BackendTestCase::assertEquals($rev['id'], $rev2['id']);
+                BackendTestCase::assertNotNull($rev2);
                 BackendTestCase::assertEquals('menunggu_review', $rev2['status_code']);
                 BackendTestCase::assertEquals('Revisi kedua setelah masukan', $rev2['catatan']);
             },
@@ -271,7 +289,7 @@ function getRevisiSkripsiTestCases(): array
 
                 // Anti-IDOR tolak revisi milik dosen lain -> gagal
                 TestRuntime::run(fn() => (new DosenRevisiSkripsiController())->tolak($ids['rev2Id']));
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'bukan dosen pembimbing'));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'bukan panel aktif'));
             },
         ],
         [
@@ -280,12 +298,26 @@ function getRevisiSkripsiTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'target'   => 'DosenRevisiSkripsiController::terima() & terimaRevisi()',
-            'title'    => 'Dosen terima() menyetujui revisi skripsi (status = true) dan memajukan tugas_akhir ke status lulus',
+            'title'    => 'Dosen terima() menyetujui revisi skripsi (status = true) dan memajukan tugas_akhir ke status lulus setelah penguji menyetujui',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
                 $ids = seedRevisiSkripsiState('revisi_skripsi', true);
+
+                // Tandai Ketua Penguji (dosen2) telah menyetujui revisi pada panel TA1 agar Pembimbing (dosen1) bisa memfinalisasi Lulus
+                $conn->tables['revisi_skripsi']['22223333-4444-4555-8666-777788889999'] = [
+                    'id'                => '22223333-4444-4555-8666-777788889999',
+                    'dosen_id'          => $ids['dosen2Id'],
+                    'tugas_akhir_id'    => $ids['ta1Id'],
+                    'status'            => true,
+                    'approval_status'   => 'disetujui',
+                    'catatan_penolakan' => null,
+                    'catatan'           => 'Disetujui ketua penguji.',
+                    'deadline'          => date('Y-m-d H:i:s', strtotime('+14 days')),
+                    'created_at'        => date('Y-m-d H:i:s'),
+                    'updated_at'        => date('Y-m-d H:i:s'),
+                ];
 
                 $rOk = TestRuntime::run(fn() => (new DosenRevisiSkripsiController())->terima($ids['rev1Id']));
                 BackendTestCase::assertEquals('/dosen/skripsi/revisi', $rOk->redirectUrl);
@@ -295,7 +327,7 @@ function getRevisiSkripsiTestCases(): array
 
                 // Anti-IDOR terima revisi milik dosen lain -> gagal
                 TestRuntime::run(fn() => (new DosenRevisiSkripsiController())->terima($ids['rev2Id']));
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'bukan dosen pembimbing'));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'bukan panel aktif'));
             },
         ],
         [

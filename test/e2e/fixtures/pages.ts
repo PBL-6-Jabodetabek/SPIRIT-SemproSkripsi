@@ -12,7 +12,7 @@ export class LoginPage {
 
   constructor(private readonly page: Page) {
     this.emailInput = page.getByLabel(/email/i);
-    this.passwordInput = page.getByLabel(/password|kata sandi/i);
+    this.passwordInput = page.getByRole('textbox', { name: /password|kata sandi/i });
     this.submitButton = page.getByRole('button', { name: /login|masuk/i });
     this.alertMessage = page.getByRole('alert');
   }

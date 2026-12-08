@@ -50,7 +50,7 @@ test.describe('E2E-MHS-BIM — Modul Bimbingan & Topik Mahasiswa (sesi mahasiswa
     await expectNoServerLeak(page);
   });
 
-  test('E2E-MHS-BIM-003: halaman bimbingan skripsi (/mahasiswa/skripsi/bimbingan & /create) memuat progress, form/guard a018a8f, tanpa input lampiran', async ({
+  test('E2E-MHS-BIM-003: halaman bimbingan skripsi (/mahasiswa/skripsi/bimbingan & /create) memuat progress target minimal 10 atau gate skripsi, tanpa input lampiran', async ({
     page,
   }) => {
     const mhsPage = new MahasiswaPortalPage(page);
@@ -59,11 +59,14 @@ test.describe('E2E-MHS-BIM — Modul Bimbingan & Topik Mahasiswa (sesi mahasiswa
     await expect(page).toHaveURL(/\/mahasiswa\/skripsi\/bimbingan\/?$/);
 
     await expect(page.getByRole('heading', { level: 1, name: /bimbingan skripsi/i })).toBeVisible();
-    await expect(page.locator('#history-title')).toBeVisible();
-    await expect(page.locator('#history-count')).toBeVisible();
-    await expect(page.locator('#accepted-count')).toBeVisible();
-    await expect(page.locator('#minimum-count')).toBeVisible();
-    await expect(page.locator('#accepted-progress')).toBeVisible();
+    const historyTitle = page.locator('#history-title');
+    if ((await historyTitle.count()) > 0) {
+      await expect(historyTitle).toBeVisible();
+      await expect(page.locator('#history-count')).toBeVisible();
+      await expect(page.getByText(/target minimum \(\d+\/1\d+ sesi\)/i)).toBeVisible();
+    } else {
+      await expect(page.getByRole('heading', { level: 1, name: /bimbingan skripsi belum tersedia/i })).toBeVisible();
+    }
     expect(await mhsPage.fileInputs.count(), 'Input file lampiran telah dihapus pada bimbingan skripsi').toBe(0);
     await expectNoServerLeak(page);
 

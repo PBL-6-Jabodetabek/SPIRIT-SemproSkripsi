@@ -30,12 +30,11 @@ test.describe('E2E-ADM-PSKR — Modul Pendaftaran Sidang Skripsi Admin (sesi adm
     await expectNoReflectedXss(page, '/admin/skripsi/pendaftaran');
   });
 
-  test('E2E-ADM-PSKR-004: GET /store & /verifikasi-sertifikat ditolak 404/405 dan detail UUID tidak terdaftar menghasilkan HTTP 404', async ({
+  test('E2E-ADM-PSKR-004: GET /store ditolak 404/405 dan detail UUID tidak terdaftar menghasilkan HTTP 404', async ({
     page,
   }) => {
     const fakeId = '00000000-0000-0000-0000-000000000000';
     await expectGetRejected(page, '/admin/skripsi/pendaftaran/store');
-    await expectGetRejected(page, `/admin/skripsi/pendaftaran/${fakeId}/verifikasi-sertifikat`);
 
     const pskrPage = new AdminCrudListPage(page, '/admin/skripsi/pendaftaran', /pendaftaran sidang skripsi/i, '#q');
     expect((await pskrPage.gotoDetail(fakeId))?.status()).toBe(404);

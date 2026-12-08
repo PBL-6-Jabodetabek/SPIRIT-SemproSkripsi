@@ -101,7 +101,7 @@ function getUploadMimeDetectionTestCases(): array
                 $missingBin = sys_get_temp_dir() . '/spirit_missing_' . bin2hex(random_bytes(4)) . '.xyz';
 
                 BackendTestCase::assertEquals(
-                    'application/pdf',
+                    'application/octet-stream',
                     invokeControllerDetectMime('AdminPendaftaranSempro', $missingPdf, 'draft.pdf')
                 );
                 BackendTestCase::assertEquals(

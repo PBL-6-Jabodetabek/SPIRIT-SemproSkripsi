@@ -144,8 +144,8 @@ function getMahasiswaBiodataTestCases(): array
                 $model   = new ProfileModel();
                 $updated = $model->getProfile($user['id']);
                 BackendTestCase::assertEquals('Ahmad Fauzi Pratama', $updated['nama_lengkap']);
-                BackendTestCase::assertEquals('2207411099', $updated['nim']);
-                BackendTestCase::assertEquals('TI-6B', $updated['kelas']);
+                BackendTestCase::assertEquals('2207411001', $updated['nim'], 'NIM bersifat read-only dan tidak boleh berubah lewat profil mandiri');
+                BackendTestCase::assertEquals('TI-6A', $updated['kelas'], 'Kelas bersifat read-only pada profil mandiri');
                 BackendTestCase::assertEquals('H. Sulaiman', $updated['nama_ortu']);
                 BackendTestCase::assertEquals('081200001111', $updated['no_telp_ortu']);
             },
@@ -229,14 +229,17 @@ function getMahasiswaBiodataTestCases(): array
                 BackendTestCase::loginAs('mahasiswa');
 
                 $_POST = [
-                    'from_page'    => 'edit',
-                    'email'        => '',
-                    'nama_lengkap' => '',
-                    'nim'          => '',
-                    'kelas'        => '',
-                    'angkatan'     => '',
-                    'nama_ortu'    => '',
-                    'no_telp_ortu' => '',
+                    'from_page'             => 'edit',
+                    'email'                 => '',
+                    'nama_lengkap'          => '',
+                    'password'              => 'RahasiaLama!',
+                    'password_confirmation' => 'RahasiaLama!',
+                    'current_password'      => 'PasswordSaatIni!',
+                    'nim'                   => '',
+                    'kelas'                 => '',
+                    'angkatan'              => '',
+                    'nama_ortu'             => '',
+                    'no_telp_ortu'          => '',
                 ];
 
                 $res = TestRuntime::run(function () {
@@ -246,34 +249,33 @@ function getMahasiswaBiodataTestCases(): array
 
                 BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
+                $old    = json_decode((string)Auth::pullFlash('old'), true) ?: [];
 
                 BackendTestCase::assertInArray('Email wajib diisi.', $errors);
                 BackendTestCase::assertInArray('Nama lengkap wajib diisi.', $errors);
-                BackendTestCase::assertInArray('NIM wajib diisi.', $errors);
-                BackendTestCase::assertInArray('Kelas wajib diisi.', $errors);
-                BackendTestCase::assertInArray('Angkatan wajib diisi.', $errors);
                 BackendTestCase::assertInArray('Nama orang tua wajib diisi.', $errors);
                 BackendTestCase::assertInArray('Nomor telepon orang tua wajib diisi.', $errors);
+                BackendTestCase::assertFalse(array_key_exists('password', $old), 'Password tidak boleh masuk flash old');
+                BackendTestCase::assertFalse(array_key_exists('password_confirmation', $old), 'Password confirmation tidak boleh masuk flash old');
+                BackendTestCase::assertFalse(array_key_exists('current_password', $old), 'Current password tidak boleh masuk flash old');
             },
         ],
         [
             'id'       => 'TC-MHS-BIO-009',
             'group'    => 'mahasiswa-biodata',
-            'category' => 'Negatif',
+            'category' => 'Keamanan',
             'priority' => 'P0',
-            'title'    => 'Gagal memperbarui biodata mahasiswa jika NIM sudah digunakan mahasiswa lain',
-            'target'   => 'ProfileModel::isNimExists(), Profile::update()',
+            'title'    => 'Imutabilitas NIM mahasiswa saat mengirimkan NIM milik mahasiswa lain di Profile::update()',
+            'target'   => 'Profile::update(), ProfileModel::updateProfile()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                BackendTestCase::loginAs('mahasiswa');
+                $user = BackendTestCase::loginAs('mahasiswa');
 
                 $_POST = [
                     'from_page'    => 'edit',
                     'email'        => 'mahasiswa@spirit.ac.id',
                     'nama_lengkap' => 'Ahmad Fauzi',
-                    'nim'          => '2207421002', // Milik Dewi Lestari
-                    'kelas'        => 'TI-6A',
-                    'angkatan'     => '2022',
+                    'nim'          => '2207421002', // Milik Dewi Lestari — harus diabaikan
                     'nama_ortu'    => 'Sulaiman',
                     'no_telp_ortu' => '081298765432',
                 ];
@@ -283,9 +285,9 @@ function getMahasiswaBiodataTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
-                $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
-                BackendTestCase::assertInArray('NIM sudah digunakan oleh mahasiswa lain.', $errors);
+                BackendTestCase::assertEquals('/profil', $res->redirectUrl);
+                $updated = (new ProfileModel())->getProfile($user['id']);
+                BackendTestCase::assertEquals('2207411001', $updated['nim']);
             },
         ],
         [
@@ -351,9 +353,6 @@ function getMahasiswaBiodataTestCases(): array
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
 
                 BackendTestCase::assertInArray('Nama lengkap maksimal 150 karakter.', $errors);
-                BackendTestCase::assertInArray('NIM maksimal 20 karakter.', $errors);
-                BackendTestCase::assertInArray('Kelas maksimal 20 karakter.', $errors);
-                BackendTestCase::assertInArray('Angkatan maksimal 20 karakter.', $errors);
                 BackendTestCase::assertInArray('Nama orang tua maksimal 150 karakter.', $errors);
                 BackendTestCase::assertInArray('Nomor telepon orang tua maksimal 20 karakter.', $errors);
             },

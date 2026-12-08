@@ -47,7 +47,7 @@ test.describe('E2E-DSN — RBAC, IDOR, & Profil (sesi dosen)', () => {
     });
     expect(resKonfirmasi.status()).toBe(403);
 
-    const resVerif = await request.post('/admin/skripsi/pendaftaran/00000000-0000-4000-8000-000000000000/verifikasi-sertifikat', {
+    const resVerif = await request.post('/admin/verifikasi/00000000-0000-4000-8000-000000000000/verifikasi-sertifikat', {
       form: { status: 'valid' },
       maxRedirects: 0,
     });

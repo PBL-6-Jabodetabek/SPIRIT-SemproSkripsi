@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/dosen/PenilaianSempro.php';
-require_once dirname(__DIR__, 3) . '/controllers/dosen/HasilSeminar.php';
 require_once dirname(__DIR__, 3) . '/controllers/mahasiswa/HasilSempro.php';
 require_once dirname(__DIR__, 3) . '/models/DosenPenilaianSemproModel.php';
 
@@ -24,13 +23,13 @@ function seedDosenPenilaianSemproState(string $tanggal = '2025-01-10', string $w
     $comp2Id   = 'aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaa02';
     $rubrikId  = '99999999-9999-4999-8999-999999999901';
 
-    $conn->tables['tahun_akademik'][$tahunId]['min_sempro'] = 75;
+    $conn->tables['tahun_akademik'][$tahunId]['min_sempro'] = 375;
     $conn->tables['komponen_penilaian'][$comp1Id] = [
         'id'         => $comp1Id,
         'rubrik_id'  => $rubrikId,
         'nama'       => 'Sistematika Proposal',
         'bobot'      => 0.5,
-        'max_nilai'  => 50,
+        'max_nilai'  => 5,
         'created_at' => $now,
         'updated_at' => null,
         'deleted_at' => null,
@@ -40,7 +39,7 @@ function seedDosenPenilaianSemproState(string $tanggal = '2025-01-10', string $w
         'rubrik_id'  => $rubrikId,
         'nama'       => 'Tanya Jawab',
         'bobot'      => 0.5,
-        'max_nilai'  => 50,
+        'max_nilai'  => 5,
         'created_at' => $now,
         'updated_at' => null,
         'deleted_at' => null,
@@ -148,29 +147,19 @@ function getDosenPenilaianSemproTestCases(): array
             'group'    => 'dosen-penilaian-sempro',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'title'    => 'RBAC DosenPenilaianSemproController & DosenHasilSeminarController (/login, 403 non-dosen, 200 dosen)',
-            'target'   => 'DosenPenilaianSemproController::__construct(), DosenHasilSeminarController::__construct(), index()',
+            'title'    => 'RBAC DosenPenilaianSemproController (/login, 403 non-dosen)',
+            'target'   => 'DosenPenilaianSemproController::__construct()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $g1 = TestRuntime::run(fn () => new DosenPenilaianSemproController());
                 BackendTestCase::assertEquals('/login', $g1->redirectUrl);
-                $g2 = TestRuntime::run(fn () => new DosenHasilSeminarController());
-                BackendTestCase::assertEquals('/login', $g2->redirectUrl);
 
                 foreach (['admin', 'mahasiswa'] as $role) {
                     BackendTestCase::resetState();
                     BackendTestCase::loginAs($role);
                     $r1 = TestRuntime::run(fn () => new DosenPenilaianSemproController());
                     BackendTestCase::assertEquals(403, $r1->statusCode);
-                    $r2 = TestRuntime::run(fn () => new DosenHasilSeminarController());
-                    BackendTestCase::assertEquals(403, $r2->statusCode);
                 }
-
-                BackendTestCase::resetState();
-                BackendTestCase::loginAs('dosen');
-                $resHasil = TestRuntime::run(fn () => (new DosenHasilSeminarController())->index());
-                BackendTestCase::assertEquals(200, $resHasil->statusCode);
-                BackendTestCase::assertTrue(strlen($resHasil->body) > 0);
             },
         ],
         [
@@ -265,7 +254,7 @@ function getDosenPenilaianSemproTestCases(): array
 
                 // 1. Sebelum sesi dimulai -> ditolak
                 $_POST = [
-                    'scores'   => [$ids['taId'] => [$ids['comp1Id'] => '40']],
+                    'scores'   => [$ids['taId'] => [$ids['comp1Id'] => '4']],
                     'revision' => [$ids['taId'] => 'Catatan awal'],
                 ];
                 $resNotStarted = TestRuntime::run(fn () => (new DosenPenilaianSemproController())->saveDraft($ids['jadwalId']));
@@ -275,11 +264,11 @@ function getDosenPenilaianSemproTestCases(): array
                 (new DosenPenilaianSemproModel())->startSession($ids['jadwalId'], $ids['dosen1Id'], $dosenUid);
                 $_POST['scores'][$ids['taId']][$ids['comp1Id']] = '-5';
                 $resNeg = TestRuntime::run(fn () => (new DosenPenilaianSemproController())->saveDraft($ids['jadwalId']));
-                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'antara 0 hingga 50'));
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), '1 hingga 5'));
 
                 // 3. Simpan draft valid -> tersimpan pada nilai_sempro
                 $_POST = [
-                    'scores'   => [$ids['taId'] => [$ids['comp1Id'] => '42.5', $ids['comp2Id'] => '']],
+                    'scores'   => [$ids['taId'] => [$ids['comp1Id'] => '4', $ids['comp2Id'] => '']],
                     'revision' => [$ids['taId'] => 'Lengkapi diagram alur.'],
                 ];
                 $resOk = TestRuntime::run(fn () => (new DosenPenilaianSemproController())->saveDraft($ids['jadwalId']));
@@ -287,7 +276,7 @@ function getDosenPenilaianSemproTestCases(): array
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('success'), 'berhasil disimpan'));
 
                 $session = (new DosenPenilaianSemproModel())->getGradingSession($ids['jadwalId'], $ids['dosen1Id']);
-                BackendTestCase::assertEquals('42.5', $session['session']['members'][0]['scores'][$ids['comp1Id']]);
+                BackendTestCase::assertEquals('4', $session['session']['members'][0]['scores'][$ids['comp1Id']]);
                 BackendTestCase::assertEquals('Lengkapi diagram alur.', $session['session']['members'][0]['revision']);
             },
         ],
@@ -308,14 +297,14 @@ function getDosenPenilaianSemproTestCases(): array
 
                 // 1. Komponen kedua kosong -> ditolak
                 $_POST = [
-                    'scores'   => [$ids['taId'] => [$ids['comp1Id'] => '40', $ids['comp2Id'] => '']],
+                    'scores'   => [$ids['taId'] => [$ids['comp1Id'] => '4', $ids['comp2Id'] => '']],
                     'revision' => [$ids['taId'] => 'Revisi minor'],
                 ];
                 $resIncomplete = TestRuntime::run(fn () => (new DosenPenilaianSemproController())->close($ids['jadwalId']));
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'wajib diisi'));
 
-                // 2. Lengkap 40 + 40 = 80 (>= min_sempro 75) -> Diterima & status revisi_proposal
-                $_POST['scores'][$ids['taId']][$ids['comp2Id']] = '40';
+                // 2. Lengkap (4*50) + (4*50) = 400 (>= min_sempro 375) -> Diterima & status revisi_proposal
+                $_POST['scores'][$ids['taId']][$ids['comp2Id']] = '4';
                 $resClose = TestRuntime::run(fn () => (new DosenPenilaianSemproController())->close($ids['jadwalId']));
                 BackendTestCase::assertEquals('/dosen/sempro/penjadwalan/' . $ids['jadwalId'] . '/nilai', $resClose->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('success'), 'berhasil ditutup'));
@@ -347,12 +336,12 @@ function getDosenPenilaianSemproTestCases(): array
                     $ids['jadwalId'],
                     $ids['dosen1Id'],
                     $dosenUid,
-                    [$ids['taId'] => [$ids['comp1Id'] => '30', $ids['comp2Id'] => '35']], // total 65 < 75
+                    [$ids['taId'] => [$ids['comp1Id'] => '3', $ids['comp2Id'] => '3']], // (3*50)+(3*50) = 300 < 375
                     [$ids['taId'] => 'Perlu perbaikan mendalam pada metodologi.']
                 );
 
                 BackendTestCase::assertEquals(1, count($summary));
-                BackendTestCase::assertEquals(65.0, (float) $summary[0]['total_score']);
+                BackendTestCase::assertEquals(300.0, (float) $summary[0]['total_score']);
                 BackendTestCase::assertEquals('Tidak Diterima', $summary[0]['status']);
                 BackendTestCase::assertEquals('bimbingan_proposal', $summary[0]['new_ta_status']);
                 BackendTestCase::assertEquals(3, $summary[0]['bimbingan_sebelum']);
@@ -380,13 +369,13 @@ function getDosenPenilaianSemproTestCases(): array
                 BackendTestCase::assertEquals('Menunggu', $before['result']['status']);
                 BackendTestCase::assertEquals(0.0, (float) $before['result']['total']);
 
-                // 2. Ketua Penguji memulai dan menutup sesi dengan nilai 45 + 40 = 85 (>= 75)
+                // 2. Ketua Penguji memulai dan menutup sesi dengan nilai (5*50) + (4*50) = 450 (>= 375)
                 $model->startSession($ids['jadwalId'], $ids['dosen1Id'], $dosenUid);
                 $model->closeSession(
                     $ids['jadwalId'],
                     $ids['dosen1Id'],
                     $dosenUid,
-                    [$ids['taId'] => [$ids['comp1Id'] => '45', $ids['comp2Id'] => '40']],
+                    [$ids['taId'] => [$ids['comp1Id'] => '5', $ids['comp2Id'] => '4']],
                     [$ids['taId'] => 'Rapikan tabel pengujian Bab III.']
                 );
 
@@ -395,7 +384,7 @@ function getDosenPenilaianSemproTestCases(): array
                 BackendTestCase::assertNotNull($after);
                 BackendTestCase::assertTrue($after['sessionClosed']);
                 BackendTestCase::assertEquals('Diterima', $after['result']['status']);
-                BackendTestCase::assertEquals(85.0, (float) $after['result']['total']);
+                BackendTestCase::assertEquals(450.0, (float) $after['result']['total']);
                 BackendTestCase::assertEquals('Rapikan tabel pengujian Bab III.', $after['result']['revision']);
 
                 BackendTestCase::loginAs('mahasiswa');

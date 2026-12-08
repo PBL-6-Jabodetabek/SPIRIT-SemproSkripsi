@@ -120,13 +120,14 @@ function getTahunAkademikTestCases(): array
 
                 // 1. Create tahun akademik baru via controller store()
                 $_POST = [
-                    'tahun'        => '2027',
-                    'semester'     => 'Genap',
-                    'is_active'    => '0',
-                    'open_sempro'  => '2027-02-01 08:00',
-                    'close_sempro' => '2027-03-01 23:59',
-                    'min_sempro'   => '65',
-                    'min_skripsi'  => '70.5',
+                    'tahun'                 => '2027',
+                    'semester'              => 'Genap',
+                    'is_active'             => '0',
+                    'open_sempro'           => '2027-02-01 08:00',
+                    'close_sempro'          => '2027-03-01 23:59',
+                    'kuota_bimbingan_dosen' => '10',
+                    'min_sempro'            => '400',
+                    'min_skripsi'           => '75',
                 ];
                 $resStore = TestRuntime::run(function () {
                     $ctrl = new TahunAkademik();
@@ -149,11 +150,12 @@ function getTahunAkademikTestCases(): array
 
                 // 2. Update menjadi aktif via controller update()
                 $_POST = [
-                    'tahun'       => '2027',
-                    'semester'    => 'Genap',
-                    'is_active'   => '1',
-                    'min_sempro'  => '75',
-                    'min_skripsi' => '80',
+                    'tahun'                 => '2027',
+                    'semester'              => 'Genap',
+                    'is_active'             => '1',
+                    'kuota_bimbingan_dosen' => '12',
+                    'min_sempro'            => '400',
+                    'min_skripsi'           => '80',
                 ];
                 $resUpdate = TestRuntime::run(function () use ($createdId) {
                     $ctrl = new TahunAkademik();

@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 
 test.describe('E2E-DSN-NIL — Modul Penilaian & Hasil Seminar Proposal Dosen (sesi dosen)', () => {
   test('E2E-DSN-NIL-001: rute legacy /penilaian-sempro mengarahkan dosen ke /dosen/sempro/penjadwalan', async ({
@@ -21,7 +21,7 @@ test.describe('E2E-DSN-NIL — Modul Penilaian & Hasil Seminar Proposal Dosen (s
     await expectNoServerLeak(page);
   });
 
-  test('E2E-DSN-NIL-003: halaman /dosen/sempro/hasil dan /dosen/hasil-seminar dimuat dengan HTTP 200', async ({
+  test('E2E-DSN-NIL-003: halaman /dosen/sempro/hasil dan /dosen/hasil-seminar dimuat dengan HTTP 200 & aman XSS', async ({
     page,
   }) => {
     for (const path of ['/dosen/sempro/hasil', '/dosen/hasil-seminar']) {
@@ -32,6 +32,10 @@ test.describe('E2E-DSN-NIL — Modul Penilaian & Hasil Seminar Proposal Dosen (s
       ).toBeVisible();
       await expectNoServerLeak(page);
     }
+
+    await expectNoReflectedXss(page, '/dosen/sempro/hasil');
+    expect((await page.goto('/dosen/sempro/hasil/00000000-0000-0000-0000-000000000000'))?.status()).toBe(404);
+    await expectNoServerLeak(page);
   });
 
   test('E2E-DSN-NIL-004: akses GET ke endpoint mutasi penilaian sempro (/mulai, /simpan, /tutup) ditolak 404/405', async ({
@@ -39,9 +43,7 @@ test.describe('E2E-DSN-NIL — Modul Penilaian & Hasil Seminar Proposal Dosen (s
   }) => {
     const base = '/dosen/sempro/penjadwalan/00000000-0000-0000-0000-000000000000/nilai';
     for (const suffix of ['/mulai', '/simpan', '/tutup']) {
-      const response = await page.goto(`${base}${suffix}`);
-      expect([404, 405]).toContain(response?.status());
-      await expectNoServerLeak(page);
+      await expectGetRejected(page, `${base}${suffix}`);
     }
   });
 });

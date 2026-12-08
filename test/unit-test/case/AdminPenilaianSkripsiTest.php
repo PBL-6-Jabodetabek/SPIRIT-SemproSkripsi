@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/admin/PenilaianSkripsi.php';
-require_once dirname(__DIR__, 3) . '/controllers/admin/HasilSkripsi.php';
 require_once dirname(__DIR__, 3) . '/models/AdminPenilaianSkripsiModel.php';
 
 function seedAdminPenilaianSkripsiState(string $taStatus = 'sidang_skripsi', bool $jadwalAktif = true): array
@@ -23,27 +22,31 @@ function seedAdminPenilaianSkripsiState(string $taStatus = 'sidang_skripsi', boo
     $pgChairId = '15151515-1515-4151-8151-151515151501';
     $pgMemId   = '15151515-1515-4151-8151-151515151502';
 
-    $conn->tables['tahun_akademik'][$tahunId]['min_skripsi'] = 70;
+    $conn->tables['tahun_akademik'][$tahunId]['min_skripsi'] = 75;
 
     $conn->tables['komponen_penilaian'][$comp1Id] = [
-        'id'         => $comp1Id,
-        'rubrik_id'  => $rubrikId,
-        'nama'       => 'Presentasi & Penguasaan Materi',
-        'bobot'      => 0.5,
-        'max_nilai'  => '50',
-        'created_at' => $now,
-        'updated_at' => null,
-        'deleted_at' => null,
+        'id'            => $comp1Id,
+        'rubrik_id'     => $rubrikId,
+        'nama'          => 'A1. Presentasi & Penguasaan Materi',
+        'parameter_uji' => 'A. Pembimbingan Skripsi (NA)',
+        'bobot'         => 40,
+        'min_nilai'     => 10,
+        'max_nilai'     => '40',
+        'created_at'    => $now,
+        'updated_at'    => null,
+        'deleted_at'    => null,
     ];
     $conn->tables['komponen_penilaian'][$comp2Id] = [
-        'id'         => $comp2Id,
-        'rubrik_id'  => $rubrikId,
-        'nama'       => 'Kualitas Sistem & Laporan Skripsi',
-        'bobot'      => 0.5,
-        'max_nilai'  => '50',
-        'created_at' => $now,
-        'updated_at' => null,
-        'deleted_at' => null,
+        'id'            => $comp2Id,
+        'rubrik_id'     => $rubrikId,
+        'nama'          => 'B1. Kualitas Sistem & Laporan Skripsi',
+        'parameter_uji' => 'B. Ujian Sidang Skripsi (NB)',
+        'bobot'         => 60,
+        'min_nilai'     => 15,
+        'max_nilai'     => '60',
+        'created_at'    => $now,
+        'updated_at'    => null,
+        'deleted_at'    => null,
     ];
 
     $conn->tables['tugas_akhir'][$ta1Id] = [
@@ -98,7 +101,7 @@ function seedAdminPenilaianSkripsiState(string $taStatus = 'sidang_skripsi', boo
         'deleted_at'     => null,
     ];
 
-    for ($i = 1; $i <= 8; $i++) {
+    for ($i = 1; $i <= 10; $i++) {
         $bid = sprintf('bbbbbbbb-bbbb-4bbb-8bbb-0000000005%02d', $i);
         $conn->tables['bimbingan'][$bid] = [
             'id'                => $bid,
@@ -127,22 +130,19 @@ function getAdminPenilaianSkripsiTestCases(): array
             'group'    => 'admin-penilaian-skripsi',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'target'   => 'AdminPenilaianSkripsiController, AdminHasilSkripsiController',
-            'title'    => 'RBAC Admin Penilaian & Hasil Skripsi mengarahkan tamu ke /login, menolak dosen/mahasiswa 403, dan menegakkan guard UUID 404',
+            'target'   => 'AdminPenilaianSkripsiController',
+            'title'    => 'RBAC Admin Penilaian Skripsi mengarahkan tamu ke /login, menolak dosen/mahasiswa 403, dan menegakkan guard UUID 404',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::assertEquals('/login', TestRuntime::run(fn() => new AdminPenilaianSkripsiController())->redirectUrl);
-                BackendTestCase::assertEquals('/login', TestRuntime::run(fn() => new AdminHasilSkripsiController())->redirectUrl);
 
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
                 BackendTestCase::assertEquals(403, TestRuntime::run(fn() => new AdminPenilaianSkripsiController())->statusCode);
-                BackendTestCase::assertEquals(403, TestRuntime::run(fn() => new AdminHasilSkripsiController())->statusCode);
 
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('mahasiswa');
                 BackendTestCase::assertEquals(403, TestRuntime::run(fn() => new AdminPenilaianSkripsiController())->statusCode);
-                BackendTestCase::assertEquals(403, TestRuntime::run(fn() => new AdminHasilSkripsiController())->statusCode);
 
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
@@ -201,17 +201,26 @@ function getAdminPenilaianSkripsiTestCases(): array
                 $_POST = [
                     'jadwal_id' => $seed['jadwalId'],
                     'mode'      => 'final',
-                    'scores'    => [$seed['ta1Id'] => [$seed['comp1Id'] => '40', $seed['comp2Id'] => '']],
+                    'scores'    => [$seed['ta1Id'] => [$seed['comp1Id'] => '30', $seed['comp2Id'] => '']],
                 ];
                 $r2 = TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->store());
                 BackendTestCase::assertTrue(str_contains((string)$r2->redirectUrl, '/admin/skripsi/penilaian/create'));
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'wajib diisi'));
 
-                // 3) Skor melebihi max_nilai (55 > 50)
+                // 3) Skor di bawah min_nilai (5 < 10)
                 $_POST = [
                     'jadwal_id' => $seed['jadwalId'],
                     'mode'      => 'final',
-                    'scores'    => [$seed['ta1Id'] => [$seed['comp1Id'] => '55', $seed['comp2Id'] => '40']],
+                    'scores'    => [$seed['ta1Id'] => [$seed['comp1Id'] => '5', $seed['comp2Id'] => '40']],
+                ];
+                TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->store());
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'di bawah batas minimum'));
+
+                // 4) Skor melebihi max_nilai (45 > 40)
+                $_POST = [
+                    'jadwal_id' => $seed['jadwalId'],
+                    'mode'      => 'final',
+                    'scores'    => [$seed['ta1Id'] => [$seed['comp1Id'] => '45', $seed['comp2Id'] => '40']],
                 ];
                 TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->store());
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'melebihi batas'));
@@ -233,7 +242,7 @@ function getAdminPenilaianSkripsiTestCases(): array
                 $_POST = [
                     'jadwal_id' => $seed['jadwalId'],
                     'mode'      => 'draft',
-                    'scores'    => [$seed['ta1Id'] => [$seed['comp1Id'] => '42', $seed['comp2Id'] => '']],
+                    'scores'    => [$seed['ta1Id'] => [$seed['comp1Id'] => '34', $seed['comp2Id'] => '']],
                     'revision'  => [$seed['ta1Id'] => 'Draft catatan revisi sementara.'],
                 ];
                 $rDraft = TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->store());
@@ -252,8 +261,8 @@ function getAdminPenilaianSkripsiTestCases(): array
             'group'    => 'admin-penilaian-skripsi',
             'category' => 'Positif',
             'priority' => 'P0',
-            'target'   => 'AdminPenilaianSkripsiController::store() (final lulus), detail() & AdminHasilSkripsiController::index()',
-            'title'    => 'store() final dengan nilai >= min_skripsi memajukan tugas_akhir ke revisi_skripsi, menutup jadwal, dan tampil di HasilSkripsi admin',
+            'target'   => 'AdminPenilaianSkripsiController::store() (final lulus) & detail()',
+            'title'    => 'store() final dengan nilai >= min_skripsi memajukan tugas_akhir ke revisi_skripsi, menutup jadwal, dan menyimpan snapshot mutu',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
@@ -263,7 +272,7 @@ function getAdminPenilaianSkripsiTestCases(): array
                 $_POST = [
                     'jadwal_id' => $seed['jadwalId'],
                     'mode'      => 'final',
-                    'scores'    => [$seed['ta1Id'] => [$seed['comp1Id'] => '45', $seed['comp2Id'] => '40']],
+                    'scores'    => [$seed['ta1Id'] => [$seed['comp1Id'] => '35', $seed['comp2Id'] => '50']],
                     'revision'  => [$seed['ta1Id'] => 'Perbaiki daftar pustaka Bab V.'],
                 ];
                 $rFinal = TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->store());
@@ -271,15 +280,16 @@ function getAdminPenilaianSkripsiTestCases(): array
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'berhasil disimpan'));
                 BackendTestCase::assertEquals('revisi_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
                 BackendTestCase::assertFalse((bool)$conn->tables['jadwal'][$seed['jadwalId']]['status']);
+                BackendTestCase::assertTrue(!empty($conn->tables['jadwal'][$seed['jadwalId']]['session_closed'] ?? null));
 
-                // Render detail() & AdminHasilSkripsi::index()
+                $snap = json_decode((string)($conn->tables['jadwal'][$seed['jadwalId']]['result_snapshot'] ?? ''), true);
+                BackendTestCase::assertEquals(85.0, (float)($snap['total_score'] ?? 0));
+                BackendTestCase::assertEquals('A', (string)($snap['huruf_mutu'] ?? ''));
+
+                // Render detail()
                 $rDet = TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->detail($seed['jadwalId']));
                 BackendTestCase::assertEquals(200, $rDet->statusCode);
                 BackendTestCase::assertContainsString('Arsitektur Microservices untuk Sistem Akademik', $rDet->body);
-
-                $rHasil = TestRuntime::run(fn() => (new AdminHasilSkripsiController())->index());
-                BackendTestCase::assertEquals(200, $rHasil->statusCode);
-                BackendTestCase::assertContainsString('Arsitektur Microservices untuk Sistem Akademik', $rHasil->body);
             },
         ],
         [
@@ -288,7 +298,7 @@ function getAdminPenilaianSkripsiTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'target'   => 'AdminPenilaianSkripsiController::edit() & update()',
-            'title'    => 'update() final dengan nilai < min_skripsi mengembalikan status ke bimbingan_skripsi dan menghitung min_bimbingan_baru',
+            'title'    => 'update() final dengan nilai < min_skripsi mengembalikan status ke bimbingan_skripsi dan menghitung min_bimbingan_baru (11)',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
@@ -299,10 +309,10 @@ function getAdminPenilaianSkripsiTestCases(): array
                 $rEdit = TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->edit($seed['jadwalId']));
                 BackendTestCase::assertEquals(200, $rEdit->statusCode);
 
-                // Update dengan total 55 (< 70) -> Tidak Diterima -> bimbingan_skripsi
+                // Update dengan total 55 (< 75) -> Tidak Diterima -> bimbingan_skripsi
                 $_POST = [
                     'mode'     => 'final',
-                    'scores'   => [$seed['ta1Id'] => [$seed['comp1Id'] => '30', $seed['comp2Id'] => '25']],
+                    'scores'   => [$seed['ta1Id'] => [$seed['comp1Id'] => '25', $seed['comp2Id'] => '30']],
                     'revision' => [$seed['ta1Id'] => 'Implementasi belum memenuhi spesifikasi.'],
                 ];
                 $rUpd = TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->update($seed['jadwalId']));
@@ -314,7 +324,7 @@ function getAdminPenilaianSkripsiTestCases(): array
                 BackendTestCase::assertNotNull($detail);
                 BackendTestCase::assertEquals('Tidak Diterima', $detail['members'][0]['status_hasil']);
                 BackendTestCase::assertEquals(55.0, (float)$detail['members'][0]['total_score']);
-                BackendTestCase::assertEquals(9, (int)$detail['members'][0]['min_bimbingan_baru']);
+                BackendTestCase::assertEquals(11, (int)$detail['members'][0]['min_bimbingan_baru']);
             },
         ],
         [
@@ -330,11 +340,11 @@ function getAdminPenilaianSkripsiTestCases(): array
                 $seed = seedAdminPenilaianSkripsiState();
                 BackendTestCase::loginAs('admin');
 
-                // Simpan penilaian final dulu (revisi_skripsi)
+                // Simpan penilaian final dulu (36 + 52 = 88 -> revisi_skripsi)
                 $_POST = [
                     'jadwal_id' => $seed['jadwalId'],
                     'mode'      => 'final',
-                    'scores'    => [$seed['ta1Id'] => [$seed['comp1Id'] => '44', $seed['comp2Id'] => '44']],
+                    'scores'    => [$seed['ta1Id'] => [$seed['comp1Id'] => '36', $seed['comp2Id'] => '52']],
                     'revision'  => [$seed['ta1Id'] => 'Revisi minor'],
                 ];
                 TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->store());
@@ -347,8 +357,10 @@ function getAdminPenilaianSkripsiTestCases(): array
                 BackendTestCase::assertEquals('sidang_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
                 BackendTestCase::assertTrue((bool)$conn->tables['jadwal'][$seed['jadwalId']]['status']);
 
-                // Jika status mahasiswa sudah lulus -> penghapusan ditolak
-                $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'] = 'lulus';
+                // Jika jadwal memiliki penilaian & status mahasiswa sudah lulus -> penghapusan ditolak
+                $conn->tables['jadwal'][$seed['jadwalId']]['session_started'] = $conn->tables['jadwal'][$seed['jadwalId']]['session_started'] ?? date('Y-m-d H:i:s');
+                $conn->tables['jadwal'][$seed['jadwalId']]['session_closed']  = date('Y-m-d H:i:s');
+                $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']          = 'lulus';
                 TestRuntime::run(fn() => (new AdminPenilaianSkripsiController())->delete($seed['jadwalId']));
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'tidak dapat dihapus'));
             },

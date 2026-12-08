@@ -16,13 +16,21 @@ test.describe('E2E-DSN-PNSK — Modul Penilaian & Hasil Sidang Skripsi Dosen (se
   test('E2E-DSN-PNSK-002: penilaian skripsi UUID tidak terdaftar mengembalikan HTTP 404 dan GET mutasi ditolak', async ({
     page,
   }) => {
-    const base = '/dosen/skripsi/penjadwalan/00000000-0000-0000-0000-000000000000/nilai';
+    const missingId = '00000000-0000-0000-0000-000000000000';
+    const base = `/dosen/skripsi/penjadwalan/${missingId}/nilai`;
     expect((await page.goto(base))?.status()).toBe(404);
+    await expectNoServerLeak(page);
+
+    expect((await page.goto(`${base}/draf`))?.status()).toBe(404);
     await expectNoServerLeak(page);
 
     await expectGetRejected(page, `${base}/mulai`);
     await expectGetRejected(page, `${base}/simpan`);
+    await expectGetRejected(page, `${base}/kirim-draf`);
     await expectGetRejected(page, `${base}/tutup`);
+
+    expect((await page.goto(`/dosen/skripsi/hasil/${missingId}`))?.status()).toBe(404);
+    await expectNoServerLeak(page);
   });
 
   test('E2E-DSN-PNSK-003: halaman /dosen/skripsi/hasil dan /dosen/hasil-skripsi dimuat dengan HTTP 200 dan aman XSS', async ({

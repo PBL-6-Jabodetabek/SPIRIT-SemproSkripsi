@@ -41,13 +41,21 @@ function seedDosenBimbinganState(): array
         'created_at' => $now, 'updated_at' => $now, 'deleted_at' => null,
     ];
 
+    $ta1SkripsiId = '77777777-7777-4777-8777-777777777703';
+    $conn->tables['tugas_akhir'][$ta1SkripsiId] = [
+        'id' => $ta1SkripsiId, 'mahasiswa_id' => $mhs1Id, 'topik_dosen_id' => null, 'judul' => 'TA Bimbingan Skripsi Saya',
+        'sub_judul' => '', 'abstrak' => '', 'sumber_referensi' => '[]', 'type' => 'mandiri',
+        'dosen_pembimbing_id' => $dosen1Id, 'tahun_akademik_id' => $tahunId, 'status' => 'bimbingan_skripsi',
+        'created_at' => $now, 'updated_at' => $now, 'deleted_at' => null,
+    ];
+
     $conn->tables['bimbingan'][$bimSemId] = [
         'id' => $bimSemId, 'pembimbing_id' => $pemb1Id, 'tugas_akhir_id' => $ta1Id, 'tahun_akademik_id' => $tahunId,
         'tahapan' => 1, 'status' => 'pending', 'tipe' => 'sempro', 'tanggal_bimbingan' => $now,
         'topik_bimbingan' => 'Review Bab 1 Sempro', 'catatan' => null, 'created_at' => $now, 'updated_at' => null, 'deleted_at' => null,
     ];
     $conn->tables['bimbingan'][$bimSkrId] = [
-        'id' => $bimSkrId, 'pembimbing_id' => $pemb1Id, 'tugas_akhir_id' => $ta1Id, 'tahun_akademik_id' => $tahunId,
+        'id' => $bimSkrId, 'pembimbing_id' => $pemb1Id, 'tugas_akhir_id' => $ta1SkripsiId, 'tahun_akademik_id' => $tahunId,
         'tahapan' => 1, 'status' => 'pending', 'tipe' => 'skripsi', 'tanggal_bimbingan' => $now,
         'topik_bimbingan' => 'Review Implementasi Bab 4', 'catatan' => null, 'created_at' => $now, 'updated_at' => null, 'deleted_at' => null,
     ];
@@ -149,29 +157,20 @@ function getDosenBimbinganTestCases(): array
             'group'    => 'dosen-bimbingan-sempro',
             'category' => 'Negatif',
             'priority' => 'P0',
-            'title'    => 'reject() wajib mengisi catatan penolakan dan menyimpan status ditolak + catatan',
+            'title'    => 'reject() mengembalikan pesan fitur penolakan bimbingan sudah tidak tersedia dan menjaga status pending',
             'target'   => 'DosenBimbinganSemproController::reject()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
                 $ids = seedDosenBimbinganState();
 
-                $_POST = ['catatan' => ''];
-                $resEmpty = TestRuntime::run(function () use ($ids) {
-                    (new DosenBimbinganSemproController())->reject($ids['bimSemId']);
-                });
-                BackendTestCase::assertEquals('/dosen/sempro/bimbingan', $resEmpty->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'Catatan dosen wajib diisi'));
-                BackendTestCase::assertEquals('pending', $GLOBALS['conn']->tables['bimbingan'][$ids['bimSemId']]['status']);
-
                 $_POST = ['catatan' => 'Perbaiki daftar pustaka sesuai IEEE.'];
-                $resOk = TestRuntime::run(function () use ($ids) {
+                $res = TestRuntime::run(function () use ($ids) {
                     (new DosenBimbinganSemproController())->reject($ids['bimSemId']);
                 });
-                BackendTestCase::assertEquals('/dosen/sempro/bimbingan', $resOk->redirectUrl);
-                BackendTestCase::assertEquals('Bimbingan berhasil ditolak.', Auth::pullFlash('success'));
-                BackendTestCase::assertEquals('ditolak', $GLOBALS['conn']->tables['bimbingan'][$ids['bimSemId']]['status']);
-                BackendTestCase::assertEquals('Perbaiki daftar pustaka sesuai IEEE.', $GLOBALS['conn']->tables['bimbingan'][$ids['bimSemId']]['catatan']);
+                BackendTestCase::assertEquals('/dosen/sempro/bimbingan', $res->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'Penolakan bimbingan sudah tidak tersedia'));
+                BackendTestCase::assertEquals('pending', $GLOBALS['conn']->tables['bimbingan'][$ids['bimSemId']]['status']);
             },
         ],
         [
