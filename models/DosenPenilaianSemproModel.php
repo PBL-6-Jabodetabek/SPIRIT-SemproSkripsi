@@ -598,7 +598,7 @@ class DosenPenilaianSemproModel
 
             $maxScore = 0.0;
             foreach ($components as $component) {
-                $maxScore += (float) $component['max_nilai'];
+                $maxScore += 5.0 * $this->resolveEffectiveBobot($component);
             }
 
             $minSemproRaw = $schedule['min_sempro'] ?? null;
@@ -1170,7 +1170,7 @@ class DosenPenilaianSemproModel
         $components = $rubrik !== null ? $this->fetchRubrikComponents((string) $rubrik['id']) : [];
         $maxScore = 0.0;
         foreach ($components as $comp) {
-            $maxScore += (float) $comp['max_nilai'];
+            $maxScore += 5.0 * $this->resolveEffectiveBobot($comp);
         }
         $minSempro = ($schedule['min_sempro'] !== null && $schedule['min_sempro'] !== '')
             ? (float) $schedule['min_sempro']

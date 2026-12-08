@@ -13,11 +13,18 @@ $selectedAcademicYearId = $val('tahun_akademik_id', $rubrik['tahun_akademik_id']
 $componentIds = $old['komponen_id'] ?? array_column($components, 'id');
 $componentNames = $old['komponen_nama'] ?? array_column($components, 'nama');
 $componentParams = $old['komponen_parameter_uji'] ?? array_column($components, 'parameter_uji');
-$componentWeights = $old['komponen_bobot'] ?? array_map(static fn($item) => (string) ((float) ($item['bobot'] ?? 0) * 100), $components);
+$componentWeights = $old['komponen_bobot'] ?? array_map(static function ($item) {
+  $b = (float) ($item['bobot'] ?? 0);
+  return (string) ($b > 1.000001 ? $b : $b * 100);
+}, $components);
+$componentMinScores = $old['komponen_min_nilai'] ?? array_map(static fn($item) => (string) ((float) ($item['min_nilai'] ?? 0)), $components);
+$componentMaxScores = $old['komponen_max_nilai'] ?? array_map(static fn($item) => (string) ((float) ($item['max_nilai'] ?? 100)), $components);
 if (!$componentNames) $componentNames = [''];
 if (!$componentIds) $componentIds = array_fill(0, count($componentNames), '');
 if (!$componentParams) $componentParams = array_fill(0, count($componentNames), '');
 if (!$componentWeights) $componentWeights = array_fill(0, count($componentNames), '');
+if (!$componentMinScores) $componentMinScores = array_fill(0, count($componentNames), '0');
+if (!$componentMaxScores) $componentMaxScores = array_fill(0, count($componentNames), '100');
 $parameterUjiOptions = [];
 foreach ($components as $item) {
   $param = trim((string) ($item['parameter_uji'] ?? ''));
@@ -87,7 +94,10 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
               <input name="komponen_bobot[]" type="number" min="0" max="100" step="any" value="<?= htmlspecialchars((string) ($componentWeights[$i] ?? '')) ?>" placeholder="Bobot" aria-label="Bobot komponen <?= $i + 1 ?>" class="component-weight <?= $inputClass ?> appearance-none pr-20">
               <div class="absolute inset-y-0 right-2 flex items-center gap-1"><span class="text-sm text-slate-400 mr-1">%</span><div class="flex flex-col"><button type="button" data-weight-step="1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Naikkan bobot 1"><svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button><button type="button" data-weight-step="-1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Turunkan bobot 1"><svg class="h-3 w-3 rotate-180" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button></div></div>
             </div>
-            <input name="komponen_max_nilai[]" type="number" value="100" readonly aria-label="Nilai maksimal komponen <?= $i + 1 ?>" class="<?= $inputClass ?> bg-slate-50 text-slate-500 cursor-not-allowed">
+            <div class="flex items-center gap-2">
+              <input name="komponen_min_nilai[]" type="number" min="0" step="0.01" value="<?= htmlspecialchars((string) ($componentMinScores[$i] ?? '0')) ?>" placeholder="Min" aria-label="Nilai minimal komponen <?= $i + 1 ?>" class="<?= $inputClass ?> w-24">
+              <input name="komponen_max_nilai[]" type="number" min="0.01" step="0.01" value="<?= htmlspecialchars((string) ($componentMaxScores[$i] ?? '100')) ?>" placeholder="Maks" aria-label="Nilai maksimal komponen <?= $i + 1 ?>" class="<?= $inputClass ?> w-24">
+            </div>
             <button type="button" class="remove-component inline-flex items-center justify-center w-10 h-10 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus komponen">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
             </button>
@@ -108,12 +118,12 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
           <input name="komponen_nama[]" type="text" maxlength="150" required placeholder="Nama komponen" class="component-name <?= $inputClass ?>">
           <div class="weight-field"><input name="komponen_parameter_uji[]" type="text" maxlength="150" list="parameter-uji-list" placeholder="Parameter uji (opsional)" class="<?= $inputClass ?>"></div>
           <div class="weight-field relative"><input name="komponen_bobot[]" type="number" min="0" max="100" step="any" placeholder="Bobot" class="component-weight <?= $inputClass ?> appearance-none pr-20"><div class="absolute inset-y-0 right-2 flex items-center gap-1"><span class="text-sm text-slate-400 mr-1">%</span><div class="flex flex-col"><button type="button" data-weight-step="1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Naikkan bobot 1"><svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button><button type="button" data-weight-step="-1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Turunkan bobot 1"><svg class="h-3 w-3 rotate-180" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button></div></div></div>
-          <input name="komponen_max_nilai[]" type="number" value="100" readonly class="<?= $inputClass ?> bg-slate-50 text-slate-500 cursor-not-allowed">
+          <div class="flex items-center gap-2"><input name="komponen_min_nilai[]" type="number" min="0" step="0.01" value="0" placeholder="Min" class="<?= $inputClass ?> w-24"><input name="komponen_max_nilai[]" type="number" min="0.01" step="0.01" value="100" placeholder="Maks" class="<?= $inputClass ?> w-24"></div>
           <button type="button" class="remove-component inline-flex items-center justify-center w-10 h-10 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-2 focus:ring-red-200" aria-label="Hapus komponen"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg></button>
         </div>
       </template>
       <button id="add-component" type="button" class="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-slate-300 text-sm font-semibold text-slate-600 hover:border-primary hover:text-primary hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors"><span class="text-lg leading-none">+</span> Tambah Komponen</button>
-      <p id="sempro-note" class="hidden mt-3 text-xs text-slate-500">Bobot komponen Sempro akan dibagi rata otomatis saat disimpan.</p>
+      <p id="sempro-note" class="hidden mt-3 text-xs text-slate-500">Atur bobot eksplisit komponen Sempro dengan total tepat 100% (skala skor 1–5 &times; bobot).</p>
     </section>
 
     <div class="flex justify-end gap-3">
@@ -145,8 +155,11 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
 
   function updateTypeUI() {
     var isSempro = type.value === 'sempro';
-    list.querySelectorAll('.weight-field').forEach(function (field) { field.classList.toggle('hidden', isSempro); });
-    totalWrap.classList.toggle('hidden', isSempro);
+    list.querySelectorAll('.weight-field').forEach(function (field) {
+      var hasParam = !!field.querySelector('input[name="komponen_parameter_uji[]"]');
+      if (hasParam) field.classList.toggle('hidden', isSempro);
+    });
+    totalWrap.classList.remove('hidden');
     semproNote.classList.toggle('hidden', !isSempro);
     updateTotal();
   }
@@ -187,20 +200,10 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
   type.addEventListener('change', updateTypeUI);
 
   form.addEventListener('submit', function (event) {
-    if (type.value === 'skripsi' && Math.abs(parseFloat(totalOutput.textContent) - 100) > 0.000001) {
+    if (Math.abs(parseFloat(totalOutput.textContent) - 100) > 0.000001) {
       event.preventDefault();
       alert('Total bobot harus tepat 100%!');
       return;
-    }
-    if (type.value === 'sempro') {
-      var rows = list.querySelectorAll('.component-row');
-      var base = Math.floor((1 / rows.length) * 10000) / 10000;
-      var assigned = 0;
-      rows.forEach(function (row, index) {
-        var weight = index === rows.length - 1 ? 1 - assigned : base;
-        row.querySelector('.component-weight').value = (weight * 100).toFixed(2);
-        assigned += weight;
-      });
     }
   });
 

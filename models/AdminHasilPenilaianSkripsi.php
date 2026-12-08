@@ -269,9 +269,9 @@ class AdminHasilPenilaianSkripsi
                         SET status = FALSE,
                             session_closed = COALESCE(session_closed, CURRENT_TIMESTAMP),
                             final_decision = CASE
-                                WHEN ? = 'lulus' THEN 'lulus'::enum_final_decision
-                                WHEN ? = 'revisi_skripsi' THEN 'lulus_revisi'::enum_final_decision
-                                ELSE 'tidak_lulus'::enum_final_decision
+                                WHEN ? = 'lulus' THEN 'lulus'::enum_type_keputusan
+                                WHEN ? = 'revisi_skripsi' THEN 'lulus_revisi'::enum_type_keputusan
+                                ELSE 'tidak_lulus'::enum_type_keputusan
                             END,
                             needs_reschedule = (? = 'tidak_lulus'),
                             updated_at = CURRENT_TIMESTAMP

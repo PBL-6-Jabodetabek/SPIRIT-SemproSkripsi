@@ -159,11 +159,6 @@ class AdminRubrikModel
         try {
             $stmt = $this->db->prepare('UPDATE rubrik SET tahun_akademik_id = ?, nama = ?, tipe = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
             $ok = $stmt->execute([$data['tahun_akademik_id'], trim($data['nama']), $data['tipe'], $id]);
-            if ($ok && ($data['tipe'] ?? '') === 'sempro') {
-                $this->rebalanceSemproComponents($id);
-            }
-            if ($ok) {
-            }
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -207,7 +202,7 @@ class AdminRubrikModel
     public function getComponent(string $id, string $rubrikId): ?array
     {
         if (!Uuid::isValid($id) || !Uuid::isValid($rubrikId)) return null;
-        $stmt = $this->db->prepare('SELECT id, rubrik_id, nama, parameter_uji, bobot, max_nilai FROM komponen_penilaian WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL LIMIT 1');
+        $stmt = $this->db->prepare('SELECT id, rubrik_id, nama, parameter_uji, bobot, min_nilai, max_nilai FROM komponen_penilaian WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL LIMIT 1');
         $stmt->execute([$id, $rubrikId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($row !== false && (float) $row['bobot'] > 1.000001) {
@@ -222,8 +217,8 @@ class AdminRubrikModel
         $parameterUji = isset($data['parameter_uji']) && trim((string) $data['parameter_uji']) !== ''
             ? trim((string) $data['parameter_uji'])
             : null;
-        $stmt = $this->db->prepare('INSERT INTO komponen_penilaian (id, rubrik_id, nama, parameter_uji, bobot, max_nilai, created_at) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)');
-        $stmt->execute([$id, $rubrikId, trim($data['nama']), $parameterUji, $data['bobot'], $data['max_nilai']]);
+        $stmt = $this->db->prepare('INSERT INTO komponen_penilaian (id, rubrik_id, nama, parameter_uji, bobot, min_nilai, max_nilai, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)');
+        $stmt->execute([$id, $rubrikId, trim($data['nama']), $parameterUji, (float) $data['bobot'], (float) ($data['min_nilai'] ?? 0), (float) $data['max_nilai']]);
         return $id;
     }
 
@@ -234,8 +229,8 @@ class AdminRubrikModel
         $parameterUji = isset($data['parameter_uji']) && trim((string) $data['parameter_uji']) !== ''
             ? trim((string) $data['parameter_uji'])
             : null;
-        $stmt = $this->db->prepare('UPDATE komponen_penilaian SET nama = ?, parameter_uji = ?, bobot = ?, max_nilai = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL');
-        $ok = $stmt->execute([trim($data['nama']), $parameterUji, $data['bobot'], $data['max_nilai'], $id, $rubrikId]);
+        $stmt = $this->db->prepare('UPDATE komponen_penilaian SET nama = ?, parameter_uji = ?, bobot = ?, min_nilai = ?, max_nilai = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL');
+        $ok = $stmt->execute([trim($data['nama']), $parameterUji, (float) $data['bobot'], (float) ($data['min_nilai'] ?? 0), (float) $data['max_nilai'], $id, $rubrikId]);
         return $ok;
     }
 
@@ -272,12 +267,25 @@ class AdminRubrikModel
                 $parameterUji = ($tipe === 'skripsi' && trim((string) ($comp['parameter_uji'] ?? '')) !== '')
                     ? trim((string) $comp['parameter_uji'])
                     : null;
-                $bobot = $tipe === 'sempro' ? 1.0 : ((float) $comp['bobot'] / 100);
+                $rawBobot = (float) ($comp['bobot'] ?? 0);
+                if ($tipe === 'sempro') {
+                    $bobot = $rawBobot;
+                    $minNilai = 1.0;
+                    $maxNilai = 5.0;
+                } else {
+                    $bobot = $rawBobot;
+                    $minNilai = max(0.0, (float) ($comp['min_nilai'] ?? 0));
+                    $maxNilai = (float) ($comp['max_nilai'] ?? 100);
+                    if ($maxNilai <= 0) {
+                        $maxNilai = 100.0;
+                    }
+                }
                 $compData = [
                     'nama'          => trim((string) $comp['nama']),
                     'parameter_uji' => $parameterUji,
                     'bobot'         => $bobot,
-                    'max_nilai'     => 100,
+                    'min_nilai'     => $minNilai,
+                    'max_nilai'     => $maxNilai,
                 ];
 
                 if ($compId !== '' && Uuid::isValid($compId) && in_array($compId, $existingIds, true)) {
@@ -292,10 +300,6 @@ class AdminRubrikModel
                 if (!in_array((string) $existingId, $retainedIds, true)) {
                     $this->deleteComponent((string) $existingId, $rubrikId);
                 }
-            }
-
-            if ($tipe === 'sempro') {
-                $this->rebalanceSemproComponents($rubrikId);
             }
 
             if (!$hasOuterTx) {
