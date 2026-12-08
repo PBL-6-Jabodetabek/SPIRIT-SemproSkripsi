@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectGetRejected } from '../../fixtures/test';
 
 test.describe('E2E-MHS-REV — Modul Revisi Sempro & Skripsi Mahasiswa (sesi mahasiswa)', () => {
   test('E2E-MHS-REV-001: halaman /mahasiswa/sempro/revisi dimuat dengan HTTP 200 dan heading Revisi Proposal', async ({
@@ -30,9 +30,7 @@ test.describe('E2E-MHS-REV — Modul Revisi Sempro & Skripsi Mahasiswa (sesi mah
       '/mahasiswa/skripsi/revisi/ajukan',
       '/mahasiswa/skripsi/revisi/store',
     ]) {
-      const response = await page.goto(endpoint);
-      expect([404, 405], `GET ${endpoint} harus menghasilkan 404 atau 405`).toContain(response?.status());
-      await expectNoServerLeak(page);
+      await expectGetRejected(page, endpoint);
     }
   });
 

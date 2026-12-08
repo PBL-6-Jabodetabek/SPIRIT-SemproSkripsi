@@ -51,6 +51,7 @@ export const ADMIN_GET_PATHS: readonly string[] = [
   '/admin/skripsi/penilaian',
   '/admin/skripsi/hasil',
   '/admin/skripsi/revisi',
+  '/admin/verifikasi',
   '/admin/rubrik',
   '/admin/jejak-audit',
 ];
@@ -74,4 +75,7 @@ export const ADMIN_POST_PATHS: readonly string[] = [
   '/admin/skripsi/pendaftaran/store',
   '/admin/skripsi/penilaian/store',
   '/admin/skripsi/revisi/store',
+  '/admin/verifikasi/store',
+  '/admin/sempro/hasil/store',
+  '/admin/skripsi/hasil/store',
 ];

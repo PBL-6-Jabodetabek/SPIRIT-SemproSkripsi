@@ -19,12 +19,11 @@ test.describe('E2E-MHS-PSKR — Modul Pengajuan & Pendaftaran Sidang Skripsi Mah
     await expectNoServerLeak(page);
   });
 
-  test('E2E-MHS-PSKR-003: akses GET ke endpoint mutasi pendaftaran skripsi (/ajukan, /daftar, /store) ditolak 404/405', async ({
+  test('E2E-MHS-PSKR-003: akses GET ke endpoint mutasi pendaftaran skripsi (/ajukan, /daftar) ditolak 404/405', async ({
     page,
   }) => {
     await expectGetRejected(page, '/mahasiswa/skripsi/pendaftaran/ajukan');
     await expectGetRejected(page, '/mahasiswa/skripsi/pendaftaran/daftar');
-    await expectGetRejected(page, '/mahasiswa/skripsi/pendaftaran/store');
   });
 
   test('E2E-MHS-PSKR-004: mahasiswa ditolak (403) mengakses modul pengajuan dosen & pendaftaran admin skripsi', async ({

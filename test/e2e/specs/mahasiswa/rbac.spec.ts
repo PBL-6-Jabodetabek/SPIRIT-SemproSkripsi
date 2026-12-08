@@ -44,6 +44,7 @@ test.describe('E2E-MHS — RBAC, IDOR, & Profil (sesi mahasiswa)', () => {
   }) => {
     for (const dosenPath of [
       '/dosen/topik',
+      '/dosen/mahasiswa-bimbingan',
       '/dosen/sempro/bimbingan',
       '/dosen/skripsi/bimbingan',
       '/dosen/sempro/pengajuan',
@@ -53,7 +54,7 @@ test.describe('E2E-MHS — RBAC, IDOR, & Profil (sesi mahasiswa)', () => {
       await expectNoServerLeak(page);
     }
 
-    const resVerif = await request.post('/admin/skripsi/pendaftaran/00000000-0000-4000-8000-000000000000/verifikasi-sertifikat', {
+    const resVerif = await request.post('/admin/verifikasi/00000000-0000-4000-8000-000000000000/verifikasi-sertifikat', {
       form: { status: 'valid' },
       maxRedirects: 0,
     });

@@ -26,6 +26,7 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
     { id: 'E2E-ADM-018', path: '/admin/skripsi/penilaian' },
     { id: 'E2E-ADM-019', path: '/admin/skripsi/hasil' },
     { id: 'E2E-ADM-020', path: '/admin/skripsi/revisi' },
+    { id: 'E2E-ADM-022', path: '/admin/verifikasi' },
   ];
 
   for (const m of modules) {
@@ -60,6 +61,7 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
       '/admin/skripsi/pendaftaran',
       '/admin/skripsi/penilaian',
       '/admin/skripsi/hasil',
+      '/admin/verifikasi',
     ]) {
       await expectNoReflectedXss(page, target);
     }
@@ -81,6 +83,9 @@ test.describe('E2E-ADM — Akses Modul Admin & Keamanan Output (sesi admin)', ()
       '/admin/skripsi/pendaftaran/store',
       '/admin/skripsi/penilaian/store',
       '/admin/skripsi/revisi/store',
+      '/admin/verifikasi/store',
+      '/admin/sempro/hasil/store',
+      '/admin/skripsi/hasil/store',
     ];
 
     for (const endpoint of storeEndpoints) {
