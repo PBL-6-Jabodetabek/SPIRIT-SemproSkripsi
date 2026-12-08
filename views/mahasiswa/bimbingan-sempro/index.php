@@ -182,6 +182,7 @@ $unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['
                     <p class="mt-1 text-sm text-slate-500">Klik tombol "Tambah Log Bimbingan" di atas untuk mencatat sesi bimbingan pertama Anda.</p>
                 </div>
             <?php else: ?>
+                <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm text-slate-600">
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                         <tr>
@@ -281,6 +282,7 @@ $unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['
                         <?php endforeach; ?>
                     </tbody>
                 </table>
+                </div>
             <?php endif; ?>
         </div>
     </section>

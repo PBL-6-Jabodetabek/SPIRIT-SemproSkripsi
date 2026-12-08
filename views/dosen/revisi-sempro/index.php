@@ -44,14 +44,14 @@ foreach ($list as $item) {
             <h1 class="mt-1 text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Daftar Revisi Mahasiswa Bimbingan</h1>
             <p class="mt-1 text-sm text-slate-500">Tinjau draft revisi proposal mahasiswa bimbingan Anda, berikan persetujuan atau catatan perbaikan.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-            <span class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 shadow-sm">
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 shadow-sm">
                 <span>Total:</span> <strong class="text-slate-800"><?= count($list) ?></strong>
             </span>
-            <span class="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-800">
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-800">
                 <span>Menunggu:</span> <strong><?= $countWaiting ?></strong>
             </span>
-            <span class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800">
+            <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800">
                 <span>Diterima:</span> <strong><?= $countAccepted ?></strong>
             </span>
         </div>
