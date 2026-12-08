@@ -837,7 +837,7 @@ class AdminPenilaianSkripsiModel
                     'nama'          => (string) $component['nama'],
                     'parameter_uji' => $component['parameter_uji'] ?? null,
                     'skor'          => $scoreVal,
-                    'max_nilai'     => (int) $component['max_nilai'],
+                    'max_nilai'     => (float) $component['max_nilai'],
                 ];
                 $rawScoreMap[$compId] = $scoreVal;
             }
@@ -960,8 +960,8 @@ class AdminPenilaianSkripsiModel
                 'status'              => $statusLabel,
                 'keputusan_final'     => $keputusanFinal,
                 'total_score'         => $total,
-                'nrp'                 => $prevSnap['nrp'] ?? null,
-                'nrb'                 => $prevSnap['nrb'] ?? null,
+                'nrp'                 => $preservePanelBreakdown ? ($prevSnap['nrp'] ?? null) : null,
+                'nrb'                 => $preservePanelBreakdown ? ($prevSnap['nrb'] ?? null) : null,
                 'ns'                  => $total,
                 'angka_mutu'          => $mutuInfo['angka'],
                 'huruf_mutu'          => $mutuInfo['huruf'],
