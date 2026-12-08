@@ -38,13 +38,7 @@ class Login
 
         $remaining = $this->model->getLoginRateLimitRemainingSeconds($ipAddress, $email);
         if ($remaining > 0) {
-            AuditTrailModel::logAuthEvent(
-                'LOGIN_FAILED',
-                null,
-                ['email' => $email, 'reason' => 'rate_limited'],
-                "Percobaan login ditolak karena batas percobaan terlampaui ({$remaining}s tersisa).",
-                'failed'
-            );
+            // Hindari penulisan ulang ke audit_trail saat sudah rate-limited untuk mencegah DB bloat saat flood.
             $this->fail("Terlalu banyak percobaan login. Coba lagi dalam {$remaining} detik.");
         }
 

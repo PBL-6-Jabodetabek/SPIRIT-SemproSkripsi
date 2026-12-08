@@ -29,7 +29,7 @@ return new class {
 
                 PRIMARY KEY (id),
                 CONSTRAINT fk_audit_trail_user FOREIGN KEY (user_id) REFERENCES users (id)
-                    ON UPDATE CASCADE ON DELETE CASCADE
+                    ON UPDATE CASCADE ON DELETE SET NULL
             );
 
             CREATE INDEX idx_audit_trail_table_created
