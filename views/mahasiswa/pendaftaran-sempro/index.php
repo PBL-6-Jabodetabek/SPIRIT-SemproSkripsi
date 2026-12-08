@@ -385,11 +385,13 @@ if ($sudahAdaJadwal) {
                     <?= Auth::csrfField() ?>
                     <label for="draft-proposal" class="block text-sm font-semibold text-slate-800">Unggah Draft Proposal Anda (PDF)</label>
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <input id="draft-proposal" name="draft_proposal" type="file" accept=".pdf,application/pdf" <?= $isWindowOpen ? '' : 'disabled' ?> class="sr-only">
-                        <label for="draft-proposal" id="upload-draft-button" <?= $isWindowOpen ? '' : 'aria-disabled="true"' ?> class="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30 <?= $isWindowOpen ? '' : 'pointer-events-none cursor-not-allowed bg-slate-100 text-slate-400' ?>">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                            Upload Draft Proposal
-                        </label>
+                        <div class="relative inline-flex shrink-0">
+                            <button type="button" id="upload-draft-button" tabindex="-1" aria-hidden="true" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                Upload Draft Proposal
+                            </button>
+                            <input id="draft-proposal" name="draft_proposal" type="file" accept=".pdf,application/pdf" class="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+                        </div>
                     </div>
                     <p class="text-xs text-slate-500">
                         <?= $isKelompok ? 'Setiap anggota tim mengunggah draft proposal masing-masing dalam format PDF (maksimal 10 MB).' : 'Gunakan draft proposal terbaru dalam format PDF (maksimal 10 MB).' ?>
