@@ -146,8 +146,6 @@ class Rubrik
             $this->model->update($id, $data);
             if ($hasComponentPayload) {
                 $this->model->syncComponents($id, $components, $data['tipe']);
-            } elseif ($data['tipe'] === 'sempro') {
-                $this->model->rebalanceSemproComponents($id);
             }
             if ($startedTx) {
                 $this->model->commit();
@@ -366,6 +364,8 @@ class Rubrik
         $names = is_array($_POST['komponen_nama'] ?? null) ? $_POST['komponen_nama'] : [];
         $params = is_array($_POST['komponen_parameter_uji'] ?? null) ? $_POST['komponen_parameter_uji'] : [];
         $weights = is_array($_POST['komponen_bobot'] ?? null) ? $_POST['komponen_bobot'] : [];
+        $minScores = is_array($_POST['komponen_min_nilai'] ?? null) ? $_POST['komponen_min_nilai'] : [];
+        $maxScores = is_array($_POST['komponen_max_nilai'] ?? null) ? $_POST['komponen_max_nilai'] : [];
 
         $count = max(count($names), count($weights), count($params), count($ids));
         $items = [];
@@ -375,6 +375,8 @@ class Rubrik
                 'nama'          => trim((string) ($names[$i] ?? '')),
                 'parameter_uji' => trim((string) ($params[$i] ?? '')),
                 'bobot'         => trim((string) ($weights[$i] ?? '')),
+                'min_nilai'     => trim((string) ($minScores[$i] ?? '0')),
+                'max_nilai'     => trim((string) ($maxScores[$i] ?? '100')),
             ];
         }
         return $items;
@@ -397,21 +399,31 @@ class Rubrik
                 $errors[] = "Nama komponen ke-{$rowNum} maksimal 150 karakter.";
             }
 
+            $weightRaw = $component['bobot'];
+            if ($weightRaw === '' || !is_numeric($weightRaw) || (float) $weightRaw <= 0 || !is_finite((float) $weightRaw)) {
+                $errors[] = "Bobot komponen ke-{$rowNum} harus berupa angka lebih dari nol.";
+            } else {
+                $totalWeight += (float) $weightRaw;
+            }
+
             if ($tipe === 'skripsi') {
                 if ($component['parameter_uji'] !== '' && mb_strlen($component['parameter_uji']) > 150) {
                     $errors[] = "Parameter uji komponen ke-{$rowNum} maksimal 150 karakter.";
                 }
-                $weightRaw = $component['bobot'];
-                if ($weightRaw === '' || !is_numeric($weightRaw) || (float) $weightRaw <= 0 || !is_finite((float) $weightRaw)) {
-                    $errors[] = "Bobot komponen ke-{$rowNum} harus berupa angka lebih dari nol.";
-                } else {
-                    $totalWeight += (float) $weightRaw;
+                $minRaw = $component['min_nilai'] ?? '0';
+                $maxRaw = $component['max_nilai'] ?? '100';
+                if (!is_numeric($minRaw) || (float) $minRaw < 0 || !is_finite((float) $minRaw)) {
+                    $errors[] = "Nilai minimum komponen ke-{$rowNum} harus angka >= 0.";
+                } elseif (!is_numeric($maxRaw) || (float) $maxRaw <= 0 || !is_finite((float) $maxRaw)) {
+                    $errors[] = "Nilai maksimal komponen ke-{$rowNum} harus angka > 0.";
+                } elseif ((float) $minRaw > (float) $maxRaw) {
+                    $errors[] = "Nilai minimum komponen ke-{$rowNum} tidak boleh melebihi nilai maksimal.";
                 }
             }
         }
 
-        if ($tipe === 'skripsi' && empty($errors) && abs($totalWeight - 100.0) > 0.000001) {
-            $errors[] = 'Total bobot komponen rubrik skripsi harus tepat 100%.';
+        if (empty($errors) && abs($totalWeight - 100.0) > 0.000001) {
+            $errors[] = 'Total bobot komponen rubrik harus tepat 100%.';
         }
 
         return $errors;
