@@ -176,11 +176,13 @@ if ($sudahAdaJadwal) {
                         <h2 class="mt-2 text-base font-bold leading-relaxed text-slate-800 sm:text-lg">
                             <?= htmlspecialchars((string) ($ta['judul'] ?? 'Judul tugas akhir belum tersedia'), ENT_QUOTES, 'UTF-8') ?>
                         </h2>
-                        <p class="mt-2 text-sm text-slate-500">
-                            Topik: <?= htmlspecialchars((string) ($ta['topik_judul'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>
-                            · Tahun Akademik <?= htmlspecialchars($tahunAkademikLabel, ENT_QUOTES, 'UTF-8') ?>
-                            · Pembimbing: <?= htmlspecialchars($dosenNama, ENT_QUOTES, 'UTF-8') ?>
-                        </p>
+                        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+                            <span><span class="font-semibold text-slate-700">Topik:</span> <?= htmlspecialchars((string) ($ta['topik_judul'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="hidden text-slate-300 sm:inline" aria-hidden="true">·</span>
+                            <span><span class="font-semibold text-slate-700">Tahun Akademik:</span> <?= htmlspecialchars($tahunAkademikLabel, ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="hidden text-slate-300 sm:inline" aria-hidden="true">·</span>
+                            <span><span class="font-semibold text-slate-700">Pembimbing:</span> <?= htmlspecialchars($dosenNama, ENT_QUOTES, 'UTF-8') ?></span>
+                        </div>
                     </div>
                     <span class="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border px-3 py-1.5 text-xs font-semibold <?= $headerBadgeClass ?>">
                         <?= htmlspecialchars($headerBadgeText, ENT_QUOTES, 'UTF-8') ?>
