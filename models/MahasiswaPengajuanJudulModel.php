@@ -228,11 +228,13 @@ class MahasiswaPengajuanJudulModel
     {
         $stmt = $this->db->prepare('
             SELECT ta.id, ta.judul, ta.sub_judul, ta.abstrak, ta.sumber_referensi::TEXT AS sumber_referensi_json,
-                   ta.type, ta.status, ta.created_at, ta.deleted_at,
-                   td.judul AS topik_dosen_judul, th.tahun, th.semester
+                   ta.type, ta.status, ta.created_at, ta.deleted_at, ta.dosen_pembimbing_id,
+                   td.judul AS topik_dosen_judul, th.tahun, th.semester,
+                   dp.nama_lengkap AS pembimbing_terpilih_nama
             FROM tugas_akhir ta
             LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
             LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id
+            LEFT JOIN dosen dp ON dp.id = ta.dosen_pembimbing_id AND dp.deleted_at IS NULL
             WHERE ta.mahasiswa_id = ? AND ta.deleted_at IS NULL
             ORDER BY ta.created_at ASC
             LIMIT 1
