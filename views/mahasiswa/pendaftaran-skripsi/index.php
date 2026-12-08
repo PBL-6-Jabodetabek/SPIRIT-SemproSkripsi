@@ -252,7 +252,8 @@ if ($sudahAdaJadwal) {
                                 $pDepan = trim((string) ($penguji['gelar_depan'] ?? ''));
                                 $pBelakang = trim((string) ($penguji['gelar_belakang'] ?? ''));
                                 $pFull = ($pDepan !== '' ? $pDepan . ' ' : '') . $pNama . ($pBelakang !== '' ? ', ' . $pBelakang : '');
-                                $peranLabel = strtolower((string) ($penguji['peran'] ?? '')) === 'ketua_penguji' ? 'Ketua Penguji' : 'Anggota Penguji';
+                                $peranRaw = strtolower(trim((string) ($penguji['peran'] ?? '')));
+                                $peranLabel = str_contains($peranRaw, 'ketua') ? 'Ketua Penguji' : 'Anggota Penguji';
                                 ?>
                                 <span class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 shadow-xs">
                                     <span class="font-bold text-slate-800"><?= htmlspecialchars($pFull, ENT_QUOTES, 'UTF-8') ?></span>
