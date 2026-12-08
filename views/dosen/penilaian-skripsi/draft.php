@@ -112,15 +112,6 @@ foreach ($members as $mCheck) {
                         </p>
                         <p class="text-xs text-slate-500">NRP: <?= $escape($formatNumber($nrpVal)) ?> · NRB: <?= $escape($formatNumber($nrbVal)) ?></p>
                     </div>
-                    <div class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-right">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">NRP / NRB / NS</p>
-                        <p class="text-sm font-bold tabular-nums text-slate-800">
-                            <?= $escape($formatNumber((float) ($member['nrp'] ?? 0))) ?> /
-                            <?= $escape($formatNumber((float) ($member['nrb'] ?? 0))) ?> /
-                            <?= $escape($formatNumber((float) ($member['ns'] ?? 0))) ?>
-                        </p>
-                        <p class="text-xs text-slate-500">Angka Mutu: <?= $escape((string) ($member['angka_mutu'] ?? '-')) ?> · Huruf: <?= $escape((string) ($member['huruf_mutu'] ?? '-')) ?></p>
-                    </div>
                     <?php if (!$meetsMin): ?>
                         <span class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-800">
                             Di Bawah Minimum (&lt; <?= $escape($formatNumber($minimumScore)) ?>) · Tidak Lulus
@@ -197,7 +188,7 @@ foreach ($members as $mCheck) {
                                             <?php endif; ?>
                                             <p class="font-semibold text-slate-800"><?= $escape($comp['nama'] ?? '-') ?></p>
                                         </td>
-                                        <td class="px-3 py-3 text-center font-medium text-slate-500 tabular-nums"><?= (int) ($comp['max_nilai'] ?? 100) ?></td>
+                                        <td class="px-3 py-3 text-center font-medium text-slate-500 tabular-nums"><?= $escape($formatNumber((float) ($comp['max_nilai'] ?? 100))) ?></td>
                                         <?php foreach ($assessors as $aCol): ?>
                                             <?php
                                             $aScoresMap = is_array($aCol['scores'] ?? null) ? $aCol['scores'] : [];
