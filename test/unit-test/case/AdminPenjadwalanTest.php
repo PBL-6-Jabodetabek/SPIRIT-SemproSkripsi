@@ -140,10 +140,10 @@ function getAdminPenjadwalanTestCases(): array
                 }
 
                 $lokasiSkripsi = $skripsiModel->getLokasiOptions();
-                BackendTestCase::assertTrue(count($lokasiSkripsi) >= 2);
-                $jenisSkripsi = array_values(array_unique(array_column($lokasiSkripsi, 'jenis_pelaksanaan')));
-                BackendTestCase::assertTrue(in_array('luring', $jenisSkripsi, true));
-                BackendTestCase::assertTrue(in_array('daring', $jenisSkripsi, true));
+                BackendTestCase::assertTrue(count($lokasiSkripsi) >= 1);
+                foreach ($lokasiSkripsi as $loc) {
+                    BackendTestCase::assertEquals('luring', $loc['jenis_pelaksanaan']);
+                }
 
                 BackendTestCase::assertTrue(count($semproModel->getDosenOptions()) >= 1);
                 BackendTestCase::assertTrue(count($semproModel->getStudentOptions()) >= 1);
@@ -286,7 +286,7 @@ function getAdminPenjadwalanTestCases(): array
                     'type'                => 'mandiri',
                     'dosen_pembimbing_id' => $d1,
                     'tahun_akademik_id'   => '88888888-8888-4888-8888-888888888801',
-                    'status'              => 'bimbingan_skripsi',
+                    'status'              => 'sidang_skripsi',
                     'created_at'          => date('Y-m-d H:i:s'),
                     'updated_at'          => null,
                     'deleted_at'          => null,
@@ -325,7 +325,7 @@ function getAdminPenjadwalanTestCases(): array
                 $taSkripsiA = '77777777-7777-4777-8777-777777777702';
                 $GLOBALS['conn']->tables['tugas_akhir'][$taSkripsiA] = [
                     'id' => $taSkripsiA, 'mahasiswa_id' => '55555555-5555-4555-8555-555555555502',
-                    'judul' => 'TA Skripsi A', 'status' => 'bimbingan_skripsi', 'dosen_pembimbing_id' => $d1,
+                    'judul' => 'TA Skripsi A', 'status' => 'sidang_skripsi', 'dosen_pembimbing_id' => $d1,
                     'tahun_akademik_id' => '88888888-8888-4888-8888-888888888801',
                     'created_at' => date('Y-m-d H:i:s'), 'deleted_at' => null,
                 ];
@@ -354,7 +354,7 @@ function getAdminPenjadwalanTestCases(): array
                 $taSkripsiB = '77777777-7777-4777-8777-777777777703';
                 $GLOBALS['conn']->tables['tugas_akhir'][$taSkripsiB] = [
                     'id' => $taSkripsiB, 'mahasiswa_id' => '55555555-5555-4555-8555-555555555503',
-                    'judul' => 'TA Skripsi B', 'status' => 'bimbingan_skripsi', 'dosen_pembimbing_id' => $d1,
+                    'judul' => 'TA Skripsi B', 'status' => 'sidang_skripsi', 'dosen_pembimbing_id' => $d1,
                     'tahun_akademik_id' => '88888888-8888-4888-8888-888888888801',
                     'created_at' => date('Y-m-d H:i:s'), 'deleted_at' => null,
                 ];
@@ -383,6 +383,7 @@ function getAdminPenjadwalanTestCases(): array
                 BackendTestCase::loginAs('admin');
                 seedAdminPenjadwalanState();
                 [$d1, $d2, $d3] = seedExtraDosenForPenjadwalan();
+                $GLOBALS['conn']->tables['tugas_akhir']['77777777-7777-4777-8777-777777777701']['status'] = 'sidang_skripsi';
 
                 $jadwalSkripsiId = '99999999-9999-4999-8999-999999999902';
                 $GLOBALS['conn']->tables['jadwal'][$jadwalSkripsiId] = [

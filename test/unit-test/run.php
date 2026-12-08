@@ -42,6 +42,12 @@ require_once __DIR__ . '/case/DosenPenilaianSkripsiTest.php';
 require_once __DIR__ . '/case/RevisiSkripsiTest.php';
 require_once __DIR__ . '/case/CoreComponentsTest.php';
 require_once __DIR__ . '/case/UploadMimeDetectionTest.php';
+require_once __DIR__ . '/case/MailerTest.php';
+require_once __DIR__ . '/case/LoginRateLimitTest.php';
+require_once __DIR__ . '/case/LogTugasAkhirTest.php';
+require_once __DIR__ . '/case/AdminVerifikasiBerkasTest.php';
+require_once __DIR__ . '/case/DosenMahasiswaBimbinganTest.php';
+require_once __DIR__ . '/case/HasilPenilaianTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),
@@ -82,7 +88,13 @@ $allCases = array_merge(
     getDosenPenilaianSkripsiTestCases(),
     getRevisiSkripsiTestCases(),
     getCoreComponentsTestCases(),
-    getUploadMimeDetectionTestCases()
+    getUploadMimeDetectionTestCases(),
+    getMailerTestCases(),
+    getLoginRateLimitTestCases(),
+    getLogTugasAkhirTestCases(),
+    getAdminVerifikasiBerkasTestCases(),
+    getDosenMahasiswaBimbinganTestCases(),
+    getHasilPenilaianTestCases()
 );
 
 // Guard anti-duplikasi ID test case di seluruh suite
@@ -175,6 +187,15 @@ $groupAliases = [
     'router'                        => 'core-components',
     'upload-mime-detection'         => 'upload-mime-detection',
     'mime'                          => 'upload-mime-detection',
+    'mailer'                        => 'mailer',
+    'login-rate-limit'              => 'login-rate-limit',
+    'rate-limit'                    => 'login-rate-limit',
+    'log-tugas-akhir'               => 'log-tugas-akhir',
+    'admin-verifikasi-berkas'       => 'admin-verifikasi-berkas',
+    'verifikasi-berkas'             => 'admin-verifikasi-berkas',
+    'dosen-mahasiswa-bimbingan'     => 'dosen-mahasiswa-bimbingan',
+    'mahasiswa-bimbingan'           => 'dosen-mahasiswa-bimbingan',
+    'hasil-penilaian'               => 'hasil-penilaian',
 ];
 
 $groupLabels = [
@@ -219,6 +240,12 @@ $groupLabels = [
     'revisi-skripsi'                => '39. Revisi Skripsi Multi-Role (Mahasiswa, Dosen, Admin Thesis Revision)',
     'core-components'               => '40. Core Components (Router, Env Parser & View Loader)',
     'upload-mime-detection'         => '41. Upload MIME Detection Fallback (Magic Bytes & Extension Guard)',
+    'mailer'                        => '42. Mailer (Email Config & Notification HTML Rendering)',
+    'login-rate-limit'              => '43. Login Rate Limit (Per-Pair & Per-IP Abuse Guard)',
+    'log-tugas-akhir'               => '44. Log Tugas Akhir & Deferred Notification Dispatch',
+    'admin-verifikasi-berkas'       => '45. Admin Verifikasi Berkas (Certificate Verification CRUD)',
+    'dosen-mahasiswa-bimbingan'     => '46. Dosen Mahasiswa Bimbingan (Advisor Cohort Overview)',
+    'hasil-penilaian'               => '47. Hasil Penilaian Sempro & Skripsi (Recap & Validation)',
 ];
 
 // Peta fallback file aplikasi per grup untuk diagnostik kegagalan apabila 'target' tidak memuat nama kelas/file eksplisit
@@ -242,8 +269,8 @@ $groupDefaultFiles = [
     'mahasiswa-topik'               => ['controllers/mahasiswa/TopikDosen.php', 'models/MahasiswaTopikDosenModel.php'],
     'admin-pengajuan-judul'         => ['controllers/admin/PengajuanJudul.php', 'models/AdminPengajuanJudulModel.php'],
     'admin-lokasi'                  => ['controllers/admin/Lokasi.php', 'models/AdminLokasiModel.php'],
-    'admin-penjadwalan'             => ['controllers/admin/PenjadwalanSempro.php', 'controllers/admin/PenjadwalanSkripsi.php', 'models/AdminPenjadwalanModel.php'],
-    'dosen-penjadwalan'             => ['controllers/dosen/PenjadwalanSempro.php', 'controllers/dosen/PenjadwalanSkripsi.php', 'models/DosenPenjadwalanModel.php'],
+    'admin-penjadwalan'             => ['controllers/admin/PenjadwalanSempro.php', 'controllers/admin/PenjadwalanSkripsi.php', 'models/AdminPenjadwalanSemproModel.php', 'models/AdminPenjadwalanSkripsiModel.php'],
+    'dosen-penjadwalan'             => ['controllers/dosen/PenjadwalanSempro.php', 'controllers/dosen/PenjadwalanSkripsi.php', 'models/DosenPenjadwalanSemproModel.php', 'models/DosenPenjadwalanSkripsiModel.php'],
     'mahasiswa-penjadwalan'         => ['controllers/mahasiswa/PendaftaranSempro.php', 'models/MahasiswaPendaftaranSemproModel.php'],
     'mahasiswa-pendaftaran-sempro'  => ['controllers/mahasiswa/PendaftaranSempro.php', 'models/MahasiswaPendaftaranSemproModel.php'],
     'dosen-pengajuan-sempro'        => ['controllers/dosen/PengajuanSempro.php', 'models/DosenPengajuanSemproModel.php'],
@@ -264,6 +291,12 @@ $groupDefaultFiles = [
     'revisi-skripsi'                => ['controllers/mahasiswa/RevisiSkripsi.php', 'controllers/dosen/RevisiSkripsi.php', 'controllers/admin/RevisiSkripsi.php'],
     'core-components'               => ['core/Router.php', 'core/Env.php', 'core/Loader.php'],
     'upload-mime-detection'         => ['controllers/Profile.php', 'controllers/admin/PendaftaranSempro.php', 'controllers/mahasiswa/PendaftaranSempro.php', 'controllers/mahasiswa/RevisiSempro.php'],
+    'mailer'                        => ['core/Mailer.php', 'config/mail.php'],
+    'login-rate-limit'              => ['models/LoginModel.php', 'controllers/Login.php'],
+    'log-tugas-akhir'               => ['models/LogTugasAkhirModel.php'],
+    'admin-verifikasi-berkas'       => ['controllers/admin/VerifikasiBerkas.php', 'models/AdminVerifikasiBerkasModel.php'],
+    'dosen-mahasiswa-bimbingan'     => ['controllers/dosen/MahasiswaBimbingan.php', 'models/DosenMahasiswaBimbinganModel.php'],
+    'hasil-penilaian'               => ['controllers/admin/HasilPenilaianSempro.php', 'controllers/admin/HasilPenilaianSkripsi.php', 'models/AdminHasilPenilaianSempro.php', 'models/AdminHasilPenilaianSkripsi.php', 'models/DosenHasilPenilaianSempro.php', 'models/DosenHasilPenilaianSkripsi.php'],
 ];
 
 $args           = array_slice($_SERVER['argv'] ?? [], 1);

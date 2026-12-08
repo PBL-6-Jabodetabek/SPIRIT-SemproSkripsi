@@ -1189,18 +1189,37 @@ class TestMockPDO extends PDO
             return [];
         }
 
-        // 19B. INSERT INTO audit_trail
+        // 19B. INSERT INTO audit_trail (AuditTrailModel::logAuthEvent & legacy)
         if (stripos($norm, 'INSERT INTO audit_trail') !== false) {
             $id = (string)$params[0];
-            $this->tables['audit_trail'][$id] = [
-                'id'         => $id,
-                'user_id'    => $params[1] ?? null,
-                'action'     => $params[2] ?? 'UPDATE',
-                'table_name' => $params[3] ?? '',
-                'new_data'   => $params[4] ?? '{}',
-                'old_data'   => $params[5] ?? '{}',
-                'created_at' => $now,
-            ];
+            if (stripos($norm, "'users'") !== false) {
+                $this->tables['audit_trail'][$id] = [
+                    'id'          => $id,
+                    'user_id'     => $params[1] ?? null,
+                    'action'      => $params[2] ?? 'LOGIN',
+                    'table_name'  => 'users',
+                    'record_id'   => $params[3] ?? null,
+                    'old_data'    => null,
+                    'new_data'    => $params[4] ?? '{}',
+                    'description' => $params[5] ?? null,
+                    'ip_address'  => $params[6] ?? null,
+                    'user_agent'  => $params[7] ?? null,
+                    'request_method' => $params[8] ?? null,
+                    'request_url' => $params[9] ?? null,
+                    'status'      => $params[10] ?? 'success',
+                    'created_at'  => $now,
+                ];
+            } else {
+                $this->tables['audit_trail'][$id] = [
+                    'id'         => $id,
+                    'user_id'    => $params[1] ?? null,
+                    'action'     => $params[2] ?? 'UPDATE',
+                    'table_name' => $params[3] ?? '',
+                    'new_data'   => $params[4] ?? '{}',
+                    'old_data'   => $params[5] ?? '{}',
+                    'created_at' => $now,
+                ];
+            }
             return [];
         }
 
@@ -1209,6 +1228,23 @@ class TestMockPDO extends PDO
             $id = (string)$params[0];
             if (isset($this->tables['dosen'][$id])) {
                 $this->tables['dosen'][$id]['deleted_at'] = $now;
+            }
+            return [];
+        }
+        if (stripos($norm, 'UPDATE dosen SET') !== false && stripos($norm, 'WHERE id = ? AND user_id = ?') !== false) {
+            $did = (string) ($params[4] ?? '');
+            $uid = (string) ($params[5] ?? '');
+            if (isset($this->tables['dosen'][$did]) && $this->tables['dosen'][$did]['user_id'] === $uid && $this->tables['dosen'][$did]['deleted_at'] === null) {
+                $this->assertMaxLen((string) $params[0], 150, 'dosen.nama_lengkap');
+                $this->assertMaxLen($params[1] !== null ? (string) $params[1] : null, 50, 'dosen.gelar_depan');
+                $this->assertMaxLen($params[2] !== null ? (string) $params[2] : null, 50, 'dosen.gelar_belakang');
+                $this->assertMaxLen($params[3] !== null ? (string) $params[3] : null, 100, 'dosen.peminatan');
+
+                $this->tables['dosen'][$did]['nama_lengkap']   = (string) $params[0];
+                $this->tables['dosen'][$did]['gelar_depan']    = $params[1];
+                $this->tables['dosen'][$did]['gelar_belakang'] = $params[2];
+                $this->tables['dosen'][$did]['peminatan']      = $params[3];
+                $this->tables['dosen'][$did]['updated_at']     = $now;
             }
             return [];
         }
@@ -1241,6 +1277,25 @@ class TestMockPDO extends PDO
             return [];
         }
         if (stripos($norm, 'UPDATE dosen SET') !== false && stripos($norm, 'WHERE user_id = ?') !== false) {
+            // ProfileModel::updateProfile(): nama_lengkap, gelar_depan, gelar_belakang, peminatan, id, user_id
+            if (stripos($norm, 'WHERE id = ? AND user_id = ?') !== false) {
+                $did = (string) ($params[4] ?? '');
+                $uid = (string) ($params[5] ?? '');
+                if (isset($this->tables['dosen'][$did]) && $this->tables['dosen'][$did]['user_id'] === $uid && $this->tables['dosen'][$did]['deleted_at'] === null) {
+                    $this->assertMaxLen((string) $params[0], 150, 'dosen.nama_lengkap');
+                    $this->assertMaxLen($params[1] !== null ? (string) $params[1] : null, 50, 'dosen.gelar_depan');
+                    $this->assertMaxLen($params[2] !== null ? (string) $params[2] : null, 50, 'dosen.gelar_belakang');
+                    $this->assertMaxLen($params[3] !== null ? (string) $params[3] : null, 100, 'dosen.peminatan');
+
+                    $this->tables['dosen'][$did]['nama_lengkap']   = (string) $params[0];
+                    $this->tables['dosen'][$did]['gelar_depan']    = $params[1];
+                    $this->tables['dosen'][$did]['gelar_belakang'] = $params[2];
+                    $this->tables['dosen'][$did]['peminatan']      = $params[3];
+                    $this->tables['dosen'][$did]['updated_at']     = $now;
+                }
+                return [];
+            }
+
             $hasPeminatan = count($params) >= 7;
             $uid = (string)($hasPeminatan ? $params[6] : $params[5]);
             foreach ($this->tables['dosen'] as $id => $d) {
@@ -1268,8 +1323,29 @@ class TestMockPDO extends PDO
             return [];
         }
 
-        // 21. UPDATE mahasiswa (ProfileModel::updateProfile by user_id)
+        // 21. UPDATE mahasiswa (ProfileModel::updateProfile by id & user_id OR legacy user_id)
+        if (stripos($norm, 'UPDATE mahasiswa SET') !== false && stripos($norm, 'WHERE id = ? AND user_id = ?') !== false) {
+            $mid = (string) ($params[7] ?? '');
+            $uid = (string) ($params[8] ?? '');
+            if (isset($this->tables['mahasiswa'][$mid]) && $this->tables['mahasiswa'][$mid]['user_id'] === $uid && $this->tables['mahasiswa'][$mid]['deleted_at'] === null) {
+                $this->assertMaxLen((string) $params[0], 150, 'mahasiswa.nama_lengkap');
+                $this->assertMaxLen($params[2] !== null ? (string) $params[2] : null, 20, 'mahasiswa.no_telp');
+                $this->assertMaxLen((string) $params[3], 150, 'mahasiswa.nama_ortu');
+                $this->assertMaxLen((string) $params[4], 20, 'mahasiswa.no_telp_ortu');
+
+                $this->tables['mahasiswa'][$mid]['nama_lengkap'] = (string) $params[0];
+                $this->tables['mahasiswa'][$mid]['alamat']       = $params[1];
+                $this->tables['mahasiswa'][$mid]['no_telp']      = $params[2];
+                $this->tables['mahasiswa'][$mid]['nama_ortu']    = (string) $params[3];
+                $this->tables['mahasiswa'][$mid]['no_telp_ortu'] = (string) $params[4];
+                $this->tables['mahasiswa'][$mid]['foto_profile'] = $params[5];
+                $this->tables['mahasiswa'][$mid]['sertifikat']   = $params[6];
+                $this->tables['mahasiswa'][$mid]['updated_at']   = $now;
+            }
+            return [];
+        }
         if (stripos($norm, 'UPDATE mahasiswa SET') !== false && stripos($norm, 'WHERE user_id = ?') !== false) {
+
             $hasAlamatNoTelp = count($params) >= 9;
             $uid = (string)end($params);
             foreach ($this->tables['mahasiswa'] as $id => $m) {
@@ -1331,6 +1407,14 @@ class TestMockPDO extends PDO
                 }
                 return [];
             }
+            if (stripos($norm, 'sertifikat = NULL') !== false) {
+                $id = (string)($params[0] ?? '');
+                if (isset($this->tables['mahasiswa'][$id])) {
+                    $this->tables['mahasiswa'][$id]['sertifikat'] = null;
+                    $this->tables['mahasiswa'][$id]['updated_at'] = $now;
+                }
+                return [[1]];
+            }
             if (stripos($norm, 'sertifikat = ?') !== false) {
                 $id = (string)($params[1] ?? '');
                 if (isset($this->tables['mahasiswa'][$id])) {
@@ -1344,12 +1428,19 @@ class TestMockPDO extends PDO
                 $this->tables['mahasiswa'][$id]['prodi_id']     = (string)$params[0];
                 $this->tables['mahasiswa'][$id]['nim']          = (string)$params[1];
                 $this->tables['mahasiswa'][$id]['nama_lengkap'] = (string)$params[2];
-                $this->tables['mahasiswa'][$id]['kelas']        = (string)$params[3];
-                $this->tables['mahasiswa'][$id]['angkatan']     = (string)$params[4];
-                $this->tables['mahasiswa'][$id]['alamat']       = $params[5] ?? null;
-                $this->tables['mahasiswa'][$id]['no_telp']      = $params[6] ?? null;
-                $this->tables['mahasiswa'][$id]['nama_ortu']    = (string)$params[7];
-                $this->tables['mahasiswa'][$id]['no_telp_ortu'] = (string)$params[8];
+                if (count($params) === 8) {
+                    $this->tables['mahasiswa'][$id]['alamat']       = $params[3] ?? null;
+                    $this->tables['mahasiswa'][$id]['no_telp']      = $params[4] ?? null;
+                    $this->tables['mahasiswa'][$id]['nama_ortu']    = (string)$params[5];
+                    $this->tables['mahasiswa'][$id]['no_telp_ortu'] = (string)$params[6];
+                } else {
+                    $this->tables['mahasiswa'][$id]['kelas']        = (string)$params[3];
+                    $this->tables['mahasiswa'][$id]['angkatan']     = (string)$params[4];
+                    $this->tables['mahasiswa'][$id]['alamat']       = $params[5] ?? null;
+                    $this->tables['mahasiswa'][$id]['no_telp']      = $params[6] ?? null;
+                    $this->tables['mahasiswa'][$id]['nama_ortu']    = (string)$params[7];
+                    $this->tables['mahasiswa'][$id]['no_telp_ortu'] = (string)$params[8];
+                }
                 $this->tables['mahasiswa'][$id]['updated_at']   = $now;
             }
             return [];
@@ -1628,12 +1719,14 @@ class TestMockPDO extends PDO
         }
 
         // === KOMPONEN PENILAIAN ===
-        if (stripos($norm, 'SELECT id, nama, bobot, max_nilai, created_at, updated_at FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false) {
+        if ((stripos($norm, 'SELECT id, nama, parameter_uji, bobot, max_nilai, created_at, updated_at FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false
+                || stripos($norm, 'SELECT id, nama, bobot, max_nilai, created_at, updated_at FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false)
+        ) {
             $rubrikId = (string)($params[0] ?? '');
             $res = [];
             foreach ($this->tables['komponen_penilaian'] as $kp) {
                 if ($kp['rubrik_id'] === $rubrikId && $kp['deleted_at'] === null) {
-                    $res[] = $kp;
+                    $res[] = array_merge($kp, ['parameter_uji' => $kp['parameter_uji'] ?? null]);
                 }
             }
             return $res;
@@ -1644,33 +1737,44 @@ class TestMockPDO extends PDO
             $rubrikId = (string)($params[1] ?? '');
             $kp = $this->tables['komponen_penilaian'][$id] ?? null;
             if ($kp && $kp['rubrik_id'] === $rubrikId && $kp['deleted_at'] === null) {
-                return [$kp];
+                return [array_merge($kp, ['parameter_uji' => $kp['parameter_uji'] ?? null])];
             }
             return [];
         }
 
         if (stripos($norm, 'INSERT INTO komponen_penilaian') !== false) {
             $id = (string)$params[0];
+            $hasParamUji = stripos($norm, 'parameter_uji') !== false && count($params) >= 6;
             $this->tables['komponen_penilaian'][$id] = [
-                'id' => $id,
-                'rubrik_id' => (string)$params[1],
-                'nama' => (string)$params[2],
-                'bobot' => (float)$params[3],
-                'max_nilai' => (string)$params[4],
-                'created_at' => $now,
-                'updated_at' => null,
-                'deleted_at' => null,
+                'id'            => $id,
+                'rubrik_id'     => (string)$params[1],
+                'nama'          => (string)$params[2],
+                'parameter_uji' => $hasParamUji ? ($params[3] !== null ? (string)$params[3] : null) : null,
+                'bobot'         => $hasParamUji ? (float)$params[4] : (float)$params[3],
+                'max_nilai'     => $hasParamUji ? (string)$params[5] : (string)$params[4],
+                'created_at'    => $now,
+                'updated_at'    => null,
+                'deleted_at'    => null,
             ];
             return [];
         }
 
-        if (stripos($norm, 'UPDATE komponen_penilaian SET nama = ?, bobot = ?, max_nilai = ?') !== false) {
-            $id = (string)$params[3];
-            $rubrikId = (string)$params[4];
+        if (stripos($norm, 'UPDATE komponen_penilaian SET nama = ?, parameter_uji = ?, bobot = ?, max_nilai = ?') !== false
+            || stripos($norm, 'UPDATE komponen_penilaian SET nama = ?, bobot = ?, max_nilai = ?') !== false
+        ) {
+            $hasParamUji = stripos($norm, 'parameter_uji') !== false && count($params) >= 6;
+            $id = $hasParamUji ? (string)$params[4] : (string)$params[3];
+            $rubrikId = $hasParamUji ? (string)$params[5] : (string)$params[4];
             if (isset($this->tables['komponen_penilaian'][$id]) && $this->tables['komponen_penilaian'][$id]['rubrik_id'] === $rubrikId) {
                 $this->tables['komponen_penilaian'][$id]['nama'] = (string)$params[0];
-                $this->tables['komponen_penilaian'][$id]['bobot'] = (float)$params[1];
-                $this->tables['komponen_penilaian'][$id]['max_nilai'] = (string)$params[2];
+                if ($hasParamUji) {
+                    $this->tables['komponen_penilaian'][$id]['parameter_uji'] = $params[1] !== null ? (string)$params[1] : null;
+                    $this->tables['komponen_penilaian'][$id]['bobot'] = (float)$params[2];
+                    $this->tables['komponen_penilaian'][$id]['max_nilai'] = (string)$params[3];
+                } else {
+                    $this->tables['komponen_penilaian'][$id]['bobot'] = (float)$params[1];
+                    $this->tables['komponen_penilaian'][$id]['max_nilai'] = (string)$params[2];
+                }
                 $this->tables['komponen_penilaian'][$id]['updated_at'] = $now;
             }
             return [];
@@ -1694,10 +1798,15 @@ class TestMockPDO extends PDO
             return [];
         }
 
-        if (stripos($norm, 'UPDATE komponen_penilaian SET bobot = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL') !== false) {
+        if (stripos($norm, 'UPDATE komponen_penilaian SET bobot = ?, max_nilai = 100, updated_at = CURRENT_TIMESTAMP WHERE id = ?') !== false
+            || stripos($norm, 'UPDATE komponen_penilaian SET bobot = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL') !== false
+        ) {
             $id = (string)$params[1];
             if (isset($this->tables['komponen_penilaian'][$id])) {
                 $this->tables['komponen_penilaian'][$id]['bobot'] = (float)$params[0];
+                if (stripos($norm, 'max_nilai = 100') !== false) {
+                    $this->tables['komponen_penilaian'][$id]['max_nilai'] = '100';
+                }
                 $this->tables['komponen_penilaian'][$id]['updated_at'] = $now;
             }
             return [];
@@ -1799,6 +1908,18 @@ class TestMockPDO extends PDO
             return [];
         }
 
+        if (stripos($norm, 'SELECT m.id FROM mahasiswa m JOIN users u ON u.id = m.user_id') !== false && stripos($norm, 'FOR UPDATE OF m') !== false) {
+            $id = (string)($params[0] ?? '');
+            $m = $this->tables['mahasiswa'][$id] ?? null;
+            if (!$m || ($m['deleted_at'] ?? null) !== null) return [];
+            $u = $this->tables['users'][$m['user_id'] ?? ''] ?? null;
+            if (!$u || ($u['deleted_at'] ?? null) !== null || empty($u['is_active'])) return [];
+            if (stripos($norm, 'm.kelompok_id = ?') !== false) {
+                return (($m['kelompok_id'] ?? null) === (string)($params[1] ?? '')) ? [['id' => $id]] : [];
+            }
+            return empty($m['kelompok_id']) ? [['id' => $id]] : [];
+        }
+
         if (stripos($norm, 'SELECT id FROM mahasiswa WHERE id = ? AND kelompok_id IS NULL AND deleted_at IS NULL FOR UPDATE') !== false) {
             $id = (string)($params[0] ?? '');
             return isset($this->tables['mahasiswa'][$id]) && $this->tables['mahasiswa'][$id]['deleted_at'] === null ? [['id' => $id]] : [];
@@ -1860,6 +1981,25 @@ class TestMockPDO extends PDO
                 }
             }
             $id = (string)($vals[0] ?? $params[0]);
+            if (count($vals) >= 13) {
+                // Layout 13 kolom (LogTugasAkhirModel::notify): recipient_user_id, recipient_role, ..., target_url, is_read, created_at
+                $this->tables['log_tugas_akhir'][$id] = [
+                    'id'                => $id,
+                    'tugas_akhir_id'    => (string)$vals[1],
+                    'user_id'           => (string)$vals[2],
+                    'recipient_user_id' => (string)$vals[3],
+                    'recipient_role'    => (string)$vals[4],
+                    'tipe'              => (string)$vals[5],
+                    'aktivitas'         => (string)$vals[6],
+                    'status_lama'       => (string)$vals[7],
+                    'status_baru'       => (string)$vals[8],
+                    'keterangan'        => (string)$vals[9],
+                    'target_url'        => (string)$vals[10],
+                    'is_read'           => false,
+                    'created_at'        => (string)$vals[12],
+                ];
+                return [];
+            }
             $this->tables['log_tugas_akhir'][$id] = [
                 'id'             => $id,
                 'tugas_akhir_id' => (string)($vals[1] ?? ''),
@@ -2196,22 +2336,64 @@ class TestMockPDO extends PDO
             return [];
         }
 
+        if (stripos($norm, 'SELECT id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
+            || stripos($norm, 'SELECT id, status FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
+            || stripos($norm, 'SELECT id, mahasiswa_id, status, dosen_pembimbing_id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
+        ) {
+            $id = (string)($params[0] ?? '');
+            $ta = $this->tables['tugas_akhir'][$id] ?? null;
+            return ($ta && ($ta['deleted_at'] ?? null) === null) ? [$ta] : [];
+        }
+
+        if (stripos($norm, "SELECT id FROM bimbingan WHERE tugas_akhir_id = ? AND tipe = ? AND status != 'diterima' AND deleted_at IS NULL") !== false) {
+            $taId = (string)($params[0] ?? '');
+            $tipe = (string)($params[1] ?? '');
+            foreach ($this->tables['bimbingan'] as $b) {
+                if (($b['deleted_at'] ?? null) === null && ($b['tugas_akhir_id'] ?? '') === $taId && ($b['tipe'] ?? '') === $tipe && ($b['status'] ?? '') !== 'diterima') {
+                    return [['id' => $b['id']]];
+                }
+            }
+            return [];
+        }
+
         if (stripos($norm, 'INSERT INTO bimbingan') !== false) {
             $id = (string)$params[0];
+            $hasNewFields = stripos($norm, 'lokasi') !== false;
+            $status = stripos($norm, "'diterima'") !== false ? 'diterima' : 'pending';
             $this->tables['bimbingan'][$id] = [
                 'id' => $id,
                 'pembimbing_id' => (string)$params[1],
                 'tugas_akhir_id' => (string)$params[2],
                 'tahun_akademik_id' => (string)$params[3],
                 'tahapan' => (int)$params[4],
-                'status' => 'pending',
+                'status' => $status,
                 'tipe' => (string)$params[5],
                 'tanggal_bimbingan' => (string)$params[6],
-                'topik_bimbingan' => (string)$params[7],
+                'topik_bimbingan' => $hasNewFields ? (string)($params[8] ?? '') : (string)($params[7] ?? ''),
+                'lokasi' => $hasNewFields ? (string)($params[7] ?? '') : null,
+                'tujuan' => $hasNewFields ? (string)($params[8] ?? '') : null,
+                'hasil' => $hasNewFields ? (string)($params[9] ?? '') : null,
+                'biaya' => $hasNewFields ? (string)($params[10] ?? '0.00') : '0.00',
                 'created_at' => $now,
                 'updated_at' => null,
                 'deleted_at' => null,
             ];
+            return [];
+        }
+
+        if (stripos($norm, 'UPDATE bimbingan SET lokasi = ?, tujuan = ?, hasil = ?, biaya = ?') !== false) {
+            $id = (string)end($params);
+            if (isset($this->tables['bimbingan'][$id]) && ($this->tables['bimbingan'][$id]['deleted_at'] ?? null) === null && $this->tables['bimbingan'][$id]['status'] !== 'diterima') {
+                $this->tables['bimbingan'][$id]['lokasi'] = (string)$params[0];
+                $this->tables['bimbingan'][$id]['tujuan'] = (string)$params[1];
+                $this->tables['bimbingan'][$id]['hasil'] = (string)$params[2];
+                $this->tables['bimbingan'][$id]['biaya'] = (string)$params[3];
+                $this->tables['bimbingan'][$id]['tanggal_bimbingan'] = (string)$params[4];
+                $this->tables['bimbingan'][$id]['status'] = (string)$params[5];
+                $this->tables['bimbingan'][$id]['topik_bimbingan'] = (string)$params[1];
+                $this->tables['bimbingan'][$id]['updated_at'] = $now;
+                return [[1]];
+            }
             return [];
         }
 
@@ -2229,7 +2411,11 @@ class TestMockPDO extends PDO
 
         if (stripos($norm, 'UPDATE bimbingan SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
             $id = (string)($params[0] ?? '');
-            if (isset($this->tables['bimbingan'][$id])) {
+            $requirePending = stripos($norm, "status = 'pending'") !== false;
+            if (isset($this->tables['bimbingan'][$id]) && ($this->tables['bimbingan'][$id]['deleted_at'] ?? null) === null) {
+                if ($requirePending && ($this->tables['bimbingan'][$id]['status'] ?? '') !== 'pending') {
+                    return [];
+                }
                 $this->tables['bimbingan'][$id]['deleted_at'] = $now;
                 return [[1]];
             }
@@ -2496,32 +2682,49 @@ class TestMockPDO extends PDO
         }
 
         // === ADMIN PENGAJUAN JUDUL ===
-        if (stripos($norm, 'SELECT COUNT(*) FROM tugas_akhir ta LEFT JOIN mahasiswa m') !== false) {
+        if ((stripos($norm, 'SELECT COUNT(DISTINCT COALESCE(m.kelompok_id::TEXT, ta.id::TEXT)) FROM tugas_akhir ta') !== false
+                || stripos($norm, 'SELECT COUNT(*) FROM tugas_akhir ta LEFT JOIN mahasiswa m') !== false)
+        ) {
+            $seen = [];
             $count = 0;
             foreach ($this->tables['tugas_akhir'] as $ta) {
-                if ($ta['deleted_at'] === null) $count++;
+                if (($ta['deleted_at'] ?? null) === null) {
+                    $m = $this->tables['mahasiswa'][$ta['mahasiswa_id'] ?? ''] ?? null;
+                    $key = !empty($m['kelompok_id']) ? (string)$m['kelompok_id'] : (string)$ta['id'];
+                    if (!isset($seen[$key])) {
+                        $seen[$key] = true;
+                        $count++;
+                    }
+                }
             }
             return [[$count]];
         }
 
-        if (stripos($norm, 'SELECT ta.id, ta.judul, ta.type, ta.status, ta.created_at, m.nama_lengkap AS mahasiswa_nama') !== false) {
+        if ((stripos($norm, 'SELECT DISTINCT ON (COALESCE(m.kelompok_id::TEXT, ta.id::TEXT)) ta.id, ta.judul') !== false
+                || stripos($norm, 'SELECT ta.id, ta.judul, ta.type, ta.status, ta.created_at, m.nama_lengkap AS mahasiswa_nama') !== false)
+        ) {
+            $seen = [];
             $res = [];
             foreach ($this->tables['tugas_akhir'] as $ta) {
-                if ($ta['deleted_at'] === null) {
+                if (($ta['deleted_at'] ?? null) === null) {
                     $m = $this->tables['mahasiswa'][$ta['mahasiswa_id']] ?? null;
+                    $key = !empty($m['kelompok_id']) ? (string)$m['kelompok_id'] : (string)$ta['id'];
+                    if (isset($seen[$key])) continue;
+                    $seen[$key] = true;
                     $td = !empty($ta['topik_dosen_id']) ? ($this->tables['topik_dosen'][$ta['topik_dosen_id']] ?? null) : null;
                     $th = $this->tables['tahun_akademik'][$ta['tahun_akademik_id']] ?? ['tahun' => '2026', 'semester' => 'ganjil'];
                     $res[] = [
-                        'id' => $ta['id'],
-                        'judul' => $ta['judul'],
-                        'type' => $ta['type'],
-                        'status' => $ta['status'],
-                        'created_at' => $ta['created_at'],
-                        'mahasiswa_nama' => $m['nama_lengkap'] ?? '',
-                        'nim' => $m['nim'] ?? '',
+                        'id'                => $ta['id'],
+                        'judul'             => $ta['judul'],
+                        'type'              => $ta['type'],
+                        'status'            => $ta['status'],
+                        'created_at'        => $ta['created_at'],
+                        'mahasiswa_nama'    => $m['nama_lengkap'] ?? '',
+                        'nim'               => $m['nim'] ?? '',
+                        'kelompok_id'       => $m['kelompok_id'] ?? null,
                         'topik_dosen_judul' => $td['judul'] ?? null,
-                        'tahun' => $th['tahun'],
-                        'semester' => $th['semester'],
+                        'tahun'             => $th['tahun'],
+                        'semester'          => $th['semester'],
                     ];
                 }
             }
@@ -2797,18 +3000,23 @@ class TestMockPDO extends PDO
                 if ($typeFilter !== null && $j['type'] !== $typeFilter) continue;
                 $isActive = !empty($j['status']);
                 if (!$isActive) {
-                    if (!$allowClosedWithResult) continue;
-                    $hasClosedLog = false;
-                    foreach ($this->tables['log_tugas_akhir'] as $lt) {
-                        if (($lt['tipe'] ?? '') === $j['type']
-                            && in_array((string)($lt['aktivitas'] ?? ''), $resultEvents, true)
-                            && str_contains((string)($lt['keterangan'] ?? ''), (string)$j['id'])
-                        ) {
-                            $hasClosedLog = true;
-                            break;
+                    $hasClosedColumn = !empty($j['session_closed']) || !empty($j['final_decision']);
+                    if ($hasClosedColumn) {
+                        // Allowed via session_closed / final_decision
+                    } else {
+                        if (!$allowClosedWithResult) continue;
+                        $hasClosedLog = false;
+                        foreach ($this->tables['log_tugas_akhir'] as $lt) {
+                            if (($lt['tipe'] ?? '') === $j['type']
+                                && in_array((string)($lt['aktivitas'] ?? ''), $resultEvents, true)
+                                && str_contains((string)($lt['keterangan'] ?? ''), (string)$j['id'])
+                            ) {
+                                $hasClosedLog = true;
+                                break;
+                            }
                         }
+                        if (!$hasClosedLog) continue;
                     }
-                    if (!$hasClosedLog) continue;
                 }
                 $ta = $this->tables['tugas_akhir'][$j['tugas_akhir_id']] ?? null;
                 if (!$ta || $ta['deleted_at'] !== null) continue;
@@ -2969,10 +3177,12 @@ class TestMockPDO extends PDO
         }
 
         // AdminPenjadwalanModel: getDosenOptions
-        if (stripos($norm, 'SELECT id, nama_lengkap, gelar_depan, gelar_belakang FROM dosen WHERE deleted_at IS NULL') !== false) {
+        if ((stripos($norm, 'SELECT d.id, d.nama_lengkap, d.gelar_depan, d.gelar_belakang') !== false && stripos($norm, 'FROM dosen d WHERE d.deleted_at IS NULL') !== false)
+            || stripos($norm, 'SELECT id, nama_lengkap, gelar_depan, gelar_belakang FROM dosen WHERE deleted_at IS NULL') !== false
+        ) {
             $rows = array_values(array_filter($this->tables['dosen'], fn($d) => $d['deleted_at'] === null));
             usort($rows, fn($a, $b) => strcmp($a['nama_lengkap'], $b['nama_lengkap']));
-            return $rows;
+            return array_map(fn($d) => array_merge($d, ['kuota_bimbingan' => 10, 'bimbingan_terpakai' => 0]), $rows);
         }
 
         // AdminPenjadwalanModel: getLokasiOptions / getLokasiOptionsByType
@@ -2995,11 +3205,11 @@ class TestMockPDO extends PDO
         }
 
         // AdminPenjadwalanModel: getStudentOptions / getStudentOptionsByType
-        if (stripos($norm, 'ta.id AS tugas_akhir_id') !== false && stripos($norm, 'FROM tugas_akhir ta JOIN mahasiswa m') !== false && stripos($norm, 'status_ta') !== false && stripos($norm, 'WHERE ta.mahasiswa_id = ?') === false && stripos($norm, 'WHERE ta.id = ?') === false) {
+        if (stripos($norm, 'ta.id AS tugas_akhir_id') !== false && stripos($norm, 'FROM tugas_akhir ta JOIN mahasiswa m') !== false && stripos($norm, 'status_ta') !== false && stripos($norm, 'WHERE ta.mahasiswa_id = ?') === false && stripos($norm, 'WHERE ta.id = ?') === false && stripos($norm, 'sempro_bimbingan_count') === false && stripos($norm, 'jumlah_nilai') === false) {
             $allowedStatuses = null;
-            if (stripos($norm, "('pengajuan_seminar', 'seminar_proposal')") !== false) {
+            if (stripos($norm, "('pengajuan_seminar', 'seminar_proposal')") !== false || stripos($norm, "('seminar_proposal')") !== false) {
                 $allowedStatuses = ['pengajuan_seminar', 'seminar_proposal'];
-            } elseif (stripos($norm, "('bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi')") !== false) {
+            } elseif (stripos($norm, "('bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi')") !== false || stripos($norm, "('sidang_skripsi')") !== false) {
                 $allowedStatuses = ['bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi'];
             }
             $result = [];
@@ -3065,6 +3275,179 @@ class TestMockPDO extends PDO
             }
             usort($rows, fn($a, $b) => strcmp(($b['tanggal'] . ' ' . $b['waktu_mulai'] . ' ' . $b['created_at']), ($a['tanggal'] . ' ' . $a['waktu_mulai'] . ' ' . $a['created_at'])));
             return array_slice($rows, 0, 1);
+        }
+
+        // ResolveLinkedJadwalIdsMap (Sempro)
+        if (stripos($norm, 'SELECT j.id AS jadwal_id, j.tugas_akhir_id, j.tanggal, j.waktu_mulai, j.waktu_selesai, j.created_at, m.kelompok_id FROM jadwal j') !== false) {
+            $byKelompok = stripos($norm, 'WHERE m.kelompok_id IN (') !== false;
+            $keySet = array_flip(array_map('strval', $params));
+            $reqType = stripos($norm, "j.type = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $rows = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) !== null || ($j['type'] ?? '') !== $reqType) continue;
+                $ta = $this->tables['tugas_akhir'][$j['tugas_akhir_id']] ?? null;
+                if (!$ta || ($ta['deleted_at'] ?? null) !== null) continue;
+                $m = $this->tables['mahasiswa'][$ta['mahasiswa_id']] ?? null;
+                if (!$m || ($m['deleted_at'] ?? null) !== null) continue;
+                $matchKey = $byKelompok ? (string)($m['kelompok_id'] ?? '') : (string)$j['id'];
+                if (!isset($keySet[$matchKey])) continue;
+                $rows[] = [
+                    'jadwal_id'      => $j['id'],
+                    'tugas_akhir_id' => $j['tugas_akhir_id'],
+                    'tanggal'        => $j['tanggal'],
+                    'waktu_mulai'    => $j['waktu_mulai'],
+                    'waktu_selesai'  => $j['waktu_selesai'],
+                    'created_at'     => $j['created_at'] ?? $now,
+                    'kelompok_id'    => $m['kelompok_id'] ?? null,
+                ];
+            }
+            return $rows;
+        }
+
+        if (stripos($norm, 'SELECT id AS jadwal_id, tugas_akhir_id, result_snapshot FROM jadwal') !== false) {
+            $taSet = array_flip(array_map('strval', $params));
+            $reqType = stripos($norm, "type = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $rows = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) !== null || ($j['type'] ?? '') !== $reqType) continue;
+                if (empty($j['result_snapshot'])) continue;
+                if (!isset($taSet[(string)$j['tugas_akhir_id']])) continue;
+                $rows[] = [
+                    'jadwal_id'       => $j['id'],
+                    'tugas_akhir_id'  => $j['tugas_akhir_id'],
+                    'result_snapshot' => $j['result_snapshot'],
+                ];
+            }
+            return $rows;
+        }
+
+        if ((stripos($norm, 'SELECT MAX(session_started) AS started_at, MAX(session_closed) AS closed_at FROM jadwal WHERE id IN (') !== false
+                || stripos($norm, 'SELECT MIN(session_started) AS started_at, MAX(session_closed) AS closed_at FROM jadwal WHERE id IN (') !== false)
+        ) {
+            $idSet = array_flip(array_map('strval', $params));
+            $useMin = stripos($norm, 'MIN(session_started)') !== false;
+            $startedAt = null;
+            $maxClosed = null;
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) !== null || !isset($idSet[(string)$j['id']])) continue;
+                if (!empty($j['session_started'])) {
+                    $s = (string)$j['session_started'];
+                    if ($startedAt === null || ($useMin ? $s < $startedAt : $s > $startedAt)) {
+                        $startedAt = $s;
+                    }
+                }
+                if (!empty($j['session_closed']) && ($maxClosed === null || (string)$j['session_closed'] > $maxClosed)) {
+                    $maxClosed = (string)$j['session_closed'];
+                }
+            }
+            return [['started_at' => $startedAt, 'closed_at' => $maxClosed]];
+        }
+
+        if (stripos($norm, 'SELECT tugas_akhir_id, result_snapshot, session_closed') !== false
+            && stripos($norm, 'FROM jadwal') !== false
+            && (stripos($norm, "type = 'sempro'") !== false || stripos($norm, "type = 'skripsi'") !== false)
+        ) {
+            $reqType = stripos($norm, "type = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $hasIdFilter = stripos($norm, 'AND id IN (') !== false;
+            $rows = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) !== null || ($j['type'] ?? '') !== $reqType) continue;
+                if (empty($j['session_closed']) || empty($j['result_snapshot'])) continue;
+                if (!in_array((string)$j['tugas_akhir_id'], $params, true)) continue;
+                if ($hasIdFilter && !in_array((string)$j['id'], $params, true)) continue;
+                $closedTs = strtotime((string)$j['session_closed']) ?: time();
+                $rows[] = [
+                    'tugas_akhir_id'  => $j['tugas_akhir_id'],
+                    'result_snapshot' => $j['result_snapshot'],
+                    'session_closed'  => $j['session_closed'],
+                    'age_seconds'     => max(0, time() - $closedTs),
+                ];
+            }
+            usort($rows, fn($a, $b) => strcmp((string)$b['session_closed'], (string)$a['session_closed']));
+            return $rows;
+        }
+
+        if (stripos($norm, 'SELECT tugas_akhir_id, result_snapshot, draft_sent_at') !== false
+            && stripos($norm, 'FROM jadwal') !== false
+        ) {
+            $reqType = stripos($norm, "type = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $hasIdFilter = stripos($norm, 'AND id IN (') !== false;
+            $rows = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) !== null || ($j['type'] ?? '') !== $reqType) continue;
+                if (empty($j['draft_sent_at']) || empty($j['result_snapshot'])) continue;
+                if (!in_array((string)$j['tugas_akhir_id'], $params, true)) continue;
+                if ($hasIdFilter && !in_array((string)$j['id'], $params, true)) continue;
+                $rows[] = [
+                    'tugas_akhir_id'  => $j['tugas_akhir_id'],
+                    'result_snapshot' => $j['result_snapshot'],
+                    'draft_sent_at'   => $j['draft_sent_at'],
+                ];
+            }
+            usort($rows, fn($a, $b) => strcmp((string)$b['draft_sent_at'], (string)$a['draft_sent_at']));
+            return $rows;
+        }
+
+        if ((stripos($norm, 'SELECT result_snapshot, updated_at FROM jadwal WHERE tugas_akhir_id = ?') !== false
+                || stripos($norm, 'SELECT result_snapshot FROM jadwal WHERE tugas_akhir_id = ?') !== false)
+        ) {
+            $taId = (string)($params[0] ?? '');
+            $jIds = array_slice($params, 1);
+            $rows = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) === null && ($j['tugas_akhir_id'] ?? '') === $taId && in_array((string)$j['id'], $jIds, true) && !empty($j['result_snapshot'])) {
+                    $rows[] = [
+                        'result_snapshot' => $j['result_snapshot'],
+                        'updated_at'      => $j['updated_at'] ?? $j['draft_sent_at'] ?? $j['created_at'] ?? $now,
+                    ];
+                }
+            }
+            usort($rows, fn($a, $b) => strcmp((string)$b['updated_at'], (string)$a['updated_at']));
+            return $rows;
+        }
+
+        // DosenPenilaianSemproModel::getSessionStatusesForSchedules
+        if (stripos($norm, 'SELECT id, session_started, session_closed FROM jadwal WHERE id IN (') !== false) {
+            $idSet = array_flip(array_map('strval', $params));
+            $rows = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) === null && isset($idSet[(string)$j['id']])) {
+                    $rows[] = [
+                        'id'              => $j['id'],
+                        'session_started' => $j['session_started'] ?? null,
+                        'session_closed'  => $j['session_closed'] ?? null,
+                    ];
+                }
+            }
+            return $rows;
+        }
+
+        // AdminPenjadwalanModel: room & dup & dosen schedule conflict checks
+        if ((stripos($norm, 'SELECT j.id, j.waktu_mulai, j.waktu_selesai FROM jadwal j JOIN tugas_akhir ta') !== false
+                || stripos($norm, 'SELECT id, waktu_mulai, waktu_selesai FROM jadwal WHERE lokasi_id = ? AND tanggal = ?') !== false)
+            && stripos($norm, 'lokasi_id = ?') !== false
+        ) {
+            $locId     = (int)($params[0] ?? 0);
+            $tanggal   = (string)($params[1] ?? '');
+            $waktuSel  = (string)($params[2] ?? '');
+            $waktuMul  = (string)($params[3] ?? '');
+            $excludeId = isset($params[4]) ? (string)$params[4] : null;
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) !== null || empty($j['status'])) continue;
+                if ($excludeId !== null && $j['id'] === $excludeId) continue;
+                if ((int)$j['lokasi_id'] === $locId && $j['tanggal'] === $tanggal) {
+                    $jMul = substr((string)$j['waktu_mulai'], 0, 5);
+                    $jSel = substr((string)$j['waktu_selesai'], 0, 5);
+                    if ($jMul < substr($waktuSel, 0, 5) && $jSel > substr($waktuMul, 0, 5)) {
+                        return [['id' => $j['id'], 'waktu_mulai' => $j['waktu_mulai'], 'waktu_selesai' => $j['waktu_selesai']]];
+                    }
+                }
+            }
+            return [];
+        }
+
+        if (stripos($norm, 'j.type AS conflict_type') !== false && stripos($norm, 'FROM jadwal j JOIN tugas_akhir ta') !== false) {
+            return [];
         }
 
         // AdminPenjadwalanModel & PenilaianSempro & PenilaianSkripsi: getAll, getAllByType, getById, fetchSchedule, lockSchedule
@@ -3264,16 +3647,25 @@ class TestMockPDO extends PDO
         }
 
         // AdminPenjadwalanModel: FOR UPDATE locks, create, update, delete
-        if (stripos($norm, 'SELECT * FROM jadwal WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false) {
+        if (stripos($norm, 'SELECT * FROM jadwal WHERE id = ? AND type = ? AND deleted_at IS NULL FOR UPDATE') !== false
+            || stripos($norm, 'SELECT * FROM jadwal WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
+        ) {
             $id = (string)($params[0] ?? '');
+            $reqType = stripos($norm, 'AND type = ?') !== false ? (string)($params[1] ?? '') : null;
             $j = $this->tables['jadwal'][$id] ?? null;
-            return ($j && ($j['deleted_at'] ?? null) === null) ? [$j] : [];
+            if ($j && ($j['deleted_at'] ?? null) === null && ($reqType === null || ($j['type'] ?? '') === $reqType)) {
+                return [$j];
+            }
+            return [];
         }
 
-        if (stripos($norm, 'SELECT j.*, ta.status AS ta_status FROM jadwal j LEFT JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id WHERE j.id = ? AND j.deleted_at IS NULL') !== false) {
+        if (stripos($norm, 'SELECT j.*, ta.status AS ta_status FROM jadwal j LEFT JOIN tugas_akhir ta ON ta.id = j.tugas_akhir_id WHERE j.id = ?') !== false
+            && stripos($norm, 'j.deleted_at IS NULL') !== false
+        ) {
             $id = (string)($params[0] ?? '');
+            $reqType = stripos($norm, 'AND j.type = ?') !== false ? (string)($params[1] ?? '') : null;
             $j = $this->tables['jadwal'][$id] ?? null;
-            if ($j && ($j['deleted_at'] ?? null) === null) {
+            if ($j && ($j['deleted_at'] ?? null) === null && ($reqType === null || ($j['type'] ?? '') === $reqType)) {
                 $ta = $this->tables['tugas_akhir'][$j['tugas_akhir_id']] ?? null;
                 return [array_merge($j, ['ta_status' => $ta['status'] ?? null])];
             }
@@ -3297,6 +3689,21 @@ class TestMockPDO extends PDO
                 'deleted_at'        => null,
             ];
             return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE jadwal SET lokasi_id = ?, type = ?, tahun_akademik_id = ?') !== false) {
+            $id = (string)($params[6] ?? '');
+            if (isset($this->tables['jadwal'][$id]) && ($this->tables['jadwal'][$id]['deleted_at'] ?? null) === null) {
+                $this->tables['jadwal'][$id]['lokasi_id']         = (int)$params[0];
+                $this->tables['jadwal'][$id]['type']              = (string)$params[1];
+                $this->tables['jadwal'][$id]['tahun_akademik_id'] = (string)$params[2];
+                $this->tables['jadwal'][$id]['tanggal']           = (string)$params[3];
+                $this->tables['jadwal'][$id]['waktu_mulai']       = (string)$params[4];
+                $this->tables['jadwal'][$id]['waktu_selesai']     = (string)$params[5];
+                $this->tables['jadwal'][$id]['updated_at']        = $now;
+                return [[1]];
+            }
+            return [];
         }
 
         if (stripos($norm, 'UPDATE jadwal SET tugas_akhir_id = ?, lokasi_id = ?, type = ?') !== false) {
@@ -3518,6 +3925,33 @@ class TestMockPDO extends PDO
             return $res;
         }
 
+        if (stripos($norm, 'UPDATE bimbingan SET') !== false && stripos($norm, "AND status = 'pending'") !== false && stripos($norm, 'EXISTS (') !== false) {
+            $hasData = stripos($norm, 'tanggal_bimbingan = ?, lokasi = ?') !== false;
+            $status  = (string)($hasData ? ($params[5] ?? '') : ($params[0] ?? ''));
+            $id      = (string)($hasData ? ($params[6] ?? '') : ($params[1] ?? ''));
+            $dosenId = (string)($hasData ? ($params[7] ?? '') : ($params[2] ?? ''));
+            $reqTipe = stripos($norm, "tipe = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $reqTaStatus = $reqTipe === 'skripsi' ? 'bimbingan_skripsi' : 'bimbingan_proposal';
+            $b = $this->tables['bimbingan'][$id] ?? null;
+            if ($b && ($b['deleted_at'] ?? null) === null && $b['tipe'] === $reqTipe && $b['status'] === 'pending') {
+                $p = $this->tables['pembimbing'][$b['pembimbing_id']] ?? null;
+                $ta = $this->tables['tugas_akhir'][$b['tugas_akhir_id']] ?? null;
+                if ($p && ($p['deleted_at'] ?? null) === null && $p['dosen_id'] === $dosenId && $ta && ($ta['deleted_at'] ?? null) === null && ($ta['status'] ?? '') === $reqTaStatus) {
+                    if ($hasData) {
+                        $this->tables['bimbingan'][$id]['tanggal_bimbingan'] = (string)$params[0];
+                        $this->tables['bimbingan'][$id]['lokasi'] = (string)$params[1];
+                        $this->tables['bimbingan'][$id]['tujuan'] = (string)$params[2];
+                        $this->tables['bimbingan'][$id]['hasil'] = (string)$params[3];
+                        $this->tables['bimbingan'][$id]['biaya'] = (string)$params[4];
+                    }
+                    $this->tables['bimbingan'][$id]['status']     = $status;
+                    $this->tables['bimbingan'][$id]['updated_at'] = $now;
+                    return [[1]];
+                }
+            }
+            return [];
+        }
+
         if (stripos($norm, 'UPDATE bimbingan SET status = ?, catatan = ?') !== false) {
             $status  = (string)($params[0] ?? '');
             $catatan = $params[1] ?? null;
@@ -3538,20 +3972,29 @@ class TestMockPDO extends PDO
         }
 
         if (stripos($norm, 'UPDATE bimbingan SET pembimbing_id = ?, tugas_akhir_id = ?') !== false) {
-            $isDitolak = stripos($norm, "'ditolak'::status_bimbingan") !== false;
-            $id        = (string)($isDitolak ? ($params[7] ?? '') : ($params[6] ?? ''));
-            $tipe      = (string)($isDitolak ? ($params[8] ?? '') : ($params[7] ?? ''));
+            $hasNewFields = stripos($norm, 'lokasi = ?, tujuan = ?') !== false;
+            $isDitolak = stripos($norm, "'ditolak'::") !== false;
+            $id        = (string)($hasNewFields ? ($params[9] ?? '') : ($isDitolak ? ($params[7] ?? '') : ($params[6] ?? '')));
+            $tipe      = (string)($hasNewFields ? ($params[10] ?? '') : ($isDitolak ? ($params[8] ?? '') : ($params[7] ?? '')));
             if (isset($this->tables['bimbingan'][$id]) && ($this->tables['bimbingan'][$id]['deleted_at'] ?? null) === null && $this->tables['bimbingan'][$id]['tipe'] === $tipe) {
                 $this->tables['bimbingan'][$id]['pembimbing_id']     = (string)$params[0];
                 $this->tables['bimbingan'][$id]['tugas_akhir_id']    = (string)$params[1];
                 $this->tables['bimbingan'][$id]['tahun_akademik_id'] = (string)$params[2];
                 $this->tables['bimbingan'][$id]['tahapan']           = (int)$params[3];
                 $this->tables['bimbingan'][$id]['tanggal_bimbingan'] = (string)$params[4];
-                $this->tables['bimbingan'][$id]['topik_bimbingan']   = (string)$params[5];
+                if ($hasNewFields) {
+                    $this->tables['bimbingan'][$id]['lokasi']          = (string)$params[5];
+                    $this->tables['bimbingan'][$id]['tujuan']          = (string)$params[6];
+                    $this->tables['bimbingan'][$id]['hasil']           = (string)$params[7];
+                    $this->tables['bimbingan'][$id]['biaya']           = (string)$params[8];
+                    $this->tables['bimbingan'][$id]['topik_bimbingan'] = (string)$params[6];
+                } else {
+                    $this->tables['bimbingan'][$id]['topik_bimbingan'] = (string)$params[5];
+                }
                 if ($isDitolak) {
                     $this->tables['bimbingan'][$id]['status']  = 'ditolak';
                     $this->tables['bimbingan'][$id]['catatan'] = (string)$params[6];
-                } elseif (stripos($norm, "'diterima'::status_bimbingan") !== false) {
+                } elseif (stripos($norm, "'diterima'::") !== false) {
                     $this->tables['bimbingan'][$id]['status'] = 'diterima';
                 } else {
                     $this->tables['bimbingan'][$id]['status'] = 'pending';
@@ -3592,7 +4035,10 @@ class TestMockPDO extends PDO
             return $res;
         }
 
-        if (stripos($norm, 'SELECT id, status, draft_proposal, tahun_akademik_id, updated_at FROM tugas_akhir WHERE mahasiswa_id = ?') !== false) {
+        if ((stripos($norm, 'SELECT id, status, draft_proposal, draft_proposal_updated_at, tahun_akademik_id, updated_at') !== false
+                || stripos($norm, 'SELECT id, status, draft_proposal, tahun_akademik_id, updated_at') !== false)
+            && stripos($norm, 'FROM tugas_akhir WHERE mahasiswa_id = ?') !== false
+        ) {
             $mhsId = (string)($params[0] ?? '');
             foreach ($this->tables['tugas_akhir'] as $ta) {
                 if ($ta['mahasiswa_id'] === $mhsId && ($ta['deleted_at'] ?? null) === null) {
@@ -3688,6 +4134,46 @@ class TestMockPDO extends PDO
                 }
             }
             return [['cnt' => $cnt, 'last_at' => $lastAt]];
+        }
+
+        if (stripos($norm, 'SELECT sempro_rejection_count, sempro_last_rejected_at FROM tugas_akhir WHERE id = ?') !== false) {
+            $taId = (string)($params[0] ?? '');
+            $ta = $this->tables['tugas_akhir'][$taId] ?? null;
+            if (!$ta || ($ta['deleted_at'] ?? null) !== null) return [];
+            return [[
+                'sempro_rejection_count'  => (int)($ta['sempro_rejection_count'] ?? 0),
+                'sempro_last_rejected_at' => $ta['sempro_last_rejected_at'] ?? null,
+            ]];
+        }
+
+        if (stripos($norm, 'SELECT id, result_snapshot, session_closed, updated_at, created_at FROM jadwal') !== false
+            && stripos($norm, "type = 'sempro'") !== false
+            && stripos($norm, "final_decision = 'tidak_lulus'") !== false
+        ) {
+            $taId    = (string)($params[0] ?? '');
+            $tahunId = (string)($params[1] ?? '');
+            $curSt   = (string)($params[2] ?? '');
+            $rows    = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) !== null || ($j['tugas_akhir_id'] ?? '') !== $taId || ($j['tahun_akademik_id'] ?? '') !== $tahunId || ($j['type'] ?? '') !== 'sempro') {
+                    continue;
+                }
+                $fd = $j['final_decision'] ?? null;
+                $nr = !empty($j['needs_reschedule']);
+                $st = !empty($j['status']);
+                $isRejected = ($fd === 'tidak_lulus') || $nr || (!$st && $fd === null && in_array($curSt, ['bimbingan_proposal', 'pengajuan_seminar', 'seminar_proposal'], true));
+                if ($isRejected) {
+                    $rows[] = [
+                        'id'              => $j['id'],
+                        'result_snapshot' => $j['result_snapshot'] ?? null,
+                        'session_closed'  => $j['session_closed'] ?? null,
+                        'updated_at'      => $j['updated_at'] ?? null,
+                        'created_at'      => $j['created_at'] ?? $now,
+                    ];
+                }
+            }
+            usort($rows, fn($a, $b) => strcmp((string)($b['session_closed'] ?? $b['updated_at'] ?? $b['created_at']), (string)($a['session_closed'] ?? $a['updated_at'] ?? $a['created_at'])));
+            return $rows;
         }
 
         if (stripos($norm, "SELECT COUNT(*) AS cnt, MAX(created_at) AS last_at FROM jadwal WHERE tugas_akhir_id = ? AND tahun_akademik_id = ? AND type = 'sempro'") !== false) {
@@ -3801,7 +4287,10 @@ class TestMockPDO extends PDO
             return [[$cnt]];
         }
 
-        if (stripos($norm, 'SELECT id, status FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL AND status IN') !== false) {
+        if ((stripos($norm, 'SELECT id, tahun_akademik_id, status, draft_proposal') !== false
+                || stripos($norm, 'SELECT id, status FROM tugas_akhir') !== false)
+            && stripos($norm, 'WHERE id = ? AND deleted_at IS NULL AND status IN') !== false
+        ) {
             $id = (string)($params[0] ?? '');
             $ta = $this->tables['tugas_akhir'][$id] ?? null;
             if ($ta && ($ta['deleted_at'] ?? null) === null) {
@@ -3809,7 +4298,7 @@ class TestMockPDO extends PDO
                     ? ['bimbingan_proposal', 'pengajuan_seminar', 'seminar_proposal']
                     : ['bimbingan_proposal', 'pengajuan_seminar'];
                 if (in_array($ta['status'], $allowed, true)) {
-                    return [['id' => $ta['id'], 'status' => $ta['status']]];
+                    return [$ta];
                 }
             }
             return [];
@@ -3818,8 +4307,10 @@ class TestMockPDO extends PDO
         if (stripos($norm, "UPDATE tugas_akhir SET status = 'pengajuan_seminar'") !== false) {
             $id = (string)($params[0] ?? '');
             if (isset($this->tables['tugas_akhir'][$id])) {
-                $this->tables['tugas_akhir'][$id]['status']     = 'pengajuan_seminar';
-                $this->tables['tugas_akhir'][$id]['updated_at'] = $now;
+                $this->tables['tugas_akhir'][$id]['status']                 = 'pengajuan_seminar';
+                $this->tables['tugas_akhir'][$id]['sempro_approval_status'] = 'menunggu';
+                $this->tables['tugas_akhir'][$id]['sempro_approval_note']   = null;
+                $this->tables['tugas_akhir'][$id]['updated_at']             = $now;
             }
             return [[1]];
         }
@@ -3827,8 +4318,32 @@ class TestMockPDO extends PDO
         if (stripos($norm, "UPDATE tugas_akhir SET status = 'seminar_proposal'") !== false) {
             $id = (string)($params[0] ?? '');
             if (isset($this->tables['tugas_akhir'][$id])) {
-                $this->tables['tugas_akhir'][$id]['status']     = 'seminar_proposal';
-                $this->tables['tugas_akhir'][$id]['updated_at'] = $now;
+                $this->tables['tugas_akhir'][$id]['status']               = 'seminar_proposal';
+                $this->tables['tugas_akhir'][$id]['sempro_registered_at'] = $now;
+                $this->tables['tugas_akhir'][$id]['updated_at']           = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, "UPDATE tugas_akhir SET sempro_approval_status = 'disetujui'") !== false) {
+            $id = (string)($params[1] ?? '');
+            if (isset($this->tables['tugas_akhir'][$id])) {
+                $this->tables['tugas_akhir'][$id]['sempro_approval_status'] = 'disetujui';
+                $this->tables['tugas_akhir'][$id]['sempro_approval_note']   = $params[0] ?? null;
+                $this->tables['tugas_akhir'][$id]['updated_at']             = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, "UPDATE tugas_akhir SET status = 'bimbingan_proposal', sempro_approval_status = 'ditolak'") !== false) {
+            $id = (string)($params[1] ?? '');
+            if (isset($this->tables['tugas_akhir'][$id])) {
+                $this->tables['tugas_akhir'][$id]['status']                  = 'bimbingan_proposal';
+                $this->tables['tugas_akhir'][$id]['sempro_approval_status']  = 'ditolak';
+                $this->tables['tugas_akhir'][$id]['sempro_approval_note']    = $params[0] ?? null;
+                $this->tables['tugas_akhir'][$id]['sempro_rejection_count']  = ((int)($this->tables['tugas_akhir'][$id]['sempro_rejection_count'] ?? 0)) + 1;
+                $this->tables['tugas_akhir'][$id]['sempro_last_rejected_at'] = $now;
+                $this->tables['tugas_akhir'][$id]['updated_at']              = $now;
             }
             return [[1]];
         }
@@ -3845,9 +4360,12 @@ class TestMockPDO extends PDO
         if (stripos($norm, "UPDATE tugas_akhir SET status = 'bimbingan_proposal', draft_proposal = NULL") !== false) {
             $id = (string)($params[0] ?? '');
             if (isset($this->tables['tugas_akhir'][$id])) {
-                $this->tables['tugas_akhir'][$id]['status']         = 'bimbingan_proposal';
-                $this->tables['tugas_akhir'][$id]['draft_proposal'] = null;
-                $this->tables['tugas_akhir'][$id]['updated_at']     = $now;
+                $this->tables['tugas_akhir'][$id]['status']                 = 'bimbingan_proposal';
+                $this->tables['tugas_akhir'][$id]['draft_proposal']         = null;
+                $this->tables['tugas_akhir'][$id]['sempro_approval_status'] = 'belum_diajukan';
+                $this->tables['tugas_akhir'][$id]['sempro_approval_note']   = null;
+                $this->tables['tugas_akhir'][$id]['sempro_registered_at']   = null;
+                $this->tables['tugas_akhir'][$id]['updated_at']             = $now;
             }
             return [[1]];
         }
@@ -3861,18 +4379,30 @@ class TestMockPDO extends PDO
         }
 
         if (stripos($norm, 'UPDATE tugas_akhir SET status = ?, dosen_pembimbing_id = ?, draft_proposal = ?') !== false) {
-            $id = (string)($params[3] ?? '');
+            $id = (string)end($params);
             if (isset($this->tables['tugas_akhir'][$id])) {
                 $this->tables['tugas_akhir'][$id]['status']              = (string)$params[0];
                 $this->tables['tugas_akhir'][$id]['dosen_pembimbing_id'] = $params[1] !== null ? (string)$params[1] : null;
                 $this->tables['tugas_akhir'][$id]['draft_proposal']      = $params[2] !== null ? (string)$params[2] : null;
+                if (count($params) >= 8) {
+                    $this->tables['tugas_akhir'][$id]['sempro_approval_status'] = (string)$params[5];
+                    $this->tables['tugas_akhir'][$id]['sempro_approval_note']   = $params[6] ?? null;
+                    if (($params[7] ?? '') === 'siap_dijadwalkan') {
+                        $this->tables['tugas_akhir'][$id]['sempro_registered_at'] = $this->tables['tugas_akhir'][$id]['sempro_registered_at'] ?? $now;
+                    } else {
+                        $this->tables['tugas_akhir'][$id]['sempro_registered_at'] = null;
+                    }
+                }
                 $this->tables['tugas_akhir'][$id]['updated_at']          = $now;
             }
             return [[1]];
         }
 
         // DosenPengajuanSemproModel: lockMentoredTugasAkhir, getRequestDetail, getListByDosen
-        if (stripos($norm, 'SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status, ta.draft_proposal, ta.updated_at FROM tugas_akhir ta WHERE ta.id = ?') !== false) {
+        if ((stripos($norm, 'SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status, ta.draft_proposal, ta.draft_proposal_updated_at') !== false
+                || stripos($norm, 'SELECT ta.id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status, ta.draft_proposal, ta.updated_at') !== false)
+            && stripos($norm, 'FROM tugas_akhir ta WHERE ta.id = ?') !== false
+        ) {
             $taId    = (string)($params[0] ?? '');
             $dosenId = (string)($params[1] ?? '');
             $ta = $this->tables['tugas_akhir'][$taId] ?? null;
@@ -4164,25 +4694,31 @@ class TestMockPDO extends PDO
         }
 
         if ((stripos($norm, 'SELECT id, nama, bobot, max_nilai FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false
-                || stripos($norm, 'SELECT id, rubrik_id, nama, max_nilai, bobot FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false)
+                || stripos($norm, 'SELECT id, rubrik_id, nama, max_nilai, bobot FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false
+                || stripos($norm, 'SELECT id, rubrik_id, nama, parameter_uji, min_nilai, max_nilai, bobot FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false)
         ) {
             $rubrikId = (string)($params[0] ?? '');
             $rows = [];
             foreach ($this->tables['komponen_penilaian'] as $kp) {
                 if (($kp['deleted_at'] ?? null) === null && ($kp['rubrik_id'] ?? '') === $rubrikId) {
                     $rows[] = [
-                        'id'        => $kp['id'],
-                        'rubrik_id' => $kp['rubrik_id'],
-                        'nama'      => $kp['nama'],
-                        'bobot'     => $kp['bobot'],
-                        'max_nilai' => $kp['max_nilai'],
+                        'id'            => $kp['id'],
+                        'rubrik_id'     => $kp['rubrik_id'],
+                        'nama'          => $kp['nama'],
+                        'parameter_uji' => $kp['parameter_uji'] ?? null,
+                        'min_nilai'     => $kp['min_nilai'] ?? 0,
+                        'bobot'         => $kp['bobot'],
+                        'max_nilai'     => $kp['max_nilai'],
                     ];
                 }
             }
             return $rows;
         }
 
-        if (stripos($norm, 'SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelas, p.nama_prodi, ta.id AS tugas_akhir_id, ta.status AS status_ta, ta.tahun_akademik_id FROM mahasiswa m') !== false) {
+        if ((stripos($norm, 'SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelas, p.nama_prodi, ta.id AS tugas_akhir_id') !== false
+                || stripos($norm, 'SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, p.nama_prodi, ta.id AS tugas_akhir_id') !== false)
+            && stripos($norm, 'FROM mahasiswa m') !== false
+        ) {
             $byKelompok = stripos($norm, 'AND m.kelompok_id = ?') !== false;
             $key = (string)($params[0] ?? '');
             $rows = [];
@@ -4207,7 +4743,10 @@ class TestMockPDO extends PDO
             return $rows;
         }
 
-        if (stripos($norm, 'SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelas, m.kelompok_id, ta.id AS tugas_akhir_id, ta.judul') !== false && stripos($norm, 'WHERE m.id = ?') !== false) {
+        if ((stripos($norm, 'SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelas, m.kelompok_id, ta.id AS tugas_akhir_id, ta.judul') !== false
+                || stripos($norm, 'SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelompok_id, ta.id AS tugas_akhir_id, ta.judul') !== false)
+            && stripos($norm, 'WHERE m.id = ?') !== false
+        ) {
             $mhsId = (string)($params[0] ?? '');
             $m = $this->tables['mahasiswa'][$mhsId] ?? null;
             if (!$m || ($m['deleted_at'] ?? null) !== null) return [];
@@ -4344,7 +4883,10 @@ class TestMockPDO extends PDO
             return array_slice($rows, 0, 1);
         }
 
-        if (stripos($norm, 'FROM nilai_sempro WHERE penguji_id = ? AND deleted_at IS NULL') !== false) {
+        if ((stripos($norm, 'FROM nilai_sempro WHERE penguji_id = ? AND deleted_at IS NULL') !== false
+                || stripos($norm, 'SELECT id, komponen_penilaian_id, komponen_nilai_sempro') !== false)
+            && stripos($norm, 'FROM nilai_sempro') !== false
+        ) {
             $pgId = (string)($params[0] ?? '');
             $since = isset($params[1]) ? (string)$params[1] : null;
             $rows = [];
@@ -4353,7 +4895,12 @@ class TestMockPDO extends PDO
                 $tsStr = (string)($ns['updated_at'] ?? $ns['created_at'] ?? $now);
                 if ($since !== null && $tsStr < $since) continue;
                 $age = max(0, time() - (strtotime($tsStr) ?: time()));
-                $rows[] = array_merge($ns, ['age_seconds' => $age]);
+                $rows[] = array_merge($ns, [
+                    'komponen_nilai_sempro' => $ns['komponen_nilai_sempro'] ?? null,
+                    'komponen_json'         => $ns['komponen_nilai_sempro'] ?? null,
+                    'skor_rata'             => $ns['skor_rata'] ?? 0,
+                    'age_seconds'           => $age,
+                ]);
             }
             usort($rows, fn($a, $b) => strcmp((string)($b['updated_at'] ?? $b['created_at']), (string)($a['updated_at'] ?? $a['created_at'])));
             return $rows;
@@ -4361,16 +4908,46 @@ class TestMockPDO extends PDO
 
         if (stripos($norm, 'INSERT INTO nilai_sempro') !== false) {
             $id = (string)$params[0];
-            $this->tables['nilai_sempro'][$id] = [
-                'id'                    => $id,
-                'penguji_id'            => (string)$params[1],
-                'komponen_penilaian_id' => (string)$params[2],
-                'catatan'               => $params[3],
-                'skor'                  => (float)$params[4],
-                'created_at'            => $now,
-                'updated_at'            => $now,
-                'deleted_at'            => null,
-            ];
+            if (stripos($norm, 'komponen_nilai_sempro') !== false && count($params) >= 7) {
+                $this->tables['nilai_sempro'][$id] = [
+                    'id'                    => $id,
+                    'penguji_id'            => (string)$params[1],
+                    'komponen_penilaian_id' => (string)$params[2],
+                    'catatan'               => $params[3],
+                    'komponen_nilai_sempro' => (string)$params[4],
+                    'skor'                  => (float)$params[5],
+                    'skor_rata'             => (float)$params[6],
+                    'created_at'            => $now,
+                    'updated_at'            => $now,
+                    'deleted_at'            => null,
+                ];
+            } else {
+                $this->tables['nilai_sempro'][$id] = [
+                    'id'                    => $id,
+                    'penguji_id'            => (string)$params[1],
+                    'komponen_penilaian_id' => (string)$params[2],
+                    'catatan'               => $params[3],
+                    'komponen_nilai_sempro' => null,
+                    'skor'                  => (float)$params[4],
+                    'skor_rata'             => (float)$params[4],
+                    'created_at'            => $now,
+                    'updated_at'            => $now,
+                    'deleted_at'            => null,
+                ];
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE nilai_sempro SET komponen_penilaian_id = ?, komponen_nilai_sempro = ?, skor = ?, skor_rata = ?, catatan = ?') !== false) {
+            $id = (string)($params[5] ?? '');
+            if (isset($this->tables['nilai_sempro'][$id])) {
+                $this->tables['nilai_sempro'][$id]['komponen_penilaian_id'] = (string)$params[0];
+                $this->tables['nilai_sempro'][$id]['komponen_nilai_sempro'] = (string)$params[1];
+                $this->tables['nilai_sempro'][$id]['skor']                  = (float)$params[2];
+                $this->tables['nilai_sempro'][$id]['skor_rata']             = (float)$params[3];
+                $this->tables['nilai_sempro'][$id]['catatan']               = $params[4];
+                $this->tables['nilai_sempro'][$id]['updated_at']            = $now;
+            }
             return [[1]];
         }
 
@@ -4385,6 +4962,20 @@ class TestMockPDO extends PDO
         }
 
         if (stripos($norm, 'UPDATE nilai_sempro SET deleted_at = CURRENT_TIMESTAMP') !== false) {
+            if (stripos($norm, 'penguji_id IN ( SELECT id FROM penguji WHERE tugas_akhir_id = ?') !== false) {
+                $taId = (string)($params[0] ?? '');
+                $deleted = [];
+                foreach ($this->tables['nilai_sempro'] as $nid => $ns) {
+                    if (($ns['deleted_at'] ?? null) !== null) continue;
+                    $pg = $this->tables['penguji'][$ns['penguji_id'] ?? ''] ?? null;
+                    if ($pg && ($pg['tugas_akhir_id'] ?? '') === $taId && ($pg['kategori'] ?? '') === 'sempro') {
+                        $this->tables['nilai_sempro'][$nid]['deleted_at'] = $now;
+                        $this->tables['nilai_sempro'][$nid]['updated_at'] = $now;
+                        $deleted[] = [1];
+                    }
+                }
+                return $deleted;
+            }
             $pgId = (string)($params[0] ?? '');
             $compId = (stripos($norm, 'AND komponen_penilaian_id = ?') !== false && isset($params[1])) ? (string)$params[1] : null;
             foreach ($this->tables['nilai_sempro'] as $nid => $ns) {
@@ -4397,10 +4988,40 @@ class TestMockPDO extends PDO
             return [[1]];
         }
 
-        if (stripos($norm, 'SELECT id, status, tahun_akademik_id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false) {
+        if (stripos($norm, 'SELECT id, status, tahun_akademik_id, COALESCE(sempro_rejection_count, 0)') !== false
+            || stripos($norm, 'SELECT id, status, tahun_akademik_id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
+        ) {
             $id = (string)($params[0] ?? '');
             $ta = $this->tables['tugas_akhir'][$id] ?? null;
-            return ($ta && ($ta['deleted_at'] ?? null) === null) ? [$ta] : [];
+            if ($ta && ($ta['deleted_at'] ?? null) === null) {
+                return [array_merge($ta, ['sempro_rejection_count' => (int)($ta['sempro_rejection_count'] ?? 0)])];
+            }
+            return [];
+        }
+
+        if (stripos($norm, 'UPDATE tugas_akhir SET status = ?, sempro_approval_status = CASE') !== false) {
+            $newSt = (string)($params[0] ?? '');
+            $id = (string)end($params);
+            if (isset($this->tables['tugas_akhir'][$id]) && ($this->tables['tugas_akhir'][$id]['deleted_at'] ?? null) === null) {
+                $this->tables['tugas_akhir'][$id]['status'] = $newSt;
+                $this->tables['tugas_akhir'][$id]['sempro_approval_status'] = $newSt === 'bimbingan_proposal' ? 'belum_diajukan' : 'disetujui';
+                if ($newSt === 'bimbingan_proposal') {
+                    $this->tables['tugas_akhir'][$id]['sempro_approval_note']    = null;
+                    $this->tables['tugas_akhir'][$id]['sempro_registered_at']    = null;
+                    $this->tables['tugas_akhir'][$id]['sempro_last_rejected_at'] = $now;
+                }
+                $this->tables['tugas_akhir'][$id]['updated_at'] = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, "UPDATE tugas_akhir SET status = 'seminar_proposal', updated_at = CURRENT_TIMESTAMP WHERE id = ?") !== false) {
+            $id = (string)($params[0] ?? '');
+            if (isset($this->tables['tugas_akhir'][$id]) && ($this->tables['tugas_akhir'][$id]['deleted_at'] ?? null) === null) {
+                $this->tables['tugas_akhir'][$id]['status']     = 'seminar_proposal';
+                $this->tables['tugas_akhir'][$id]['updated_at'] = $now;
+            }
+            return [[1]];
         }
 
         if (stripos($norm, 'UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
@@ -4408,6 +5029,131 @@ class TestMockPDO extends PDO
             if (isset($this->tables['tugas_akhir'][$id]) && ($this->tables['tugas_akhir'][$id]['deleted_at'] ?? null) === null) {
                 $this->tables['tugas_akhir'][$id]['status']     = (string)$params[0];
                 $this->tables['tugas_akhir'][$id]['updated_at'] = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE jadwal SET session_started = COALESCE(session_started, CURRENT_TIMESTAMP)') !== false
+            && stripos($norm, 'session_closed') === false
+        ) {
+            foreach (array_map('strval', $params) as $jId) {
+                if (isset($this->tables['jadwal'][$jId])) {
+                    $this->tables['jadwal'][$jId]['session_started'] = $this->tables['jadwal'][$jId]['session_started'] ?? $now;
+                    $this->tables['jadwal'][$jId]['updated_at']      = $now;
+                }
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE jadwal SET status = FALSE, session_started = COALESCE(session_started, CURRENT_TIMESTAMP), session_closed = COALESCE(session_closed, CURRENT_TIMESTAMP), final_decision = ?') !== false) {
+            $finalDecision = (string)($params[0] ?? '');
+            $totalScore    = (float)($params[1] ?? 0);
+            $snapshot      = (string)($params[2] ?? '');
+            $needsResched  = in_array($params[3] ?? false, [true, 1, '1', 'true', 'TRUE'], true);
+            $taId          = (string)($params[4] ?? '');
+            $jIds          = array_map('strval', array_slice($params, 5));
+            foreach ($jIds as $jId) {
+                if (isset($this->tables['jadwal'][$jId]) && ($this->tables['jadwal'][$jId]['tugas_akhir_id'] ?? '') === $taId) {
+                    $this->tables['jadwal'][$jId]['status']           = false;
+                    $this->tables['jadwal'][$jId]['session_started']  = $this->tables['jadwal'][$jId]['session_started'] ?? $now;
+                    $this->tables['jadwal'][$jId]['session_closed']   = $this->tables['jadwal'][$jId]['session_closed'] ?? $now;
+                    $this->tables['jadwal'][$jId]['final_decision']   = $finalDecision;
+                    $this->tables['jadwal'][$jId]['total_score']      = $totalScore;
+                    $this->tables['jadwal'][$jId]['result_snapshot']  = $snapshot;
+                    $this->tables['jadwal'][$jId]['needs_reschedule'] = $needsResched;
+                    $this->tables['jadwal'][$jId]['updated_at']       = $now;
+                }
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE jadwal SET status = FALSE, session_started = COALESCE(session_started, CURRENT_TIMESTAMP), session_closed = COALESCE(session_closed, CURRENT_TIMESTAMP)') !== false) {
+            foreach (array_map('strval', $params) as $jId) {
+                if (isset($this->tables['jadwal'][$jId])) {
+                    $this->tables['jadwal'][$jId]['status']          = false;
+                    $this->tables['jadwal'][$jId]['session_started'] = $this->tables['jadwal'][$jId]['session_started'] ?? $now;
+                    $this->tables['jadwal'][$jId]['session_closed']  = $this->tables['jadwal'][$jId]['session_closed'] ?? $now;
+                    $this->tables['jadwal'][$jId]['updated_at']      = $now;
+                }
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE jadwal SET draft_sent_at = CURRENT_TIMESTAMP, draft_decision = ?') !== false) {
+            $draftDecision = (string)($params[0] ?? '');
+            $totalScore    = (float)($params[1] ?? 0);
+            $snapshot      = (string)($params[2] ?? '');
+            $taId          = (string)($params[3] ?? '');
+            $jIds          = array_map('strval', array_slice($params, 4));
+            $clearConfirm  = stripos($norm, 'student_confirmation_action = NULL') !== false;
+            foreach ($jIds as $jId) {
+                if (isset($this->tables['jadwal'][$jId]) && ($this->tables['jadwal'][$jId]['tugas_akhir_id'] ?? '') === $taId) {
+                    $this->tables['jadwal'][$jId]['draft_sent_at']   = $now;
+                    $this->tables['jadwal'][$jId]['draft_decision']  = $draftDecision;
+                    $this->tables['jadwal'][$jId]['total_score']     = $totalScore;
+                    $this->tables['jadwal'][$jId]['result_snapshot'] = $snapshot;
+                    if ($clearConfirm) {
+                        $this->tables['jadwal'][$jId]['student_confirmation_action'] = null;
+                        $this->tables['jadwal'][$jId]['student_confirmed_at']        = null;
+                    }
+                    $this->tables['jadwal'][$jId]['updated_at'] = $now;
+                }
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE jadwal SET student_confirmation_action =') !== false) {
+            if (stripos($norm, 'student_confirmation_action = ?') !== false) {
+                $action = (string)($params[0] ?? '');
+                $jId    = (string)($params[1] ?? '');
+                if (isset($this->tables['jadwal'][$jId])) {
+                    $this->tables['jadwal'][$jId]['student_confirmation_action'] = $action;
+                    $this->tables['jadwal'][$jId]['student_confirmed_at']        = $now;
+                    $this->tables['jadwal'][$jId]['updated_at']                  = $now;
+                }
+            } else {
+                $jId = (string)($params[0] ?? '');
+                if (isset($this->tables['jadwal'][$jId])) {
+                    $this->tables['jadwal'][$jId]['student_confirmation_action'] = 'terima';
+                    $this->tables['jadwal'][$jId]['student_confirmed_at']        = $now;
+                    $this->tables['jadwal'][$jId]['updated_at']                  = $now;
+                }
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE jadwal SET status = FALSE, student_confirmation_action =') !== false) {
+            $jId = (string)($params[0] ?? '');
+            if (isset($this->tables['jadwal'][$jId])) {
+                $this->tables['jadwal'][$jId]['status']                      = false;
+                $this->tables['jadwal'][$jId]['student_confirmation_action'] = 'tolak';
+                $this->tables['jadwal'][$jId]['student_confirmed_at']        = $now;
+                $this->tables['jadwal'][$jId]['final_decision']              = 'tidak_lulus';
+                $this->tables['jadwal'][$jId]['needs_reschedule']            = true;
+                $this->tables['jadwal'][$jId]['updated_at']                  = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE jadwal SET status = TRUE') !== false && stripos($norm, 'session_closed = NULL') !== false) {
+            $clearStart = stripos($norm, 'session_started = NULL') !== false;
+            foreach (array_map('strval', $params) as $jId) {
+                if (isset($this->tables['jadwal'][$jId])) {
+                    $this->tables['jadwal'][$jId]['status']                      = true;
+                    if ($clearStart) {
+                        $this->tables['jadwal'][$jId]['session_started'] = null;
+                    }
+                    $this->tables['jadwal'][$jId]['session_closed']              = null;
+                    $this->tables['jadwal'][$jId]['final_decision']              = null;
+                    $this->tables['jadwal'][$jId]['total_score']                 = null;
+                    $this->tables['jadwal'][$jId]['result_snapshot']             = null;
+                    $this->tables['jadwal'][$jId]['needs_reschedule']            = false;
+                    $this->tables['jadwal'][$jId]['draft_sent_at']               = null;
+                    $this->tables['jadwal'][$jId]['draft_decision']              = null;
+                    $this->tables['jadwal'][$jId]['student_confirmation_action'] = null;
+                    $this->tables['jadwal'][$jId]['student_confirmed_at']        = null;
+                    $this->tables['jadwal'][$jId]['updated_at']                  = $now;
+                }
             }
             return [[1]];
         }
@@ -4429,11 +5175,35 @@ class TestMockPDO extends PDO
             return [[1]];
         }
 
-        if (stripos($norm, 'UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
-            $id = (string)($params[0] ?? '');
-            if (isset($this->tables['jadwal'][$id])) {
-                $this->tables['jadwal'][$id]['status']     = true;
-                $this->tables['jadwal'][$id]['updated_at'] = $now;
+        if (stripos($norm, 'UPDATE jadwal SET result_snapshot = CASE WHEN result_snapshot IS NOT NULL') !== false) {
+            $payload = (string)($params[1] ?? $params[0] ?? '');
+            $taId    = (string)($params[2] ?? '');
+            $jIds    = array_map('strval', array_slice($params, 3));
+            foreach ($jIds as $jId) {
+                if (isset($this->tables['jadwal'][$jId]) && ($this->tables['jadwal'][$jId]['tugas_akhir_id'] ?? '') === $taId) {
+                    $existing = !empty($this->tables['jadwal'][$jId]['result_snapshot'])
+                        ? json_decode((string)$this->tables['jadwal'][$jId]['result_snapshot'], true)
+                        : null;
+                    if (is_array($existing) && !empty($this->tables['jadwal'][$jId]['session_closed'])) {
+                        $existing['draft_note'] = json_decode((string)($params[0] ?? '{}'), true);
+                        $this->tables['jadwal'][$jId]['result_snapshot'] = json_encode($existing, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    } else {
+                        $this->tables['jadwal'][$jId]['result_snapshot'] = $payload;
+                    }
+                    $this->tables['jadwal'][$jId]['updated_at'] = $now;
+                }
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id = ?') !== false
+            || stripos($norm, 'UPDATE jadwal SET status = TRUE, updated_at = CURRENT_TIMESTAMP WHERE id IN (') !== false
+        ) {
+            foreach (array_map('strval', $params) as $id) {
+                if (isset($this->tables['jadwal'][$id])) {
+                    $this->tables['jadwal'][$id]['status']     = true;
+                    $this->tables['jadwal'][$id]['updated_at'] = $now;
+                }
             }
             return [[1]];
         }
@@ -4513,6 +5283,40 @@ class TestMockPDO extends PDO
                 $bc = str_contains(strtolower((string)$b['peran']), 'ketua') ? 0 : 1;
                 return $ac <=> $bc ?: strcmp((string)$a['created_at'], (string)$b['created_at']);
             });
+            return array_slice($rows, 0, 1);
+        }
+
+        if (stripos($norm, 'SELECT id, judul, status FROM tugas_akhir WHERE mahasiswa_id = ? AND deleted_at IS NULL') !== false) {
+            $mhsId = (string)($params[0] ?? '');
+            $rows = [];
+            foreach ($this->tables['tugas_akhir'] as $ta) {
+                if (($ta['deleted_at'] ?? null) === null && ($ta['mahasiswa_id'] ?? '') === $mhsId) {
+                    $rows[] = $ta;
+                }
+            }
+            usort($rows, fn($a, $b) => strcmp((string)($b['created_at'] ?? ''), (string)($a['created_at'] ?? '')));
+            return array_slice($rows, 0, 1);
+        }
+
+        if (stripos($norm, 'SELECT status FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL') !== false) {
+            $id = (string)($params[0] ?? '');
+            $ta = $this->tables['tugas_akhir'][$id] ?? null;
+            return ($ta && ($ta['deleted_at'] ?? null) === null) ? [['status' => $ta['status'], 0 => $ta['status']]] : [];
+        }
+
+        if (stripos($norm, 'SELECT j.result_snapshot AS keterangan') !== false && stripos($norm, 'FROM jadwal j') !== false) {
+            $taId = (string)($params[0] ?? '');
+            $reqType = stripos($norm, "j.type = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $rows = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) !== null || ($j['tugas_akhir_id'] ?? '') !== $taId || ($j['type'] ?? '') !== $reqType) continue;
+                if (empty($j['result_snapshot'])) continue;
+                $rows[] = [
+                    'keterangan' => $j['result_snapshot'],
+                    'created_at' => $j['session_closed'] ?? $j['draft_sent_at'] ?? $j['updated_at'] ?? $j['created_at'] ?? $now,
+                ];
+            }
+            usort($rows, fn($a, $b) => strcmp((string)$b['created_at'], (string)$a['created_at']));
             return array_slice($rows, 0, 1);
         }
 
@@ -4658,6 +5462,20 @@ class TestMockPDO extends PDO
                     'file_path'      => (string)$params[4],
                     'created_at'     => $now,
                 ];
+            } elseif (count($params) === 7) {
+                // AdminRevisiSemproModel::create (7 placeholders, no deadline)
+                $st = in_array($params[3], [true, 1, '1', 'true', 'TRUE'], true);
+                $this->tables['revisi_sempro'][$id] = [
+                    'id'             => $id,
+                    'dosen_id'       => (string)$params[1],
+                    'tugas_akhir_id' => (string)$params[2],
+                    'status'         => $st,
+                    'catatan'        => $params[4],
+                    'catatan_dosen'  => $params[5],
+                    'deadline'       => date('Y-m-d H:i:s', strtotime('+14 days')),
+                    'file_path'      => (string)$params[6],
+                    'created_at'     => $now,
+                ];
             } else {
                 // AdminRevisiSemproModel::create (8 placeholders)
                 $st = in_array($params[3], [true, 1, '1', 'true', 'TRUE'], true);
@@ -4706,6 +5524,17 @@ class TestMockPDO extends PDO
             return [[1]];
         }
 
+        if (stripos($norm, 'UPDATE revisi_sempro SET status = ?, catatan = ?, catatan_dosen = ?, file_path = ? WHERE id = ?') !== false) {
+            $id = (string)($params[4] ?? '');
+            if (isset($this->tables['revisi_sempro'][$id])) {
+                $this->tables['revisi_sempro'][$id]['status']        = in_array($params[0], [true, 1, '1', 'true', 'TRUE'], true);
+                $this->tables['revisi_sempro'][$id]['catatan']       = $params[1];
+                $this->tables['revisi_sempro'][$id]['catatan_dosen'] = $params[2];
+                $this->tables['revisi_sempro'][$id]['file_path']     = (string)$params[3];
+            }
+            return [[1]];
+        }
+
         if (stripos($norm, 'UPDATE revisi_sempro SET status = ?, catatan = ?, catatan_dosen = ?, deadline = ?, file_path = ? WHERE id = ?') !== false) {
             $id = (string)($params[5] ?? '');
             if (isset($this->tables['revisi_sempro'][$id])) {
@@ -4743,7 +5572,7 @@ class TestMockPDO extends PDO
         }
 
         // === PENGAJUAN & PENDAFTARAN SIDANG SKRIPSI (MAHASISWA, DOSEN, ADMIN) ===
-        if (stripos($norm, 'FROM tugas_akhir ta JOIN mahasiswa m ON m.id = ta.mahasiswa_id') !== false && stripos($norm, 'mahasiswa_sertifikat_raw') !== false && stripos($norm, 'submitted_at') !== false) {
+        if (stripos($norm, 'FROM tugas_akhir ta JOIN mahasiswa m ON m.id = ta.mahasiswa_id') !== false && stripos($norm, 'mahasiswa_sertifikat_raw') !== false && (stripos($norm, 'submitted_at') !== false || (stripos($norm, 'skripsi_approval_status') !== false && stripos($norm, 'jadwal_aktif_id') === false && stripos($norm, 'WHERE ta.id = ?') === false))) {
             $dosenId = (string)($params[0] ?? '');
             $kw = (stripos($norm, 'm.nama_lengkap ILIKE ?') !== false && isset($params[2])) ? trim((string)$params[2], '%') : '';
             $res = [];
@@ -4759,7 +5588,7 @@ class TestMockPDO extends PDO
                     }
                 }
                 if (!$mentored) continue;
-                $eligible = in_array($ta['status'], ['bimbingan_skripsi', 'sidang_skripsi'], true);
+                $eligible = in_array($ta['status'], ['bimbingan_skripsi', 'sidang_skripsi'], true) || (($ta['skripsi_approval_status'] ?? 'belum_diajukan') !== 'belum_diajukan');
                 $subAt = null;
                 foreach ($this->tables['log_tugas_akhir'] as $l) {
                     if ($l['tugas_akhir_id'] === $ta['id'] && $l['tipe'] === 'skripsi') {
@@ -4781,6 +5610,10 @@ class TestMockPDO extends PDO
                 $td  = !empty($ta['topik_dosen_id']) ? ($this->tables['topik_dosen'][$ta['topik_dosen_id']] ?? null) : null;
                 $res[] = array_merge($ta, [
                     'status_ta'                => $ta['status'],
+                    'skripsi_approval_status'  => $ta['skripsi_approval_status'] ?? 'belum_diajukan',
+                    'skripsi_approval_note'    => $ta['skripsi_approval_note'] ?? null,
+                    'skripsi_registered_at'    => $ta['skripsi_registered_at'] ?? null,
+                    'skripsi_rejection_count'  => (int)($ta['skripsi_rejection_count'] ?? 0),
                     'nim'                      => $m['nim'] ?? '',
                     'nama'                     => $m['nama_lengkap'] ?? '',
                     'kelas'                    => $m['kelas'] ?? '',
@@ -4847,7 +5680,7 @@ class TestMockPDO extends PDO
             ])];
         }
 
-        if (stripos($norm, 'FROM tugas_akhir ta JOIN mahasiswa m ON m.id = ta.mahasiswa_id') !== false && stripos($norm, 'jadwal_aktif_id') !== false && stripos($norm, 'latest_skripsi_log') !== false) {
+        if (stripos($norm, 'FROM tugas_akhir ta JOIN mahasiswa m ON m.id = ta.mahasiswa_id') !== false && stripos($norm, 'jadwal_aktif_id') !== false) {
             $kw = (stripos($norm, 'm.nama_lengkap ILIKE ?') !== false && isset($params[0])) ? trim((string)$params[0], '%') : '';
             $res = [];
             foreach ($this->tables['tugas_akhir'] as $ta) {
@@ -4865,7 +5698,10 @@ class TestMockPDO extends PDO
                         $skripsiLogs[] = $l;
                     }
                 }
-                $eligible = in_array($ta['status'], ['bimbingan_skripsi', 'sidang_skripsi'], true) || $jadwalAktifId !== null || !empty($skripsiLogs);
+                $eligible = in_array($ta['status'], ['bimbingan_skripsi', 'sidang_skripsi'], true)
+                    || $jadwalAktifId !== null
+                    || (($ta['skripsi_approval_status'] ?? 'belum_diajukan') !== 'belum_diajukan')
+                    || !empty($ta['skripsi_registered_at']);
                 if (!$eligible) continue;
                 $m = $this->tables['mahasiswa'][$ta['mahasiswa_id']] ?? null;
                 if (!$m || ($m['deleted_at'] ?? null) !== null) continue;
@@ -4881,6 +5717,10 @@ class TestMockPDO extends PDO
                 usort($skripsiLogs, fn($a, $b) => strcmp((string)($b['created_at'] ?? ''), (string)($a['created_at'] ?? '')));
                 $res[] = array_merge($ta, [
                     'status_ta'                => $ta['status'],
+                    'skripsi_approval_status'  => $ta['skripsi_approval_status'] ?? 'belum_diajukan',
+                    'skripsi_approval_note'    => $ta['skripsi_approval_note'] ?? null,
+                    'skripsi_registered_at'    => $ta['skripsi_registered_at'] ?? null,
+                    'skripsi_rejection_count'  => (int)($ta['skripsi_rejection_count'] ?? 0),
                     'nim'                      => $m['nim'] ?? '',
                     'nama'                     => $m['nama_lengkap'] ?? '',
                     'kelas'                    => $m['kelas'] ?? '',
@@ -4901,27 +5741,149 @@ class TestMockPDO extends PDO
             return $res;
         }
 
-        if ((stripos($norm, 'SELECT ta.id, ta.status, ta.mahasiswa_id, ta.dosen_pembimbing_id, m.sertifikat AS mahasiswa_sertifikat_raw FROM tugas_akhir ta') !== false
-                || stripos($norm, 'SELECT ta.id, ta.status, ta.mahasiswa_id FROM tugas_akhir ta WHERE ta.id = ?') !== false)
+        if ((stripos($norm, 'ta.skripsi_approval_status') !== false || stripos($norm, 'SELECT ta.id, ta.status, ta.mahasiswa_id') !== false)
             && stripos($norm, 'FOR UPDATE OF ta') !== false
         ) {
             $taId    = (string)($params[0] ?? '');
-            $dosenId = (string)($params[1] ?? '');
+            $needsMentor = count($params) >= 2 && (stripos($norm, 'ta.dosen_pembimbing_id = ?') !== false || stripos($norm, 'p.dosen_id = ?') !== false);
+            $dosenId = $needsMentor ? (string)($params[1] ?? '') : null;
             $ta = $this->tables['tugas_akhir'][$taId] ?? null;
             if (!$ta || ($ta['deleted_at'] ?? null) !== null) return [];
-            $mentored = (($ta['dosen_pembimbing_id'] ?? null) === $dosenId);
-            if (!$mentored) {
-                foreach ($this->tables['pembimbing'] as $p) {
-                    if (($p['deleted_at'] ?? null) === null && $p['mahasiswa_id'] === $ta['mahasiswa_id'] && $p['dosen_id'] === $dosenId) {
-                        $mentored = true;
-                        break;
+            if (stripos($norm, "ta.status = 'bimbingan_skripsi'") !== false && ($ta['status'] ?? '') !== 'bimbingan_skripsi') return [];
+            if ($needsMentor) {
+                $mentored = (($ta['dosen_pembimbing_id'] ?? null) === $dosenId);
+                if (!$mentored) {
+                    foreach ($this->tables['pembimbing'] as $p) {
+                        if (($p['deleted_at'] ?? null) === null && $p['mahasiswa_id'] === $ta['mahasiswa_id'] && $p['dosen_id'] === $dosenId) {
+                            $mentored = true;
+                            break;
+                        }
                     }
                 }
+                if (!$mentored) return [];
             }
-            if (!$mentored) return [];
             $m = $this->tables['mahasiswa'][$ta['mahasiswa_id']] ?? null;
             if (!$m || ($m['deleted_at'] ?? null) !== null) return [];
-            return [array_merge($ta, ['mahasiswa_sertifikat_raw' => $m['sertifikat'] ?? null])];
+            return [array_merge($ta, [
+                'mahasiswa_sertifikat_raw' => $m['sertifikat'] ?? null,
+                'skripsi_approval_status'  => $ta['skripsi_approval_status'] ?? 'belum_diajukan',
+                'skripsi_registered_at'    => $ta['skripsi_registered_at'] ?? null,
+                'skripsi_rejection_count'  => (int)($ta['skripsi_rejection_count'] ?? 0),
+            ])];
+        }
+
+        if (stripos($norm, 'SELECT COALESCE(skripsi_rejection_count, 0) FROM tugas_akhir WHERE id = ?') !== false) {
+            $taId = (string)($params[0] ?? '');
+            $ta = $this->tables['tugas_akhir'][$taId] ?? null;
+            if (!$ta || ($ta['deleted_at'] ?? null) !== null) return [];
+            return [[max(0, (int)($ta['skripsi_rejection_count'] ?? 0))]];
+        }
+
+        if (stripos($norm, 'SELECT skripsi_approval_status, skripsi_registered_at FROM tugas_akhir WHERE id = ?') !== false
+            || stripos($norm, 'SELECT skripsi_approval_status FROM tugas_akhir WHERE id = ?') !== false
+        ) {
+            $taId = (string)($params[0] ?? '');
+            $ta = $this->tables['tugas_akhir'][$taId] ?? null;
+            if (!$ta || ($ta['deleted_at'] ?? null) !== null) return [];
+            return [[
+                'skripsi_approval_status' => $ta['skripsi_approval_status'] ?? 'belum_diajukan',
+                'skripsi_registered_at'   => $ta['skripsi_registered_at'] ?? null,
+            ]];
+        }
+
+        if (stripos($norm, "UPDATE tugas_akhir SET skripsi_approval_status = 'disetujui'") !== false) {
+            $taId = (string)($params[1] ?? '');
+            if (isset($this->tables['tugas_akhir'][$taId])) {
+                $this->tables['tugas_akhir'][$taId]['skripsi_approval_status'] = 'disetujui';
+                $this->tables['tugas_akhir'][$taId]['skripsi_approval_note']   = $params[0] ?? null;
+                $this->tables['tugas_akhir'][$taId]['updated_at']            = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, "UPDATE tugas_akhir SET status = ?, skripsi_approval_status = 'ditolak'") !== false
+            || stripos($norm, "UPDATE tugas_akhir SET status = 'bimbingan_skripsi', skripsi_approval_status = 'ditolak'") !== false
+        ) {
+            $taId = (string)($params[2] ?? $params[1] ?? '');
+            if (isset($this->tables['tugas_akhir'][$taId])) {
+                $this->tables['tugas_akhir'][$taId]['status']                  = count($params) >= 3 ? (string)$params[0] : 'bimbingan_skripsi';
+                $this->tables['tugas_akhir'][$taId]['skripsi_approval_status'] = 'ditolak';
+                $this->tables['tugas_akhir'][$taId]['skripsi_approval_note']   = count($params) >= 3 ? ($params[1] ?? null) : ($params[0] ?? null);
+                $this->tables['tugas_akhir'][$taId]['skripsi_registered_at']   = null;
+                $this->tables['tugas_akhir'][$taId]['skripsi_rejection_count'] = ((int)($this->tables['tugas_akhir'][$taId]['skripsi_rejection_count'] ?? 0)) + 1;
+                $this->tables['tugas_akhir'][$taId]['updated_at']              = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, "UPDATE tugas_akhir SET skripsi_approval_status = 'menunggu'") !== false) {
+            $taId = (string)($params[0] ?? '');
+            if (isset($this->tables['tugas_akhir'][$taId])) {
+                $this->tables['tugas_akhir'][$taId]['skripsi_approval_status'] = 'menunggu';
+                $this->tables['tugas_akhir'][$taId]['skripsi_approval_note']   = null;
+                $this->tables['tugas_akhir'][$taId]['updated_at']              = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, "UPDATE tugas_akhir SET status = ?, skripsi_registered_at = CURRENT_TIMESTAMP") !== false) {
+            $taId = (string)($params[1] ?? '');
+            if (isset($this->tables['tugas_akhir'][$taId])) {
+                $this->tables['tugas_akhir'][$taId]['status']                = (string)($params[0] ?? 'sidang_skripsi');
+                $this->tables['tugas_akhir'][$taId]['skripsi_registered_at'] = $now;
+                $this->tables['tugas_akhir'][$taId]['updated_at']            = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, "skripsi_approval_status = 'disetujui'") !== false && stripos($norm, 'UPDATE tugas_akhir') !== false) {
+            $taId = (string)($params[3] ?? '');
+            if (isset($this->tables['tugas_akhir'][$taId])) {
+                $this->tables['tugas_akhir'][$taId]['status']                  = (string)($params[0] ?? 'sidang_skripsi');
+                if (!empty($params[1])) {
+                    $this->tables['tugas_akhir'][$taId]['dosen_pembimbing_id'] = (string)$params[1];
+                }
+                $this->tables['tugas_akhir'][$taId]['skripsi_approval_status'] = 'disetujui';
+                $this->tables['tugas_akhir'][$taId]['skripsi_registered_at']   = $this->tables['tugas_akhir'][$taId]['skripsi_registered_at'] ?? $now;
+                $this->tables['tugas_akhir'][$taId]['updated_at']              = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, "skripsi_approval_status = 'belum_diajukan'") !== false && stripos($norm, 'UPDATE tugas_akhir') !== false && stripos($norm, "status = 'sidang_skripsi'") !== false) {
+            $taId = (string)($params[1] ?? '');
+            if (isset($this->tables['tugas_akhir'][$taId]) && ($this->tables['tugas_akhir'][$taId]['status'] ?? '') === 'sidang_skripsi') {
+                $this->tables['tugas_akhir'][$taId]['status']                  = (string)($params[0] ?? 'bimbingan_skripsi');
+                $this->tables['tugas_akhir'][$taId]['skripsi_approval_status'] = 'belum_diajukan';
+                $this->tables['tugas_akhir'][$taId]['skripsi_approval_note']   = null;
+                $this->tables['tugas_akhir'][$taId]['skripsi_registered_at']   = null;
+                $this->tables['tugas_akhir'][$taId]['updated_at']              = $now;
+                return [[1]];
+            }
+            return [];
+        }
+
+        if (stripos($norm, 'SELECT tugas_akhir_id, COUNT(*) AS total FROM bimbingan WHERE tugas_akhir_id IN (') !== false
+            && stripos($norm, "tipe = 'skripsi'") !== false
+            && stripos($norm, 'GROUP BY tugas_akhir_id') !== false
+        ) {
+            $taSet = array_flip(array_map('strval', $params));
+            $counts = [];
+            foreach ($this->tables['bimbingan'] as $b) {
+                $tid = (string)($b['tugas_akhir_id'] ?? '');
+                if (($b['deleted_at'] ?? null) === null
+                    && isset($taSet[$tid])
+                    && ($b['tipe'] ?? '') === 'skripsi'
+                    && ($b['status'] ?? '') === 'diterima'
+                ) {
+                    $counts[$tid] = ($counts[$tid] ?? 0) + 1;
+                }
+            }
+            $rows = [];
+            foreach ($counts as $tid => $total) {
+                $rows[] = ['tugas_akhir_id' => $tid, 'total' => $total];
+            }
+            return $rows;
         }
 
         if (stripos($norm, "FROM bimbingan WHERE tugas_akhir_id = ?") !== false && stripos($norm, "tipe = 'skripsi'") !== false && stripos($norm, "status = 'diterima'") !== false) {
@@ -4942,7 +5904,11 @@ class TestMockPDO extends PDO
             return [[$cnt]];
         }
 
-        if (stripos($norm, 'SELECT b.*, b.tanggal_bimbingan AS tanggal, b.topik_bimbingan AS bab') !== false && stripos($norm, 'FROM bimbingan b') !== false && stripos($norm, "b.tipe = 'skripsi'") !== false) {
+        if ((stripos($norm, 'SELECT b.*, b.tanggal_bimbingan AS tanggal, b.tujuan AS bab') !== false
+                || stripos($norm, 'SELECT b.*, b.tanggal_bimbingan AS tanggal, b.topik_bimbingan AS bab') !== false)
+            && stripos($norm, 'FROM bimbingan b') !== false
+            && stripos($norm, "b.tipe = 'skripsi'") !== false
+        ) {
             $taId = (string)($params[0] ?? '');
             $rows = [];
             foreach ($this->tables['bimbingan'] as $b) {
@@ -4951,7 +5917,7 @@ class TestMockPDO extends PDO
                     $d  = $pb ? ($this->tables['dosen'][$pb['dosen_id'] ?? ''] ?? null) : null;
                     $rows[] = array_merge($b, [
                         'tanggal'        => $b['tanggal_bimbingan'],
-                        'bab'            => $b['topik_bimbingan'],
+                        'bab'            => $b['tujuan'] ?? $b['topik_bimbingan'] ?? '',
                         'dosen_nama'     => $d['nama_lengkap'] ?? null,
                         'gelar_depan'    => $d['gelar_depan'] ?? null,
                         'gelar_belakang' => $d['gelar_belakang'] ?? null,
@@ -5214,8 +6180,33 @@ class TestMockPDO extends PDO
             return array_slice($rows, 0, 1);
         }
 
-        if (stripos($norm, 'SELECT ta.id AS tugas_akhir_id, ta.mahasiswa_id, ta.tahun_akademik_id, ta.status AS status_ta, m.nama_lengkap, m.nim, m.kelas, p.nama_prodi') !== false) {
-            $byKel = stripos($norm, 'WHERE m.kelompok_id = ?') !== false;
+        if (stripos($norm, "UPDATE tugas_akhir SET status = ?, skripsi_approval_status = CASE") !== false) {
+            $newStatus = (string)($params[0] ?? '');
+            $taId      = (string)end($params);
+            if (isset($this->tables['tugas_akhir'][$taId])) {
+                $oldStatus = (string)($this->tables['tugas_akhir'][$taId]['status'] ?? '');
+                $this->tables['tugas_akhir'][$taId]['status'] = $newStatus;
+                if ($newStatus === 'bimbingan_skripsi') {
+                    $this->tables['tugas_akhir'][$taId]['skripsi_approval_status'] = 'belum_diajukan';
+                    $this->tables['tugas_akhir'][$taId]['skripsi_approval_note']   = null;
+                    $this->tables['tugas_akhir'][$taId]['skripsi_registered_at']   = null;
+                    if ($oldStatus === 'sidang_skripsi') {
+                        $this->tables['tugas_akhir'][$taId]['skripsi_rejection_count'] = (int)($this->tables['tugas_akhir'][$taId]['skripsi_rejection_count'] ?? 0) + 1;
+                    }
+                } elseif (stripos($norm, "'disetujui'") !== false) {
+                    $this->tables['tugas_akhir'][$taId]['skripsi_approval_status'] = 'disetujui';
+                    $this->tables['tugas_akhir'][$taId]['skripsi_registered_at']   = $this->tables['tugas_akhir'][$taId]['skripsi_registered_at'] ?? $now;
+                }
+                $this->tables['tugas_akhir'][$taId]['updated_at'] = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, 'SELECT ta.id AS tugas_akhir_id, ta.mahasiswa_id, ta.tahun_akademik_id') !== false
+            && (stripos($norm, 'm.nama_lengkap, m.nim, p.nama_prodi') !== false || stripos($norm, 'm.nama_lengkap, m.nim, m.kelas, p.nama_prodi') !== false)
+            && stripos($norm, 'FROM mahasiswa m JOIN tugas_akhir ta') !== false
+        ) {
+            $byKel = stripos($norm, 'm.kelompok_id = ?') !== false;
             $key   = (string)($params[0] ?? '');
             $rows  = [];
             foreach ($this->tables['tugas_akhir'] as $ta) {
@@ -5224,15 +6215,20 @@ class TestMockPDO extends PDO
                 if (!$m || ($m['deleted_at'] ?? null) !== null) continue;
                 if ($byKel ? (($m['kelompok_id'] ?? null) !== $key) : ($ta['id'] !== $key)) continue;
                 $p = $this->tables['prodi'][$m['prodi_id'] ?? ''] ?? null;
+                $dp = !empty($ta['dosen_pembimbing_id']) ? ($this->tables['dosen'][$ta['dosen_pembimbing_id']] ?? null) : null;
                 $rows[] = [
-                    'tugas_akhir_id'    => $ta['id'],
-                    'mahasiswa_id'      => $m['id'],
-                    'tahun_akademik_id' => $ta['tahun_akademik_id'],
-                    'status_ta'         => $ta['status'],
-                    'nama_lengkap'      => $m['nama_lengkap'] ?? '',
-                    'nim'               => $m['nim'] ?? '',
-                    'kelas'             => $m['kelas'] ?? '-',
-                    'nama_prodi'        => $p['nama_prodi'] ?? '-',
+                    'tugas_akhir_id'            => $ta['id'],
+                    'mahasiswa_id'              => $m['id'],
+                    'tahun_akademik_id'         => $ta['tahun_akademik_id'],
+                    'dosen_pembimbing_id'       => $ta['dosen_pembimbing_id'] ?? null,
+                    'status_ta'                 => $ta['status'],
+                    'nama_lengkap'              => $m['nama_lengkap'] ?? '',
+                    'nim'                       => $m['nim'] ?? '',
+                    'kelas'                     => $m['kelas'] ?? '-',
+                    'nama_prodi'                => $p['nama_prodi'] ?? '-',
+                    'pembimbing_nama'           => $dp['nama_lengkap'] ?? null,
+                    'pembimbing_gelar_depan'    => $dp['gelar_depan'] ?? null,
+                    'pembimbing_gelar_belakang' => $dp['gelar_belakang'] ?? null,
                 ];
             }
             usort($rows, fn($a, $b) => strcmp((string)$a['nim'], (string)$b['nim']));
@@ -5329,6 +6325,65 @@ class TestMockPDO extends PDO
             return [[1]];
         }
 
+        if (stripos($norm, 'SELECT MAX(session_started) AS s FROM jadwal WHERE tugas_akhir_id = ?') !== false) {
+            $taId = (string)($params[0] ?? '');
+            $reqType = stripos($norm, "type = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $maxS = null;
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) === null && ($j['tugas_akhir_id'] ?? '') === $taId && ($j['type'] ?? '') === $reqType && !empty($j['session_started'])) {
+                    $s = (string)$j['session_started'];
+                    if ($maxS === null || $s > $maxS) $maxS = $s;
+                }
+            }
+            return [['s' => $maxS]];
+        }
+
+        if (stripos($norm, 'SELECT student_confirmation_action, student_confirmed_at, draft_decision, final_decision FROM jadwal WHERE tugas_akhir_id = ?') !== false) {
+            $taId  = (string)($params[0] ?? '');
+            $since = isset($params[1]) ? (string)$params[1] : null;
+            $rows  = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) !== null || ($j['tugas_akhir_id'] ?? '') !== $taId || ($j['type'] ?? '') !== 'skripsi') continue;
+                if (empty($j['student_confirmed_at'])) continue;
+                if ($since !== null && (string)$j['student_confirmed_at'] < $since) continue;
+                $rows[] = [
+                    'student_confirmation_action' => $j['student_confirmation_action'] ?? null,
+                    'student_confirmed_at'        => $j['student_confirmed_at'],
+                    'draft_decision'              => $j['draft_decision'] ?? null,
+                    'final_decision'              => $j['final_decision'] ?? null,
+                ];
+            }
+            usort($rows, fn($a, $b) => strcmp((string)$b['student_confirmed_at'], (string)$a['student_confirmed_at']));
+            return array_slice($rows, 0, 1);
+        }
+
+        if (stripos($norm, 'SELECT id, peran, deleted_at FROM penguji WHERE tugas_akhir_id = ?') !== false && stripos($norm, 'AND dosen_id = ?') !== false) {
+            $taId    = (string)($params[0] ?? '');
+            $dosenId = (string)($params[1] ?? '');
+            $kat     = stripos($norm, "kategori = 'sempro'") !== false ? 'sempro' : 'skripsi';
+            $rows    = [];
+            foreach ($this->tables['penguji'] as $pg) {
+                if (($pg['tugas_akhir_id'] ?? '') === $taId && ($pg['dosen_id'] ?? '') === $dosenId && ($pg['kategori'] ?? '') === $kat) {
+                    $rows[] = [
+                        'id'         => $pg['id'],
+                        'peran'      => $pg['peran'] ?? 'pembimbing',
+                        'deleted_at' => $pg['deleted_at'] ?? null,
+                    ];
+                }
+            }
+            return array_slice($rows, 0, 1);
+        }
+
+        if (stripos($norm, 'UPDATE penguji SET deleted_at = NULL, peran = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
+            $id = (string)($params[1] ?? '');
+            if (isset($this->tables['penguji'][$id])) {
+                $this->tables['penguji'][$id]['deleted_at'] = null;
+                $this->tables['penguji'][$id]['peran']      = (string)($params[0] ?? 'pembimbing');
+                $this->tables['penguji'][$id]['updated_at'] = $now;
+            }
+            return [[1]];
+        }
+
         if (stripos($norm, 'SELECT 1 FROM nilai_skripsi ns JOIN penguji peng') !== false) {
             $taId  = (string)($params[0] ?? '');
             $since = isset($params[1]) ? (string)$params[1] : null;
@@ -5342,21 +6397,47 @@ class TestMockPDO extends PDO
             return [];
         }
 
+        if (stripos($norm, 'SELECT id, komponen_penilaian_id, komponen_nilai_skripsi AS komponen_json, skor, skor_rata, catatan FROM nilai_skripsi WHERE penguji_id = ?') !== false) {
+            $pgId = (string)($params[0] ?? '');
+            $rows = [];
+            foreach ($this->tables['nilai_skripsi'] as $ns) {
+                if (($ns['deleted_at'] ?? null) !== null || ($ns['penguji_id'] ?? '') !== $pgId) continue;
+                $rows[] = [
+                    'id'                    => $ns['id'],
+                    'komponen_penilaian_id' => $ns['komponen_penilaian_id'],
+                    'komponen_json'         => $ns['komponen_nilai_skripsi'] ?? null,
+                    'skor'                  => $ns['skor'],
+                    'skor_rata'             => $ns['skor_rata'] ?? 0,
+                    'catatan'               => $ns['catatan'] ?? '',
+                    'updated_at'            => $ns['updated_at'] ?? $ns['created_at'] ?? $now,
+                ];
+            }
+            usort($rows, fn($a, $b) => strcmp((string)$b['updated_at'], (string)$a['updated_at']));
+            return $rows;
+        }
+
         if (stripos($norm, 'FROM nilai_skripsi ns JOIN penguji peng') !== false && stripos($norm, 'ns.komponen_penilaian_id') !== false) {
-            $taId    = (string)($params[0] ?? '');
-            $dosenId = (stripos($norm, 'AND peng.dosen_id = ?') !== false && isset($params[1])) ? (string)$params[1] : null;
-            $rows    = [];
+            $taId      = (string)($params[0] ?? '');
+            $hasDosen  = stripos($norm, 'AND peng.dosen_id = ?') !== false;
+            $hasSince  = stripos($norm, 'AND ns.updated_at >= ?') !== false;
+            $dosenId   = $hasDosen ? (string)($params[1] ?? '') : null;
+            $since     = $hasSince ? (string)($params[$hasDosen ? 2 : 1] ?? '') : null;
+            $rows      = [];
             foreach ($this->tables['nilai_skripsi'] as $ns) {
                 if (($ns['deleted_at'] ?? null) !== null) continue;
                 $pg = $this->tables['penguji'][$ns['penguji_id'] ?? ''] ?? null;
                 if (!$pg || ($pg['deleted_at'] ?? null) !== null || ($pg['tugas_akhir_id'] ?? '') !== $taId || ($pg['kategori'] ?? '') !== 'skripsi') continue;
                 if ($dosenId !== null && ($pg['dosen_id'] ?? '') !== $dosenId) continue;
+                $ts = (string)($ns['updated_at'] ?? $ns['created_at'] ?? $now);
+                if ($since !== null && $ts < $since) continue;
                 $rows[] = [
-                    'komponen_penilaian_id' => $ns['komponen_penilaian_id'],
-                    'skor'                  => $ns['skor'],
-                    'catatan'               => $ns['catatan'],
-                    'updated_at'            => $ns['updated_at'] ?? $ns['created_at'] ?? $now,
-                    'dosen_id'              => $pg['dosen_id'],
+                    'komponen_penilaian_id'  => $ns['komponen_penilaian_id'],
+                    'komponen_nilai_skripsi' => $ns['komponen_nilai_skripsi'] ?? null,
+                    'skor'                   => $ns['skor'],
+                    'skor_rata'              => $ns['skor_rata'] ?? 0,
+                    'catatan'                => $ns['catatan'] ?? '',
+                    'updated_at'             => $ts,
+                    'dosen_id'               => $pg['dosen_id'],
                 ];
             }
             usort($rows, fn($a, $b) => strcmp((string)$b['updated_at'], (string)$a['updated_at']));
@@ -5374,6 +6455,19 @@ class TestMockPDO extends PDO
             return [];
         }
 
+        if (stripos($norm, 'UPDATE nilai_skripsi SET komponen_penilaian_id = ?, komponen_nilai_skripsi = ?, skor = ?, skor_rata = ?, catatan = ?') !== false) {
+            $id = (string)($params[5] ?? '');
+            if (isset($this->tables['nilai_skripsi'][$id])) {
+                $this->tables['nilai_skripsi'][$id]['komponen_penilaian_id']  = (string)$params[0];
+                $this->tables['nilai_skripsi'][$id]['komponen_nilai_skripsi'] = (string)$params[1];
+                $this->tables['nilai_skripsi'][$id]['skor']                   = (float)$params[2];
+                $this->tables['nilai_skripsi'][$id]['skor_rata']              = (float)$params[3];
+                $this->tables['nilai_skripsi'][$id]['catatan']                = $params[4];
+                $this->tables['nilai_skripsi'][$id]['updated_at']             = $now;
+            }
+            return [[1]];
+        }
+
         if (stripos($norm, 'UPDATE nilai_skripsi SET skor = ?, catatan = ?, deleted_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
             $id = (string)($params[2] ?? '');
             if (isset($this->tables['nilai_skripsi'][$id])) {
@@ -5387,31 +6481,59 @@ class TestMockPDO extends PDO
 
         if (stripos($norm, 'INSERT INTO nilai_skripsi') !== false) {
             $id = (string)$params[0];
-            $this->tables['nilai_skripsi'][$id] = [
-                'id'                    => $id,
-                'penguji_id'            => (string)$params[1],
-                'komponen_penilaian_id' => (string)$params[2],
-                'skor'                  => (float)$params[3],
-                'catatan'               => $params[4],
-                'created_at'            => $now,
-                'updated_at'            => $now,
-                'deleted_at'            => null,
-            ];
+            if (stripos($norm, 'komponen_nilai_skripsi') !== false && count($params) >= 7) {
+                $this->tables['nilai_skripsi'][$id] = [
+                    'id'                     => $id,
+                    'penguji_id'             => (string)$params[1],
+                    'komponen_penilaian_id'  => (string)$params[2],
+                    'catatan'                => $params[3],
+                    'komponen_nilai_skripsi' => (string)$params[4],
+                    'skor'                   => (float)$params[5],
+                    'skor_rata'              => (float)$params[6],
+                    'created_at'             => $now,
+                    'updated_at'             => $now,
+                    'deleted_at'             => null,
+                ];
+            } else {
+                $this->tables['nilai_skripsi'][$id] = [
+                    'id'                    => $id,
+                    'penguji_id'            => (string)$params[1],
+                    'komponen_penilaian_id' => (string)$params[2],
+                    'skor'                  => (float)$params[3],
+                    'catatan'               => $params[4],
+                    'created_at'            => $now,
+                    'updated_at'            => $now,
+                    'deleted_at'            => null,
+                ];
+            }
             return [[1]];
         }
 
         if (stripos($norm, 'UPDATE nilai_skripsi SET deleted_at = CURRENT_TIMESTAMP') !== false) {
-            if (stripos($norm, 'WHERE penguji_id IN ( SELECT id FROM penguji WHERE tugas_akhir_id = ?') !== false) {
+            if (stripos($norm, 'WHERE penguji_id = ? AND id <> ?') !== false) {
+                $pgId   = (string)($params[0] ?? '');
+                $keepId = (string)($params[1] ?? '');
+                foreach ($this->tables['nilai_skripsi'] as $nid => $ns) {
+                    if (($ns['deleted_at'] ?? null) === null && $ns['penguji_id'] === $pgId && $nid !== $keepId) {
+                        $this->tables['nilai_skripsi'][$nid]['deleted_at'] = $now;
+                        $this->tables['nilai_skripsi'][$nid]['updated_at'] = $now;
+                    }
+                }
+                return [[1]];
+            }
+            if (stripos($norm, 'penguji_id IN ( SELECT id FROM penguji WHERE tugas_akhir_id = ?') !== false) {
                 $taId = (string)($params[0] ?? '');
+                $deleted = [];
                 foreach ($this->tables['nilai_skripsi'] as $nid => $ns) {
                     if (($ns['deleted_at'] ?? null) !== null) continue;
                     $pg = $this->tables['penguji'][$ns['penguji_id'] ?? ''] ?? null;
                     if ($pg && ($pg['tugas_akhir_id'] ?? '') === $taId && ($pg['kategori'] ?? '') === 'skripsi') {
                         $this->tables['nilai_skripsi'][$nid]['deleted_at'] = $now;
                         $this->tables['nilai_skripsi'][$nid]['updated_at'] = $now;
+                        $deleted[] = [1];
                     }
                 }
-                return [[1]];
+                return $deleted;
             }
             $pgId   = (string)($params[0] ?? '');
             $compId = isset($params[1]) ? (string)$params[1] : null;
@@ -5425,7 +6547,9 @@ class TestMockPDO extends PDO
         }
 
         // === KONFIRMASI HASIL SKRIPSI MAHASISWA ===
-        if (stripos($norm, 'SELECT id, kelompok_id FROM mahasiswa WHERE id = ? AND deleted_at IS NULL') !== false) {
+        if (stripos($norm, 'SELECT id FROM mahasiswa WHERE id = ? AND deleted_at IS NULL') !== false
+            || stripos($norm, 'SELECT id, kelompok_id FROM mahasiswa WHERE id = ? AND deleted_at IS NULL') !== false
+        ) {
             $m = $this->tables['mahasiswa'][(string)($params[0] ?? '')] ?? null;
             if ($m && ($m['deleted_at'] ?? null) === null) {
                 return [[
@@ -5434,6 +6558,45 @@ class TestMockPDO extends PDO
                 ]];
             }
             return [];
+        }
+
+        if (stripos($norm, 'SELECT ta.id, ta.status, ta.judul, ta.mahasiswa_id, ta.tahun_akademik_id FROM tugas_akhir ta') !== false
+            && stripos($norm, 'ta.mahasiswa_id = ?') !== false
+        ) {
+            $taId  = (string)($params[0] ?? '');
+            $mhsId = (string)($params[1] ?? '');
+            $ta    = $this->tables['tugas_akhir'][$taId] ?? null;
+            if ($ta && ($ta['deleted_at'] ?? null) === null && ($ta['mahasiswa_id'] ?? '') === $mhsId) {
+                return [[
+                    'id'                => $ta['id'],
+                    'status'            => $ta['status'],
+                    'judul'             => $ta['judul'],
+                    'mahasiswa_id'      => $ta['mahasiswa_id'],
+                    'tahun_akademik_id' => $ta['tahun_akademik_id'],
+                ]];
+            }
+            return [];
+        }
+
+        if (stripos($norm, 'SELECT id, status, session_closed, draft_sent_at, draft_decision, final_decision, student_confirmed_at, result_snapshot FROM jadwal WHERE tugas_akhir_id = ?') !== false) {
+            $taId = (string)($params[0] ?? '');
+            $rows = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) !== null || ($j['tugas_akhir_id'] ?? '') !== $taId || ($j['type'] ?? '') !== 'skripsi') continue;
+                if (empty($j['draft_sent_at']) && empty($j['session_closed'])) continue;
+                $rows[] = [
+                    'id'                   => $j['id'],
+                    'status'               => $j['status'] ?? false,
+                    'session_closed'       => $j['session_closed'] ?? null,
+                    'draft_sent_at'        => $j['draft_sent_at'] ?? null,
+                    'draft_decision'       => $j['draft_decision'] ?? null,
+                    'final_decision'       => $j['final_decision'] ?? null,
+                    'student_confirmed_at' => $j['student_confirmed_at'] ?? null,
+                    'result_snapshot'      => $j['result_snapshot'] ?? null,
+                ];
+            }
+            usort($rows, fn($a, $b) => strcmp((string)($b['session_closed'] ?? $b['draft_sent_at'] ?? ''), (string)($a['session_closed'] ?? $a['draft_sent_at'] ?? '')));
+            return array_slice($rows, 0, 1);
         }
 
         if (
@@ -5487,6 +6650,92 @@ class TestMockPDO extends PDO
         }
 
         // === REVISI SKRIPSI (MAHASISWA, DOSEN, ADMIN) ===
+        if ((stripos($norm, 'SELECT ta.id AS tugas_akhir_id, ta.dosen_pembimbing_id, d.nama_lengkap AS pembimbing_nama') !== false
+                || (stripos($norm, 'ta.dosen_pembimbing_id') !== false && stripos($norm, 'd.nama_lengkap AS pembimbing_nama') !== false))
+            && stripos($norm, 'FROM tugas_akhir ta') !== false
+            && stripos($norm, 'ta.sub_judul') === false
+            && stripos($norm, 'LEFT JOIN LATERAL') === false
+        ) {
+            $byIn = stripos($norm, 'WHERE ta.id IN (') !== false;
+            $taSet = $byIn ? array_flip(array_map('strval', $params)) : [(string)($params[0] ?? '') => true];
+            $rows = [];
+            foreach ($this->tables['tugas_akhir'] as $ta) {
+                if (($ta['deleted_at'] ?? null) !== null || !isset($taSet[(string)$ta['id']])) continue;
+                $d = !empty($ta['dosen_pembimbing_id']) ? ($this->tables['dosen'][$ta['dosen_pembimbing_id']] ?? null) : null;
+                $m = $this->tables['mahasiswa'][$ta['mahasiswa_id']] ?? null;
+                $rows[] = [
+                    'id'                        => $ta['id'],
+                    'tugas_akhir_id'            => $ta['id'],
+                    'dosen_pembimbing_id'       => $ta['dosen_pembimbing_id'],
+                    'kelompok_id'               => $m['kelompok_id'] ?? null,
+                    'pembimbing_nama'           => $d['nama_lengkap'] ?? null,
+                    'pembimbing_gelar_depan'    => $d['gelar_depan'] ?? null,
+                    'pembimbing_gelar_belakang' => $d['gelar_belakang'] ?? null,
+                ];
+            }
+            return $rows;
+        }
+
+        if ((stripos($norm, 'SELECT DISTINCT ON (pg.tugas_akhir_id, pg.dosen_id)') !== false
+                || stripos($norm, 'SELECT DISTINCT ON (pg.dosen_id) pg.dosen_id, pg.peran, pg.created_at, d.nama_lengkap') !== false)
+            && stripos($norm, 'FROM penguji pg') !== false
+        ) {
+            $byIn = stripos($norm, 'pg.tugas_akhir_id IN (') !== false;
+            $taSet = $byIn ? array_flip(array_map('strval', $params)) : [(string)($params[0] ?? '') => true];
+            $seen = [];
+            $rows = [];
+            foreach ($this->tables['penguji'] as $pg) {
+                if (($pg['deleted_at'] ?? null) !== null || ($pg['kategori'] ?? '') !== 'skripsi') continue;
+                $tid = (string)($pg['tugas_akhir_id'] ?? '');
+                if (!isset($taSet[$tid])) continue;
+                if (str_contains(strtolower((string)($pg['peran'] ?? '')), 'pembimbing')) continue;
+                $k = $tid . ':' . (string)$pg['dosen_id'];
+                if (isset($seen[$k])) continue;
+                $seen[$k] = true;
+                $d = $this->tables['dosen'][$pg['dosen_id'] ?? ''] ?? null;
+                if (!$d || ($d['deleted_at'] ?? null) !== null) continue;
+                $rows[] = [
+                    'tugas_akhir_id' => $tid,
+                    'dosen_id'       => $pg['dosen_id'],
+                    'peran'          => $pg['peran'] ?? 'Penguji',
+                    'created_at'     => $pg['created_at'] ?? $now,
+                    'nama_lengkap'   => $d['nama_lengkap'] ?? '',
+                    'gelar_depan'    => $d['gelar_depan'] ?? null,
+                    'gelar_belakang' => $d['gelar_belakang'] ?? null,
+                ];
+            }
+            return $rows;
+        }
+
+        if (stripos($norm, 'SELECT tugas_akhir_id, dosen_id, status, approval_status, catatan_penolakan, created_at, updated_at FROM revisi_skripsi WHERE tugas_akhir_id IN (') !== false) {
+            $taSet = array_flip(array_map('strval', $params));
+            $rows = [];
+            foreach ($this->tables['revisi_skripsi'] as $r) {
+                if (isset($taSet[(string)($r['tugas_akhir_id'] ?? '')])) {
+                    $rows[] = array_merge($r, [
+                        'approval_status'   => $r['approval_status'] ?? (!empty($r['status']) ? 'disetujui' : 'menunggu'),
+                        'catatan_penolakan' => $r['catatan_penolakan'] ?? null,
+                        'updated_at'        => $r['updated_at'] ?? $r['created_at'] ?? $now,
+                    ]);
+                }
+            }
+            usort($rows, fn($a, $b) => strcmp((string)($b['created_at'] ?? ''), (string)($a['created_at'] ?? '')));
+            return $rows;
+        }
+
+        if (stripos($norm, 'SELECT id, status, approval_status FROM revisi_skripsi WHERE tugas_akhir_id = ? AND dosen_id = ?') !== false) {
+            $taId = (string)($params[0] ?? '');
+            $dId  = (string)($params[1] ?? '');
+            $rows = [];
+            foreach ($this->tables['revisi_skripsi'] as $r) {
+                if (($r['tugas_akhir_id'] ?? '') === $taId && ($r['dosen_id'] ?? '') === $dId) {
+                    $rows[] = array_merge($r, ['approval_status' => $r['approval_status'] ?? (!empty($r['status']) ? 'disetujui' : 'menunggu')]);
+                }
+            }
+            usort($rows, fn($a, $b) => strcmp((string)($b['created_at'] ?? ''), (string)($a['created_at'] ?? '')));
+            return array_slice($rows, 0, 1);
+        }
+
         if (stripos($norm, 'SELECT r.*, d.nama_lengkap AS pembimbing_nama') !== false && stripos($norm, 'FROM revisi_skripsi r') !== false) {
             $taId = (string)($params[0] ?? '');
             $rows = [];
@@ -5495,13 +6744,15 @@ class TestMockPDO extends PDO
                 $d = $this->tables['dosen'][$r['dosen_id']] ?? null;
                 if (!$d || ($d['deleted_at'] ?? null) !== null) continue;
                 $rows[] = array_merge($r, [
+                    'approval_status'           => $r['approval_status'] ?? (!empty($r['status']) ? 'disetujui' : 'menunggu'),
+                    'catatan_penolakan'         => $r['catatan_penolakan'] ?? null,
                     'pembimbing_nama'           => $d['nama_lengkap'],
                     'pembimbing_gelar_depan'    => $d['gelar_depan'] ?? null,
                     'pembimbing_gelar_belakang' => $d['gelar_belakang'] ?? null,
                 ]);
             }
             usort($rows, fn($a, $b) => strcmp((string)($b['created_at'] ?? ''), (string)($a['created_at'] ?? '')));
-            return array_slice($rows, 0, 1);
+            return $rows;
         }
 
         if (stripos($norm, 'SELECT id, status FROM revisi_skripsi WHERE tugas_akhir_id = ?') !== false) {
@@ -5514,7 +6765,9 @@ class TestMockPDO extends PDO
             return array_slice($rows, 0, 1);
         }
 
-        if (stripos($norm, 'SELECT r.id, r.tugas_akhir_id, r.status, ta.status AS status_ta FROM revisi_skripsi r') !== false) {
+        if ((stripos($norm, 'SELECT r.id, r.tugas_akhir_id, r.status, r.approval_status, ta.status AS status_ta FROM revisi_skripsi r') !== false
+                || stripos($norm, 'SELECT r.id, r.tugas_akhir_id, r.status, ta.status AS status_ta FROM revisi_skripsi r') !== false)
+        ) {
             $revId   = (string)($params[0] ?? '');
             $dosenId = (string)($params[1] ?? '');
             $r = $this->tables['revisi_skripsi'][$revId] ?? null;
@@ -5522,10 +6775,11 @@ class TestMockPDO extends PDO
                 $ta = $this->tables['tugas_akhir'][$r['tugas_akhir_id']] ?? null;
                 if ($ta) {
                     return [[
-                        'id'             => $r['id'],
-                        'tugas_akhir_id' => $r['tugas_akhir_id'],
-                        'status'         => $r['status'],
-                        'status_ta'      => $ta['status'],
+                        'id'              => $r['id'],
+                        'tugas_akhir_id'  => $r['tugas_akhir_id'],
+                        'status'          => $r['status'],
+                        'approval_status' => $r['approval_status'] ?? (!empty($r['status']) ? 'disetujui' : 'menunggu'),
+                        'status_ta'       => $ta['status'],
                     ]];
                 }
             }
@@ -5551,8 +6805,12 @@ class TestMockPDO extends PDO
                 $p   = $this->tables['prodi'][$m['prodi_id'] ?? ''] ?? null;
                 $tak = $this->tables['tahun_akademik'][$ta['tahun_akademik_id']] ?? [];
 
-                if (stripos($norm, 'AND r.status = TRUE') !== false && empty($r['status'])) continue;
-                if (stripos($norm, 'AND r.status = FALSE') !== false && !empty($r['status'])) continue;
+                $appStatus = $r['approval_status'] ?? (!empty($r['status']) ? 'disetujui' : 'menunggu');
+                if ((stripos($norm, "r.approval_status = 'disetujui'") !== false || stripos($norm, 'AND r.status = TRUE') !== false)
+                    && $appStatus !== 'disetujui' && empty($r['status'])
+                ) continue;
+                if (stripos($norm, "r.approval_status = 'ditolak'") !== false && $appStatus !== 'ditolak') continue;
+                if (stripos($norm, 'AND r.status = FALSE') !== false && stripos($norm, 'disetujui') === false && stripos($norm, 'ditolak') === false && !empty($r['status'])) continue;
 
                 $pIdx = $isDosenList ? 1 : 0;
                 if (stripos($norm, 'm.nama_lengkap ILIKE ?') !== false) {
@@ -5569,10 +6827,14 @@ class TestMockPDO extends PDO
                 $rows[] = array_merge($r, [
                     'revisi_id'               => $r['id'],
                     'revisi_status'           => $r['status'],
+                    'approval_status'         => $appStatus,
+                    'catatan_penolakan'       => $r['catatan_penolakan'] ?? null,
                     'catatan_mahasiswa'       => $r['catatan'],
                     'tanggal_pengajuan'       => $r['created_at'],
+                    'tanggal_update'          => $r['updated_at'] ?? $r['created_at'],
                     'judul_skripsi'           => $ta['judul'],
                     'status_ta'               => $ta['status'],
+                    'dosen_pembimbing_id'     => $ta['dosen_pembimbing_id'] ?? null,
                     'mahasiswa_id'            => $m['id'],
                     'nama_mahasiswa'          => $m['nama_lengkap'],
                     'nim'                     => $m['nim'],
@@ -5619,27 +6881,87 @@ class TestMockPDO extends PDO
             $id = (string)$params[0];
             if (count($params) === 4) {
                 $this->tables['revisi_skripsi'][$id] = [
-                    'id'             => $id,
-                    'dosen_id'       => (string)$params[1],
-                    'tugas_akhir_id' => (string)$params[2],
-                    'status'         => false,
-                    'catatan'        => $params[3],
-                    'deadline'       => date('Y-m-d H:i:s', strtotime('+14 days')),
-                    'created_at'     => $now,
+                    'id'                => $id,
+                    'dosen_id'          => (string)$params[1],
+                    'tugas_akhir_id'    => (string)$params[2],
+                    'status'            => false,
+                    'approval_status'   => 'menunggu',
+                    'catatan_penolakan' => null,
+                    'catatan'           => $params[3],
+                    'deadline'          => date('Y-m-d H:i:s', strtotime('+14 days')),
+                    'created_at'        => $now,
+                    'updated_at'        => $now,
+                ];
+            } elseif (count($params) === 5) {
+                $st = in_array($params[3], [true, 1, '1', 'true', 'TRUE'], true);
+                $this->tables['revisi_skripsi'][$id] = [
+                    'id'                => $id,
+                    'dosen_id'          => (string)$params[1],
+                    'tugas_akhir_id'    => (string)$params[2],
+                    'status'            => $st,
+                    'approval_status'   => $st ? 'disetujui' : 'menunggu',
+                    'catatan_penolakan' => null,
+                    'catatan'           => $params[4],
+                    'deadline'          => date('Y-m-d H:i:s', strtotime('+14 days')),
+                    'created_at'        => $now,
+                    'updated_at'        => $now,
                 ];
             } else {
                 $st = in_array($params[3], [true, 1, '1', 'true', 'TRUE'], true);
                 $this->tables['revisi_skripsi'][$id] = [
-                    'id'             => $id,
-                    'dosen_id'       => (string)$params[1],
-                    'tugas_akhir_id' => (string)$params[2],
-                    'status'         => $st,
-                    'catatan'        => $params[4],
-                    'deadline'       => (string)$params[5],
-                    'created_at'     => $now,
+                    'id'                => $id,
+                    'dosen_id'          => (string)$params[1],
+                    'tugas_akhir_id'    => (string)$params[2],
+                    'status'            => $st,
+                    'approval_status'   => $st ? 'disetujui' : 'menunggu',
+                    'catatan_penolakan' => null,
+                    'catatan'           => $params[4],
+                    'deadline'          => (string)$params[5],
+                    'created_at'        => $now,
+                    'updated_at'        => $now,
                 ];
             }
             return [[1]];
+        }
+
+        if (stripos($norm, "UPDATE revisi_skripsi SET catatan = ?, approval_status = 'menunggu', catatan_penolakan = NULL") !== false) {
+            $id = (string)($params[1] ?? '');
+            if (isset($this->tables['revisi_skripsi'][$id])) {
+                $this->tables['revisi_skripsi'][$id]['catatan']           = (string)$params[0];
+                $this->tables['revisi_skripsi'][$id]['status']            = false;
+                $this->tables['revisi_skripsi'][$id]['approval_status']   = 'menunggu';
+                $this->tables['revisi_skripsi'][$id]['catatan_penolakan'] = null;
+                $this->tables['revisi_skripsi'][$id]['created_at']        = $now;
+                $this->tables['revisi_skripsi'][$id]['updated_at']        = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, "UPDATE revisi_skripsi SET status = TRUE, approval_status = 'disetujui'") !== false) {
+            $id = (string)($params[0] ?? '');
+            $dId = isset($params[1]) ? (string)$params[1] : null;
+            if (isset($this->tables['revisi_skripsi'][$id]) && ($dId === null || $this->tables['revisi_skripsi'][$id]['dosen_id'] === $dId)) {
+                $this->tables['revisi_skripsi'][$id]['status']            = true;
+                $this->tables['revisi_skripsi'][$id]['approval_status']   = 'disetujui';
+                $this->tables['revisi_skripsi'][$id]['catatan_penolakan'] = null;
+                $this->tables['revisi_skripsi'][$id]['updated_at']        = $now;
+                return [[1]];
+            }
+            return [];
+        }
+
+        if (stripos($norm, "UPDATE revisi_skripsi SET status = FALSE, approval_status = 'ditolak', catatan_penolakan = ?") !== false) {
+            $note = (string)($params[0] ?? '');
+            $id   = (string)($params[1] ?? '');
+            $dId  = isset($params[2]) ? (string)$params[2] : null;
+            if (isset($this->tables['revisi_skripsi'][$id]) && ($dId === null || $this->tables['revisi_skripsi'][$id]['dosen_id'] === $dId)) {
+                $this->tables['revisi_skripsi'][$id]['status']            = false;
+                $this->tables['revisi_skripsi'][$id]['approval_status']   = 'ditolak';
+                $this->tables['revisi_skripsi'][$id]['catatan_penolakan'] = $note;
+                $this->tables['revisi_skripsi'][$id]['updated_at']        = $now;
+                return [[1]];
+            }
+            return [];
         }
 
         if (stripos($norm, 'UPDATE revisi_skripsi SET catatan = ?, status = FALSE, created_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
@@ -5668,6 +6990,17 @@ class TestMockPDO extends PDO
             return [[1]];
         }
 
+        if (stripos($norm, 'UPDATE revisi_skripsi SET status = ?, catatan = ? WHERE id = ?') !== false) {
+            $id = (string)($params[2] ?? '');
+            if (isset($this->tables['revisi_skripsi'][$id])) {
+                $st = in_array($params[0], [true, 1, '1', 'true', 'TRUE'], true);
+                $this->tables['revisi_skripsi'][$id]['status']          = $st;
+                $this->tables['revisi_skripsi'][$id]['approval_status'] = $st ? 'disetujui' : 'menunggu';
+                $this->tables['revisi_skripsi'][$id]['catatan']         = $params[1];
+            }
+            return [[1]];
+        }
+
         if (stripos($norm, 'UPDATE revisi_skripsi SET status = ?, catatan = ?, deadline = ? WHERE id = ?') !== false) {
             $id = (string)($params[3] ?? '');
             if (isset($this->tables['revisi_skripsi'][$id])) {
@@ -5682,6 +7015,17 @@ class TestMockPDO extends PDO
             $id = (string)($params[0] ?? '');
             unset($this->tables['revisi_skripsi'][$id]);
             return [[1]];
+        }
+
+        if (stripos($norm, "UPDATE tugas_akhir SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL AND status = 'revisi_skripsi'") !== false) {
+            $newSt = (string)($params[0] ?? 'lulus');
+            $id    = (string)($params[1] ?? '');
+            if (isset($this->tables['tugas_akhir'][$id]) && ($this->tables['tugas_akhir'][$id]['status'] ?? '') === 'revisi_skripsi') {
+                $this->tables['tugas_akhir'][$id]['status']     = $newSt;
+                $this->tables['tugas_akhir'][$id]['updated_at'] = $now;
+                return [[1]];
+            }
+            return [];
         }
 
         if (stripos($norm, "UPDATE tugas_akhir SET status = 'lulus', updated_at = CURRENT_TIMESTAMP WHERE id = ?") !== false) {
@@ -5700,6 +7044,512 @@ class TestMockPDO extends PDO
                 $this->tables['tugas_akhir'][$id]['updated_at'] = $now;
             }
             return [[1]];
+        }
+
+        // === PHASE 3 MODULES: LOGIN RATE LIMIT, LOG TUGAS AKHIR, VERIFIKASI BERKAS, MAHASISWA BIMBINGAN, HASIL PENILAIAN ===
+        if (stripos($norm, "SELECT MAX(created_at) FROM audit_trail WHERE table_name = 'users' AND action = 'LOGIN'") !== false) {
+            $winSec = max(1, (int)($params[0] ?? 300));
+            $ip = (string)($params[1] ?? '');
+            $hasPair = stripos($norm, "new_data->>'email'") !== false;
+            $email = $hasPair ? strtolower((string)($params[2] ?? '')) : null;
+            $cutoffTs = time() - $winSec;
+            $maxTs = null;
+            foreach ($this->tables['audit_trail'] as $a) {
+                if (($a['table_name'] ?? '') !== 'users' || ($a['action'] ?? '') !== 'LOGIN' || ($a['status'] ?? '') !== 'success') continue;
+                if ((string)($a['ip_address'] ?? '') !== $ip) continue;
+                if ($email !== null) {
+                    $nd = is_string($a['new_data'] ?? null) ? (json_decode($a['new_data'], true) ?: []) : (array)($a['new_data'] ?? []);
+                    if (strtolower((string)($nd['email'] ?? '')) !== $email) continue;
+                }
+                $ts = strtotime((string)($a['created_at'] ?? '')) ?: 0;
+                if ($ts < $cutoffTs) continue;
+                if ($maxTs === null || (string)$a['created_at'] > $maxTs) {
+                    $maxTs = (string)$a['created_at'];
+                }
+            }
+            return $maxTs !== null ? [[$maxTs]] : [];
+        }
+
+        if (stripos($norm, 'SELECT COUNT(*) AS fail_count, EXTRACT(EPOCH FROM') !== false && stripos($norm, 'FROM audit_trail') !== false) {
+            $winSec = max(1, (int)($params[0] ?? 300));
+            $ip = (string)($params[1] ?? '');
+            $hasPair = stripos($norm, "new_data->>'email'") !== false;
+            $email = $hasPair ? strtolower((string)($params[2] ?? '')) : null;
+            $hasSince = stripos($norm, 'AND created_at > ?') !== false;
+            $sinceStr = $hasSince ? (string)end($params) : null;
+            $cutoffTs = time() - $winSec;
+            $count = 0;
+            $latestTs = 0;
+            foreach ($this->tables['audit_trail'] as $a) {
+                if (($a['table_name'] ?? '') !== 'users' || ($a['action'] ?? '') !== 'LOGIN_FAILED' || ($a['status'] ?? '') !== 'failed') continue;
+                if ((string)($a['ip_address'] ?? '') !== $ip) continue;
+                $nd = is_string($a['new_data'] ?? null) ? (json_decode($a['new_data'], true) ?: []) : (array)($a['new_data'] ?? []);
+                if (strtolower((string)($nd['reason'] ?? '')) === 'rate_limited') continue;
+                if ($email !== null && strtolower((string)($nd['email'] ?? '')) !== $email) continue;
+                $cStr = (string)($a['created_at'] ?? '');
+                $ts = strtotime($cStr) ?: 0;
+                if ($ts < $cutoffTs) continue;
+                if ($sinceStr !== null && $cStr <= $sinceStr) continue;
+                $count++;
+                if ($ts > $latestTs) $latestTs = $ts;
+            }
+            $elapsed = $count > 0 ? max(0, time() - $latestTs) : 0;
+            return [['fail_count' => $count, 'elapsed_sec' => $elapsed]];
+        }
+
+        if (stripos($norm, 'SELECT u.id, u.email, COALESCE(m.nama_lengkap, d.nama_lengkap, a.nama_lengkap, u.email) AS nama_lengkap FROM users u') !== false) {
+            $idSet = array_flip(array_map('strval', $params));
+            $rows = [];
+            foreach ($this->tables['users'] as $u) {
+                if (($u['deleted_at'] ?? null) !== null || empty($u['is_active']) || !isset($idSet[(string)$u['id']])) continue;
+                $nama = $u['email'];
+                foreach ($this->tables['mahasiswa'] as $m) {
+                    if (($m['deleted_at'] ?? null) === null && ($m['user_id'] ?? '') === $u['id']) { $nama = $m['nama_lengkap']; break; }
+                }
+                foreach ($this->tables['dosen'] as $d) {
+                    if (($d['deleted_at'] ?? null) === null && ($d['user_id'] ?? '') === $u['id']) { $nama = $d['nama_lengkap']; break; }
+                }
+                foreach ($this->tables['admin'] as $a) {
+                    if (($a['deleted_at'] ?? null) === null && ($a['user_id'] ?? '') === $u['id']) { $nama = $a['nama_lengkap']; break; }
+                }
+                $rows[] = ['id' => $u['id'], 'email' => $u['email'], 'nama_lengkap' => $nama];
+            }
+            return $rows;
+        }
+
+        if (stripos($norm, 'SELECT judul FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL') !== false) {
+            $ta = $this->tables['tugas_akhir'][(string)($params[0] ?? '')] ?? null;
+            return ($ta && ($ta['deleted_at'] ?? null) === null) ? [[$ta['judul'] ?? '']] : [];
+        }
+
+        if (stripos($norm, 'SELECT id FROM log_tugas_akhir WHERE id IN (') !== false) {
+            $idSet = array_flip(array_map('strval', $params));
+            $rows = [];
+            foreach ($this->tables['log_tugas_akhir'] as $lt) {
+                if (isset($idSet[(string)($lt['id'] ?? '')])) {
+                    $rows[] = [$lt['id']];
+                }
+            }
+            return $rows;
+        }
+
+        if (stripos($norm, 'm.sertifikat IS NOT NULL') !== false && stripos($norm, 'FROM mahasiswa m JOIN users u') !== false) {
+            $isSummary = stripos($norm, 'SELECT m.sertifikat AS sertifikat_raw FROM mahasiswa m') !== false;
+            $isCount   = stripos($norm, 'SELECT COUNT(*) FROM mahasiswa m') !== false;
+            $search = null;
+            $limit = 10;
+            $offset = 0;
+            if (!$isSummary) {
+                $hasSearch = stripos($norm, 'm.nama_lengkap ILIKE ?') !== false;
+                $idx = 0;
+                if ($hasSearch) {
+                    $search = strtolower(trim((string)($params[0] ?? ''), '%'));
+                    $idx = 4;
+                }
+                if (!$isCount && isset($params[$idx])) {
+                    $limit = max(1, (int)$params[$idx]);
+                    $offset = max(0, (int)($params[$idx + 1] ?? 0));
+                }
+            }
+            $stFilter = '';
+            if (stripos($norm, "LOWER(elem->>'status'), 'menunggu') = 'valid'") !== false && stripos($norm, 'NOT EXISTS') === false) {
+                $stFilter = 'valid';
+            } elseif (stripos($norm, "LOWER(elem->>'status'), 'menunggu') = 'menunggu'") !== false) {
+                $stFilter = 'menunggu';
+            } elseif (stripos($norm, "IN ('valid', 'menunggu')") !== false) {
+                $stFilter = 'tidak_valid';
+            }
+
+            $rows = [];
+            foreach ($this->tables['mahasiswa'] as $m) {
+                if (($m['deleted_at'] ?? null) !== null) continue;
+                $u = $this->tables['users'][$m['user_id'] ?? ''] ?? null;
+                if (!$u || ($u['deleted_at'] ?? null) !== null) continue;
+                $certs = is_string($m['sertifikat'] ?? null) ? json_decode($m['sertifikat'], true) : (is_array($m['sertifikat'] ?? null) ? $m['sertifikat'] : []);
+                if (!is_array($certs) || empty($certs)) continue;
+
+                $p = $this->tables['prodi'][$m['prodi_id'] ?? ''] ?? null;
+                if ($search !== null && $search !== '') {
+                    $hay = strtolower(($m['nama_lengkap'] ?? '') . ' ' . ($m['nim'] ?? '') . ' ' . ($u['email'] ?? '') . ' ' . ($p['nama_prodi'] ?? ''));
+                    if (!str_contains($hay, $search)) continue;
+                }
+
+                if ($stFilter !== '') {
+                    $statuses = array_map(static fn($c) => strtolower((string)($c['status'] ?? 'menunggu')), array_filter($certs, 'is_array'));
+                    $hasValid = in_array('valid', $statuses, true);
+                    $hasPending = in_array('menunggu', $statuses, true);
+                    if ($stFilter === 'valid' && !$hasValid) continue;
+                    if ($stFilter === 'menunggu' && ($hasValid || !$hasPending)) continue;
+                    if ($stFilter === 'tidak_valid' && ($hasValid || $hasPending)) continue;
+                }
+
+                if ($isSummary) {
+                    $rows[] = ['sertifikat_raw' => is_string($m['sertifikat']) ? $m['sertifikat'] : json_encode($certs)];
+                } else {
+                    $rows[] = [
+                        'id'             => $m['id'],
+                        'nim'            => $m['nim'] ?? '',
+                        'nama_lengkap'   => $m['nama_lengkap'] ?? '',
+                        'sertifikat_raw' => is_string($m['sertifikat']) ? $m['sertifikat'] : json_encode($certs),
+                        'updated_at'     => $m['updated_at'] ?? $m['created_at'] ?? $now,
+                        'email'          => $u['email'] ?? '',
+                        'is_active'      => $u['is_active'] ?? true,
+                        'nama_prodi'     => $p['nama_prodi'] ?? null,
+                    ];
+                }
+            }
+            if ($isCount) return [[count($rows)]];
+            if ($isSummary) return $rows;
+            usort($rows, fn($a, $b) => strcmp((string)$b['updated_at'], (string)$a['updated_at']) ?: strcmp((string)$a['nama_lengkap'], (string)$b['nama_lengkap']));
+            return array_slice($rows, $offset, $limit);
+        }
+
+        if (stripos($norm, 'SELECT m.id, m.user_id, m.nim, m.nama_lengkap, m.sertifikat AS sertifikat_raw') !== false && stripos($norm, 'WHERE m.id = ?') !== false) {
+            $m = $this->tables['mahasiswa'][(string)($params[0] ?? '')] ?? null;
+            if (!$m || ($m['deleted_at'] ?? null) !== null) return [];
+            $u = $this->tables['users'][$m['user_id'] ?? ''] ?? null;
+            if (!$u || ($u['deleted_at'] ?? null) !== null) return [];
+            $p = $this->tables['prodi'][$m['prodi_id'] ?? ''] ?? null;
+            return [[
+                'id'             => $m['id'],
+                'user_id'        => $m['user_id'],
+                'nim'            => $m['nim'] ?? '',
+                'nama_lengkap'   => $m['nama_lengkap'] ?? '',
+                'sertifikat_raw' => is_string($m['sertifikat'] ?? null) ? $m['sertifikat'] : (is_array($m['sertifikat'] ?? null) ? json_encode($m['sertifikat']) : null),
+                'updated_at'     => $m['updated_at'] ?? $m['created_at'] ?? $now,
+                'email'          => $u['email'] ?? '',
+                'is_active'      => $u['is_active'] ?? true,
+                'nama_prodi'     => $p['nama_prodi'] ?? null,
+                'kode_prodi'     => $p['kode_prodi'] ?? null,
+                'jenjang'        => $p['jenjang'] ?? null,
+            ]];
+        }
+
+        if (stripos($norm, 'AS cert_count FROM mahasiswa m JOIN users u') !== false) {
+            $rows = [];
+            foreach ($this->tables['mahasiswa'] as $m) {
+                if (($m['deleted_at'] ?? null) !== null) continue;
+                $u = $this->tables['users'][$m['user_id'] ?? ''] ?? null;
+                if (!$u || ($u['deleted_at'] ?? null) !== null || empty($u['is_active'])) continue;
+                $certs = is_string($m['sertifikat'] ?? null) ? json_decode($m['sertifikat'], true) : (is_array($m['sertifikat'] ?? null) ? $m['sertifikat'] : []);
+                $p = $this->tables['prodi'][$m['prodi_id'] ?? ''] ?? null;
+                $rows[] = [
+                    'id'           => $m['id'],
+                    'nim'          => $m['nim'] ?? '',
+                    'nama_lengkap' => $m['nama_lengkap'] ?? '',
+                    'nama_prodi'   => $p['nama_prodi'] ?? null,
+                    'cert_count'   => is_array($certs) ? count($certs) : 0,
+                ];
+            }
+            return $rows;
+        }
+
+        if (stripos($norm, 'SELECT ta.id AS tugas_akhir_id, ta.judul, ta.sub_judul, ta.type AS topik_type, ta.status AS status_ta') !== false) {
+            $dosenId = (string)($params[0] ?? '');
+            $idx = 1;
+            $search = null;
+            if (stripos($norm, 'm.nama_lengkap ILIKE ?') !== false) {
+                $search = strtolower(trim((string)($params[$idx] ?? ''), '%'));
+                $idx += 3;
+            }
+            $statusFilter = stripos($norm, 'AND ta.status::text = ?') !== false ? (string)($params[$idx] ?? '') : '';
+
+            $rows = [];
+            foreach ($this->tables['tugas_akhir'] as $ta) {
+                if (($ta['deleted_at'] ?? null) !== null || ($ta['dosen_pembimbing_id'] ?? '') !== $dosenId) continue;
+                if ($statusFilter !== '' && ($ta['status'] ?? '') !== $statusFilter) continue;
+                $m = $this->tables['mahasiswa'][$ta['mahasiswa_id'] ?? ''] ?? null;
+                if (!$m || ($m['deleted_at'] ?? null) !== null) continue;
+                $u = $this->tables['users'][$m['user_id'] ?? ''] ?? null;
+                if ($u && ($u['deleted_at'] ?? null) !== null) $u = null;
+                if ($search !== null && $search !== '') {
+                    $hay = strtolower(($m['nama_lengkap'] ?? '') . ' ' . ($m['nim'] ?? '') . ' ' . ($ta['judul'] ?? ''));
+                    if (!str_contains($hay, $search)) continue;
+                }
+                $p = $this->tables['prodi'][$m['prodi_id'] ?? ''] ?? null;
+                $tak = $this->tables['tahun_akademik'][$ta['tahun_akademik_id'] ?? ''] ?? [];
+                $semCount = 0;
+                $skrCount = 0;
+                foreach ($this->tables['bimbingan'] as $b) {
+                    if (($b['deleted_at'] ?? null) === null && ($b['tugas_akhir_id'] ?? '') === $ta['id'] && ($b['status'] ?? '') === 'diterima') {
+                        if (($b['tipe'] ?? '') === 'sempro') $semCount++;
+                        if (($b['tipe'] ?? '') === 'skripsi') $skrCount++;
+                    }
+                }
+                $rows[] = [
+                    'tugas_akhir_id'          => $ta['id'],
+                    'judul'                   => $ta['judul'],
+                    'sub_judul'               => $ta['sub_judul'] ?? '',
+                    'topik_type'              => $ta['type'] ?? 'mandiri',
+                    'status_ta'               => $ta['status'],
+                    'kelompok_id'             => $m['kelompok_id'] ?? null,
+                    'created_at'              => $ta['created_at'] ?? $now,
+                    'mahasiswa_id'            => $m['id'],
+                    'nama_lengkap'            => $m['nama_lengkap'],
+                    'nim'                     => $m['nim'],
+                    'email'                   => $u['email'] ?? null,
+                    'nama_prodi'              => $p['nama_prodi'] ?? null,
+                    'tahun_akademik'          => $tak['tahun'] ?? null,
+                    'tahun_semester'          => $tak['semester'] ?? null,
+                    'min_sempro_bimbingan'    => 3,
+                    'sempro_bimbingan_count'  => $semCount,
+                    'skripsi_bimbingan_count' => $skrCount,
+                ];
+            }
+            usort($rows, fn($a, $b) => strcmp((string)$b['created_at'], (string)$a['created_at']) ?: strcmp((string)$a['nama_lengkap'], (string)$b['nama_lengkap']));
+            return $rows;
+        }
+
+        // HasilPenilaianSempro / HasilPenilaianSkripsi (Admin & Dosen)
+        if (stripos($norm, 'SELECT ta.id AS tugas_akhir_id, ta.judul, ta.status AS status_ta, ta.tahun_akademik_id, m.nama_lengkap AS mahasiswa_nama') !== false) {
+            $isDosen  = stripos($norm, 'AS is_pembimbing') !== false;
+            $kat      = stripos($norm, "j1.type = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $nsTable  = $kat === 'skripsi' ? 'nilai_skripsi' : 'nilai_sempro';
+            $dosenId  = $isDosen ? (string)($params[0] ?? '') : null;
+            $hasSearch = stripos($norm, 'm.nama_lengkap ILIKE ?') !== false;
+            $search   = $hasSearch ? strtolower(trim((string)($params[$isDosen ? 5 : 0] ?? ''), '%')) : '';
+
+            $rows = [];
+            foreach ($this->tables['tugas_akhir'] as $ta) {
+                if (($ta['deleted_at'] ?? null) !== null) continue;
+                $m = $this->tables['mahasiswa'][$ta['mahasiswa_id'] ?? ''] ?? null;
+                if (!$m || ($m['deleted_at'] ?? null) !== null) continue;
+                $p = $this->tables['prodi'][$m['prodi_id'] ?? ''] ?? null;
+                $d = !empty($ta['dosen_pembimbing_id']) ? ($this->tables['dosen'][$ta['dosen_pembimbing_id']] ?? null) : null;
+                $tak = $this->tables['tahun_akademik'][$ta['tahun_akademik_id'] ?? ''] ?? [];
+
+                $jRow = null;
+                foreach ($this->tables['jadwal'] as $j) {
+                    if (($j['deleted_at'] ?? null) === null && ($j['tugas_akhir_id'] ?? '') === $ta['id'] && ($j['type'] ?? '') === $kat) {
+                        $jRow = $j;
+                        break;
+                    }
+                }
+
+                $pgIds = [];
+                $peranMe = null;
+                foreach ($this->tables['penguji'] as $pg) {
+                    if (($pg['deleted_at'] ?? null) === null && ($pg['tugas_akhir_id'] ?? '') === $ta['id'] && ($pg['kategori'] ?? '') === $kat) {
+                        $pgIds[$pg['id']] = true;
+                        if ($isDosen && ($pg['dosen_id'] ?? '') === $dosenId) {
+                            $peranMe = $pg['peran'];
+                        }
+                    }
+                }
+
+                $totalNilai = 0.0;
+                $jumlahNilai = 0;
+                $catatanLast = null;
+                foreach ($this->tables[$nsTable] as $ns) {
+                    if (($ns['deleted_at'] ?? null) === null && isset($pgIds[$ns['penguji_id'] ?? ''])) {
+                        $totalNilai += (float)($ns['skor'] ?? 0);
+                        $jumlahNilai++;
+                        if (!empty(trim((string)($ns['catatan'] ?? '')))) {
+                            $catatanLast = (string)$ns['catatan'];
+                        }
+                    }
+                }
+
+                if ($isDosen) {
+                    $isPemb = ($ta['dosen_pembimbing_id'] ?? '') === $dosenId;
+                    if (!$isPemb && $peranMe === null) continue;
+                }
+
+                $activeStatuses = ['seminar_proposal', 'revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus'];
+                if ($jumlahNilai === 0 && $jRow === null && !in_array((string)$ta['status'], $activeStatuses, true)) {
+                    continue;
+                }
+
+                if ($search !== '' && !str_contains(strtolower(($m['nama_lengkap'] ?? '') . ' ' . ($m['nim'] ?? '') . ' ' . ($ta['judul'] ?? '')), $search)) {
+                    continue;
+                }
+
+                $rows[] = [
+                    'tugas_akhir_id'            => $ta['id'],
+                    'judul'                     => $ta['judul'],
+                    'status_ta'                 => $ta['status'],
+                    'tahun_akademik_id'         => $ta['tahun_akademik_id'],
+                    'mahasiswa_nama'            => $m['nama_lengkap'],
+                    'nim'                       => $m['nim'],
+                    'nama_prodi'                => $p['nama_prodi'] ?? null,
+                    'pembimbing_nama'           => $d['nama_lengkap'] ?? null,
+                    'pembimbing_gelar_depan'    => $d['gelar_depan'] ?? null,
+                    'pembimbing_gelar_belakang' => $d['gelar_belakang'] ?? null,
+                    'tahun_akademik_tahun'      => $tak['tahun'] ?? null,
+                    'tahun_akademik_semester'   => $tak['semester'] ?? null,
+                    'min_sempro'                => $tak['min_sempro'] ?? null,
+                    'min_skripsi'               => $tak['min_skripsi'] ?? null,
+                    'tanggal_sidang'            => $jRow['tanggal'] ?? null,
+                    'waktu_mulai'               => $jRow['waktu_mulai'] ?? null,
+                    'waktu_selesai'             => $jRow['waktu_selesai'] ?? null,
+                    'total_nilai'               => $totalNilai,
+                    'jumlah_nilai'              => $jumlahNilai,
+                    'catatan_terakhir'          => $catatanLast,
+                    'is_pembimbing'             => $isDosen ? (($ta['dosen_pembimbing_id'] ?? '') === $dosenId) : false,
+                    'peran_penguji'             => $peranMe,
+                ];
+            }
+            return $rows;
+        }
+
+        if (stripos($norm, 'SELECT ta.id AS tugas_akhir_id, ta.judul, m.nama_lengkap AS mahasiswa_nama, m.nim FROM tugas_akhir ta') !== false) {
+            $kat = stripos($norm, "pg.kategori = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $nsTable = $kat === 'skripsi' ? 'nilai_skripsi' : 'nilai_sempro';
+            $rows = [];
+            foreach ($this->tables['tugas_akhir'] as $ta) {
+                if (($ta['deleted_at'] ?? null) !== null) continue;
+                $m = $this->tables['mahasiswa'][$ta['mahasiswa_id'] ?? ''] ?? null;
+                if (!$m || ($m['deleted_at'] ?? null) !== null) continue;
+                $pgIds = [];
+                foreach ($this->tables['penguji'] as $pg) {
+                    if (($pg['deleted_at'] ?? null) === null && ($pg['tugas_akhir_id'] ?? '') === $ta['id'] && ($pg['kategori'] ?? '') === $kat) {
+                        $pgIds[$pg['id']] = true;
+                    }
+                }
+                if (empty($pgIds)) continue;
+                $hasScore = false;
+                foreach ($this->tables[$nsTable] as $ns) {
+                    if (($ns['deleted_at'] ?? null) === null && isset($pgIds[$ns['penguji_id'] ?? ''])) { $hasScore = true; break; }
+                }
+                if ($hasScore) continue;
+                $rows[] = [
+                    'tugas_akhir_id' => $ta['id'],
+                    'judul'          => $ta['judul'],
+                    'mahasiswa_nama' => $m['nama_lengkap'],
+                    'nim'            => $m['nim'],
+                ];
+            }
+            return $rows;
+        }
+
+        if (stripos($norm, 'SELECT ta.id AS tugas_akhir_id, ta.judul, ta.sub_judul, ta.status AS status_ta') !== false) {
+            $taId = (string)($params[0] ?? '');
+            $ta = $this->tables['tugas_akhir'][$taId] ?? null;
+            if (!$ta || ($ta['deleted_at'] ?? null) !== null) return [];
+            $m = $this->tables['mahasiswa'][$ta['mahasiswa_id'] ?? ''] ?? null;
+            if (!$m || ($m['deleted_at'] ?? null) !== null) return [];
+            $kat = stripos($norm, "j1.type = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $p = $this->tables['prodi'][$m['prodi_id'] ?? ''] ?? null;
+            $d = !empty($ta['dosen_pembimbing_id']) ? ($this->tables['dosen'][$ta['dosen_pembimbing_id']] ?? null) : null;
+            $tak = $this->tables['tahun_akademik'][$ta['tahun_akademik_id'] ?? ''] ?? [];
+            $jRow = null;
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) === null && ($j['tugas_akhir_id'] ?? '') === $ta['id'] && ($j['type'] ?? '') === $kat) {
+                    $jRow = $j;
+                    break;
+                }
+            }
+            $loc = ($jRow && !empty($jRow['lokasi_id'])) ? ($this->tables['lokasi'][$jRow['lokasi_id']] ?? null) : null;
+            return [[
+                'tugas_akhir_id'            => $ta['id'],
+                'judul'                     => $ta['judul'],
+                'sub_judul'                 => $ta['sub_judul'] ?? '',
+                'status_ta'                 => $ta['status'],
+                'tahun_akademik_id'         => $ta['tahun_akademik_id'],
+                'mahasiswa_nama'            => $m['nama_lengkap'],
+                'nim'                       => $m['nim'],
+                'nama_prodi'                => $p['nama_prodi'] ?? null,
+                'pembimbing_nama'           => $d['nama_lengkap'] ?? null,
+                'pembimbing_gelar_depan'    => $d['gelar_depan'] ?? null,
+                'pembimbing_gelar_belakang' => $d['gelar_belakang'] ?? null,
+                'tahun_akademik_tahun'      => $tak['tahun'] ?? null,
+                'tahun_akademik_semester'   => $tak['semester'] ?? null,
+                'min_sempro'                => $tak['min_sempro'] ?? null,
+                'min_skripsi'               => $tak['min_skripsi'] ?? null,
+                'tanggal_sidang'            => $jRow['tanggal'] ?? null,
+                'waktu_mulai'               => $jRow['waktu_mulai'] ?? null,
+                'waktu_selesai'             => $jRow['waktu_selesai'] ?? null,
+                'gedung'                    => $loc['gedung'] ?? null,
+                'ruangan'                   => $loc['ruangan'] ?? null,
+            ]];
+        }
+
+        if (stripos($norm, 'SELECT kp.id, kp.nama, kp.parameter_uji, kp.bobot, kp.max_nilai, r.nama AS rubrik_nama FROM rubrik r JOIN komponen_penilaian kp') !== false) {
+            $tahunId = (string)($params[0] ?? '');
+            $tipe = stripos($norm, "r.tipe = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $rows = [];
+            foreach ($this->tables['rubrik'] as $r) {
+                if (($r['deleted_at'] ?? null) !== null || ($r['tahun_akademik_id'] ?? '') !== $tahunId || ($r['tipe'] ?? '') !== $tipe) continue;
+                foreach ($this->tables['komponen_penilaian'] as $kp) {
+                    if (($kp['deleted_at'] ?? null) === null && ($kp['rubrik_id'] ?? '') === $r['id']) {
+                        $rows[] = [
+                            'id'            => $kp['id'],
+                            'nama'          => $kp['nama'],
+                            'parameter_uji' => $kp['parameter_uji'] ?? null,
+                            'bobot'         => $kp['bobot'],
+                            'max_nilai'     => $kp['max_nilai'],
+                            'rubrik_nama'   => $r['nama'],
+                        ];
+                    }
+                }
+            }
+            return $rows;
+        }
+
+        if (stripos($norm, 'SELECT pg.id AS penguji_id, pg.peran, d.nama_lengkap, d.gelar_depan, d.gelar_belakang FROM penguji pg JOIN dosen d') !== false) {
+            $taId = (string)($params[0] ?? '');
+            $kat = stripos($norm, "pg.kategori = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $rows = [];
+            foreach ($this->tables['penguji'] as $pg) {
+                if (($pg['deleted_at'] ?? null) === null && ($pg['tugas_akhir_id'] ?? '') === $taId && ($pg['kategori'] ?? '') === $kat) {
+                    $d = $this->tables['dosen'][$pg['dosen_id'] ?? ''] ?? null;
+                    if ($d && ($d['deleted_at'] ?? null) === null) {
+                        $rows[] = [
+                            'penguji_id'     => $pg['id'],
+                            'peran'          => $pg['peran'] ?? 'anggota',
+                            'nama_lengkap'   => $d['nama_lengkap'],
+                            'gelar_depan'    => $d['gelar_depan'] ?? null,
+                            'gelar_belakang' => $d['gelar_belakang'] ?? null,
+                        ];
+                    }
+                }
+            }
+            return $rows;
+        }
+
+        if (stripos($norm, 'SELECT komponen_penilaian_id, komponen_nilai_skripsi, skor, catatan FROM nilai_skripsi WHERE penguji_id = ?') !== false) {
+            $pgId = (string)($params[0] ?? '');
+            $rows = [];
+            foreach ($this->tables['nilai_skripsi'] as $ns) {
+                if (($ns['deleted_at'] ?? null) === null && ($ns['penguji_id'] ?? '') === $pgId) {
+                    $rows[] = [
+                        'komponen_penilaian_id'  => $ns['komponen_penilaian_id'],
+                        'komponen_nilai_skripsi' => $ns['komponen_nilai_skripsi'] ?? null,
+                        'skor'                   => $ns['skor'],
+                        'catatan'                => $ns['catatan'] ?? '',
+                    ];
+                }
+            }
+            return $rows;
+        }
+
+        if (stripos($norm, 'AS is_pembimbing') !== false && stripos($norm, 'AS peran_penguji') !== false && stripos($norm, 'FROM tugas_akhir ta WHERE ta.id = ?') !== false) {
+            $dosenId = (string)($params[0] ?? '');
+            $taId = (string)($params[3] ?? '');
+            $kat = stripos($norm, "pg.kategori = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $ta = $this->tables['tugas_akhir'][$taId] ?? null;
+            if (!$ta || ($ta['deleted_at'] ?? null) !== null) return [];
+            $isPembimbing = (($ta['dosen_pembimbing_id'] ?? '') === $dosenId);
+            if (!$isPembimbing) {
+                foreach ($this->tables['pembimbing'] as $pb) {
+                    if (($pb['deleted_at'] ?? null) === null && ($pb['mahasiswa_id'] ?? '') === ($ta['mahasiswa_id'] ?? '') && ($pb['dosen_id'] ?? '') === $dosenId) {
+                        $isPembimbing = true;
+                        break;
+                    }
+                }
+            }
+            $peranPenguji = null;
+            foreach ($this->tables['penguji'] as $pg) {
+                if (($pg['deleted_at'] ?? null) === null && ($pg['tugas_akhir_id'] ?? '') === $taId && ($pg['kategori'] ?? '') === $kat && ($pg['dosen_id'] ?? '') === $dosenId) {
+                    $peranPenguji = $pg['peran'] ?? null;
+                    break;
+                }
+            }
+            if (!$isPembimbing && $peranPenguji === null) return [];
+            return [[
+                'is_pembimbing' => $isPembimbing,
+                'peran_penguji' => $peranPenguji,
+            ]];
         }
 
         return [];

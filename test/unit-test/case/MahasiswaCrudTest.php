@@ -270,7 +270,7 @@ function getMahasiswaCrudTestCases(): array
                 $model = new MahasiswaModel();
                 $updated = $model->getById($id);
                 BackendTestCase::assertEquals('Ahmad Fauzi Updated', $updated['nama_lengkap']);
-                BackendTestCase::assertEquals('TI-6C', $updated['kelas']);
+                BackendTestCase::assertEquals('Jl. Baru Depok', $updated['alamat']);
             },
         ],
         [

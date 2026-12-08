@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/dosen/PenilaianSkripsi.php';
-require_once dirname(__DIR__, 3) . '/controllers/dosen/HasilSkripsi.php';
 require_once dirname(__DIR__, 3) . '/controllers/mahasiswa/HasilSkripsi.php';
 require_once dirname(__DIR__, 3) . '/models/DosenPenilaianSkripsiModel.php';
 
@@ -22,32 +21,58 @@ function seedDosenPenilaianSkripsiState(
     $mhs1Id    = '55555555-5555-4555-8555-555555555501';
     $dosen1Id  = '44444444-4444-4444-8444-444444444401';
     $dosen2Id  = '44444444-4444-4444-8444-444444444402';
+    $dosen3Id  = '44444444-4444-4444-8444-444444444403';
+    $dosen4Id  = '44444444-4444-4444-8444-444444444404';
     $ta1Id     = '77777777-7777-4777-8777-777777777911';
     $jadwalId  = '16161616-1616-4161-8161-161616161601';
     $pgChairId = '17171717-1717-4171-8171-171717171701';
     $pgMemId   = '17171717-1717-4171-8171-171717171702';
+    $pgMem3Id  = '17171717-1717-4171-8171-171717171703';
+    $pgPembId  = '17171717-1717-4171-8171-171717171704';
 
-    $conn->tables['tahun_akademik'][$tahunId]['min_skripsi'] = 70;
+    foreach ([$dosen3Id => 'Dr. Andi Wijaya', $dosen4Id => 'Prof. Clara Lestari'] as $dId => $dNama) {
+        if (!isset($conn->tables['dosen'][$dId])) {
+            $conn->tables['dosen'][$dId] = [
+                'id'             => $dId,
+                'user_id'        => null,
+                'prodi_id'       => '33333333-3333-4333-8333-333333333301',
+                'nip'            => '1985' . substr($dId, -4),
+                'nidn'           => '0012' . substr($dId, -4),
+                'nama_lengkap'   => $dNama,
+                'gelar_depan'    => '',
+                'gelar_belakang' => 'M.Kom',
+                'created_at'     => $now,
+                'updated_at'     => $now,
+                'deleted_at'     => null,
+            ];
+        }
+    }
+
+    $conn->tables['tahun_akademik'][$tahunId]['min_skripsi'] = 75;
 
     $conn->tables['komponen_penilaian'][$comp1Id] = [
-        'id'         => $comp1Id,
-        'rubrik_id'  => $rubrikId,
-        'nama'       => 'Presentasi Sidang',
-        'bobot'      => 0.5,
-        'max_nilai'  => '50',
-        'created_at' => $now,
-        'updated_at' => null,
-        'deleted_at' => null,
+        'id'            => $comp1Id,
+        'rubrik_id'     => $rubrikId,
+        'nama'          => 'A1. Presentasi Sidang',
+        'parameter_uji' => 'A. Pembimbingan Skripsi (NA)',
+        'bobot'         => 40,
+        'min_nilai'     => 10,
+        'max_nilai'     => '40',
+        'created_at'    => $now,
+        'updated_at'    => null,
+        'deleted_at'    => null,
     ];
     $conn->tables['komponen_penilaian'][$comp2Id] = [
-        'id'         => $comp2Id,
-        'rubrik_id'  => $rubrikId,
-        'nama'       => 'Produk & Naskah Skripsi',
-        'bobot'      => 0.5,
-        'max_nilai'  => '50',
-        'created_at' => $now,
-        'updated_at' => null,
-        'deleted_at' => null,
+        'id'            => $comp2Id,
+        'rubrik_id'     => $rubrikId,
+        'nama'          => 'B1. Produk & Naskah Skripsi',
+        'parameter_uji' => 'B. Ujian Sidang Skripsi (NB)',
+        'bobot'         => 60,
+        'min_nilai'     => 15,
+        'max_nilai'     => '60',
+        'created_at'    => $now,
+        'updated_at'    => null,
+        'deleted_at'    => null,
     ];
 
     $conn->tables['tugas_akhir'][$ta1Id] = [
@@ -59,7 +84,7 @@ function seedDosenPenilaianSkripsiState(
         'abstrak'             => 'Abstrak',
         'sumber_referensi'    => '[]',
         'type'                => 'mandiri',
-        'dosen_pembimbing_id' => $dosen1Id,
+        'dosen_pembimbing_id' => $dosen4Id,
         'tahun_akademik_id'   => $tahunId,
         'status'              => 'sidang_skripsi',
         'draft_proposal'      => null,
@@ -98,12 +123,21 @@ function seedDosenPenilaianSkripsiState(
         'tugas_akhir_id' => $ta1Id,
         'dosen_id'       => $withOtherDosenAsExaminer ? $dosen1Id : $dosen2Id,
         'kategori'       => 'skripsi',
-        'peran'          => 'Anggota Penguji',
+        'peran'          => 'Penguji 2',
+        'created_at'     => $now,
+        'deleted_at'     => null,
+    ];
+    $conn->tables['penguji'][$pgMem3Id] = [
+        'id'             => $pgMem3Id,
+        'tugas_akhir_id' => $ta1Id,
+        'dosen_id'       => $dosen3Id,
+        'kategori'       => 'skripsi',
+        'peran'          => 'Penguji 3',
         'created_at'     => $now,
         'deleted_at'     => null,
     ];
 
-    for ($i = 1; $i <= 8; $i++) {
+    for ($i = 1; $i <= 10; $i++) {
         $bid = sprintf('bbbbbbbb-bbbb-4bbb-8bbb-0000000006%02d', $i);
         $conn->tables['bimbingan'][$bid] = [
             'id'                => $bid,
@@ -121,7 +155,58 @@ function seedDosenPenilaianSkripsiState(
         ];
     }
 
-    return compact('tahunId', 'rubrikId', 'comp1Id', 'comp2Id', 'mhs1Id', 'dosen1Id', 'dosen2Id', 'ta1Id', 'jadwalId');
+    return compact(
+        'tahunId', 'rubrikId', 'comp1Id', 'comp2Id', 'mhs1Id',
+        'dosen1Id', 'dosen2Id', 'dosen3Id', 'dosen4Id', 'ta1Id', 'jadwalId',
+        'pgChairId', 'pgMemId', 'pgMem3Id', 'pgPembId'
+    );
+}
+
+function seedNonChairSkripsiScores(array $seed, float $s1, float $s2, ?float $pembS1 = null, ?float $pembS2 = null): void
+{
+    global $conn;
+    $futureTs = date('Y-m-d H:i:s', time() + 2);
+    $pS1 = $pembS1 ?? $s1;
+    $pS2 = $pembS2 ?? $s2;
+
+    if (!isset($conn->tables['penguji'][$seed['pgPembId']])) {
+        $conn->tables['penguji'][$seed['pgPembId']] = [
+            'id'             => $seed['pgPembId'],
+            'tugas_akhir_id' => $seed['ta1Id'],
+            'dosen_id'       => $seed['dosen4Id'],
+            'kategori'       => 'skripsi',
+            'peran'          => 'pembimbing',
+            'created_at'     => $futureTs,
+            'deleted_at'     => null,
+        ];
+    }
+
+    $targets = [
+        [$seed['pgMemId'], $s1, $s2, 'Catatan Penguji 2'],
+        [$seed['pgMem3Id'], $s1, $s2, 'Catatan Penguji 3'],
+        [$seed['pgPembId'], $pS1, $pS2, 'Catatan Pembimbing'],
+    ];
+
+    foreach ($targets as $idx => [$pgId, $v1, $v2, $note]) {
+        $nsId = sprintf('99999999-1111-4111-8111-000000000%03d', $idx + 1);
+        $total = round($v1 + $v2, 2);
+        $json = json_encode([
+            ['nama' => 'A1. Presentasi Sidang', 'skor' => $v1],
+            ['nama' => 'B1. Produk & Naskah Skripsi', 'skor' => $v2],
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $conn->tables['nilai_skripsi'][$nsId] = [
+            'id'                     => $nsId,
+            'penguji_id'             => $pgId,
+            'komponen_penilaian_id'  => $seed['comp1Id'],
+            'catatan'                => $note,
+            'komponen_nilai_skripsi' => $json,
+            'skor'                   => $total,
+            'skor_rata'              => round($total / 4, 2),
+            'created_at'             => $futureTs,
+            'updated_at'             => $futureTs,
+            'deleted_at'             => null,
+        ];
+    }
 }
 
 function getDosenPenilaianSkripsiTestCases(): array
@@ -132,20 +217,18 @@ function getDosenPenilaianSkripsiTestCases(): array
             'group'    => 'dosen-penilaian-skripsi',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'target'   => 'DosenPenilaianSkripsiController, DosenHasilSkripsiController, MahasiswaHasilSkripsiController',
-            'title'    => 'RBAC 3 controller penilaian & hasil skripsi menolak tamu/lintas role dan legacyRedirect() mengarahkan rute dengan benar',
+            'target'   => 'DosenPenilaianSkripsiController, MahasiswaHasilSkripsiController',
+            'title'    => 'RBAC penilaian & hasil skripsi menolak tamu/lintas role dan legacyRedirect() mengarahkan rute dengan benar',
             'run'      => function (): void {
                 // Tamu -> /login
                 BackendTestCase::resetState();
                 BackendTestCase::assertEquals('/login', TestRuntime::run(fn() => new DosenPenilaianSkripsiController())->redirectUrl);
-                BackendTestCase::assertEquals('/login', TestRuntime::run(fn() => new DosenHasilSkripsiController())->redirectUrl);
                 BackendTestCase::assertEquals('/login', TestRuntime::run(fn() => new MahasiswaHasilSkripsiController())->redirectUrl);
 
-                // Mahasiswa tidak boleh akses DosenPenilaianSkripsi & DosenHasilSkripsi
+                // Mahasiswa tidak boleh akses DosenPenilaianSkripsi
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('mahasiswa');
                 BackendTestCase::assertEquals(403, TestRuntime::run(fn() => new DosenPenilaianSkripsiController())->statusCode);
-                BackendTestCase::assertEquals(403, TestRuntime::run(fn() => new DosenHasilSkripsiController())->statusCode);
 
                 // Admin/Dosen tidak boleh akses MahasiswaHasilSkripsi
                 BackendTestCase::resetState();
@@ -166,31 +249,36 @@ function getDosenPenilaianSkripsiTestCases(): array
             'group'    => 'dosen-penilaian-skripsi',
             'category' => 'RBAC',
             'priority' => 'P0',
-            'target'   => 'DosenPenilaianSkripsiController::index(), start(), saveDraft(), close() & isChairRole()',
-            'title'    => 'Anti-IDOR & otorisasi Ketua Penguji menolak UUID invalid (404), non-penguji (403), dan Anggota Penguji saat start/saveDraft/close (403)',
+            'target'   => 'DosenPenilaianSkripsiController::index(), start(), saveDraft(), sendDraft(), close()',
+            'title'    => 'Anti-IDOR & otorisasi panel menolak UUID invalid (404), non-panel (403), membolehkan Anggota menyimpan draft, dan melarang Anggota start/sendDraft/close (403)',
             'run'      => function (): void {
                 global $conn;
                 // 1) UUID tidak valid -> 404
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
-                foreach (['index', 'start', 'saveDraft', 'close'] as $act) {
+                foreach (['index', 'start', 'saveDraft', 'sendDraft', 'close'] as $act) {
                     BackendTestCase::assertEquals(404, TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->{$act}('bukan-uuid'))->statusCode);
                 }
 
-                // 2) Anggota Penguji (dosen 1 = Anggota, dosen 2 = Ketua): boleh lihat index (200), tapi ditolak 403 saat start/saveDraft/close
+                // 2) Anggota Penguji (dosen 1 = Penguji 2, dosen 2 = Ketua): boleh lihat index (200) & saveDraft (302), ditolak 403 saat start/sendDraft/close
                 BackendTestCase::resetState();
                 $seed = seedDosenPenilaianSkripsiState(null, '07:00', true);
                 BackendTestCase::loginAs('dosen');
 
                 $rView = TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->index($seed['jadwalId']));
                 BackendTestCase::assertEquals(200, $rView->statusCode);
+                $_POST = ['scores' => [$seed['ta1Id'] => [$seed['comp1Id'] => '30']]];
+                $rDraftMem = TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->saveDraft($seed['jadwalId']));
+                BackendTestCase::assertEquals(302, $rDraftMem->statusCode);
+
                 BackendTestCase::assertEquals(403, TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->start($seed['jadwalId']))->statusCode);
-                BackendTestCase::assertEquals(403, TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->saveDraft($seed['jadwalId']))->statusCode);
+                BackendTestCase::assertEquals(403, TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->sendDraft($seed['jadwalId']))->statusCode);
                 BackendTestCase::assertEquals(403, TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->close($seed['jadwalId']))->statusCode);
 
-                // 3) Dosen sama sekali bukan penguji jadwal -> 403 pada index()
-                unset($conn->tables['penguji']['17171717-1717-4171-8171-171717171702']);
+                // 3) Dosen sama sekali bukan penguji/pembimbing jadwal -> 403 pada index() dan saveDraft()
+                unset($conn->tables['penguji'][$seed['pgMemId']]);
                 BackendTestCase::assertEquals(403, TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->index($seed['jadwalId']))->statusCode);
+                BackendTestCase::assertEquals(403, TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->saveDraft($seed['jadwalId']))->statusCode);
             },
         ],
         [
@@ -228,7 +316,7 @@ function getDosenPenilaianSkripsiTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P0',
             'target'   => 'DosenPenilaianSkripsiController::saveDraft() & close()',
-            'title'    => 'saveDraft() dan close() menolak skor di luar rentang (negatif / > max_nilai) serta menolak close() bila komponen belum lengkap',
+            'title'    => 'saveDraft() menolak skor di luar rentang (min_nilai..max_nilai) serta close() menolak panel belum lengkap atau draf belum dikonfirmasi mahasiswa',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $seed = seedDosenPenilaianSkripsiState();
@@ -238,20 +326,28 @@ function getDosenPenilaianSkripsiTestCases(): array
                 TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->start($seed['jadwalId']));
                 Auth::pullFlash('success');
 
-                // saveDraft skor > max_nilai (60 > 50)
-                $_POST = ['scores' => [$seed['ta1Id'] => [$seed['comp1Id'] => '60']]];
+                // saveDraft skor > max_nilai (45 > 40)
+                $_POST = ['scores' => [$seed['ta1Id'] => [$seed['comp1Id'] => '45']]];
                 TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->saveDraft($seed['jadwalId']));
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'melebihi batas maksimum'));
 
-                // saveDraft skor negatif
+                // saveDraft skor < min_nilai / negatif
                 $_POST = ['scores' => [$seed['ta1Id'] => [$seed['comp1Id'] => '-5']]];
                 TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->saveDraft($seed['jadwalId']));
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'bernilai negatif'));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'di bawah batas minimum'));
 
-                // close() komponen 2 masih kosong
-                $_POST = ['scores' => [$seed['ta1Id'] => [$seed['comp1Id'] => '45', $seed['comp2Id'] => '']]];
+                // close() ketika penilai lain belum lengkap
+                $_POST = ['scores' => [$seed['ta1Id'] => [$seed['comp1Id'] => '35', $seed['comp2Id'] => '50']]];
+                TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->saveDraft($seed['jadwalId']));
+                Auth::pullFlash('success');
+
                 TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->close($seed['jadwalId']));
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'wajib diisi'));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'belum lengkap'));
+
+                // close() ketika 4 penilai lengkap & >= min_skripsi tetapi draf belum dikirim/dikonfirmasi mahasiswa
+                seedNonChairSkripsiScores($seed, 35.0, 50.0);
+                TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->close($seed['jadwalId']));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'belum mengonfirmasi draf'));
             },
         ],
         [
@@ -259,39 +355,62 @@ function getDosenPenilaianSkripsiTestCases(): array
             'group'    => 'dosen-penilaian-skripsi',
             'category' => 'Positif',
             'priority' => 'P0',
-            'target'   => 'DosenPenilaianSkripsiController::saveDraft(), close() & DosenHasilSkripsiController::index()',
-            'title'    => 'Ketua Penguji menyimpan draft dan menutup sesi dengan nilai lulus (>= min_skripsi -> revisi_skripsi) serta tampil di HasilSkripsi dosen',
+            'target'   => 'DosenPenilaianSkripsiController::saveDraft(), sendDraft(), close() & calculateNaNbTotal/calculatePanelAggregation/calculateMutu',
+            'title'    => 'Ketua Penguji menghitung NA/NB & NS=(NRB+2*NRP)/3, mengirim draf, mahasiswa menerima draf, lalu close() memajukan ke revisi_skripsi',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
                 $seed = seedDosenPenilaianSkripsiState();
-                BackendTestCase::loginAs('dosen');
+                $model = new DosenPenilaianSkripsiModel();
 
+                // Verifikasi langsung kalkulasi NA/NB, NRP/NRB/NS, dan Huruf/Angka Mutu
+                $agg = $model->calculatePanelAggregation([
+                    ['role_key' => 'ketua', 'peran' => 'Ketua Penguji', 'total_score' => 84.0],
+                    ['role_key' => 'penguji_2', 'peran' => 'Penguji 2', 'total_score' => 84.0],
+                    ['role_key' => 'penguji_3', 'peran' => 'Penguji 3', 'total_score' => 84.0],
+                    ['role_key' => 'pembimbing', 'peran' => 'Dosen Pembimbing', 'total_score' => 90.0],
+                ]);
+                BackendTestCase::assertEquals(84.0, $agg['nrp']);
+                BackendTestCase::assertEquals(90.0, $agg['nrb']);
+                BackendTestCase::assertEquals(86.0, $agg['ns']);
+                BackendTestCase::assertEquals('A', $agg['mutu']['huruf']);
+                BackendTestCase::assertEquals(4.0, $agg['mutu']['angka']);
+
+                BackendTestCase::loginAs('dosen');
                 TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->start($seed['jadwalId']));
                 Auth::pullFlash('success');
 
-                // Simpan draft
+                // Simpan draft Ketua (34 + 50 = 84) + 3 penilai lainnya (NRP=84, NRB=90 -> NS=86)
                 $_POST = [
-                    'scores'   => [$seed['ta1Id'] => [$seed['comp1Id'] => '42', $seed['comp2Id'] => '43']],
+                    'scores'   => [$seed['ta1Id'] => [$seed['comp1Id'] => '34', $seed['comp2Id'] => '50']],
                     'revision' => [$seed['ta1Id'] => 'Rapikan tabel hasil pengujian.'],
                 ];
                 $rDraft = TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->saveDraft($seed['jadwalId']));
                 BackendTestCase::assertEquals('/dosen/skripsi/penjadwalan/' . $seed['jadwalId'] . '/nilai', $rDraft->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'Draft nilai'));
+                seedNonChairSkripsiScores($seed, 34.0, 50.0, 36.0, 54.0);
 
-                // Tutup sesi (total 85 >= 70 -> Diterima -> revisi_skripsi)
+                // Kirim draf ke mahasiswa -> mahasiswa konfirmasi terima
+                $_POST = ['keputusan_final' => [$seed['ta1Id'] => 'Lulus dengan Revisi']];
+                $rSend = TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->sendDraft($seed['jadwalId']));
+                BackendTestCase::assertEquals('/dosen/skripsi/penjadwalan/' . $seed['jadwalId'] . '/nilai/draf', $rSend->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'berhasil dikirim ke mahasiswa'));
+
+                BackendTestCase::loginAs('mahasiswa');
+                $_POST = ['action_type' => 'terima', 'ta_id' => $seed['ta1Id']];
+                TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi());
+                Auth::pullFlash('success');
+
+                // Ketua menutup sesi -> status revisi_skripsi & jadwal ditutup
+                BackendTestCase::loginAs('dosen');
                 $rClose = TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->close($seed['jadwalId']));
                 BackendTestCase::assertEquals('/dosen/skripsi/penjadwalan/' . $seed['jadwalId'] . '/nilai', $rClose->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'berhasil ditutup'));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'resmi ditetapkan'));
                 BackendTestCase::assertEquals('revisi_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
                 BackendTestCase::assertFalse((bool)$conn->tables['jadwal'][$seed['jadwalId']]['status']);
 
-                // DosenHasilSkripsi::index() menampilkan hasil
-                $results = (new DosenPenilaianSkripsiModel())->getExaminerResultsList($seed['dosen1Id']);
+                $results = $model->getExaminerResultsList($seed['dosen1Id']);
                 BackendTestCase::assertEquals(1, count($results));
-                $rHasil = TestRuntime::run(fn() => (new DosenHasilSkripsiController())->index());
-                BackendTestCase::assertEquals(200, $rHasil->statusCode);
-                BackendTestCase::assertTrue(strlen($rHasil->body) > 50);
             },
         ],
         [
@@ -300,7 +419,7 @@ function getDosenPenilaianSkripsiTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'target'   => 'DosenPenilaianSkripsiController::close() (Tidak Diterima)',
-            'title'    => 'close() dengan nilai < min_skripsi mengembalikan status ke bimbingan_skripsi dan menaikkan min_bimbingan_baru',
+            'title'    => 'close() dengan nilai < min_skripsi mengembalikan status ke bimbingan_skripsi dan menaikkan min_bimbingan_baru menjadi 11',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
@@ -314,13 +433,17 @@ function getDosenPenilaianSkripsiTestCases(): array
                     'scores'   => [$seed['ta1Id'] => [$seed['comp1Id'] => '25', $seed['comp2Id'] => '30']],
                     'revision' => [$seed['ta1Id'] => 'Lakukan eksperimen ulang dengan dataset lebih representatif.'],
                 ];
+                TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->saveDraft($seed['jadwalId']));
+                Auth::pullFlash('success');
+                seedNonChairSkripsiScores($seed, 25.0, 30.0);
+
                 TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->close($seed['jadwalId']));
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'berhasil ditutup'));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'resmi ditetapkan'));
                 BackendTestCase::assertEquals('bimbingan_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
 
                 $session = (new DosenPenilaianSkripsiModel())->getGradingSession($seed['jadwalId'], $seed['dosen1Id']);
                 BackendTestCase::assertEquals('Tidak Diterima', $session['session']['members'][0]['status_hasil']);
-                BackendTestCase::assertEquals(9, (int)$session['session']['members'][0]['min_bimbingan_baru']);
+                BackendTestCase::assertEquals(11, (int)$session['session']['members'][0]['min_bimbingan_baru']);
             },
         ],
         [
@@ -329,7 +452,7 @@ function getDosenPenilaianSkripsiTestCases(): array
             'category' => 'RBAC',
             'priority' => 'P0',
             'target'   => 'MahasiswaHasilSkripsiController::index() & getStudentSkripsiResult()',
-            'title'    => 'Hasil skripsi mahasiswa berstatus Menunggu sebelum sesi ditutup, dan tampil lengkap setelah Ketua Penguji menutup sesi',
+            'title'    => 'Hasil skripsi mahasiswa berstatus Menunggu sebelum sesi ditutup, dan tampil lengkap (NS/NRP/NRB/Mutu) setelah Ketua Penguji menutup sesi',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $seed = seedDosenPenilaianSkripsiState();
@@ -342,23 +465,36 @@ function getDosenPenilaianSkripsiTestCases(): array
                 BackendTestCase::assertFalse((bool)$before['sessionClosed']);
                 BackendTestCase::assertEquals('Menunggu', $before['result']['status']);
 
-                // Ketua Penguji memulai dan menutup sesi
+                // Ketua Penguji memulai, simpan skor 4 penilai (36 + 54 = 90), kirim draf, mahasiswa terima, lalu tutup sesi
                 BackendTestCase::loginAs('dosen');
                 TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->start($seed['jadwalId']));
                 $_POST = [
-                    'scores'   => [$seed['ta1Id'] => [$seed['comp1Id'] => '44', $seed['comp2Id'] => '46']],
+                    'scores'   => [$seed['ta1Id'] => [$seed['comp1Id'] => '36', $seed['comp2Id'] => '54']],
                     'revision' => [$seed['ta1Id'] => 'Tambahkan lampiran kode sumber.'],
                 ];
+                TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->saveDraft($seed['jadwalId']));
+                seedNonChairSkripsiScores($seed, 36.0, 54.0);
+                $_POST = ['keputusan_final' => [$seed['ta1Id'] => 'Lulus dengan Revisi']];
+                TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->sendDraft($seed['jadwalId']));
+
+                BackendTestCase::loginAs('mahasiswa');
+                $_POST = ['action_type' => 'terima', 'ta_id' => $seed['ta1Id']];
+                TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi());
+                Auth::pullFlash('success');
+
+                BackendTestCase::loginAs('dosen');
                 TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->close($seed['jadwalId']));
 
-                // Setelah sesi ditutup -> mahasiswa melihat nilai 90, Diterima, dan catatan revisi
+                // Setelah sesi ditutup -> mahasiswa melihat NS 90, Diterima, huruf mutu A, dan catatan revisi
                 BackendTestCase::loginAs('mahasiswa');
                 $after = $model->getStudentSkripsiResult($seed['mhs1Id']);
                 BackendTestCase::assertNotNull($after);
                 BackendTestCase::assertTrue((bool)$after['sessionClosed']);
                 BackendTestCase::assertEquals('Diterima', $after['result']['status']);
                 BackendTestCase::assertEquals(90.0, (float)$after['result']['total']);
-                BackendTestCase::assertEquals('Tambahkan lampiran kode sumber.', $after['result']['revision']);
+                BackendTestCase::assertEquals(90.0, (float)$after['result']['ns']);
+                BackendTestCase::assertEquals('A', (string)$after['result']['huruf_mutu']);
+                BackendTestCase::assertContainsString('Tambahkan lampiran kode sumber.', (string)$after['result']['revision']);
 
                 $rMhs = TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->index());
                 BackendTestCase::assertEquals(200, $rMhs->statusCode);
@@ -416,24 +552,23 @@ function getDosenPenilaianSkripsiTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'target'   => 'MahasiswaHasilSkripsiController::konfirmasi()',
-            'title'    => 'konfirmasi() memproses penerimaan (terima -> lulus) dan menolak action_type tidak valid tanpa fatal error',
+            'title'    => 'konfirmasi() memproses penerimaan draf (terima -> menunggu close -> lulus) dan menolak action_type tidak valid tanpa fatal error',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
                 $seed = seedDosenPenilaianSkripsiState();
-                $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'] = 'revisi_skripsi';
-                $conn->tables['jadwal'][$seed['jadwalId']]['status'] = false;
-                $conn->tables['log_tugas_akhir']['log-skripsi-close-accepted'] = [
-                    'id'             => 'log-skripsi-close-accepted',
-                    'tugas_akhir_id' => $seed['ta1Id'],
-                    'user_id'        => '22222222-2222-4222-8222-222222222202',
-                    'tipe'           => 'skripsi',
-                    'aktivitas'      => DosenPenilaianSkripsiModel::EVENT_RESULT_ACCEPTED,
-                    'status_lama'    => 'sidang_skripsi',
-                    'status_baru'    => 'revisi_skripsi',
-                    'keterangan'     => json_encode(['jadwal_id' => $seed['jadwalId'], 'total_score' => 88]),
-                    'created_at'     => date('Y-m-d H:i:s'),
-                ];
+                $sentAt = date('Y-m-d H:i:s', time() - 10);
+                $conn->tables['jadwal'][$seed['jadwalId']]['session_started'] = $sentAt;
+                $conn->tables['jadwal'][$seed['jadwalId']]['draft_sent_at']   = $sentAt;
+                $conn->tables['jadwal'][$seed['jadwalId']]['draft_decision']  = 'lulus';
+                $conn->tables['jadwal'][$seed['jadwalId']]['result_snapshot'] = json_encode([
+                    'keputusan_final' => 'Lulus',
+                    'total_score'     => 88,
+                    'status'          => 'Diterima',
+                    'assessors'       => [],
+                    'scores'          => [],
+                    'revisions'       => [],
+                ]);
 
                 BackendTestCase::loginAs('mahasiswa');
 
@@ -442,13 +577,17 @@ function getDosenPenilaianSkripsiTestCases(): array
                 $rInvalid = TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi());
                 BackendTestCase::assertEquals('/mahasiswa/skripsi/hasil', $rInvalid->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'tidak valid'));
-                BackendTestCase::assertEquals('revisi_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
+                BackendTestCase::assertEquals('sidang_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
 
-                // 2) action_type=terima -> status berubah menjadi lulus + log_tugas_akhir tercatat
+                // 2) action_type=terima pada tahap draf -> mencatat student_confirmation_action & diteruskan Ketua ke status lulus
                 $_POST = ['action_type' => 'terima', 'ta_id' => $seed['ta1Id']];
                 $rOk = TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi());
                 BackendTestCase::assertEquals('/mahasiswa/skripsi/hasil', $rOk->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'Lulus'));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'Konfirmasi penerimaan draf'));
+                BackendTestCase::assertEquals('terima', $conn->tables['jadwal'][$seed['jadwalId']]['student_confirmation_action'] ?? null);
+
+                BackendTestCase::loginAs('dosen');
+                (new DosenPenilaianSkripsiModel())->closeSession($seed['jadwalId'], $seed['dosen1Id'], '22222222-2222-4222-8222-222222222202');
                 BackendTestCase::assertEquals('lulus', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
             },
         ],
@@ -504,25 +643,25 @@ function getDosenPenilaianSkripsiTestCases(): array
             'group'    => 'dosen-penilaian-skripsi',
             'category' => 'Positif',
             'priority' => 'P0',
-            'target'   => 'MahasiswaHasilSkripsiController::konfirmasi() & DosenPenilaianSkripsiModel::confirmStudentSkripsiResult()',
-            'title'    => 'konfirmasi() dengan action_type=tolak mengembalikan status tugas_akhir ke bimbingan_skripsi dan mencatat log_tugas_akhir',
+            'target'   => 'MahasiswaHasilSkripsiController::konfirmasi() & DosenPenilaianSkripsiModel::closeSession()',
+            'title'    => 'konfirmasi() action_type=tolak pada draf mencatat penolakan dan saat sesi ditutup mengembalikan status tugas_akhir ke bimbingan_skripsi (+1 bimbingan)',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
                 $seed = seedDosenPenilaianSkripsiState();
-                $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'] = 'revisi_skripsi';
-                $conn->tables['jadwal'][$seed['jadwalId']]['status']   = false;
-                $conn->tables['log_tugas_akhir']['log-skripsi-close-tolak'] = [
-                    'id'             => 'log-skripsi-close-tolak',
-                    'tugas_akhir_id' => $seed['ta1Id'],
-                    'user_id'        => '22222222-2222-4222-8222-222222222202',
-                    'tipe'           => 'skripsi',
-                    'aktivitas'      => DosenPenilaianSkripsiModel::EVENT_RESULT_ACCEPTED,
-                    'status_lama'    => 'sidang_skripsi',
-                    'status_baru'    => 'revisi_skripsi',
-                    'keterangan'     => json_encode(['jadwal_id' => $seed['jadwalId'], 'total_score' => 82]),
-                    'created_at'     => date('Y-m-d H:i:s'),
-                ];
+                $sentAt = date('Y-m-d H:i:s', time() - 10);
+                $conn->tables['jadwal'][$seed['jadwalId']]['session_started'] = $sentAt;
+                $conn->tables['jadwal'][$seed['jadwalId']]['draft_sent_at']   = $sentAt;
+                $conn->tables['jadwal'][$seed['jadwalId']]['draft_decision']  = 'lulus_revisi';
+                $conn->tables['jadwal'][$seed['jadwalId']]['result_snapshot'] = json_encode([
+                    'keputusan_final'   => 'Lulus dengan Revisi',
+                    'total_score'       => 82,
+                    'status'            => 'Diterima',
+                    'bimbingan_sebelum' => 10,
+                    'assessors'         => [],
+                    'scores'            => [],
+                    'revisions'         => [],
+                ]);
 
                 BackendTestCase::loginAs('mahasiswa');
                 $logBefore = count($conn->tables['log_tugas_akhir']);
@@ -530,9 +669,13 @@ function getDosenPenilaianSkripsiTestCases(): array
                 $res = TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->konfirmasi());
 
                 BackendTestCase::assertEquals('/mahasiswa/skripsi/hasil', $res->redirectUrl);
-                BackendTestCase::assertContainsString('Bimbingan Skripsi', (string) Auth::pullFlash('success'));
+                BackendTestCase::assertContainsString('Penolakan draf', (string) Auth::pullFlash('success'));
+                BackendTestCase::assertEquals('tolak', $conn->tables['jadwal'][$seed['jadwalId']]['student_confirmation_action'] ?? null);
+                BackendTestCase::assertTrue(count($conn->tables['log_tugas_akhir']) > $logBefore, 'Log penolakan draf harus tercatat');
+
+                BackendTestCase::loginAs('dosen');
+                (new DosenPenilaianSkripsiModel())->closeSession($seed['jadwalId'], $seed['dosen1Id'], '22222222-2222-4222-8222-222222222202');
                 BackendTestCase::assertEquals('bimbingan_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
-                BackendTestCase::assertTrue(count($conn->tables['log_tugas_akhir']) > $logBefore, 'Log penolakan hasil sidang harus tercatat');
             },
         ],
         [
@@ -540,8 +683,8 @@ function getDosenPenilaianSkripsiTestCases(): array
             'group'    => 'dosen-penilaian-skripsi',
             'category' => 'Keamanan',
             'priority' => 'P0',
-            'target'   => 'DosenPenilaianSkripsiModel::confirmStudentSkripsiResult() (Closure & Decision Guards)',
-            'title'    => 'confirmStudentSkripsiResult() menolak terima saat sidang belum ditutup, saat keputusan Tidak Diterima, dan saat sudah berstatus lulus',
+            'target'   => 'DosenPenilaianSkripsiModel::confirmStudentSkripsiResult() (Closure, SEC-HIGH-005 & Decision Guards)',
+            'title'    => 'confirmStudentSkripsiResult() menolak sebelum draf dikirim, saat draf Tidak Lulus, setelah sesi ditutup, dan setelah berstatus lulus (SEC-HIGH-005)',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
@@ -549,59 +692,45 @@ function getDosenPenilaianSkripsiTestCases(): array
                 $model = new DosenPenilaianSkripsiModel();
                 $userId = '22222222-2222-4222-8222-222222222204';
 
-                // 1) Status sidang_skripsi tetapi belum ada log penutupan penguji -> ditolak
-                $rUnclosed = $model->confirmStudentSkripsiResult($seed['ta1Id'], $seed['mhs1Id'], $userId, 'terima');
-                BackendTestCase::assertFalse($rUnclosed['success']);
-                BackendTestCase::assertContainsString('belum ditutup', $rUnclosed['message']);
+                // 1) Status sidang_skripsi tetapi draf belum dikirim Ketua Penguji -> ditolak
+                $rNoDraft = $model->confirmStudentSkripsiResult($seed['ta1Id'], $seed['mhs1Id'], $userId, 'terima');
+                BackendTestCase::assertFalse($rNoDraft['success']);
+                BackendTestCase::assertContainsString('belum dikirim', $rNoDraft['message']);
 
-                // 2) Keputusan penguji adalah EVENT_RESULT_REJECTED -> mahasiswa dilarang action_type=terima
-                $conn->tables['log_tugas_akhir']['log-skripsi-rejected'] = [
-                    'id'             => 'log-skripsi-rejected',
-                    'tugas_akhir_id' => $seed['ta1Id'],
-                    'user_id'        => '22222222-2222-4222-8222-222222222202',
-                    'tipe'           => 'skripsi',
-                    'aktivitas'      => DosenPenilaianSkripsiModel::EVENT_RESULT_REJECTED,
-                    'status_lama'    => 'sidang_skripsi',
-                    'status_baru'    => 'bimbingan_skripsi',
-                    'keterangan'     => json_encode(['jadwal_id' => $seed['jadwalId'], 'total_score' => 50]),
-                    'created_at'     => date('Y-m-d H:i:s'),
-                ];
+                // 2) Keputusan draf adalah tidak_lulus -> mahasiswa dilarang action_type=terima
+                $conn->tables['jadwal'][$seed['jadwalId']]['draft_sent_at']  = date('Y-m-d H:i:s', time() - 10);
+                $conn->tables['jadwal'][$seed['jadwalId']]['draft_decision'] = 'tidak_lulus';
                 $rRejected = $model->confirmStudentSkripsiResult($seed['ta1Id'], $seed['mhs1Id'], $userId, 'terima');
                 BackendTestCase::assertFalse($rRejected['success']);
                 BackendTestCase::assertContainsString('Tidak Diterima', $rRejected['message']);
                 BackendTestCase::assertEquals('sidang_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
 
-                // 3) Double confirmation guard: status sudah lulus -> ditolak
+                // 3) Sesi sudah ditutup Ketua Penguji -> konfirmasi/tolak pasca-penutupan ditolak
+                $conn->tables['jadwal'][$seed['jadwalId']]['session_closed'] = date('Y-m-d H:i:s');
+                $rClosed = $model->confirmStudentSkripsiResult($seed['ta1Id'], $seed['mhs1Id'], $userId, 'tolak');
+                BackendTestCase::assertFalse($rClosed['success']);
+                BackendTestCase::assertContainsString('sudah ditutup', $rClosed['message']);
+
+                // 4) SEC-HIGH-005 guard: status sudah lulus -> tolak tidak boleh downgrade
                 $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'] = 'lulus';
-                $rDouble = $model->confirmStudentSkripsiResult($seed['ta1Id'], $seed['mhs1Id'], $userId, 'terima');
-                BackendTestCase::assertFalse($rDouble['success']);
-                BackendTestCase::assertContainsString('sudah dikonfirmasi sebelumnya', $rDouble['message']);
+                $rLulus = $model->confirmStudentSkripsiResult($seed['ta1Id'], $seed['mhs1Id'], $userId, 'tolak');
+                BackendTestCase::assertFalse($rLulus['success']);
+                BackendTestCase::assertContainsString('lulus', $rLulus['message']);
             },
         ],
         [
             'id'       => 'TC-DSN-PNSK-013',
             'group'    => 'dosen-penilaian-skripsi',
-            'category' => 'Boundary',
-            'priority' => 'P1',
-            'target'   => 'DosenPenilaianSkripsiModel::confirmStudentSkripsiResult() (Otorisasi Anggota Kelompok & Validasi Parameter)',
-            'title'    => 'confirmStudentSkripsiResult() mengizinkan anggota kelompok_id yang sama mengonfirmasi hasil serta menolak parameter UUID tidak valid',
+            'category' => 'Keamanan',
+            'priority' => 'P0',
+            'target'   => 'DosenPenilaianSkripsiModel::confirmStudentSkripsiResult() (Strict Ownership & Validasi Parameter)',
+            'title'    => 'confirmStudentSkripsiResult() menolak parameter UUID tidak valid dan memblokir konfirmasi silang oleh anggota kelompok_id yang sama (Anti-IDOR)',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
                 $seed = seedDosenPenilaianSkripsiState();
-                $conn->tables['tugas_akhir'][$seed['ta1Id']]['status'] = 'revisi_skripsi';
-                $conn->tables['jadwal'][$seed['jadwalId']]['status']   = false;
-                $conn->tables['log_tugas_akhir']['log-skripsi-group'] = [
-                    'id'             => 'log-skripsi-group',
-                    'tugas_akhir_id' => $seed['ta1Id'],
-                    'user_id'        => '22222222-2222-4222-8222-222222222202',
-                    'tipe'           => 'skripsi',
-                    'aktivitas'      => DosenPenilaianSkripsiModel::EVENT_RESULT_ACCEPTED,
-                    'status_lama'    => 'sidang_skripsi',
-                    'status_baru'    => 'revisi_skripsi',
-                    'keterangan'     => json_encode(['jadwal_id' => $seed['jadwalId'], 'total_score' => 86]),
-                    'created_at'     => date('Y-m-d H:i:s'),
-                ];
+                $conn->tables['jadwal'][$seed['jadwalId']]['draft_sent_at']  = date('Y-m-d H:i:s', time() - 10);
+                $conn->tables['jadwal'][$seed['jadwalId']]['draft_decision'] = 'lulus';
 
                 $model = new DosenPenilaianSkripsiModel();
 
@@ -610,7 +739,7 @@ function getDosenPenilaianSkripsiTestCases(): array
                 BackendTestCase::assertFalse($rBad['success']);
                 BackendTestCase::assertContainsString('tidak valid', $rBad['message']);
 
-                // 2) Anggota kelompok_id yang sama dapat mengonfirmasi tugas_akhir kelompok
+                // 2) Rekan kelompok_id yang sama tetap dilarang mengonfirmasi tugas_akhir milik mahasiswa lain
                 $groupId = '66666666-6666-4666-8666-666666666601';
                 $conn->tables['mahasiswa'][$seed['mhs1Id']]['kelompok_id'] = $groupId;
                 $conn->tables['mahasiswa']['55555555-5555-4555-8555-555555555502']['kelompok_id'] = $groupId;
@@ -621,8 +750,8 @@ function getDosenPenilaianSkripsiTestCases(): array
                     '22222222-2222-4222-8222-222222222205',
                     'terima'
                 );
-                BackendTestCase::assertTrue($rGroup['success'], 'Anggota kelompok_id yang sama harus diizinkan mengonfirmasi hasil');
-                BackendTestCase::assertEquals('lulus', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
+                BackendTestCase::assertFalse($rGroup['success'], 'Anggota kelompok_id yang berbeda pemilik harus ditolak untuk mencegah horizontal IDOR');
+                BackendTestCase::assertEquals('sidang_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
             },
         ],
     ];

@@ -168,34 +168,15 @@ function getDosenPenjadwalanTestCases(): array
                 BackendTestCase::assertTrue($rows1[0]['can_start']);
 
                 // 2. Sesi sudah dimulai -> berlangsung & can_start = false
-                $GLOBALS['conn']->tables['log_tugas_akhir']['log-start-001'] = [
-                    'id'             => 'log-start-001',
-                    'tugas_akhir_id' => $taId,
-                    'user_id'        => '22222222-2222-4222-8222-222222222202',
-                    'tipe'           => 'sempro',
-                    'aktivitas'      => DosenPenilaianSemproModel::EVENT_SESSION_STARTED,
-                    'status_lama'    => 'seminar_proposal',
-                    'status_baru'    => 'seminar_proposal',
-                    'keterangan'     => json_encode(['jadwal_id' => $jadwalId]),
-                    'created_at'     => '2025-01-01 08:05:00',
-                ];
+                $GLOBALS['conn']->tables['jadwal'][$jadwalId]['session_started'] = '2025-01-01 08:05:00';
                 $rows2 = (new DosenPenjadwalanSemproModel())->getSchedulesForExaminer($dosenPengujiId);
                 BackendTestCase::assertEquals('berlangsung', $rows2[0]['session_status']);
                 BackendTestCase::assertFalse($rows2[0]['can_start']);
 
                 // 3. Sesi ditutup dan jadwal dinonaktifkan -> tetap muncul dengan session_status = ditutup
                 $GLOBALS['conn']->tables['jadwal'][$jadwalId]['status'] = false;
-                $GLOBALS['conn']->tables['log_tugas_akhir']['log-close-001'] = [
-                    'id'             => 'log-close-001',
-                    'tugas_akhir_id' => $taId,
-                    'user_id'        => '22222222-2222-4222-8222-222222222202',
-                    'tipe'           => 'sempro',
-                    'aktivitas'      => DosenPenilaianSemproModel::EVENT_RESULT_ACCEPTED,
-                    'status_lama'    => 'seminar_proposal',
-                    'status_baru'    => 'revisi_sempro',
-                    'keterangan'     => json_encode(['jadwal_id' => $jadwalId]),
-                    'created_at'     => '2025-01-01 09:30:00',
-                ];
+                $GLOBALS['conn']->tables['jadwal'][$jadwalId]['session_closed'] = '2025-01-01 09:30:00';
+                $GLOBALS['conn']->tables['jadwal'][$jadwalId]['final_decision'] = 'lulus';
                 $rows3 = (new DosenPenjadwalanSemproModel())->getSchedulesForExaminer($dosenPengujiId);
                 BackendTestCase::assertEquals(1, count($rows3));
                 BackendTestCase::assertEquals('ditutup', $rows3[0]['session_status']);
@@ -228,7 +209,7 @@ function getDosenPenjadwalanTestCases(): array
                 $rowsSkripsi = (new DosenPenjadwalanSkripsiModel())->getSchedulesForExaminer($dosenPengujiId);
                 BackendTestCase::assertEquals(1, count($rowsSkripsi));
                 BackendTestCase::assertFalse($rowsSkripsi[0]['is_chair']);
-                BackendTestCase::assertEquals('Anggota Penguji', $rowsSkripsi[0]['peran_label']);
+                BackendTestCase::assertEquals('Penguji 2', $rowsSkripsi[0]['peran_label']);
                 BackendTestCase::assertEquals('belum_dimulai', $rowsSkripsi[0]['session_status']);
                 BackendTestCase::assertFalse($rowsSkripsi[0]['can_start']);
             },

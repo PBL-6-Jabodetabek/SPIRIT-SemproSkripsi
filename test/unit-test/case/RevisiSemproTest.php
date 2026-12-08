@@ -70,6 +70,20 @@ function seedRevisiSemproState(string $statusTa = 'revisi_proposal', bool $withR
         'deleted_at'     => null,
     ];
 
+    $conn->tables['jadwal']['jad-rev-sempro'] = [
+        'id'                => 'jad-rev-sempro',
+        'tugas_akhir_id'    => $ta1Id,
+        'tahun_akademik_id' => $tahunId,
+        'lokasi_id'         => 1,
+        'type'              => 'sempro',
+        'status'            => false,
+        'session_closed'    => $now,
+        'result_snapshot'   => json_encode(['catatan_revisi' => 'Perbaiki diagram arsitektur Bab III.']),
+        'created_at'        => $now,
+        'updated_at'        => $now,
+        'deleted_at'        => null,
+    ];
+
     $conn->tables['log_tugas_akhir']['log-rev-note'] = [
         'id'             => 'log-rev-note',
         'tugas_akhir_id' => $ta1Id,

@@ -118,8 +118,8 @@ function getDosenProfileTestCases(): array
                 BackendTestCase::assertEquals('Budi Santoso Wijaya', $updated['nama_lengkap']);
                 BackendTestCase::assertEquals('Prof. Dr.', $updated['gelar_depan']);
                 BackendTestCase::assertEquals('S.Kom., M.T., Ph.D.', $updated['gelar_belakang']);
-                BackendTestCase::assertEquals('198501012010121099', $updated['nip']);
-                BackendTestCase::assertEquals('0001018599', $updated['nidn']);
+                BackendTestCase::assertEquals('198501012010121001', $updated['nip'], 'NIP bersifat read-only');
+                BackendTestCase::assertEquals('0001018501', $updated['nidn'], 'NIDN bersifat read-only');
             },
         ],
         [
@@ -213,20 +213,18 @@ function getDosenProfileTestCases(): array
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
                 BackendTestCase::assertInArray('Email wajib diisi.', $errors);
                 BackendTestCase::assertInArray('Nama lengkap wajib diisi.', $errors);
-                BackendTestCase::assertInArray('NIP wajib diisi.', $errors);
-                BackendTestCase::assertInArray('NIDN wajib diisi.', $errors);
             },
         ],
         [
             'id'       => 'TC-DSN-PRF-008',
             'group'    => 'dosen-profile',
-            'category' => 'Negatif',
+            'category' => 'Keamanan',
             'priority' => 'P0',
-            'title'    => 'Gagal memperbarui profil dosen jika NIP sudah digunakan oleh dosen lain',
-            'target'   => 'ProfileModel::isNipExists(), Profile::update()',
+            'title'    => 'Imutabilitas NIP dosen saat mengirimkan NIP milik dosen lain di Profile::update()',
+            'target'   => 'Profile::update(), ProfileModel::updateProfile()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                BackendTestCase::loginAs('dosen');
+                $user = BackendTestCase::loginAs('dosen');
 
                 $_POST = [
                     'from_page'    => 'edit',
@@ -241,21 +239,21 @@ function getDosenProfileTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
-                $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
-                BackendTestCase::assertInArray('NIP sudah digunakan oleh dosen lain.', $errors);
+                BackendTestCase::assertEquals('/profil', $res->redirectUrl);
+                $updated = (new ProfileModel())->getProfile($user['id']);
+                BackendTestCase::assertEquals('198501012010121001', $updated['nip']);
             },
         ],
         [
             'id'       => 'TC-DSN-PRF-009',
             'group'    => 'dosen-profile',
-            'category' => 'Negatif',
+            'category' => 'Keamanan',
             'priority' => 'P0',
-            'title'    => 'Gagal memperbarui profil dosen jika NIDN sudah digunakan oleh dosen lain',
-            'target'   => 'ProfileModel::isNidnExists(), Profile::update()',
+            'title'    => 'Imutabilitas NIDN dosen saat mengirimkan NIDN milik dosen lain di Profile::update()',
+            'target'   => 'Profile::update(), ProfileModel::updateProfile()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                BackendTestCase::loginAs('dosen');
+                $user = BackendTestCase::loginAs('dosen');
 
                 $_POST = [
                     'from_page'    => 'edit',
@@ -270,9 +268,9 @@ function getDosenProfileTestCases(): array
                     $ctrl->update();
                 });
 
-                BackendTestCase::assertEquals('/profil/edit', $res->redirectUrl);
-                $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
-                BackendTestCase::assertInArray('NIDN sudah digunakan oleh dosen lain.', $errors);
+                BackendTestCase::assertEquals('/profil', $res->redirectUrl);
+                $updated = (new ProfileModel())->getProfile($user['id']);
+                BackendTestCase::assertEquals('0001018501', $updated['nidn']);
             },
         ],
         [
@@ -334,8 +332,6 @@ function getDosenProfileTestCases(): array
                 $errors = json_decode((string)Auth::pullFlash('errors'), true) ?: [];
 
                 BackendTestCase::assertInArray('Nama lengkap maksimal 150 karakter.', $errors);
-                BackendTestCase::assertInArray('NIP maksimal 20 karakter.', $errors);
-                BackendTestCase::assertInArray('NIDN maksimal 20 karakter.', $errors);
                 BackendTestCase::assertInArray('Gelar depan maksimal 50 karakter.', $errors);
                 BackendTestCase::assertInArray('Gelar belakang maksimal 50 karakter.', $errors);
             },
@@ -369,10 +365,10 @@ function getDosenProfileTestCases(): array
         [
             'id'       => 'TC-DSN-PRF-013',
             'group'    => 'dosen-profile',
-            'category' => 'Boundary',
+            'category' => 'Keamanan',
             'priority' => 'P1',
-            'title'    => 'Auto-insert baris dosen baru dengan getDefaultProdiId() saat user dosen pertama kali update profil',
-            'target'   => 'ProfileModel::updateProfile(), ProfileModel::getDefaultProdiId()',
+            'title'    => 'updateProfile() menolak fail-closed jika baris dosen tidak ditemukan atau telah dihapus (tanpa auto-insert)',
+            'target'   => 'ProfileModel::updateProfile()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 $unlinkedUid = '22222222-2222-4222-8222-222222222208';
@@ -381,21 +377,20 @@ function getDosenProfileTestCases(): array
                 $before = $model->getProfile($unlinkedUid);
                 BackendTestCase::assertEquals(null, $before['dosen_id']);
 
-                $ok = $model->updateProfile($unlinkedUid, [
-                    'email'          => 'dosen.unlinked@spirit.ac.id',
-                    'password'       => '',
-                    'nama_lengkap'   => 'Dosen Baru Terhubung',
-                    'nip'            => '199301012023031001',
-                    'nidn'           => '0001019301',
-                    'gelar_depan'    => 'Ir.',
-                    'gelar_belakang' => 'M.T.',
-                ]);
+                $thrown = false;
+                try {
+                    $model->updateProfile($unlinkedUid, [
+                        'email'          => 'dosen.unlinked@spirit.ac.id',
+                        'password'       => '',
+                        'nama_lengkap'   => 'Dosen Tanpa Profil',
+                        'gelar_depan'    => 'Ir.',
+                        'gelar_belakang' => 'M.T.',
+                    ]);
+                } catch (RuntimeException $e) {
+                    $thrown = str_contains($e->getMessage(), 'Profil dosen tidak ditemukan');
+                }
 
-                BackendTestCase::assertTrue($ok);
-                $after = $model->getProfile($unlinkedUid);
-                BackendTestCase::assertTrue($after['dosen_id'] !== null, 'Baris dosen baru harus otomatis di-insert');
-                BackendTestCase::assertEquals('Dosen Baru Terhubung', $after['nama_lengkap']);
-                BackendTestCase::assertEquals($model->getDefaultProdiId(), $after['prodi_id']);
+                BackendTestCase::assertTrue($thrown, 'Harus menolak update apabila baris dosen tidak ditemukan');
             },
         ],
         [

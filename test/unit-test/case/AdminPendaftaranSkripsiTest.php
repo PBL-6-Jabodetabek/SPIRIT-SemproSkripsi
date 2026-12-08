@@ -88,7 +88,7 @@ function seedAdminPendaftaranSkripsiState(
         'deleted_at'          => null,
     ];
 
-    for ($i = 1; $i <= 8; $i++) {
+    for ($i = 1; $i <= 10; $i++) {
         $bid = sprintf('bbbbbbbb-bbbb-4bbb-8bbb-0000000003%02d', $i);
         $conn->tables['bimbingan'][$bid] = [
             'id'                => $bid,
@@ -165,10 +165,10 @@ function getAdminPendaftaranSkripsiTestCases(): array
                 BackendTestCase::loginAs('mahasiswa');
                 BackendTestCase::assertEquals(403, TestRuntime::run(fn() => new AdminPendaftaranSkripsiController())->statusCode);
 
-                // Admin: UUID tidak valid -> 404 pada detail, verifySertifikat, edit, update, delete
+                // Admin: UUID tidak valid -> 404 pada detail, edit, update, delete
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
-                foreach (['detail', 'verifySertifikat', 'edit', 'update', 'delete'] as $action) {
+                foreach (['detail', 'edit', 'update', 'delete'] as $action) {
                     $r = TestRuntime::run(fn() => (new AdminPendaftaranSkripsiController())->{$action}('bukan-uuid'));
                     BackendTestCase::assertEquals(404, $r->statusCode, "Action {$action} wajib mengembalikan 404 untuk UUID tidak valid.");
                 }
@@ -205,79 +205,6 @@ function getAdminPendaftaranSkripsiTestCases(): array
                 $rIdx = TestRuntime::run(fn() => (new AdminPendaftaranSkripsiController())->index());
                 BackendTestCase::assertEquals(200, $rIdx->statusCode);
                 BackendTestCase::assertTrue(strlen($rIdx->body) > 50);
-            },
-        ],
-        [
-            'id'       => 'TC-ADM-PSKR-003',
-            'group'    => 'admin-pendaftaran-skripsi',
-            'category' => 'Negatif',
-            'priority' => 'P0',
-            'target'   => 'AdminPendaftaranSkripsiController::verifySertifikat()',
-            'title'    => 'verifySertifikat() menolak parameter tidak lengkap, status di luar valid/tidak_valid, dan penolakan tanpa catatan',
-            'run'      => function (): void {
-                BackendTestCase::resetState();
-                $seed = seedAdminPendaftaranSkripsiState();
-                BackendTestCase::loginAs('admin');
-
-                // 1) Parameter mahasiswa_id / cert_key tidak lengkap
-                $_POST = ['mahasiswa_id' => 'invalid', 'cert_key' => '', 'status' => 'valid'];
-                $r1 = TestRuntime::run(fn() => (new AdminPendaftaranSkripsiController())->verifySertifikat($seed['ta1Id']));
-                BackendTestCase::assertEquals('/admin/skripsi/pendaftaran/' . $seed['ta1Id'], $r1->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'Parameter verifikasi sertifikat tidak lengkap'));
-
-                // 2) Status di luar valid/tidak_valid
-                $_POST = ['mahasiswa_id' => $seed['mhs1Id'], 'cert_key' => $seed['certKey'], 'status' => 'pending'];
-                TestRuntime::run(fn() => (new AdminPendaftaranSkripsiController())->verifySertifikat($seed['ta1Id']));
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'Status verifikasi sertifikat tidak valid'));
-
-                // 3) Status tidak_valid tanpa catatan
-                $_POST = ['mahasiswa_id' => $seed['mhs1Id'], 'cert_key' => $seed['certKey'], 'status' => 'tidak_valid', 'catatan' => '   '];
-                TestRuntime::run(fn() => (new AdminPendaftaranSkripsiController())->verifySertifikat($seed['ta1Id']));
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'Catatan penolakan sertifikat wajib diisi'));
-            },
-        ],
-        [
-            'id'       => 'TC-ADM-PSKR-004',
-            'group'    => 'admin-pendaftaran-skripsi',
-            'category' => 'Positif',
-            'priority' => 'P0',
-            'target'   => 'AdminPendaftaranSkripsiController::verifySertifikat() & model',
-            'title'    => 'verifySertifikat() memperbarui JSONB sertifikat mahasiswa (valid & tidak_valid), mencatat log skripsi dan audit trail',
-            'run'      => function (): void {
-                global $conn;
-                BackendTestCase::resetState();
-                $seed = seedAdminPendaftaranSkripsiState();
-                BackendTestCase::loginAs('admin');
-
-                // Verifikasi menjadi valid
-                $_POST = [
-                    'mahasiswa_id' => $seed['mhs1Id'],
-                    'cert_key'     => $seed['certKey'],
-                    'status'       => 'valid',
-                    'catatan'      => 'Sertifikat asli dan berlaku.',
-                ];
-                $rValid = TestRuntime::run(fn() => (new AdminPendaftaranSkripsiController())->verifySertifikat($seed['ta1Id']));
-                BackendTestCase::assertEquals('/admin/skripsi/pendaftaran/' . $seed['ta1Id'], $rValid->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'diterima (valid)'));
-
-                $savedCerts = json_decode((string)$conn->tables['mahasiswa'][$seed['mhs1Id']]['sertifikat'], true);
-                BackendTestCase::assertEquals('valid', $savedCerts[0]['status']);
-                BackendTestCase::assertEquals('Sertifikat asli dan berlaku.', $savedCerts[0]['catatan']);
-                BackendTestCase::assertNotNull($savedCerts[0]['verified_at']);
-                BackendTestCase::assertTrue(count($conn->tables['audit_trail']) >= 1);
-
-                // Ubah menjadi tidak_valid dengan catatan wajib
-                $_POST = [
-                    'mahasiswa_id' => $seed['mhs1Id'],
-                    'cert_key'     => $seed['certKey'],
-                    'status'       => 'tidak_valid',
-                    'catatan'      => 'Masa berlaku sertifikat telah habis.',
-                ];
-                TestRuntime::run(fn() => (new AdminPendaftaranSkripsiController())->verifySertifikat($seed['ta1Id']));
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'ditolak (tidak valid)'));
-                $savedCerts2 = json_decode((string)$conn->tables['mahasiswa'][$seed['mhs1Id']]['sertifikat'], true);
-                BackendTestCase::assertEquals('tidak_valid', $savedCerts2[0]['status']);
-                BackendTestCase::assertEquals('Masa berlaku sertifikat telah habis.', $savedCerts2[0]['catatan']);
             },
         ],
         [
@@ -348,7 +275,7 @@ function getAdminPendaftaranSkripsiTestCases(): array
                 BackendTestCase::assertEquals('/admin/skripsi/pendaftaran', $rDel->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('success'), 'berhasil dibatalkan'));
                 BackendTestCase::assertEquals('bimbingan_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
-                BackendTestCase::assertTrue(count($conn->tables['audit_trail']) >= 1);
+                BackendTestCase::assertTrue(count($conn->tables['log_tugas_akhir']) >= 1);
             },
         ],
         [
@@ -367,8 +294,8 @@ function getAdminPendaftaranSkripsiTestCases(): array
                 $model  = new AdminPendaftaranSkripsiModel();
                 $detail = $model->getRegistrationDetail($seed['ta1Id']);
                 BackendTestCase::assertNotNull($detail);
-                BackendTestCase::assertEquals(8, $detail['bimbingan_count']);
-                BackendTestCase::assertEquals(8, $detail['min_bimbingan']);
+                BackendTestCase::assertEquals(10, $detail['bimbingan_count']);
+                BackendTestCase::assertEquals(10, $detail['min_bimbingan']);
                 BackendTestCase::assertTrue((bool)$detail['bimbingan_cukup']);
                 BackendTestCase::assertTrue((bool)$detail['sertifikat_summary']['is_valid']);
                 BackendTestCase::assertEquals('Disetujui Pembimbing', $detail['status_pembimbing']);

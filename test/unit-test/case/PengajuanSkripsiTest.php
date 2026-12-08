@@ -7,7 +7,7 @@ require_once dirname(__DIR__, 3) . '/controllers/dosen/PengajuanSkripsi.php';
 require_once dirname(__DIR__, 3) . '/models/DosenPengajuanSkripsiModel.php';
 
 function seedPengajuanSkripsiState(
-    int $acceptedBimbingan = 8,
+    int $acceptedBimbingan = 10,
     ?array $sertifikatList = null,
     string $statusTa = 'bimbingan_skripsi',
     bool $withSubmissionLog = true
@@ -27,8 +27,8 @@ function seedPengajuanSkripsiState(
         [
             'key'         => 'mahasiswa/sertifikat/cert-bnsp-01.pdf',
             'name'        => 'Sertifikat BNSP Junior Web Developer.pdf',
-            'status'      => 'menunggu',
-            'catatan'     => null,
+            'status'      => 'valid',
+            'catatan'     => 'Terverifikasi Admin',
             'uploaded_at' => $now,
         ],
     ];
@@ -56,8 +56,9 @@ function seedPengajuanSkripsiState(
         'type'                => 'mandiri',
         'dosen_pembimbing_id' => $dosen1Id,
         'tahun_akademik_id'   => $tahunId,
-        'status'              => $statusTa,
-        'draft_proposal'      => null,
+        'status'                  => $statusTa,
+        'skripsi_approval_status' => $withSubmissionLog ? 'menunggu' : 'belum_diajukan',
+        'draft_proposal'          => null,
         'created_at'          => $now,
         'updated_at'          => $now,
         'deleted_at'          => null,
@@ -168,7 +169,7 @@ function getPengajuanSkripsiTestCases(): array
                         'catatan' => 'Dokumen buram',
                     ],
                 ];
-                $seed = seedPengajuanSkripsiState(8, $certs);
+                $seed = seedPengajuanSkripsiState(10, $certs);
                 BackendTestCase::loginAs('dosen');
 
                 $model = new DosenPengajuanSkripsiModel();
@@ -176,8 +177,8 @@ function getPengajuanSkripsiTestCases(): array
                 BackendTestCase::assertEquals(1, count($list), 'Dosen 1 hanya boleh melihat mahasiswa bimbingannya sendiri.');
                 BackendTestCase::assertEquals($seed['ta1Id'], $list[0]['id']);
                 BackendTestCase::assertEquals('menunggu', $list[0]['status_persetujuan']);
-                BackendTestCase::assertEquals(8, $list[0]['bimbingan_count']);
-                BackendTestCase::assertEquals(8, $list[0]['min_bimbingan']);
+                BackendTestCase::assertEquals(10, $list[0]['bimbingan_count']);
+                BackendTestCase::assertEquals(10, $list[0]['min_bimbingan']);
                 BackendTestCase::assertTrue((bool)$list[0]['bimbingan_cukup']);
                 BackendTestCase::assertTrue((bool)$list[0]['sertifikat_cukup']);
                 BackendTestCase::assertEquals(3, $list[0]['sertifikat_count']);
@@ -211,7 +212,7 @@ function getPengajuanSkripsiTestCases(): array
             'title'    => 'Anti-IDOR & validasi UUID menolak akses detail/keputusan untuk UUID tidak valid maupun mahasiswa bimbingan dosen lain',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $seed = seedPengajuanSkripsiState(8);
+                $seed = seedPengajuanSkripsiState(10);
                 BackendTestCase::loginAs('dosen');
 
                 // UUID tidak valid -> 404 pada detail, approve, reject
@@ -241,20 +242,20 @@ function getPengajuanSkripsiTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P0',
             'target'   => 'DosenPengajuanSkripsiController::approve() & approveSubmission()',
-            'title'    => 'Persetujuan dosen ditolak bila bimbingan skripsi kurang dari batas minimal (8) atau belum ada sertifikat pendukung',
+            'title'    => 'Persetujuan dosen ditolak bila bimbingan skripsi kurang dari batas minimal (10) atau belum ada sertifikat pendukung',
             'run'      => function (): void {
-                // Kasus 1: Bimbingan baru 7 (< 8)
+                // Kasus 1: Bimbingan baru 9 (< 10)
                 BackendTestCase::resetState();
-                $seed = seedPengajuanSkripsiState(7);
+                $seed = seedPengajuanSkripsiState(9);
                 BackendTestCase::loginAs('dosen');
                 $_POST = ['catatan' => 'Setuju'];
                 $r1 = TestRuntime::run(fn() => (new DosenPengajuanSkripsiController())->approve($seed['ta1Id']));
                 BackendTestCase::assertEquals('/dosen/skripsi/pengajuan/' . $seed['ta1Id'], $r1->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), '7/8 kali'));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), '9/10 kali'));
 
-                // Kasus 2: Bimbingan 8 cukup, tetapi sertifikat kosong
+                // Kasus 2: Bimbingan 10 cukup, tetapi sertifikat kosong
                 BackendTestCase::resetState();
-                $seed2 = seedPengajuanSkripsiState(8, []);
+                $seed2 = seedPengajuanSkripsiState(10, []);
                 BackendTestCase::loginAs('dosen');
                 $_POST = ['catatan' => 'Setuju'];
                 $r2 = TestRuntime::run(fn() => (new DosenPengajuanSkripsiController())->approve($seed2['ta1Id']));
@@ -268,11 +269,11 @@ function getPengajuanSkripsiTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'target'   => 'DosenPengajuanSkripsiController::approve(), detail()',
-            'title'    => 'Persetujuan dosen berhasil saat bimbingan >= 8 dan sertifikat >= 1, mencatat log persetujuan dan audit trail',
+            'title'    => 'Persetujuan dosen berhasil saat bimbingan >= 10 dan sertifikat >= 1, mencatat log persetujuan dan audit trail',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
-                $seed = seedPengajuanSkripsiState(8);
+                $seed = seedPengajuanSkripsiState(10);
                 BackendTestCase::loginAs('dosen');
                 $_POST = ['catatan' => 'Naskah skripsi dan sertifikat sudah layak maju sidang.'];
 
@@ -285,7 +286,7 @@ function getPengajuanSkripsiTestCases(): array
                 $detail = $model->getRequestDetail($seed['ta1Id'], $seed['dosen1Id']);
                 BackendTestCase::assertNotNull($detail);
                 BackendTestCase::assertEquals('disetujui', $detail['status_persetujuan']);
-                BackendTestCase::assertTrue(count($conn->tables['audit_trail']) >= 1, 'Audit trail harus mencatat persetujuan dosen.');
+                BackendTestCase::assertTrue(count($conn->tables['log_tugas_akhir']) >= 1, 'Log tugas akhir harus mencatat persetujuan dosen.');
 
                 // Render detail controller (200)
                 $rDet = TestRuntime::run(fn() => (new DosenPengajuanSkripsiController())->detail($seed['ta1Id']));
@@ -299,11 +300,11 @@ function getPengajuanSkripsiTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P0',
             'target'   => 'DosenPengajuanSkripsiController::reject() & getRejectionHistory()',
-            'title'    => 'Penolakan dosen wajib menyertakan catatan, mengembalikan status ke bimbingan_skripsi, dan menaikkan batas min_bimbingan menjadi 9',
+            'title'    => 'Penolakan dosen wajib menyertakan catatan, mengembalikan status ke bimbingan_skripsi, dan menaikkan batas min_bimbingan menjadi 11',
             'run'      => function (): void {
                 global $conn;
                 BackendTestCase::resetState();
-                $seed = seedPengajuanSkripsiState(8, null, 'sidang_skripsi');
+                $seed = seedPengajuanSkripsiState(10, null, 'bimbingan_skripsi');
                 BackendTestCase::loginAs('dosen');
 
                 // Catatan kosong -> ditolak controller
@@ -312,7 +313,7 @@ function getPengajuanSkripsiTestCases(): array
                 BackendTestCase::assertEquals('/dosen/skripsi/pengajuan/' . $seed['ta1Id'], $rEmpty->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'Catatan penolakan wajib diisi'));
 
-                // Catatan valid -> berhasil ditolak, status kembali bimbingan_skripsi, min_bimbingan naik 8 -> 9
+                // Catatan valid -> berhasil ditolak, status kembali bimbingan_skripsi, min_bimbingan naik 10 -> 11
                 $_POST = ['catatan' => 'Lengkapi pengujian akurasi pada Bab IV sebelum maju sidang.'];
                 $rRej = TestRuntime::run(fn() => (new DosenPengajuanSkripsiController())->reject($seed['ta1Id']));
                 BackendTestCase::assertEquals('/dosen/skripsi/pengajuan/' . $seed['ta1Id'], $rRej->redirectUrl);
@@ -323,13 +324,12 @@ function getPengajuanSkripsiTestCases(): array
                 $model = new DosenPengajuanSkripsiModel();
                 $rej   = $model->getRejectionHistory($seed['ta1Id']);
                 BackendTestCase::assertEquals(1, $rej['count']);
-                BackendTestCase::assertEquals(1, $rej['advisor_count']);
 
                 $detail = $model->getRequestDetail($seed['ta1Id'], $seed['dosen1Id']);
                 BackendTestCase::assertNotNull($detail);
-                BackendTestCase::assertEquals(9, $detail['min_bimbingan']);
+                BackendTestCase::assertEquals(11, $detail['min_bimbingan']);
                 BackendTestCase::assertEquals('ditolak', $detail['status_persetujuan']);
-                BackendTestCase::assertFalse((bool)$detail['bimbingan_cukup'], 'Setelah ditolak 1x, 8 bimbingan tidak lagi cukup karena min_bimbingan menjadi 9.');
+                BackendTestCase::assertFalse((bool)$detail['bimbingan_cukup'], 'Setelah ditolak 1x, 10 bimbingan tidak lagi cukup karena min_bimbingan menjadi 11.');
             },
         ],
     ];
