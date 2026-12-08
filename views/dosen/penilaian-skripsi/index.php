@@ -791,13 +791,14 @@ document.addEventListener('DOMContentLoaded', function () {
             const memberSelect = document.querySelector('[data-keputusan-select="true"][data-member-ta="' + taId + '"]');
             if (memberSelect && filledCount === memberInputCount) {
                 const otherSum = parseFloat(memberSelect.dataset.otherSum || '0') || 0;
-                const overallSum = Math.round((otherSum + finalScore) * 100) / 100;
+                const assessorCount = parseInt(memberSelect.dataset.assessorCount || '1', 10) || 1;
+                const overallAverage = Math.round(((otherSum + finalScore) / assessorCount) * 100) / 100;
 
                 const optLulus = memberSelect.querySelector('option[value="Lulus"]');
                 const optRevisi = memberSelect.querySelector('option[value="Lulus dengan Revisi"]');
                 const optTidakLulus = memberSelect.querySelector('option[value="Tidak Lulus"]');
 
-                if (overallSum < minScore) {
+                if (overallAverage < minScore) {
                     if (optLulus) optLulus.disabled = true;
                     if (optRevisi) optRevisi.disabled = true;
                     if (optTidakLulus) optTidakLulus.disabled = false;
