@@ -215,8 +215,6 @@ class TahunAkademik
             $minSkripsi = (float)$minSkripsiRaw;
             if ($minSkripsi < 0) {
                 $errors[] = 'Nilai minimum skripsi tidak boleh bernilai negatif.';
-            } elseif ($minSkripsi > 100) {
-                $errors[] = 'Nilai minimum skripsi tidak boleh lebih dari 100.';
             }
         }
 

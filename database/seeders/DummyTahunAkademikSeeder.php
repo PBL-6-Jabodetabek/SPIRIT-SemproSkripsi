@@ -27,7 +27,7 @@ class DummyTahunAkademikSeeder extends Seeder
                 'semester'  => 'genap',
                 'kuota_bimbingan_dosen' => 10,
                 'min_sempro' => 300,
-                'min_skripsi' => 80.0,
+                'min_skripsi' => 300.0,
                 'is_active' => false,
             ],
             [
@@ -35,7 +35,7 @@ class DummyTahunAkademikSeeder extends Seeder
                 'semester'  => 'genap',
                 'kuota_bimbingan_dosen' => 10,
                 'min_sempro' => 300,
-                'min_skripsi' => 80.0,
+                'min_skripsi' => 300.0,
                 'is_active' => true,
             ],
         ];
