@@ -463,8 +463,13 @@ class DashboardModel
 
             $actStmt = $this->db->prepare("
                 SELECT aktivitas, status_baru, created_at
-                FROM log_tugas_akhir
-                WHERE tugas_akhir_id = ?
+                FROM (
+                    SELECT DISTINCT ON (aktivitas, status_baru, date_trunc('minute', created_at))
+                           aktivitas, status_baru, created_at
+                    FROM log_tugas_akhir
+                    WHERE tugas_akhir_id = ?
+                    ORDER BY aktivitas, status_baru, date_trunc('minute', created_at) DESC, created_at DESC
+                ) AS deduped_recent_activities
                 ORDER BY created_at DESC
                 LIMIT 5
             ");
