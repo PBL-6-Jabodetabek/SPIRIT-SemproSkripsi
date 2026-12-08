@@ -405,8 +405,15 @@ if ($sudahAdaJadwal) {
 
                         if (!form || !fileInput || !uploadButton) return;
 
+                        let isSubmitting = false;
                         fileInput.addEventListener('change', () => {
-                            if (fileInput.files && fileInput.files.length > 0) form.requestSubmit();
+                            if (isSubmitting) return;
+                            if (fileInput.files && fileInput.files.length > 0) {
+                                isSubmitting = true;
+                                uploadButton.disabled = true;
+                                uploadButton.classList.add('opacity-50', 'cursor-not-allowed');
+                                form.requestSubmit();
+                            }
                         });
                     })();
                 </script>
