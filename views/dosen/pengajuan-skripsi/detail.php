@@ -202,7 +202,12 @@ $logs = is_array($request['logs'] ?? null) ? $request['logs'] : [];
                                 <td class="px-4 py-3 font-bold text-slate-800">#<?= (int) ($bim['tahapan'] ?? 1) ?></td>
                                 <td class="px-4 py-3"><?= $formatDate($bim['tanggal_bimbingan'] ?? $bim['tanggal'] ?? null) ?></td>
                                 <td class="px-4 py-3 font-medium text-slate-800"><?= $escape($bim['tujuan'] ?? $bim['bab'] ?? '-') ?></td>
-                                <td class="px-4 py-3 max-w-xs truncate" title="<?= $escape($bim['hasil'] ?? '-') ?>"><?= $escape($bim['hasil'] ?? '-') ?></td>
+                                <td class="px-4 py-3 max-w-xs">
+                                    <span class="block truncate" title="<?= $escape($bim['hasil'] ?? '-') ?>"><?= $escape($bim['hasil'] ?? '-') ?></span>
+                                    <?php if (trim((string) ($bim['hasil'] ?? '')) !== '' && ($bim['hasil'] ?? '-') !== '-'): ?>
+                                        <button type="button" class="js-lihat-hasil mt-1 text-xs font-semibold text-primary hover:underline" data-hasil="<?= $escape($bim['hasil']) ?>">Lihat Detail</button>
+                                    <?php endif; ?>
+                                </td>
                                 <td class="px-4 py-3">
                                     <span class="inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold <?= $bimBadge ?>">
                                         <?= ucfirst((string) ($bim['status'] ?? '-')) ?>
@@ -428,5 +433,61 @@ $logs = is_array($request['logs'] ?? null) ? $request['logs'] : [];
         </section>
     <?php endif; ?>
 </div>
+
+<!-- Modal Detail Hasil Bimbingan -->
+<div id="modalHasil" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalHasilJudul">
+    <div class="w-full max-w-lg rounded-2xl bg-white shadow-xl">
+        <header class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <h3 id="modalHasilJudul" class="text-sm font-bold text-slate-800">Detail Hasil Bimbingan</h3>
+            <button id="modalHasilTutup" type="button" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Tutup">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </header>
+        <div class="p-5">
+            <p id="modalHasilText" class="text-sm leading-relaxed text-slate-700 whitespace-pre-wrap break-words"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const modal = document.getElementById('modalHasil');
+    const tutup = document.getElementById('modalHasilTutup');
+    const textNode = document.getElementById('modalHasilText');
+    let prev = null;
+
+    const buka = (text) => {
+        textNode.textContent = text || '-';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('overflow-hidden');
+        tutup.focus();
+    };
+
+    const tutupModal = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('overflow-hidden');
+        if (prev) prev.focus();
+    };
+
+    document.querySelectorAll('.js-lihat-hasil').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            prev = btn;
+            buka(btn.dataset.hasil || '');
+        });
+    });
+
+    tutup.addEventListener('click', tutupModal);
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal) tutupModal();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !modal.classList.contains('hidden')) tutupModal();
+    });
+})();
+</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
