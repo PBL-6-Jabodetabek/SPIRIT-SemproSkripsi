@@ -288,7 +288,7 @@ class AdminHasilPenilaianSempro
                         UPDATE jadwal
                         SET status = FALSE,
                             session_closed = COALESCE(session_closed, CURRENT_TIMESTAMP),
-                            final_decision = CASE WHEN ? = 'revisi_proposal' THEN 'lulus'::enum_final_decision ELSE 'tidak_lulus'::enum_final_decision END,
+                            final_decision = CASE WHEN ? = 'revisi_proposal' THEN 'lulus'::enum_type_keputusan ELSE 'tidak_lulus'::enum_type_keputusan END,
                             needs_reschedule = (? = 'bimbingan_proposal'),
                             updated_at = CURRENT_TIMESTAMP
                         WHERE id = (
