@@ -287,11 +287,15 @@ if ($sudahAdaJadwal) {
                             <?php if (!empty($jadwal['penguji'])): ?>
                                 <ol class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <?php foreach ($jadwal['penguji'] as $idx => $penguji): ?>
+                                        <?php
+                                        $peranRaw = strtolower(trim((string) ($penguji['peran'] ?? '')));
+                                        $peranLabel = str_contains($peranRaw, 'ketua') ? 'Ketua Penguji' : 'Anggota Penguji';
+                                        ?>
                                         <li class="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
                                             <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary"><?= $idx + 1 ?></span>
                                             <span class="min-w-0">
                                                 <span class="block break-words text-sm font-semibold text-slate-800"><?= htmlspecialchars((string) $penguji['nama'], ENT_QUOTES, 'UTF-8') ?></span>
-                                                <span class="mt-0.5 block text-xs text-slate-500"><?= htmlspecialchars((string) $penguji['peran'], ENT_QUOTES, 'UTF-8') ?></span>
+                                                <span class="mt-0.5 block text-xs text-slate-500"><?= htmlspecialchars($peranLabel, ENT_QUOTES, 'UTF-8') ?></span>
                                             </span>
                                         </li>
                                     <?php endforeach; ?>
