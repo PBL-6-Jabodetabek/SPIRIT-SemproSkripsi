@@ -182,7 +182,7 @@ class AdminHasilPenilaianSempro
                 ORDER BY j1.status DESC, j1.created_at DESC
                 LIMIT 1
             ) j ON TRUE
-            LEFT JOIN lokasi l ON l.id = j.lokasi_id
+            LEFT JOIN lokasi l ON l.id = j.lokasi_id AND l.deleted_at IS NULL
             WHERE ta.id = ? AND ta.deleted_at IS NULL
             LIMIT 1
         ");

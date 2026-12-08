@@ -36,10 +36,10 @@ class DosenPengajuanJudulModel
                    u.email, p.nama_prodi,
                    td.judul AS topik_dosen_judul, td.dosen_id AS topik_owner_id
             FROM tugas_akhir ta
-            JOIN mahasiswa m ON m.id = ta.mahasiswa_id
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
-            LEFT JOIN prodi p ON p.id = m.prodi_id
-            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id AND td.deleted_at IS NULL
             LEFT JOIN pembimbing_diajukan current_pd ON current_pd.tugas_akhir_id = ta.id
                 AND current_pd.dosen_id = ? AND current_pd.status = \'pending\' AND current_pd.deleted_at IS NULL
             WHERE ta.deleted_at IS NULL
@@ -78,7 +78,7 @@ class DosenPengajuanJudulModel
         $stmt->execute([$dosenId, $dosenId, $dosenId, $dosenId]);
         $requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $shownGroups = [];
-        $members = $this->db->prepare('SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, p.nama_prodi FROM mahasiswa m LEFT JOIN prodi p ON p.id = m.prodi_id WHERE m.kelompok_id = ? AND m.deleted_at IS NULL ORDER BY m.nama_lengkap');
+        $members = $this->db->prepare('SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, p.nama_prodi FROM mahasiswa m LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL WHERE m.kelompok_id = ? AND m.deleted_at IS NULL ORDER BY m.nama_lengkap');
         $uniqueRequests = [];
         foreach ($requests as &$request) {
             if (!empty($request['kelompok_id'])) {
@@ -184,10 +184,10 @@ class DosenPengajuanJudulModel
                    u.email, p.nama_prodi,
                    td.judul AS topik_dosen_judul, td.dosen_id AS topik_owner_id
             FROM tugas_akhir ta
-            JOIN mahasiswa m ON m.id = ta.mahasiswa_id
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
-            LEFT JOIN prodi p ON p.id = m.prodi_id
-            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id AND td.deleted_at IS NULL
             JOIN pembimbing_diajukan current_pd ON current_pd.tugas_akhir_id = ta.id
                 AND current_pd.dosen_id = ? AND current_pd.status = \'pending\' AND current_pd.deleted_at IS NULL
             WHERE ta.deleted_at IS NULL AND ta.dosen_pembimbing_id IS NULL
