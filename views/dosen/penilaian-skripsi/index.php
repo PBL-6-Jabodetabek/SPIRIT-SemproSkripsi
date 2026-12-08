@@ -457,74 +457,7 @@ $currentMember = $displayMembers[0];
                         </p>
                     </div>
 
-                    <?php if ($isChair): ?>
-                        <?php
-                        $memberDecision = trim((string) ($member['keputusan_final'] ?? ''));
-                        if ($memberDecision === '' && $isClosed) {
-                            $st = (string) ($member['status_hasil'] ?? '');
-                            if ($st === 'Diterima') {
-                                $memberDecision = 'Lulus dengan Revisi';
-                            } elseif ($st === 'Tidak Diterima') {
-                                $memberDecision = 'Tidak Lulus';
-                            }
-                        }
-                        ?>
-                        <?php
-                        $otherAssessorsSum = 0.0;
-                        $otherAssessorsReady = true;
-                        $panelAssessors = [];
-                        foreach ((array) ($member['assessors'] ?? []) as $aItem) {
-                            $aRoleKey = strtolower(trim((string) ($aItem['role_key'] ?? '')));
-                            $aPeran = strtolower(trim((string) ($aItem['peran'] ?? '')));
-                            $panelAssessors[] = [
-                                'id'         => (string) ($aItem['dosen_id'] ?? ''),
-                                'pembimbing' => $aRoleKey === 'pembimbing' || str_contains($aPeran, 'pembimbing'),
-                                'score'      => (float) ($aItem['total_score'] ?? 0),
-                            ];
-                        }
-                        foreach ((array) ($member['assessors'] ?? []) as $aItem) {
-                            if ((string) ($aItem['dosen_id'] ?? '') !== $loggedInDosenId) {
-                                $otherAssessorsSum += (float) ($aItem['total_score'] ?? 0);
-                                if (empty($aItem['all_filled'])) {
-                                    $otherAssessorsReady = false;
-                                }
-                            }
-                        }
-                        ?>
-                        <div class="pt-4 border-t border-slate-100 space-y-2">
-                            <div class="flex items-center justify-between gap-2">
-                                <label for="keputusanSidang-<?= $memberIndex ?>" class="block text-xs font-bold uppercase tracking-wider text-slate-800">
-                                    Keputusan Sidang <span class="text-red-700">*</span>
-                                </label>
-                                <span class="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
-                                    Khusus Ketua Penguji
-                                </span>
-                            </div>
-                            <p class="text-xs text-slate-500">
-                                Tetapkan hasil akhir musyawarah dewan penguji untuk mahasiswa <?= $escape($member['name'] ?? '-') ?>.
-                            </p>
-                            <select
-                                id="keputusanSidang-<?= $memberIndex ?>"
-                                name="keputusan_final[<?= $escape($memberTaId) ?>]"
-                                data-keputusan-select="true"
-                                data-member-ta="<?= $escape($memberTaId) ?>"
-                                data-other-sum="<?= $escape((string) $otherAssessorsSum) ?>"
-                                data-assessor-count="<?= max(1, count((array) ($member['assessors'] ?? []))) ?>"
-                                data-others-ready="<?= $otherAssessorsReady ? '1' : '0' ?>"
-                                data-panel="<?= $escape(json_encode($panelAssessors, JSON_UNESCAPED_UNICODE)) ?>"
-                                data-searchable="false"
-                                <?= $memberDecision !== '' ? 'data-user-changed="true"' : '' ?>
-                                <?= $canGrade ? '' : 'disabled' ?>
-                                class="<?= $inputClass ?> font-semibold text-slate-800"
-                            >
-                                <option value="" disabled <?= $memberDecision === '' ? 'selected' : '' ?>>-- Pilih Keputusan Sidang --</option>
-                                <option value="Lulus" <?= $memberDecision === 'Lulus' ? 'selected' : '' ?>>Lulus</option>
-                                <option value="Lulus dengan Revisi" <?= $memberDecision === 'Lulus dengan Revisi' ? 'selected' : '' ?>>Lulus dengan Revisi</option>
-                                <option value="Tidak Lulus" <?= $memberDecision === 'Tidak Lulus' ? 'selected' : '' ?>>Tidak Lulus</option>
-                            </select>
-                            <p data-keputusan-notice="<?= $escape($memberTaId) ?>" class="text-xs hidden mt-1.5 font-medium"></p>
-                        </div>
-                    <?php endif; ?>
+
                 </section>
             <?php endforeach; ?>
         </div>
