@@ -214,7 +214,6 @@ if ($sudahAdaJadwal) {
         </section>
     <?php else: ?>
         <?php if ($sudahAdaJadwal): ?>
-            <!-- Card Jadwal Seminar Proposal Mahasiswa -->
             <section class="overflow-hidden rounded-2xl border-2 border-primary/30 bg-white shadow-sm" aria-labelledby="jadwal-sempro-title">
                 <div class="flex flex-col gap-3 border-b border-slate-100 bg-primary/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div class="flex flex-wrap items-center gap-2">
@@ -236,84 +235,57 @@ if ($sudahAdaJadwal) {
                     </p>
                 </div>
 
-                <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-                    <p class="text-sm text-slate-600">Lihat rincian tanggal, waktu, lokasi, dan dosen penguji seminar Anda.</p>
-                    <button id="open-jadwal-modal" type="button" aria-haspopup="dialog" aria-controls="jadwal-modal" class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                        Lihat Detail Jadwal
-                    </button>
+                <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3 sm:p-6">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tanggal</p>
+                        <p class="mt-1.5 text-sm font-bold text-slate-800"><?= htmlspecialchars($jadwalTanggalLabel, ENT_QUOTES, 'UTF-8') ?></p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Waktu</p>
+                        <p class="mt-1.5 text-sm font-bold tabular-nums text-slate-800"><?= htmlspecialchars($jadwalWaktuLabel, ENT_QUOTES, 'UTF-8') ?></p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500"><?= $jadwalIsDaring ? 'Link Seminar' : 'Lokasi Seminar' ?></p>
+                        <div class="mt-1.5 text-sm font-semibold text-slate-800">
+                            <?php if ($jadwalIsDaring && $jadwalHasValidLink): ?>
+                                <a href="<?= htmlspecialchars($jadwalLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="break-all text-primary underline decoration-primary/40 underline-offset-4 hover:text-primaryhover">
+                                    Buka Tautan Seminar Daring
+                                </a>
+                            <?php elseif ($jadwalIsDaring): ?>
+                                <span><?= htmlspecialchars($jadwalLink !== '' ? $jadwalLink : 'Daring (tautan belum tersedia)', ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php else: ?>
+                                <span><?= htmlspecialchars((string) ($jadwal['lokasi_label'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+
+                <?php $pengujiList = is_array($jadwal['penguji'] ?? null) ? $jadwal['penguji'] : []; ?>
+                <?php if (!empty($pengujiList)): ?>
+                    <div class="border-t border-slate-100 bg-slate-50/50 px-5 py-4 sm:px-6">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dewan Penguji Seminar</p>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <?php foreach ($pengujiList as $penguji): ?>
+                                <?php
+                                $pNama = trim((string) ($penguji['nama'] ?? ''));
+                                $peranRaw = strtolower(trim((string) ($penguji['peran'] ?? '')));
+                                $peranLabel = str_contains($peranRaw, 'ketua') ? 'Ketua Penguji' : 'Anggota Penguji';
+                                ?>
+                                <span class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 shadow-xs">
+                                    <span class="font-bold text-slate-800"><?= htmlspecialchars($pNama, ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span class="text-slate-400">&middot;</span>
+                                    <span class="text-slate-500"><?= htmlspecialchars($peranLabel, ENT_QUOTES, 'UTF-8') ?></span>
+                                </span>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
+                <div class="border-t border-slate-100 px-5 py-4 sm:px-6">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Pembimbing</p>
+                    <p class="mt-1 text-sm font-semibold text-slate-800"><?= htmlspecialchars((string) ($jadwal['pembimbing'] ?? $dosenNama), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
             </section>
-
-            <div id="jadwal-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="jadwal-modal-title" aria-hidden="true">
-                <div data-close-jadwal-modal class="absolute inset-0 bg-slate-900/50" aria-hidden="true"></div>
-                <section class="relative max-h-screen w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-lg">
-                    <header class="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-wider text-primary">Seminar Proposal</p>
-                            <h2 id="jadwal-modal-title" class="mt-1 text-lg font-bold text-slate-800">Detail Jadwal Seminar</h2>
-                        </div>
-                        <button id="close-jadwal-modal" type="button" data-close-jadwal-modal class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/40" aria-label="Tutup detail jadwal">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"></path></svg>
-                        </button>
-                    </header>
-
-                    <div class="space-y-6 p-5 sm:p-6">
-                        <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                                <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tanggal</dt>
-                                <dd class="mt-1.5 text-sm font-bold text-slate-800"><?= htmlspecialchars($jadwalTanggalLabel, ENT_QUOTES, 'UTF-8') ?></dd>
-                            </div>
-                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                                <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Waktu</dt>
-                                <dd class="mt-1.5 text-sm font-bold tabular-nums text-slate-800"><?= htmlspecialchars($jadwalWaktuLabel, ENT_QUOTES, 'UTF-8') ?></dd>
-                            </div>
-                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
-                                <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500"><?= $jadwalIsDaring ? 'Link Seminar' : 'Lokasi Seminar' ?></dt>
-                                <dd class="mt-1.5 text-sm font-semibold text-slate-800">
-                                    <?php if ($jadwalIsDaring && $jadwalHasValidLink): ?>
-                                        <a href="<?= htmlspecialchars($jadwalLink, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="break-all text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:text-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
-                                            <?= htmlspecialchars($jadwalLink, ENT_QUOTES, 'UTF-8') ?> <span class="sr-only">(buka di tab baru)</span>
-                                        </a>
-                                    <?php elseif ($jadwalIsDaring): ?>
-                                        <?= htmlspecialchars($jadwalLink !== '' ? $jadwalLink : '-', ENT_QUOTES, 'UTF-8') ?>
-                                    <?php else: ?>
-                                        <?= htmlspecialchars((string) ($jadwal['lokasi_label'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>
-                                    <?php endif; ?>
-                                </dd>
-                            </div>
-                        </dl>
-
-                        <section aria-labelledby="modal-penguji-heading">
-                            <h3 id="modal-penguji-heading" class="text-sm font-bold text-slate-800">Daftar Dosen Penguji</h3>
-                            <?php if (!empty($jadwal['penguji'])): ?>
-                                <ol class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    <?php foreach ($jadwal['penguji'] as $idx => $penguji): ?>
-                                        <?php
-                                        $peranRaw = strtolower(trim((string) ($penguji['peran'] ?? '')));
-                                        $peranLabel = str_contains($peranRaw, 'ketua') ? 'Ketua Penguji' : 'Anggota Penguji';
-                                        ?>
-                                        <li class="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary"><?= $idx + 1 ?></span>
-                                            <span class="min-w-0">
-                                                <span class="block break-words text-sm font-semibold text-slate-800"><?= htmlspecialchars((string) $penguji['nama'], ENT_QUOTES, 'UTF-8') ?></span>
-                                                <span class="mt-0.5 block text-xs text-slate-500"><?= htmlspecialchars($peranLabel, ENT_QUOTES, 'UTF-8') ?></span>
-                                            </span>
-                                        </li>
-                                    <?php endforeach; ?>
-                                </ol>
-                            <?php else: ?>
-                                <p class="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">Dosen penguji belum ditetapkan oleh admin.</p>
-                            <?php endif; ?>
-                        </section>
-
-                        <dl class="border-t border-slate-100 pt-4">
-                            <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Pembimbing</dt>
-                            <dd class="mt-1 text-sm font-semibold text-slate-800"><?= htmlspecialchars((string) ($jadwal['pembimbing'] ?? $dosenNama), ENT_QUOTES, 'UTF-8') ?></dd>
-                        </dl>
-                    </div>
-                </section>
-            </div>
         <?php endif; ?>
 
         <!-- Layout utama: status alur dan panel aksi -->
@@ -566,60 +538,6 @@ if ($sudahAdaJadwal) {
     <?php endif; ?>
 </div>
 
-<script>
-    (() => {
-        const modal = document.getElementById('jadwal-modal');
-        const openButton = document.getElementById('open-jadwal-modal');
-        const closeButtons = document.querySelectorAll('[data-close-jadwal-modal]');
-
-        if (!modal || !openButton) return;
-
-        let previousFocus = null;
-
-        const closeModal = () => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            modal.setAttribute('aria-hidden', 'true');
-            document.body.classList.remove('overflow-hidden');
-            if (previousFocus) previousFocus.focus();
-        };
-
-        openButton.addEventListener('click', () => {
-            previousFocus = document.activeElement;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            modal.setAttribute('aria-hidden', 'false');
-            document.body.classList.add('overflow-hidden');
-            document.getElementById('close-jadwal-modal')?.focus();
-        });
-
-        closeButtons.forEach((button) => button.addEventListener('click', closeModal));
-        modal.addEventListener('click', (event) => {
-            if (event.target === modal) closeModal();
-        });
-        modal.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') {
-                event.preventDefault();
-                closeModal();
-                return;
-            }
-
-            if (event.key === 'Tab') {
-                const focusable = Array.from(modal.querySelectorAll('button:not([disabled]), a[href]'));
-                if (!focusable.length) return;
-                const first = focusable[0];
-                const last = focusable[focusable.length - 1];
-                if (event.shiftKey && document.activeElement === first) {
-                    event.preventDefault();
-                    last.focus();
-                } else if (!event.shiftKey && document.activeElement === last) {
-                    event.preventDefault();
-                    first.focus();
-                }
-            }
-        });
-    })();
-</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
 
