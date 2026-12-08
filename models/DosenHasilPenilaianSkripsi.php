@@ -36,6 +36,8 @@ class DosenHasilPenilaianSkripsi
         }
 
         $search = trim((string) ($filters['q'] ?? ''));
+        $statusFilter = trim((string) ($filters['status'] ?? ''));
+        $kategoriFilter = strtolower(trim((string) ($filters['kategori'] ?? '')));
         $params = [$dosenId, $dosenId, $dosenId, $dosenId, $dosenId];
         $searchSql = '';
         if ($search !== '') {
@@ -44,6 +46,36 @@ class DosenHasilPenilaianSkripsi
             $params[] = $kw;
             $params[] = $kw;
             $params[] = $kw;
+        }
+        $statusSql = '';
+        if ($statusFilter !== '') {
+            $statusSql = " AND (
+                CASE
+                    WHEN ta.status IN ('revisi_skripsi', 'lulus') THEN 'Lulus'
+                    WHEN ta.status = 'tidak_lulus' THEN 'Tidak Lulus'
+                    WHEN COALESCE(ns_agg.jumlah_nilai, 0) > 0 THEN
+                        CASE WHEN COALESCE(tak.min_skripsi, 0) > 0 AND COALESCE(ns_agg.total_nilai, 0) < COALESCE(tak.min_skripsi, 0)
+                            THEN 'Tidak Lulus'
+                            ELSE 'Lulus'
+                        END
+                    ELSE 'Belum Dinilai'
+                END
+            ) = ?";
+            $params[] = $statusFilter;
+        }
+        $kategoriSql = '';
+        if ($kategoriFilter === 'bimbingan') {
+            $kategoriSql = ' AND (
+                ta.dosen_pembimbing_id = ?
+                OR EXISTS (
+                    SELECT 1 FROM pembimbing pb
+                    WHERE pb.mahasiswa_id = ta.mahasiswa_id AND pb.dosen_id = ? AND pb.deleted_at IS NULL
+                )
+            )';
+            $params[] = $dosenId;
+            $params[] = $dosenId;
+        } elseif ($kategoriFilter === 'menguji') {
+            $kategoriSql = " AND TRIM(COALESCE(pg_me.peran, '')) <> '' AND LOWER(TRIM(COALESCE(pg_me.peran, ''))) <> 'pembimbing'";
         }
 
         $sql = "
@@ -112,6 +144,8 @@ class DosenHasilPenilaianSkripsi
                   OR ta.status IN ('sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus')
               )
               {$searchSql}
+              {$statusSql}
+              {$kategoriSql}
             ORDER BY j.tanggal DESC NULLS LAST, m.nama_lengkap ASC
             LIMIT 500
         ";
@@ -120,8 +154,6 @@ class DosenHasilPenilaianSkripsi
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         $search = '';
-        $statusFilter = trim((string) ($filters['status'] ?? ''));
-        $kategoriFilter = strtolower(trim((string) ($filters['kategori'] ?? '')));
 
         $items = [];
         foreach ($rows as $row) {

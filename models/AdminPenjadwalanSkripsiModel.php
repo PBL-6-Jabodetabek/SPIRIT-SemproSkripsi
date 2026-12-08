@@ -63,6 +63,7 @@ class AdminPenjadwalanSkripsiModel
                          AND ta.status NOT IN ('lulus', 'tidak_lulus')
                    ) AS bimbingan_terpakai
             FROM dosen d
+            JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE
             WHERE d.deleted_at IS NULL
             ORDER BY d.nama_lengkap ASC
         ");
@@ -855,7 +856,7 @@ class AdminPenjadwalanSkripsiModel
         }
 
         $placeholders = implode(', ', array_fill(0, count($selectedIds), '?'));
-        $dosenStmt = $this->db->prepare("SELECT COUNT(*) FROM dosen WHERE deleted_at IS NULL AND id IN ({$placeholders})");
+        $dosenStmt = $this->db->prepare("SELECT COUNT(*) FROM dosen d JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE d.deleted_at IS NULL AND d.id IN ({$placeholders})");
         $dosenStmt->execute($selectedIds);
         if ((int) $dosenStmt->fetchColumn() !== 3) {
             throw new RuntimeException('Salah satu dosen penguji tidak ditemukan atau sudah nonaktif.');

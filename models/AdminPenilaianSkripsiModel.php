@@ -1464,13 +1464,19 @@ class AdminPenilaianSkripsiModel
 
     private function fetchScoresForMember(string $tugasAkhirId, ?string $chairDosenId): array
     {
-        $startedAt = null;
-        $stStmt = $this->db->prepare("SELECT MAX(session_started) AS s FROM jadwal WHERE tugas_akhir_id = ? AND type = 'skripsi' AND deleted_at IS NULL");
+        $stStmt = $this->db->prepare("
+            SELECT session_started
+            FROM jadwal
+            WHERE tugas_akhir_id = ? AND type = 'skripsi' AND deleted_at IS NULL
+            ORDER BY status DESC, created_at DESC
+            LIMIT 1
+        ");
         $stStmt->execute([$tugasAkhirId]);
-        $stRow = $stStmt->fetch(PDO::FETCH_ASSOC);
-        if ($stRow && !empty($stRow['s'])) {
-            $startedAt = (string) $stRow['s'];
+        $latestJadwal = $stStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$latestJadwal || empty($latestJadwal['session_started'])) {
+            return [];
         }
+        $startedAt = (string) $latestJadwal['session_started'];
 
         $sql = "
             SELECT ns.komponen_penilaian_id,

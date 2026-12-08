@@ -36,8 +36,8 @@ class AdminPengajuanJudulModel
         $stmt = $this->db->prepare('
             SELECT COUNT(DISTINCT COALESCE(m.kelompok_id::TEXT, ta.id::TEXT))
             FROM tugas_akhir ta
-            LEFT JOIN mahasiswa m ON m.id = ta.mahasiswa_id
-            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
+            LEFT JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id AND td.deleted_at IS NULL
             WHERE ta.deleted_at IS NULL ' . $where
         );
         $stmt->execute($params);
@@ -59,9 +59,9 @@ class AdminPengajuanJudulModel
                        td.judul AS topik_dosen_judul,
                        th.tahun, th.semester
                 FROM tugas_akhir ta
-                LEFT JOIN mahasiswa m ON m.id = ta.mahasiswa_id
-                LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
-                LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id
+                LEFT JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+                LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id AND td.deleted_at IS NULL
+                LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id AND th.deleted_at IS NULL
                 WHERE ta.deleted_at IS NULL ' . $where . '
                 ORDER BY COALESCE(m.kelompok_id::TEXT, ta.id::TEXT), ta.created_at ASC, ta.id ASC
             ) grouped
@@ -120,12 +120,12 @@ class AdminPengajuanJudulModel
                    d.nama_lengkap AS pembimbing_nama,
                    th.tahun, th.semester
             FROM tugas_akhir ta
-            LEFT JOIN mahasiswa m ON m.id = ta.mahasiswa_id
+            LEFT JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
-            LEFT JOIN prodi p ON p.id = m.prodi_id
-            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
-            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id
-            LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id AND td.deleted_at IS NULL
+            LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
+            LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id AND th.deleted_at IS NULL
             WHERE ta.id = ? AND ta.deleted_at IS NULL
             LIMIT 1
         ');
@@ -426,7 +426,7 @@ class AdminPengajuanJudulModel
                          AND ta.status NOT IN ('lulus', 'tidak_lulus')
                    ) AS bimbingan_terpakai
             FROM dosen d
-            JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL
+            JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE
             WHERE d.deleted_at IS NULL
             ORDER BY d.nama_lengkap
         ")->fetchAll(PDO::FETCH_ASSOC);

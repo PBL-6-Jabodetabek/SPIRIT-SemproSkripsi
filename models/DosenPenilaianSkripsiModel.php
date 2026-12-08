@@ -2337,11 +2337,20 @@ class DosenPenilaianSkripsiModel
 
             $paramLabel = strtolower(trim((string) ($comp['parameter_uji'] ?? '')));
             $nameLabel = strtolower(trim((string) ($comp['nama'] ?? '')));
-            if (
-                str_contains($paramLabel, 'pengetahuan')
-                || str_starts_with($paramLabel, 'a')
-                || str_starts_with($nameLabel, 'a')
-            ) {
+            $isNa = false;
+            if ($paramLabel !== '') {
+                if (str_contains($paramLabel, 'pengetahuan') || str_starts_with($paramLabel, 'a')) {
+                    $isNa = true;
+                } elseif (str_contains($paramLabel, 'keterampilan') || str_starts_with($paramLabel, 'b')) {
+                    $isNa = false;
+                } else {
+                    $isNa = str_starts_with($nameLabel, 'a');
+                }
+            } else {
+                $isNa = str_starts_with($nameLabel, 'a');
+            }
+
+            if ($isNa) {
                 $na += $contrib;
             } else {
                 $nb += $contrib;
@@ -2808,13 +2817,19 @@ class DosenPenilaianSkripsiModel
             return [];
         }
 
-        $startedAt = null;
-        $stStmt = $this->db->prepare("SELECT MAX(session_started) AS s FROM jadwal WHERE tugas_akhir_id = ? AND type = 'skripsi' AND deleted_at IS NULL");
+        $stStmt = $this->db->prepare("
+            SELECT session_started
+            FROM jadwal
+            WHERE tugas_akhir_id = ? AND type = 'skripsi' AND deleted_at IS NULL
+            ORDER BY status DESC, created_at DESC
+            LIMIT 1
+        ");
         $stStmt->execute([$tugasAkhirId]);
-        $stRow = $stStmt->fetch(PDO::FETCH_ASSOC);
-        if ($stRow && !empty($stRow['s'])) {
-            $startedAt = (string) $stRow['s'];
+        $latestJadwal = $stStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$latestJadwal || empty($latestJadwal['session_started'])) {
+            return [];
         }
+        $startedAt = (string) $latestJadwal['session_started'];
 
         $sql = "
             SELECT ns.komponen_penilaian_id,
