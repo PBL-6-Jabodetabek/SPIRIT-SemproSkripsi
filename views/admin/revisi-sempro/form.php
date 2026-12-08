@@ -29,7 +29,7 @@ $actionUrl = $isEditMode
             Kembali ke Daftar Revisi
         </a>
         <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-primary">Manajemen Mahasiswa</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-primary">Manajemen Sempro</p>
             <h1 class="mt-1 text-xl font-bold tracking-tight text-slate-800 sm:text-2xl"><?= $isEditMode ? 'Edit Data Revisi Proposal' : 'Tambah Data Revisi Proposal' ?></h1>
             <p class="mt-1 text-sm text-slate-500">Isi parameter formulir untuk mencatat atau memperbarui data revisi seminar proposal.</p>
         </div>
