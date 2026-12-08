@@ -286,7 +286,29 @@ class AdminHasilPenilaianSempro
                 throw new \InvalidArgumentException('Minimal satu nilai komponen penguji wajib diisi.');
             }
 
-            if (in_array($keputusan, ['revisi_proposal', 'bimbingan_proposal'], true)) {
+            $sumStmt = $this->db->prepare("
+                SELECT COALESCE(SUM(ns.skor), 0) AS total_nilai
+                FROM penguji pg
+                JOIN nilai_sempro ns ON ns.penguji_id = pg.id AND ns.deleted_at IS NULL
+                WHERE pg.tugas_akhir_id = ?
+                  AND pg.kategori = 'sempro'
+                  AND pg.deleted_at IS NULL
+            ");
+            $sumStmt->execute([$taId]);
+            $recalculatedTotal = round((float) ($sumStmt->fetchColumn() ?: 0), 2);
+
+            $jadwalRowStmt = $this->db->prepare("
+                SELECT id, result_snapshot
+                FROM jadwal
+                WHERE tugas_akhir_id = ? AND type = 'sempro' AND deleted_at IS NULL
+                ORDER BY created_at DESC
+                LIMIT 1
+            ");
+            $jadwalRowStmt->execute([$taId]);
+            $targetJadwal = $jadwalRowStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+            $hasDecisionUpdate = in_array($keputusan, ['revisi_proposal', 'bimbingan_proposal'], true);
+            if ($hasDecisionUpdate) {
                 $oldStatus = (string) $detail['status_ta'];
                 if ($oldStatus !== $keputusan) {
                     $updTa = $this->db->prepare("
@@ -300,22 +322,6 @@ class AdminHasilPenilaianSempro
                         WHERE id = ?
                     ");
                     $updTa->execute([$keputusan, $keputusan, $keputusan, $keputusan, $keputusan, $taId]);
-
-                    $updJadwal = $this->db->prepare("
-                        UPDATE jadwal
-                        SET status = FALSE,
-                            session_closed = COALESCE(session_closed, CURRENT_TIMESTAMP),
-                            final_decision = CASE WHEN ? = 'revisi_proposal' THEN 'lulus'::enum_type_keputusan ELSE 'tidak_lulus'::enum_type_keputusan END,
-                            needs_reschedule = (? = 'bimbingan_proposal'),
-                            updated_at = CURRENT_TIMESTAMP
-                        WHERE id = (
-                            SELECT id FROM jadwal
-                            WHERE tugas_akhir_id = ? AND type = 'sempro' AND deleted_at IS NULL
-                            ORDER BY created_at DESC
-                            LIMIT 1
-                        )
-                    ");
-                    $updJadwal->execute([$keputusan, $keputusan, $taId]);
 
                     $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $taId);
                     $hasilLabel = $keputusan === 'revisi_proposal' ? 'Lulus (Revisi Proposal)' : 'Tidak Lulus';
@@ -341,6 +347,48 @@ class AdminHasilPenilaianSempro
                 }
             }
 
+            if ($targetJadwal) {
+                $snap = json_decode((string) ($targetJadwal['result_snapshot'] ?? ''), true);
+                if (!is_array($snap)) {
+                    $snap = [];
+                }
+                $snap['event'] = $snap['event'] ?? 'session_closed';
+                $snap['jadwal_id'] = $snap['jadwal_id'] ?? (string) $targetJadwal['id'];
+                $snap['total_score'] = $recalculatedTotal;
+                $snap['max_score'] = (float) ($detail['max_score'] ?? 0);
+                $snap['minimum_score'] = (float) ($detail['min_sempro'] ?? 0);
+                $snap['updated_at'] = date('c');
+
+                if ($hasDecisionUpdate) {
+                    $snap['status'] = $keputusan === 'revisi_proposal' ? 'Diterima' : 'Tidak Diterima';
+                    $snap['keputusan_final'] = $snap['status'];
+                    $snapshotJson = json_encode($snap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+                    $updJadwal = $this->db->prepare("
+                        UPDATE jadwal
+                        SET status = FALSE,
+                            session_closed = COALESCE(session_closed, CURRENT_TIMESTAMP),
+                            final_decision = CASE WHEN ? = 'revisi_proposal' THEN 'lulus'::enum_type_keputusan ELSE 'tidak_lulus'::enum_type_keputusan END,
+                            needs_reschedule = (? = 'bimbingan_proposal'),
+                            total_score = ?,
+                            result_snapshot = CAST(? AS JSONB),
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                    ");
+                    $updJadwal->execute([$keputusan, $keputusan, $recalculatedTotal, $snapshotJson, $targetJadwal['id']]);
+                } else {
+                    $snapshotJson = json_encode($snap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    $updJadwal = $this->db->prepare("
+                        UPDATE jadwal
+                        SET total_score = ?,
+                            result_snapshot = CAST(? AS JSONB),
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                    ");
+                    $updJadwal->execute([$recalculatedTotal, $snapshotJson, $targetJadwal['id']]);
+                }
+            }
+
             $this->db->commit();
         } catch (\Throwable $e) {
             if ($this->db->inTransaction()) {
@@ -361,19 +409,42 @@ class AdminHasilPenilaianSempro
         if (in_array($taStatus, ['lulus', 'tidak_lulus'], true)) {
             return false;
         }
-        $stmt = $this->db->prepare("
-            UPDATE nilai_sempro
-            SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-            WHERE deleted_at IS NULL
-              AND penguji_id IN (
-                  SELECT id FROM penguji WHERE tugas_akhir_id = ? AND kategori = 'sempro' AND deleted_at IS NULL
-              )
-        ");
-        $stmt->execute([$taId]);
-        $affected = $stmt->rowCount() > 0;
-        if ($affected) {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare("
+                UPDATE nilai_sempro
+                SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                WHERE deleted_at IS NULL
+                  AND penguji_id IN (
+                      SELECT id FROM penguji WHERE tugas_akhir_id = ? AND kategori = 'sempro' AND deleted_at IS NULL
+                  )
+            ");
+            $stmt->execute([$taId]);
+            $affected = $stmt->rowCount() > 0;
+            if ($affected) {
+                $resetJadwal = $this->db->prepare("
+                    UPDATE jadwal
+                    SET status = CASE WHEN session_closed IS NOT NULL THEN TRUE ELSE status END,
+                        session_closed = NULL,
+                        final_decision = NULL,
+                        total_score = NULL,
+                        result_snapshot = NULL,
+                        needs_reschedule = FALSE,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE tugas_akhir_id = ?
+                      AND type = 'sempro'
+                      AND deleted_at IS NULL
+                ");
+                $resetJadwal->execute([$taId]);
+            }
+            $this->db->commit();
+            return $affected;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
         }
-        return $affected;
     }
 
     private function getComponentsForTahun(string $tahunAkademikId): array
