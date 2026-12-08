@@ -169,8 +169,9 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       $isProfile   = $isProfilePage;
 
       // Grup menu Admin
-      $isAdminMahasiswaOpen = $isMahasiswaPage || str_contains($requestPath, '/admin/sempro/bimbingan') || $isAdminPendaftaranSemproPage || $isAdminHasilSeminarPage || $isAdminPenilaianSemproPage || $isAdminRevisiSemproPage;
-      $isAdminDosenOpen     = $isDosenPage || $isTopikPage || str_contains($requestPath, '/admin/skripsi/bimbingan') || $isAdminPendaftaranSkripsiPage || $isAdminPenilaianSkripsiPage || $isAdminHasilSkripsiPage || $isAdminRevisiSkripsiPage;
+      $isAdminAkunOpen     = $isMahasiswaPage || $isDosenPage || $isTopikPage;
+      $isAdminSemproOpen   = str_contains($requestPath, '/admin/sempro/bimbingan') || $isAdminPendaftaranSemproPage || $isAdminRevisiSemproPage || $isAdminPenilaianSemproPage || $isAdminHasilSeminarPage;
+      $isAdminSkripsiOpen  = str_contains($requestPath, '/admin/skripsi/bimbingan') || $isAdminPendaftaranSkripsiPage || $isAdminPenilaianSkripsiPage || $isAdminRevisiSkripsiPage || $isAdminHasilSkripsiPage;
 
       // Grup menu Mahasiswa
       $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'sempro/bimbingan', 'hasil-sempro', 'sempro/pendaftaran'];
@@ -203,25 +204,24 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       <!-- ─── SECTION LABEL ─── -->
       <p class="px-4 pt-3 pb-1 text-xs font-semibold text-white/30 uppercase tracking-widest">Manajemen</p>
 
-      <!-- 3. Mahasiswa (Accordion) -->
+      <!-- 3. Manajemen Akun (Accordion) -->
       <div>
         <button type="button"
                 class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                       <?= $isAdminMahasiswaOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+                       <?= $isAdminAkunOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
           <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
             <circle cx="9" cy="7" r="4"></circle>
             <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
           </svg>
-          <span>Manajemen Mahasiswa</span>
-          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isAdminMahasiswaOpen ? 'rotate-180' : '' ?>"
+          <span>Manajemen Akun</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isAdminAkunOpen ? 'rotate-180' : '' ?>"
                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </button>
-        <!-- Sub-menu Mahasiswa -->
-        <div class="<?= $isAdminMahasiswaOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+        <div class="<?= $isAdminAkunOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
           <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
             <a href="<?= BASE_URL ?>/admin/mahasiswa"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
@@ -229,60 +229,6 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
               Akun Mahasiswa
             </a>
-            <a href="<?= BASE_URL ?>/admin/sempro/bimbingan"
-               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/admin/sempro/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-              Bimbingan Proposal
-            </a>
-            <a href="<?= BASE_URL ?>/admin/sempro/pendaftaran"
-               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= $isAdminPendaftaranSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h7"></path></svg>
-              Pendaftaran Sempro
-            </a>
-            <a href="<?= BASE_URL ?>/admin/sempro/revisi"
-               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= $isAdminRevisiSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
-              Revisi Sempro
-            </a>
-            <a href="<?= BASE_URL ?>/admin/sempro/penilaian"
-               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= $isAdminPenilaianSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 2.5 2.5L16 9"></path></svg>
-              Penilaian Sempro
-            </a>
-            <a href="<?= BASE_URL ?>/admin/sempro/hasil"
-               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= $isAdminHasilSeminarPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>"
-               <?= $isAdminHasilSeminarPage ? 'aria-current="page"' : '' ?>>
-              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 2.5 2.5L16 9"></path></svg>
-              Hasil Sempro
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- 4. Dosen (Accordion) -->
-      <div>
-        <button type="button"
-                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
-                       <?= $isAdminDosenOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
-          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="8.5" cy="7" r="4"></circle>
-            <polyline points="17 11 19 13 23 9"></polyline>
-          </svg>
-          <span>Manajemen Dosen</span>
-          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isAdminDosenOpen ? 'rotate-180' : '' ?>"
-               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
-        <!-- Sub-menu Dosen -->
-        <div class="<?= $isAdminDosenOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
-          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
             <a href="<?= BASE_URL ?>/admin/dosen"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
                       <?= $isDosenPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
@@ -295,6 +241,79 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path></svg>
               Topik Dosen
             </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Manajemen Sempro (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isAdminSemproOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          <span>Manajemen Sempro</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isAdminSemproOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <div class="<?= $isAdminSemproOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
+            <a href="<?= BASE_URL ?>/admin/sempro/bimbingan"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= str_contains($requestPath, '/admin/sempro/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              Bimbingan Proposal
+            </a>
+            <a href="<?= BASE_URL ?>/admin/sempro/pendaftaran"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isAdminPendaftaranSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h7"></path></svg>
+              Pendaftaran Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/admin/sempro/penilaian"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isAdminPenilaianSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 2.5 2.5L16 9"></path></svg>
+              Penilaian Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/admin/sempro/revisi"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isAdminRevisiSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
+              Revisi Sempro
+            </a>
+            <a href="<?= BASE_URL ?>/admin/sempro/hasil"
+               class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
+                      <?= $isAdminHasilSeminarPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>"
+               <?= $isAdminHasilSeminarPage ? 'aria-current="page"' : '' ?>>
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 2.5 2.5L16 9"></path></svg>
+              Hasil Sempro
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Manajemen Skripsi (Accordion) -->
+      <div>
+        <button type="button"
+                class="menu-toggle w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150
+                       <?= $isAdminSkripsiOpen ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:text-white hover:bg-white/5' ?>">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>Manajemen Skripsi</span>
+          <svg class="w-4 h-4 ml-auto shrink-0 transition-transform duration-200 chevron <?= $isAdminSkripsiOpen ? 'rotate-180' : '' ?>"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <div class="<?= $isAdminSkripsiOpen ? '' : 'hidden' ?> mt-0.5 pl-4">
+          <div class="border-l-2 border-white/20 pl-3 space-y-0.5 py-1">
             <a href="<?= BASE_URL ?>/admin/skripsi/bimbingan"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
                       <?= str_contains($requestPath, '/admin/skripsi/bimbingan') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
