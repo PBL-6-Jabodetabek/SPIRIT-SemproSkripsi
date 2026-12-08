@@ -1172,8 +1172,15 @@ class AdminPengajuanJudulModel
                     $delGroup = $this->db->prepare('UPDATE kelompok SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
                     $delGroup->execute([$groupId]);
 
-                    $delKuota = $this->db->prepare('UPDATE kuota_topik SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE kelompok_id = ? AND deleted_at IS NULL');
-                    $delKuota->execute([$groupId]);
+                    $remainingMhsIds = array_values(array_filter(array_map(
+                        static fn(array $r): string => empty($r['tugas_akhir_id']) ? (string) ($r['mahasiswa_id'] ?? '') : '',
+                        $remaining
+                    )));
+                    if (!empty($remainingMhsIds)) {
+                        $ph = implode(',', array_fill(0, count($remainingMhsIds), '?'));
+                        $delKuota = $this->db->prepare("DELETE FROM kuota_topik WHERE mahasiswa_id IN ($ph)");
+                        $delKuota->execute($remainingMhsIds);
+                    }
                 } else {
                     $updAnchor = $this->db->prepare('UPDATE kelompok SET tugas_akhir_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND tugas_akhir_id = ? AND deleted_at IS NULL');
                     $updAnchor->execute([$remainingTasks[0]['tugas_akhir_id'], $groupId, $id]);
