@@ -203,21 +203,22 @@ class Rubrik
         }
         $data = $this->componentInput();
         if ($rubrik['tipe'] === 'sempro') {
-            $data['bobot'] = 1.0;
+            // Sempro memakai skala skor 1-5 dan bobot persen eksplisit dari Admin.
             $data['parameter_uji'] = null;
+            $data['min_nilai'] = '1';
+            $data['max_nilai'] = '5';
         } else {
             $data['parameter_uji'] = $data['parameter_uji'] === '' ? null : $data['parameter_uji'];
+            if (!is_numeric($data['max_nilai']) || (float) $data['max_nilai'] <= 0) {
+                $data['max_nilai'] = '100';
+            }
         }
-        $data['max_nilai'] = '100';
         $errors = $this->validateComponent($data, $rubrik, $rubrikId);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $rubrikId . '/komponen/create');
         if ($rubrik['tipe'] === 'skripsi') $data['bobot'] = (float) $data['bobot'] / 100;
         $startedTx = $this->model->beginTransaction();
         try {
             $this->model->createComponent($rubrikId, $data);
-            if ($rubrik['tipe'] === 'sempro') {
-                $this->model->rebalanceSemproComponents($rubrikId);
-            }
             if ($startedTx) {
                 $this->model->commit();
             }
@@ -255,21 +256,21 @@ class Rubrik
         }
         $data = $this->componentInput();
         if ($rubrik['tipe'] === 'sempro') {
-            $data['bobot'] = 1.0;
             $data['parameter_uji'] = null;
+            $data['min_nilai'] = '1';
+            $data['max_nilai'] = '5';
         } else {
             $data['parameter_uji'] = $data['parameter_uji'] === '' ? null : $data['parameter_uji'];
+            if (!is_numeric($data['max_nilai']) || (float) $data['max_nilai'] <= 0) {
+                $data['max_nilai'] = '100';
+            }
         }
-        $data['max_nilai'] = '100';
         $errors = $this->validateComponent($data, $rubrik, $rubrikId, $id);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $rubrikId . '/komponen/' . $id . '/edit');
         if ($rubrik['tipe'] === 'skripsi') $data['bobot'] = (float) $data['bobot'] / 100;
         $startedTx = $this->model->beginTransaction();
         try {
             $this->model->updateComponent($id, $rubrikId, $data);
-            if ($rubrik['tipe'] === 'sempro') {
-                $this->model->rebalanceSemproComponents($rubrikId);
-            }
             if ($startedTx) {
                 $this->model->commit();
             }
@@ -296,9 +297,6 @@ class Rubrik
         $startedTx = $this->model->beginTransaction();
         try {
             $this->model->deleteComponent($id, $rubrikId);
-            if ($rubrik['tipe'] === 'sempro') {
-                $this->model->rebalanceSemproComponents($rubrikId);
-            }
             if ($startedTx) {
                 $this->model->commit();
             }
@@ -339,9 +337,15 @@ class Rubrik
             }
         }
 
+        $isSempro = ($rubrik['tipe'] ?? '') === 'sempro';
+        // Bobot Sempro disimpan sebagai persen (25), Skripsi sebagai fraksi (0.25).
+        $bobotTotal = 0.0;
+        foreach ($components as $item) {
+            $bobotTotal += $isSempro ? $this->resolveSemproBobot($item) : (float) $item['bobot'] * 100;
+        }
         $this->load->view('views/admin/rubrik/komponen-form.php', [
             'rubrik' => $rubrik, 'component' => $component, 'isEdit' => $isEdit,
-            'bobotTotal' => array_sum(array_map(static fn($item) => (float) $item['bobot'] * 100, $components)),
+            'bobotTotal' => $bobotTotal,
             'parameterUjiOptions' => $parameterUjiOptions,
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'old' => json_decode((string) Auth::pullFlash('old'), true) ?: [],
@@ -449,6 +453,16 @@ class Rubrik
         return $errors;
     }
 
+    /**
+     * Bobot komponen Sempro lama tersimpan sebagai fraksi (0.25), yang baru sebagai persen (25).
+     * Samakan dengan cara model penilaian membaca bobot.
+     */
+    private function resolveSemproBobot(array $component): float
+    {
+        $raw = (float) ($component['bobot'] ?? 0);
+        return ($raw > 0 && $raw <= 1.0) ? round($raw * 100, 2) : round($raw, 2);
+    }
+
     private function validateComponent(array $data, array $rubrik, string $rubrikId, ?string $editingId = null): array
     {
         $errors = [];
@@ -465,6 +479,16 @@ class Rubrik
                 $total = 0.0;
                 foreach ($this->model->getComponents($rubrikId) as $component) {
                     if ($component['id'] !== $editingId) $total += (float) $component['bobot'] * 100;
+                }
+                if ($total + (float) $data['bobot'] > 100.000001) $errors[] = 'Total bobot komponen tidak boleh lebih dari 100%.';
+            }
+        } else {
+            if ($data['bobot'] === '' || !is_numeric($data['bobot']) || (float) $data['bobot'] <= 0 || !is_finite((float) $data['bobot'])) {
+                $errors[] = 'Bobot harus berupa angka lebih dari nol.';
+            } else {
+                $total = 0.0;
+                foreach ($this->model->getComponents($rubrikId) as $component) {
+                    if ($component['id'] !== $editingId) $total += $this->resolveSemproBobot($component);
                 }
                 if ($total + (float) $data['bobot'] > 100.000001) $errors[] = 'Total bobot komponen tidak boleh lebih dari 100%.';
             }
