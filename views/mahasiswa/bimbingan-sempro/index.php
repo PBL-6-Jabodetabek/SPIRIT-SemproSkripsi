@@ -66,13 +66,13 @@ $unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['
 <div class="mx-auto max-w-7xl space-y-6 font-sans">
     <!-- Header Informasi Utama -->
     <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div class="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+        <div class="flex flex-col gap-5">
             <div>
                 <p class="text-xs font-bold uppercase tracking-wider text-primary">Bimbingan Tugas Akhir · <?= htmlspecialchars($jenisLabel) ?></p>
                 <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-800">Log Bimbingan <?= htmlspecialchars($jenisLabel) ?></h1>
                 <p class="mt-1.5 text-sm text-slate-500">Kelola dan pantau seluruh riwayat sesi bimbingan bersama dosen pembimbing.</p>
             </div>
-            <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 md:min-w-72">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
                 <?php if ($studentName !== '' || $studentNim !== ''): ?>
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Mahasiswa</p>
                     <p class="mt-1 text-sm font-bold text-slate-800"><?= htmlspecialchars($studentName) ?><?= $studentNim !== '' ? ' · ' . htmlspecialchars($studentNim) : '' ?></p>

@@ -328,27 +328,46 @@ $initials = static function (string $name): string {
         <?php endif; ?>
 
         <!-- Total Keseluruhan di Paling Bawah -->
+        <?php
+        $nrpVal = isset($result['nrp']) && $result['nrp'] !== null ? (float) $result['nrp'] : null;
+        $nrbVal = isset($result['nrb']) && $result['nrb'] !== null ? (float) $result['nrb'] : null;
+        $nsVal = isset($result['ns']) && $result['ns'] !== null ? (float) $result['ns'] : $totalScore;
+        ?>
         <div class="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div class="space-y-0.5">
                 <p class="text-sm font-bold text-slate-800">Total Keseluruhan Nilai Sidang</p>
                 <p class="text-xs text-slate-500">
-                    <?php if (isset($result['total_sum_4_assessors'])): ?>
+                    <?php if ($nrpVal !== null && $nrbVal !== null): ?>
+                        Rumus Nilai Sidang: NS = (NRB + 2 × NRP) / 3 = (<strong class="text-slate-800"><?= $escape($nrbVal) ?></strong> + 2 × <strong class="text-slate-800"><?= $escape($nrpVal) ?></strong>) / 3 = <strong class="text-slate-900"><?= $escape($nsVal) ?> / 100</strong> ·
+                    <?php elseif (isset($result['total_sum_4_assessors'])): ?>
                         Total Jumlah 4 Penilai: <strong class="text-slate-800"><?= $escape($result['total_sum_4_assessors']) ?></strong> ÷ 4 = <strong class="text-slate-900"><?= $totalScore ?> / 100</strong> ·
                     <?php endif; ?>
                     Nilai ambang batas minimum kelulusan: <strong class="text-slate-700"><?= (float) ($result['minimum_score'] ?? 0) ?></strong>
                 </p>
             </div>
             <div class="flex flex-wrap items-baseline gap-4 sm:text-right">
-                <?php if (isset($result['total_sum_4_assessors'])): ?>
+                <?php if ($nrpVal !== null): ?>
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">NRP (Penguji)</p>
+                        <p class="text-2xl font-extrabold tabular-nums text-primary"><?= $escape($nrpVal) ?></p>
+                    </div>
+                <?php endif; ?>
+                <?php if ($nrbVal !== null): ?>
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">NRB (Pembimbing)</p>
+                        <p class="text-2xl font-extrabold tabular-nums text-primary"><?= $escape($nrbVal) ?></p>
+                    </div>
+                <?php endif; ?>
+                <?php if ($nrpVal === null && $nrbVal === null && isset($result['total_sum_4_assessors'])): ?>
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total (4 Penilai)</p>
                         <p class="text-2xl font-extrabold tabular-nums text-primary"><?= $escape($result['total_sum_4_assessors']) ?></p>
                     </div>
                 <?php endif; ?>
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nilai Akhir (÷ 4)</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nilai Akhir (NS)</p>
                     <p class="text-3xl font-bold tabular-nums tracking-tight text-slate-900">
-                        <?= $totalScore ?><span class="ml-1 text-base font-semibold text-slate-400">/ <?= (float) ($result['max_score'] ?? 100) ?></span>
+                        <?= $escape($nsVal) ?><span class="ml-1 text-base font-semibold text-slate-400">/ <?= (float) ($result['max_score'] ?? 100) ?></span>
                     </p>
                 </div>
             </div>
