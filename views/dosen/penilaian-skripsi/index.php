@@ -472,6 +472,16 @@ $currentMember = $displayMembers[0];
                         <?php
                         $otherAssessorsSum = 0.0;
                         $otherAssessorsReady = true;
+                        $panelAssessors = [];
+                        foreach ((array) ($member['assessors'] ?? []) as $aItem) {
+                            $aRoleKey = strtolower(trim((string) ($aItem['role_key'] ?? '')));
+                            $aPeran = strtolower(trim((string) ($aItem['peran'] ?? '')));
+                            $panelAssessors[] = [
+                                'id'         => (string) ($aItem['dosen_id'] ?? ''),
+                                'pembimbing' => $aRoleKey === 'pembimbing' || str_contains($aPeran, 'pembimbing'),
+                                'score'      => (float) ($aItem['total_score'] ?? 0),
+                            ];
+                        }
                         foreach ((array) ($member['assessors'] ?? []) as $aItem) {
                             if ((string) ($aItem['dosen_id'] ?? '') !== $loggedInDosenId) {
                                 $otherAssessorsSum += (float) ($aItem['total_score'] ?? 0);
@@ -501,6 +511,7 @@ $currentMember = $displayMembers[0];
                                 data-other-sum="<?= $escape((string) $otherAssessorsSum) ?>"
                                 data-assessor-count="<?= max(1, count((array) ($member['assessors'] ?? []))) ?>"
                                 data-others-ready="<?= $otherAssessorsReady ? '1' : '0' ?>"
+                                data-panel="<?= $escape(json_encode($panelAssessors, JSON_UNESCAPED_UNICODE)) ?>"
                                 data-searchable="false"
                                 <?= $memberDecision !== '' ? 'data-user-changed="true"' : '' ?>
                                 <?= $canGrade ? '' : 'disabled' ?>
@@ -704,6 +715,47 @@ document.addEventListener('DOMContentLoaded', function () {
     const badgePredikat = document.getElementById('badgePredikat');
     const keputusanSelects = document.querySelectorAll('[data-keputusan-select="true"]');
     const minScore = <?= json_encode($minimumScore) ?>;
+    const activeAssessorDosenId = <?= json_encode((string) ($activeAssessorDosenId ?? '')) ?>;
+
+    // Nilai Sidang (NS, skala 0-100) mengikuti formula backend:
+    // NRP = rata-rata penguji, NRB = rata-rata pembimbing, NS = (NRB + 2 x NRP) / 3.
+    function computeNilaiSidang(panel, ownDosenId, ownScore) {
+        let sumPenguji = 0, countPenguji = 0, sumPembimbing = 0, countPembimbing = 0;
+        let ownApplied = false;
+
+        (Array.isArray(panel) ? panel : []).forEach(function (item) {
+            const isOwn = ownDosenId !== '' && item.id === ownDosenId;
+            const score = isOwn ? ownScore : (parseFloat(item.score) || 0);
+            if (isOwn) ownApplied = true;
+
+            if (item.pembimbing) {
+                sumPembimbing += score;
+                countPembimbing++;
+            } else {
+                sumPenguji += score;
+                countPenguji++;
+            }
+        });
+
+        if (!ownApplied) {
+            sumPenguji += ownScore;
+            countPenguji++;
+        }
+
+        const nrp = countPenguji > 0 ? sumPenguji / countPenguji : 0;
+        const nrb = countPembimbing > 0 ? sumPembimbing / countPembimbing : 0;
+
+        let ns;
+        if (countPenguji > 0 && countPembimbing > 0) {
+            ns = (nrb + (2 * nrp)) / 3;
+        } else if (countPenguji > 0) {
+            ns = nrp;
+        } else {
+            ns = nrb;
+        }
+
+        return Math.round(ns * 100) / 100;
+    }
 
     function applyBadgeState(badgeEl, filledCount, finalScore) {
         if (!badgeEl) return;
@@ -790,14 +842,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const memberSelect = document.querySelector('[data-keputusan-select="true"][data-member-ta="' + taId + '"]');
             if (memberSelect && filledCount === memberInputCount) {
-                const otherSum = parseFloat(memberSelect.dataset.otherSum || '0') || 0;
-                const overallSum = Math.round((otherSum + finalScore) * 100) / 100;
+                let panel = [];
+                try {
+                    panel = JSON.parse(memberSelect.dataset.panel || '[]');
+                } catch (e) {
+                    panel = [];
+                }
+                const nilaiSidang = computeNilaiSidang(panel, activeAssessorDosenId, finalScore);
 
                 const optLulus = memberSelect.querySelector('option[value="Lulus"]');
                 const optRevisi = memberSelect.querySelector('option[value="Lulus dengan Revisi"]');
                 const optTidakLulus = memberSelect.querySelector('option[value="Tidak Lulus"]');
 
-                if (overallSum < minScore) {
+                if (nilaiSidang < minScore) {
                     if (optLulus) optLulus.disabled = true;
                     if (optRevisi) optRevisi.disabled = true;
                     if (optTidakLulus) optTidakLulus.disabled = false;
