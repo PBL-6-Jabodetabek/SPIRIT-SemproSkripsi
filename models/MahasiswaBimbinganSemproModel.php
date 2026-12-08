@@ -194,9 +194,10 @@ class MahasiswaBimbinganSemproModel
         }
 
         try {
-            $lockStmt = $this->db->prepare('SELECT id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
+            $lockStmt = $this->db->prepare('SELECT id, status, sempro_approval_status, sempro_registered_at FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
             $lockStmt->execute([$taId]);
-            if (!$lockStmt->fetch(PDO::FETCH_ASSOC)) {
+            $lockedTa = $lockStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$lockedTa) {
                 throw new \RuntimeException('Tugas akhir tidak ditemukan.');
             }
 
@@ -242,6 +243,27 @@ class MahasiswaBimbinganSemproModel
                 $data['hasil'],
                 $data['biaya'],
             ]);
+
+            // Jika mahasiswa menambah bimbingan sempro saat sudah di-ACC pembimbing (siap daftar, belum daftar),
+            // reset persetujuan sempro agar mahasiswa wajib unggah ulang draft lalu ajukan ulang ke pembimbing.
+            if (
+                $tipe === 'sempro'
+                && (string) ($lockedTa['status'] ?? '') === 'pengajuan_seminar'
+                && (string) ($lockedTa['sempro_approval_status'] ?? '') === 'disetujui'
+                && empty($lockedTa['sempro_registered_at'])
+            ) {
+                $resetStmt = $this->db->prepare("
+                    UPDATE tugas_akhir
+                    SET status = 'bimbingan_proposal',
+                        sempro_approval_status = 'belum_diajukan',
+                        sempro_approval_note = NULL,
+                        sempro_registered_at = NULL,
+                        draft_proposal_updated_at = COALESCE(draft_proposal_updated_at, created_at),
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                ");
+                $resetStmt->execute([$taId]);
+            }
 
             $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $taId);
             if ($taCtx !== null && !empty($taCtx['mahasiswa_user_id'])) {

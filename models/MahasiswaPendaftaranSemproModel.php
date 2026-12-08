@@ -347,12 +347,14 @@ class MahasiswaPendaftaranSemproModel
             $bimbinganCukup = ($jumlahBimbingan >= $minBimbingan);
 
             // 3. Cek ketersediaan dan kebaruan draft proposal
-            $draftTersedia = ($draftKey !== null);
-            $draftTerbaru  = $this->isDraftLatest(
+            $draftTersedia     = ($draftKey !== null);
+            $latestBimbinganAt = $this->getLatestSemproBimbinganAt($taId, $taTahunId);
+            $draftTerbaru      = $this->isDraftLatest(
                 $draftKey,
                 $lastRejectionAt,
                 !empty($memberTa['draft_proposal_updated_at']) ? (string) $memberTa['draft_proposal_updated_at'] : null,
-                !empty($memberTa['updated_at']) ? (string) $memberTa['updated_at'] : null
+                !empty($memberTa['updated_at']) ? (string) $memberTa['updated_at'] : null,
+                $latestBimbinganAt
             );
 
             // 4. Cek status persetujuan dosen pembimbing dan status pendaftaran seminar
@@ -544,28 +546,56 @@ class MahasiswaPendaftaranSemproModel
     }
 
     /**
-     * Mengecek apakah draft proposal sudah diperbarui setelah penolakan terakhir (pembimbing/penguji).
+     * Ambil timestamp pengajuan bimbingan sempro terbaru pada tahun akademik yang sama.
      */
-    private function isDraftLatest(?string $draftKey, ?string $lastRejectionAt, ?string $draftUpdatedAt, ?string $taUpdatedAt): bool
+    private function getLatestSemproBimbinganAt(string $tugasAkhirId, string $tahunAkademikId): ?string
     {
+        $stmt = $this->db->prepare("
+            SELECT MAX(created_at)
+            FROM bimbingan
+            WHERE tugas_akhir_id = ?
+              AND tahun_akademik_id = ?
+              AND tipe = 'sempro'
+              AND deleted_at IS NULL
+        ");
+        $stmt->execute([$tugasAkhirId, $tahunAkademikId]);
+        $val = $stmt->fetchColumn();
+
+        return ($val !== false && $val !== null && trim((string) $val) !== '') ? (string) $val : null;
+    }
+
+    /**
+     * Mengecek apakah draft proposal sudah diperbarui setelah penolakan terakhir (pembimbing/penguji)
+     * serta setelah bimbingan sempro terbaru.
+     */
+    private function isDraftLatest(
+        ?string $draftKey,
+        ?string $lastRejectionAt,
+        ?string $draftUpdatedAt,
+        ?string $taUpdatedAt,
+        ?string $latestBimbinganAt = null
+    ): bool {
         if ($draftKey === null || trim($draftKey) === '') {
             return false;
         }
 
-        if ($lastRejectionAt === null) {
-            return true;
+        $effectiveDraftAt = ($draftUpdatedAt !== null && trim($draftUpdatedAt) !== '')
+            ? $draftUpdatedAt
+            : (($taUpdatedAt !== null && trim($taUpdatedAt) !== '') ? $taUpdatedAt : null);
+
+        if ($lastRejectionAt !== null) {
+            if ($effectiveDraftAt === null || !$this->isAfterTimestamp($effectiveDraftAt, $lastRejectionAt)) {
+                return false;
+            }
         }
 
-        if ($draftUpdatedAt !== null && trim($draftUpdatedAt) !== '') {
-            return $this->isAfterTimestamp($draftUpdatedAt, $lastRejectionAt);
+        if ($latestBimbinganAt !== null && $draftUpdatedAt !== null && trim($draftUpdatedAt) !== '') {
+            if (!$this->isAfterTimestamp($draftUpdatedAt, $latestBimbinganAt)) {
+                return false;
+            }
         }
 
-        // Fallback apabila baris lama belum memiliki draft_proposal_updated_at
-        if ($taUpdatedAt !== null && trim($taUpdatedAt) !== '') {
-            return $this->isAfterTimestamp($taUpdatedAt, $lastRejectionAt);
-        }
-
-        return false;
+        return true;
     }
 
     /**
@@ -664,11 +694,11 @@ class MahasiswaPendaftaranSemproModel
                 }
                 throw new DomainException('Draft proposal tidak dapat diperbarui karena Anda sudah terdaftar seminar proposal.');
             }
-            if (in_array($statusPersetujuan, ['menunggu', 'disetujui'], true)) {
+            if ($statusPersetujuan === 'menunggu') {
                 if (!$hasOuterTx && $this->db->inTransaction()) {
                     $this->db->rollBack();
                 }
-                throw new DomainException('Draft proposal tidak dapat diganti karena pengajuan Anda sedang menunggu persetujuan atau telah disetujui dosen pembimbing.');
+                throw new DomainException('Draft proposal tidak dapat diganti karena pengajuan Anda sedang menunggu persetujuan dosen pembimbing.');
             }
 
             $updateStmt = $this->db->prepare("
@@ -819,11 +849,13 @@ class MahasiswaPendaftaranSemproModel
                 if ($jumlahBimbingan < $minBimbingan || $draftKey === null) {
                     continue;
                 }
+                $latestBimbinganAt = $this->getLatestSemproBimbinganAt((string) $taId, $taTahunId);
                 if (!$this->isDraftLatest(
                     $draftKey,
                     $rejection['last_at'],
                     !empty($row['draft_proposal_updated_at']) ? (string) $row['draft_proposal_updated_at'] : null,
-                    !empty($row['updated_at']) ? (string) $row['updated_at'] : null
+                    !empty($row['updated_at']) ? (string) $row['updated_at'] : null,
+                    $latestBimbinganAt
                 )) {
                     continue;
                 }
@@ -946,11 +978,13 @@ class MahasiswaPendaftaranSemproModel
                 $bimStmt->execute([$taId, $taTahunId]);
                 $jumlahBimbingan = (int) $bimStmt->fetchColumn();
                 $minBimbingan    = (int) ($rejection['min_bimbingan'] ?? (3 + $rejection['count']));
+                $latestBimbinganAt = $this->getLatestSemproBimbinganAt((string) $taId, $taTahunId);
                 $draftTerbaru    = $this->isDraftLatest(
                     $draftKey,
                     $rejection['last_at'],
                     !empty($row['draft_proposal_updated_at']) ? (string) $row['draft_proposal_updated_at'] : null,
-                    !empty($row['updated_at']) ? (string) $row['updated_at'] : null
+                    !empty($row['updated_at']) ? (string) $row['updated_at'] : null,
+                    $latestBimbinganAt
                 );
 
                 if ($sudahDaftar || $statusPersetujuan !== 'disetujui' || $jumlahBimbingan < $minBimbingan || $draftKey === null || !$draftTerbaru) {

@@ -71,7 +71,7 @@ $semuaSudahDaftar = count($memberList) > 0;
 
 $bisaUploadDiriSendiri = ($me !== null
     && empty($me['sudah_daftar'])
-    && !in_array($statusPersetujuanDosen, ['menunggu', 'disetujui'], true)
+    && $statusPersetujuanDosen !== 'menunggu'
     && !$sudahAdaJadwal);
 $bisaAjukanSendiri = ($me !== null
     && empty($me['sudah_daftar'])
@@ -114,7 +114,7 @@ if ($sudahAdaJadwal || $sudahDaftar || $siapDaftar || $adaYangSiapDaftar) {
 } elseif ($statusPersetujuanDosen === 'menunggu' || $statusPersetujuanDosen === 'disetujui') {
     $stepValue = 3;
     $progressWidthClass = 'w-3/4';
-} elseif ($draftTersedia && (!$pernahDitolak || $draftTerbaru)) {
+} elseif ($draftTersedia && $draftTerbaru) {
     $stepValue = 2;
     $progressWidthClass = 'w-1/2';
 }
@@ -345,13 +345,15 @@ if ($sudahAdaJadwal) {
 
                     <!-- Step 2 -->
                     <li class="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full <?= ($draftTersedia && (!$pernahDitolak || $draftTerbaru)) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' ?> text-sm font-bold" aria-hidden="true">2</span>
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full <?= ($draftTersedia && $draftTerbaru) ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' ?> text-sm font-bold" aria-hidden="true">2</span>
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-semibold text-slate-800">Unggah draft proposal</p>
-                            <?php if ($draftTersedia && (!$pernahDitolak || $draftTerbaru)): ?>
+                            <?php if ($draftTersedia && $draftTerbaru): ?>
                                 <p class="mt-1 text-xs text-emerald-700">Draft proposal sudah diunggah ke penyimpanan cloud.</p>
-                            <?php elseif ($pernahDitolak && $draftTersedia && !$draftTerbaru): ?>
-                                <p class="mt-1 text-xs font-medium text-amber-800">Draft lama tersedia, namun Anda wajib mengunggah draft proposal terbaru setelah penolakan.</p>
+                            <?php elseif ($draftTersedia && !$draftTerbaru): ?>
+                                <p class="mt-1 text-xs font-medium text-amber-800">
+                                    <?= $pernahDitolak ? 'Draft lama tersedia, namun Anda wajib mengunggah draft proposal terbaru setelah penolakan.' : 'Draft lama tersedia, namun Anda wajib mengunggah draft proposal terbaru setelah bimbingan tambahan.' ?>
+                                </p>
                             <?php else: ?>
                                 <p class="mt-1 text-xs text-slate-500">Draft proposal terbaru (PDF) belum diunggah.</p>
                             <?php endif; ?>

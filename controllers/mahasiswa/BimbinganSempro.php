@@ -69,6 +69,22 @@ class BimbinganSempro
     }
 
     /**
+     * Periksa apakah tugas akhir berada pada tahap yang diperbolehkan menambah bimbingan sempro.
+     * Mahasiswa yang sudah di-ACC pembimbing (siap daftar seminar, belum mendaftar) tetap boleh bimbingan lagi.
+     */
+    private function isAllowedToCreateBimbingan(array $tugasAkhir): bool
+    {
+        $status = (string) ($tugasAkhir['status'] ?? '');
+        if (in_array($status, ['bimbingan_proposal', 'revisi_proposal'], true)) {
+            return true;
+        }
+
+        return $status === 'pengajuan_seminar'
+            && (string) ($tugasAkhir['sempro_approval_status'] ?? '') === 'disetujui'
+            && empty($tugasAkhir['sempro_registered_at']);
+    }
+
+    /**
      * Halaman form tambah bimbingan sempro
      */
     public function create(): void
@@ -82,7 +98,7 @@ class BimbinganSempro
             exit;
         }
 
-        if (!in_array((string) ($tugasAkhir['status'] ?? ''), ['bimbingan_proposal', 'revisi_proposal'], true)) {
+        if (!$this->isAllowedToCreateBimbingan($tugasAkhir)) {
             Auth::flash('error', 'Anda belum berada pada tahap bimbingan seminar proposal.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
@@ -130,7 +146,7 @@ class BimbinganSempro
             exit;
         }
 
-        if (!in_array((string) ($tugasAkhir['status'] ?? ''), ['bimbingan_proposal', 'revisi_proposal'], true)) {
+        if (!$this->isAllowedToCreateBimbingan($tugasAkhir)) {
             Auth::flash('error', 'Anda belum berada pada tahap bimbingan seminar proposal.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
@@ -200,6 +216,10 @@ class BimbinganSempro
 
         $nextTahapan = $this->model->getNextTahapan((string) $tugasAkhir['id'], $this->tipe);
 
+        $wasSemproApproved = (string) ($tugasAkhir['status'] ?? '') === 'pengajuan_seminar'
+            && (string) ($tugasAkhir['sempro_approval_status'] ?? '') === 'disetujui'
+            && empty($tugasAkhir['sempro_registered_at']);
+
         try {
             $this->model->create([
                 'pembimbing_id'     => $pembimbingId,
@@ -214,7 +234,11 @@ class BimbinganSempro
                 'biaya'             => $biaya,
             ]);
 
-            Auth::flash('success', 'Bimbingan seminar proposal berhasil diajukan.');
+            if ($wasSemproApproved) {
+                Auth::flash('success', 'Bimbingan seminar proposal berhasil diajukan. Silakan unggah ulang draft proposal terbaru lalu kirim ulang pengajuan seminar proposal ke dosen pembimbing.');
+            } else {
+                Auth::flash('success', 'Bimbingan seminar proposal berhasil diajukan.');
+            }
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         } catch (\Throwable $e) {

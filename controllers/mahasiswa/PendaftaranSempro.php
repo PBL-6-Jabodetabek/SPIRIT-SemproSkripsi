@@ -210,8 +210,8 @@ class PendaftaranSempro
         }
 
         $approvalStatus = (string) ($currentMember['status_persetujuan_dosen'] ?? 'belum_diajukan');
-        if (in_array($approvalStatus, ['menunggu', 'disetujui'], true)) {
-            Auth::flash('error', 'Draft proposal tidak dapat diganti karena pengajuan Anda sedang menunggu persetujuan atau telah disetujui dosen pembimbing.');
+        if ($approvalStatus === 'menunggu') {
+            Auth::flash('error', 'Draft proposal tidak dapat diganti karena pengajuan Anda sedang menunggu persetujuan dosen pembimbing.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
@@ -268,7 +268,11 @@ class PendaftaranSempro
             }
         }
 
-        Auth::flash('success', 'Draft proposal berhasil diunggah dan diperbarui.');
+        if ($approvalStatus === 'disetujui') {
+            Auth::flash('success', 'Draft proposal berhasil diperbarui. Silakan kirim ulang pengajuan persetujuan seminar proposal ke dosen pembimbing.');
+        } else {
+            Auth::flash('success', 'Draft proposal berhasil diunggah dan diperbarui.');
+        }
         header('Location: ' . BASE_URL . $this->baseRoute);
         exit;
     }
