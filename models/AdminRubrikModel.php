@@ -51,7 +51,7 @@ class AdminRubrikModel
     public function getComponents(string $rubrikId): array
     {
         if (!Uuid::isValid($rubrikId)) return [];
-        $stmt = $this->db->prepare('SELECT id, nama, parameter_uji, bobot, max_nilai, created_at, updated_at
+        $stmt = $this->db->prepare('SELECT id, nama, parameter_uji, bobot, min_nilai, max_nilai, created_at, updated_at
                                     FROM komponen_penilaian
                                     WHERE rubrik_id = ? AND deleted_at IS NULL ORDER BY parameter_uji ASC NULLS LAST, nama ASC');
         $stmt->execute([$rubrikId]);
