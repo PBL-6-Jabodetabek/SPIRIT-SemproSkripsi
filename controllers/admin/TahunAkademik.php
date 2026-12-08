@@ -205,7 +205,7 @@ class TahunAkademik
             }
         }
 
-        // Validasi min_skripsi (wajib float >= 0)
+        // Validasi min_skripsi (wajib float 0 - 100)
         $minSkripsi = null;
         if ($minSkripsiRaw === '') {
             $errors[] = 'Nilai minimum skripsi wajib diisi.';
@@ -215,6 +215,8 @@ class TahunAkademik
             $minSkripsi = (float)$minSkripsiRaw;
             if ($minSkripsi < 0) {
                 $errors[] = 'Nilai minimum skripsi tidak boleh bernilai negatif.';
+            } elseif ($minSkripsi > 100) {
+                $errors[] = 'Nilai minimum skripsi maksimal bernilai 100.';
             }
         }
 
