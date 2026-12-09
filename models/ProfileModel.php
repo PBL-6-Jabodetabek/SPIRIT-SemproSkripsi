@@ -418,9 +418,9 @@ class ProfileModel
 
                 $sertifikat = null;
                 if (array_key_exists('sertifikat', $data)) {
-                    $sertifikat = is_array($data['sertifikat']) ? json_encode($data['sertifikat']) : $data['sertifikat'];
+                    $sertifikat = $this->sanitizeCertificatesForStorage($data['sertifikat']);
                 } elseif (isset($current['sertifikat'])) {
-                    $sertifikat = is_array($current['sertifikat']) ? json_encode($current['sertifikat']) : $current['sertifikat'];
+                    $sertifikat = $this->sanitizeCertificatesForStorage($current['sertifikat']);
                 }
 
                 $checkMhs = $this->db->prepare('
@@ -492,6 +492,40 @@ class ProfileModel
             }
             throw $e;
         }
+    }
+
+    /**
+     * Hapus field ephemeral (seperti presigned URL) dari daftar sertifikat sebelum disimpan ke JSONB.
+     */
+    private function sanitizeCertificatesForStorage(mixed $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            if (json_last_error() !== JSON_ERROR_NONE || !is_array($decoded)) {
+                return $raw;
+            }
+            $items = $decoded;
+        } elseif (is_array($raw)) {
+            $items = $raw;
+        } else {
+            return null;
+        }
+
+        $sanitized = [];
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            unset($item['url']);
+            $sanitized[] = $item;
+        }
+
+        $encoded = json_encode($sanitized, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        return $encoded !== false ? $encoded : '[]';
     }
 
     /**
