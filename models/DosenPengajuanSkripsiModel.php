@@ -393,8 +393,8 @@ class DosenPengajuanSkripsiModel
                 throw new RuntimeException("Jumlah bimbingan skripsi mahasiswa belum memenuhi syarat minimum ({$jumlahBimbingan}/{$minBimbingan} kali).");
             }
 
-            // Validasi sertifikat minimum 1 dan sudah diverifikasi valid oleh Admin
-            $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null);
+            // Validasi sertifikat minimum 1 dan sudah diverifikasi valid oleh Admin (tanpa presign S3 di dalam transaksi FOR UPDATE)
+            $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null, false);
             $certSummary = $this->getSertifikatSummary($certs);
             if (!$certSummary['has_minimum']) {
                 throw new RuntimeException('Mahasiswa belum mengunggah sertifikat minimal 1.');

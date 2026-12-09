@@ -85,11 +85,13 @@ class MahasiswaPendaftaranSkripsiModel
     }
 
     /**
-     * Parse string / array JSONB sertifikat mahasiswa dan generate presigned URL.
+     * Parse string / array JSONB sertifikat mahasiswa dan opsional generate presigned URL.
      *
+     * @param mixed $raw Data JSON/array kolom `mahasiswa.sertifikat`
+     * @param bool $withUrls Set `false` di dalam transaksi write agar tidak memanggil S3 presigning saat lock aktif
      * @return array<int, array{key: string, name: string, uploaded_at: ?string, status: string, catatan: ?string, url: ?string}>
      */
-    public function parseSertifikat(mixed $raw): array
+    public function parseSertifikat(mixed $raw, bool $withUrls = true): array
     {
         if (empty($raw)) {
             return [];
@@ -123,10 +125,12 @@ class MahasiswaPendaftaranSkripsiModel
             $catatan = !empty($item['catatan']) ? trim((string) $item['catatan']) : null;
 
             $url = null;
-            try {
-                $url = S3::getPresignedUrl($key);
-            } catch (\Throwable $e) {
-                error_log('MahasiswaPendaftaranSkripsiModel::parseSertifikat presigned URL warning: ' . $e->getMessage());
+            if ($withUrls) {
+                try {
+                    $url = S3::getPresignedUrl($key);
+                } catch (\Throwable $e) {
+                    error_log('MahasiswaPendaftaranSkripsiModel::parseSertifikat presigned URL warning: ' . $e->getMessage());
+                }
             }
 
             $result[] = [
@@ -661,7 +665,7 @@ class MahasiswaPendaftaranSkripsiModel
                 $jumlahBimbingan = (int) $bimStmt->fetchColumn();
                 $rejectionInfo = $this->getRejectionHistory($taId, $taTahunId, $currentStatus);
                 $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (10 + $rejectionInfo['count']));
-                $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null);
+                $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null, false);
                 $certSummary = $this->getSertifikatSummary($certs);
                 if ($jumlahBimbingan < $minBimbingan || !$certSummary['has_minimum'] || !$certSummary['is_valid']) {
                     continue;
@@ -780,7 +784,7 @@ class MahasiswaPendaftaranSkripsiModel
                 $jumlahBimbingan = (int) $bimStmt->fetchColumn();
                 $rejectionInfo = $this->getRejectionHistory($taId, $taTahunId, $currentStatus);
                 $minBimbingan = (int) ($rejectionInfo['min_bimbingan'] ?? (10 + $rejectionInfo['count']));
-                $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null);
+                $certs = $this->parseSertifikat($ta['mahasiswa_sertifikat_raw'] ?? null, false);
                 $certSummary = $this->getSertifikatSummary($certs);
 
                 if ($sudahDaftar || $statusPersetujuanDosen !== 'disetujui' || $jumlahBimbingan < $minBimbingan || !$certSummary['has_minimum'] || !$certSummary['is_valid']) {
