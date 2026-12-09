@@ -70,7 +70,14 @@ class AdminRubrikModel
     }
 
     /**
-     * Mengelompokkan daftar komponen penilaian berdasarkan parameter_uji.
+     * Groups assessment components by `parameter_uji` with weight and max-score subtotals.
+     *
+     * Technical Sketch:
+     * - Grouping Key: Case-insensitive trimmed `parameter_uji` (`__tanpa_kategori__` when null/empty).
+     * - Aggregation: Computes `total_bobot` (percent scale), `total_min_nilai`, and `total_max_nilai` per group.
+     *
+     * @param array<int, array<string, mixed>> $components Component rows fetched from `komponen_penilaian`
+     * @return array<int, array{parameter_uji: ?string, label: string, total_bobot: float, total_min_nilai: float, total_max_nilai: float, components: array}>
      */
     public function groupComponentsByParameterUji(array $components): array
     {
@@ -81,14 +88,19 @@ class AdminRubrikModel
 
             if (!isset($groups[$key])) {
                 $groups[$key] = [
-                    'parameter_uji' => $rawParam !== '' ? $rawParam : null,
-                    'label'         => $rawParam !== '' ? $rawParam : 'Tanpa Parameter Uji',
-                    'total_bobot'   => 0.0,
-                    'components'    => [],
+                    'parameter_uji'   => $rawParam !== '' ? $rawParam : null,
+                    'label'           => $rawParam !== '' ? $rawParam : 'Tanpa Parameter Uji',
+                    'total_bobot'     => 0.0,
+                    'total_min_nilai' => 0.0,
+                    'total_max_nilai' => 0.0,
+                    'components'      => [],
                 ];
             }
 
-            $groups[$key]['total_bobot'] += (float) ($component['bobot'] ?? 0) * 100;
+            $rawBobot = (float) ($component['bobot'] ?? 0);
+            $groups[$key]['total_bobot'] += $rawBobot > 1.000001 ? $rawBobot : $rawBobot * 100;
+            $groups[$key]['total_min_nilai'] += (float) ($component['min_nilai'] ?? 0);
+            $groups[$key]['total_max_nilai'] += (float) ($component['max_nilai'] ?? 0);
             $groups[$key]['components'][] = $component;
         }
 
@@ -244,7 +256,21 @@ class AdminRubrikModel
     }
 
     /**
-     * Sinkronisasi seluruh komponen penilaian milik satu rubrik saat simpan/perbarui form rubrik.
+     * Synchronizes all active assessment components of a rubric inside a single PDO transaction.
+     *
+     * Technical Sketch:
+     * - Table: `komponen_penilaian` (id, rubrik_id, nama, parameter_uji, bobot, min_nilai, max_nilai, updated_at, deleted_at)
+     * - Transaction Strategy: Starts `$this->db->beginTransaction()` if no outer transaction is active;
+     *   updates retained components matched by valid UUID, inserts new components, and soft-deletes omitted rows.
+     * - Mode Normalization:
+     *   - `sempro`: stores explicit `bobot`, sets `min_nilai = bobot` and `max_nilai = bobot * 5`, forces `parameter_uji = null`.
+     *   - `skripsi`: stores `min_nilai` and `max_nilai` (`> 0`, fallback `100.0`), auto-fills `bobot = max_nilai`.
+     *
+     * @param string $rubrikId Target rubric UUID v4
+     * @param array<int, array{id?: string, nama: string, parameter_uji?: string, bobot?: string|float, min_nilai?: string|float, max_nilai?: string|float}> $components Normalized component payloads
+     * @param string $tipe Rubric type (`sempro` or `skripsi`)
+     * @return void
+     * @throws Throwable Re-throws PDO/database exceptions after transaction rollback
      */
     public function syncComponents(string $rubrikId, array $components, string $tipe): void
     {
@@ -267,18 +293,17 @@ class AdminRubrikModel
                 $parameterUji = ($tipe === 'skripsi' && trim((string) ($comp['parameter_uji'] ?? '')) !== '')
                     ? trim((string) $comp['parameter_uji'])
                     : null;
-                $rawBobot = (float) ($comp['bobot'] ?? 0);
                 if ($tipe === 'sempro') {
-                    $bobot = $rawBobot;
-                    $minNilai = 1.0;
-                    $maxNilai = 5.0;
+                    $bobot = round((float) ($comp['bobot'] ?? 0), 2);
+                    $minNilai = $bobot;
+                    $maxNilai = round($bobot * 5.0, 2);
                 } else {
-                    $bobot = $rawBobot;
-                    $minNilai = max(0.0, (float) ($comp['min_nilai'] ?? 0));
-                    $maxNilai = (float) ($comp['max_nilai'] ?? 100);
+                    $minNilai = max(0.0, round((float) ($comp['min_nilai'] ?? 0), 2));
+                    $maxNilai = round((float) ($comp['max_nilai'] ?? 0), 2);
                     if ($maxNilai <= 0) {
                         $maxNilai = 100.0;
                     }
+                    $bobot = $maxNilai;
                 }
                 $compData = [
                     'nama'          => trim((string) $comp['nama']),
