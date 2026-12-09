@@ -116,28 +116,8 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-          },
-          gridTemplateColumns: {
-            'rubrik-sempro': '2.5rem minmax(0, 1fr) 10rem 2.5rem',
-            'rubrik-skripsi': '2.5rem minmax(0, 1fr) minmax(0, 1fr) 7rem 7rem 2.5rem',
-          },
-          colors: {
-            primary: '#6D28D9',
-            primaryhover: '#5B21B6',
-            secondary: '#F59E0B',
-          }
-        }
-      }
-    }
-  </script>
+  <!-- Compiled Tailwind CSS -->
+  <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
 <style>
   input[type="date"]::-webkit-calendar-picker-indicator,
   input[type="time"]::-webkit-calendar-picker-indicator {

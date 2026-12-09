@@ -10,24 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-          },
-          colors: {
-            primary: '#6D28D9',
-            primaryhover: '#5B21B6',
-            secondary: '#F59E0B',
-          }
-        }
-      }
-    }
-  </script>
+  <!-- Compiled Tailwind CSS -->
+  <link rel="stylesheet" href="<?= htmlspecialchars((defined('BASE_URL') ? BASE_URL : '') . '/assets/css/style.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="h-full m-0 font-sans bg-slate-50 text-slate-800 antialiased selection:bg-red-100 selection:text-red-900">
 
