@@ -501,7 +501,7 @@ function getDosenPenilaianSkripsiTestCases(): array
                 $rMhs = TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->index());
                 BackendTestCase::assertEquals(200, $rMhs->statusCode);
                 BackendTestCase::assertContainsString('Deteksi Serangan DDoS dengan Random Forest', $rMhs->body);
-                BackendTestCase::assertContainsString('Rumus Nilai Sidang: NS = (NRB + 2 × NRP) / 3', $rMhs->body);
+                BackendTestCase::assertContainsString('NS = (NRB + 2 × NRP) / 3', $rMhs->body);
                 BackendTestCase::assertContainsString('Tambahkan lampiran kode sumber.', $rMhs->body);
             },
         ],

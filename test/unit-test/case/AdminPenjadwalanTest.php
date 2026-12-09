@@ -59,13 +59,25 @@ function seedExtraDosenForPenjadwalan(): array
     $d4 = '44444444-4444-4444-8444-444444444404';
     $prodiId = '11111111-1111-4111-8111-111111111101';
 
+    $u3 = '22222222-2222-4222-8222-222222222293';
+    $u4 = '22222222-2222-4222-8222-222222222294';
+
+    $conn->tables['users'][$u3] = [
+        'id' => $u3, 'email' => 'penguji3@spirit.ac.id', 'password_hash' => '', 'role' => 'dosen',
+        'is_active' => true, 'created_at' => $now, 'updated_at' => null, 'deleted_at' => null,
+    ];
+    $conn->tables['users'][$u4] = [
+        'id' => $u4, 'email' => 'penguji4@spirit.ac.id', 'password_hash' => '', 'role' => 'dosen',
+        'is_active' => true, 'created_at' => $now, 'updated_at' => null, 'deleted_at' => null,
+    ];
+
     $conn->tables['dosen'][$d3] = [
-        'id' => $d3, 'user_id' => '22222222-2222-4222-8222-222222222293', 'prodi_id' => $prodiId,
+        'id' => $d3, 'user_id' => $u3, 'prodi_id' => $prodiId,
         'nip' => '198801012019031003', 'nidn' => '0001018803', 'nama_lengkap' => 'Dr. Penguji Tiga',
         'gelar_depan' => 'Dr.', 'gelar_belakang' => 'M.T.', 'created_at' => $now, 'deleted_at' => null,
     ];
     $conn->tables['dosen'][$d4] = [
-        'id' => $d4, 'user_id' => '22222222-2222-4222-8222-222222222294', 'prodi_id' => $prodiId,
+        'id' => $d4, 'user_id' => $u4, 'prodi_id' => $prodiId,
         'nip' => '198901012019031004', 'nidn' => '0001018904', 'nama_lengkap' => 'Ir. Penguji Empat',
         'gelar_depan' => 'Ir.', 'gelar_belakang' => 'M.Kom.', 'created_at' => $now, 'deleted_at' => null,
     ];

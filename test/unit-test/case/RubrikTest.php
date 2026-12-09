@@ -240,7 +240,7 @@ function getRubrikTestCases(): array
             'group'    => 'admin-rubrik',
             'category' => 'Boundary',
             'priority' => 'P0',
-            'title'    => 'Menolak penambahan komponen pada rubrik skripsi jika total bobot melebihi 100%',
+            'title'    => 'Menolak penambahan komponen pada rubrik skripsi jika total nilai maksimal melebihi 100',
             'target'   => 'Rubrik::storeComponent()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
@@ -248,8 +248,8 @@ function getRubrikTestCases(): array
                 $rubrikId = '99999999-9999-4999-8999-999999999902'; // rubrik skripsi
                 $_POST = [
                     'nama'      => 'Komponen Terlalu Besar',
-                    'bobot'     => '150', // 150% exceeds 100%
-                    'max_nilai' => '100',
+                    'min_nilai' => '0',
+                    'max_nilai' => '150', // 150 exceeds 100
                 ];
                 $res = TestRuntime::run(function () use ($rubrikId) {
                     $ctrl = new Rubrik();
