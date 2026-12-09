@@ -10,9 +10,16 @@ $component = $component ?? [];
 $parameterUjiOptions = is_array($parameterUjiOptions ?? null) ? $parameterUjiOptions : [];
 $val = static fn(string $key, $default = ''): string => (string) ($old[$key] ?? $default);
 $isSempro = ($rubrik['tipe'] ?? '') === 'sempro';
-$componentWeight = (float) ($component['bobot'] ?? 0) * 100;
-$weightUsed = (float) ($bobotTotal ?? 0) - ($isEdit ? $componentWeight : 0);
-$remainingWeight = max(0, 100 - $weightUsed);
+
+$rawComponentWeight = (float) ($component['bobot'] ?? 0);
+$componentWeightPct = $rawComponentWeight > 1.000001 ? $rawComponentWeight : $rawComponentWeight * 100;
+$weightUsed = (float) ($bobotTotal ?? 0) - ($isEdit ? $componentWeightPct : 0);
+$remainingWeight = max(0, round(100 - $weightUsed, 2));
+
+$componentMaxScore = (float) ($component['max_nilai'] ?? 0);
+$maxScoreUsed = (float) ($maxNilaiTotal ?? 0) - ($isEdit ? $componentMaxScore : 0);
+$remainingMaxScore = max(0, round(100 - $maxScoreUsed, 2));
+
 $action = $isEdit
     ? BASE_URL . '/admin/rubrik/' . rawurlencode((string) ($rubrik['id'] ?? '')) . '/komponen/' . rawurlencode((string) ($component['id'] ?? '')) . '/update'
     : BASE_URL . '/admin/rubrik/' . rawurlencode((string) ($rubrik['id'] ?? '')) . '/komponen/store';
@@ -46,7 +53,22 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
                 <input id="nama" name="nama" type="text" maxlength="150" required value="<?= htmlspecialchars($val('nama', $component['nama'] ?? '')) ?>" placeholder="Contoh: Penguasaan Materi" class="<?= $inputClass ?>">
             </div>
 
-            <?php if (!$isSempro): ?>
+            <?php if ($isSempro): ?>
+                <div class="flex flex-col gap-1.5">
+                    <label for="bobot" class="<?= $labelClass ?>">Bobot (%) <span class="text-red-500">*</span></label>
+                    <div class="relative">
+                        <input id="bobot" name="bobot" type="number" min="0.01" max="<?= htmlspecialchars((string) $remainingWeight) ?>" step="any" required value="<?= htmlspecialchars($val('bobot', $isEdit ? (string) $componentWeightPct : '')) ?>" placeholder="Masukkan bobot komponen" class="<?= $inputClass ?> appearance-none pr-20">
+                        <div class="absolute inset-y-0 right-2 flex items-center gap-1">
+                            <span class="text-sm font-semibold text-slate-400 mr-1" aria-hidden="true">%</span>
+                            <div class="flex flex-col">
+                                <button type="button" data-weight-step="1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Naikkan bobot 1"><svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button>
+                                <button type="button" data-weight-step="-1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Turunkan bobot 1"><svg class="h-3 w-3 rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500">Total bobot saat ini <?= number_format((float) ($bobotTotal ?? 0), 2) ?>%; sisa bobot <?= number_format($remainingWeight, 2) ?>%. Nilai Min otomatis = Bobot dan Nilai Maks otomatis = Bobot &times; 5.</p>
+                </div>
+            <?php else: ?>
                 <div class="flex flex-col gap-1.5">
                     <label for="parameter_uji" class="<?= $labelClass ?>">Parameter Uji</label>
                     <input id="parameter_uji" name="parameter_uji" type="text" maxlength="150" list="parameter-uji-list" value="<?= htmlspecialchars($val('parameter_uji', $component['parameter_uji'] ?? '')) ?>" placeholder="Contoh: Presentasi, Produk / Sistem, Laporan" class="<?= $inputClass ?>">
@@ -60,31 +82,18 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
                     <p class="text-xs text-slate-400">Opsional. Digunakan sebagai kategori komponen pada rubrik skripsi.</p>
                 </div>
 
-                <div class="flex flex-col gap-1.5">
-                    <label for="bobot" class="<?= $labelClass ?>">Bobot <span class="text-red-500">*</span></label>
-                    <div class="relative">
-                        <input id="bobot" name="bobot" type="number" min="0.01" max="<?= htmlspecialchars((string) $remainingWeight) ?>" step="any" required value="<?= htmlspecialchars($val('bobot', $isEdit ? (string) $componentWeight : '')) ?>" placeholder="Masukkan bobot komponen" class="<?= $inputClass ?> appearance-none pr-20">
-                        <div class="absolute inset-y-0 right-2 flex items-center gap-1">
-                            <span class="text-sm font-semibold text-slate-400 mr-1" aria-hidden="true">%</span>
-                            <div class="flex flex-col">
-                                <button type="button" data-weight-step="1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Naikkan bobot 1"><svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button>
-                                <button type="button" data-weight-step="-1" class="inline-flex h-4 w-6 items-center justify-center text-slate-400 hover:text-primary focus:outline-none focus:text-primary" aria-label="Turunkan bobot 1"><svg class="h-3 w-3 rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 12.78a.75.75 0 001.06 0L10 9.06l3.72 3.72a.75.75 0 101.06-1.06l-4.25-4.25a.75.75 0 00-1.06 0l-4.25 4.25a.75.75 0 000 1.06z" clip-rule="evenodd"/></svg></button>
-                            </div>
-                        </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="min_nilai" class="<?= $labelClass ?>">Nilai Min <span class="text-red-500">*</span></label>
+                        <input id="min_nilai" name="min_nilai" type="number" min="0" step="0.01" required value="<?= htmlspecialchars($val('min_nilai', $isEdit ? (string) ($component['min_nilai'] ?? '0') : '0')) ?>" placeholder="0" class="<?= $inputClass ?>">
                     </div>
-                    <p class="text-xs text-slate-500">Total bobot saat ini <?= number_format((float) ($bobotTotal ?? 0), 2) ?>%; sisa bobot <?= number_format($remainingWeight, 2) ?>%.</p>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="max_nilai" class="<?= $labelClass ?>">Nilai Maks <span class="text-red-500">*</span></label>
+                        <input id="max_nilai" name="max_nilai" type="number" min="0.01" max="<?= htmlspecialchars((string) $remainingMaxScore) ?>" step="0.01" required value="<?= htmlspecialchars($val('max_nilai', $isEdit ? (string) ($component['max_nilai'] ?? '') : '')) ?>" placeholder="Masukkan nilai maksimal" class="<?= $inputClass ?>">
+                    </div>
                 </div>
-            <?php else: ?>
-                <div class="rounded-xl border border-violet-100 bg-violet-50 px-4 py-3">
-                    <p class="text-sm font-medium text-violet-800">Bobot komponen Sempro dibagi rata secara otomatis.</p>
-                </div>
+                <p class="text-xs text-slate-500">Total nilai maksimal saat ini <?= number_format((float) ($maxNilaiTotal ?? 0), 2) ?> / 100; sisa kuota nilai maksimal <?= number_format($remainingMaxScore, 2) ?>.</p>
             <?php endif; ?>
-
-            <div class="flex flex-col gap-1.5">
-                <label for="max_nilai" class="<?= $labelClass ?>">Max Nilai</label>
-                <input id="max_nilai" name="max_nilai" type="number" value="<?= htmlspecialchars($val('max_nilai', $component['max_nilai'] ?? 100)) ?>" readonly class="<?= $inputClass ?> bg-slate-50 text-slate-500 cursor-not-allowed">
-                <p class="text-xs text-slate-400">Nilai maksimal komponen ditetapkan sebesar 100.</p>
-            </div>
         </div>
 
         <div class="mt-8 pt-5 border-t border-slate-100 flex items-center justify-end gap-3">
@@ -101,6 +110,7 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700';
   document.querySelectorAll('[data-weight-step]').forEach(function (button) {
     button.addEventListener('click', function () {
       var input = document.getElementById('bobot');
+      if (!input) return;
       var current = parseFloat(input.value);
       if (!Number.isFinite(current)) current = 0;
       var next = Math.max(parseFloat(input.min) || 0, Math.min(parseFloat(input.max) || 100, current + Number(button.dataset.weightStep)));
