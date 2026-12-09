@@ -155,10 +155,10 @@ $statusBadge = (string) ($certSummary['status_badge_class'] ?? 'border-amber-200
                                     <?= $certStatusText ?>
                                 </span>
                                 <?php if (!empty($cert['url'])): ?>
-                                    <a href="<?= $escape($cert['url']) ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary shadow-xs hover:bg-slate-50">
+                                    <button type="button" data-open-file-modal data-file-url="<?= $escape($cert['url']) ?>" data-file-name="<?= $escape($cert['name'] ?? 'Sertifikat') ?>" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-primary shadow-xs transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30">
                                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                                        Buka File
-                                    </a>
+                                        <span>Buka File</span>
+                                    </button>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -190,5 +190,106 @@ $statusBadge = (string) ($certSummary['status_badge_class'] ?? 'border-amber-200
         <?php endif; ?>
     </section>
 </div>
+
+<div id="file-preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="file-preview-title">
+    <div class="flex h-full max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+            <div class="min-w-0 flex-1">
+                <h3 id="file-preview-title" class="truncate text-sm font-bold text-slate-800">Pratinjau Berkas</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white">
+                    <button type="button" id="preview-zoom-out" class="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus:outline-none" title="Perkecil">-</button>
+                    <span id="preview-zoom-label" class="border-x border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600">100%</span>
+                    <button type="button" id="preview-zoom-in" class="px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 focus:outline-none" title="Perbesar">+</button>
+                </div>
+                <a id="preview-new-tab" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Tab Baru</a>
+                <a id="preview-download" href="#" download class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primaryhover">Download</a>
+                <button type="button" id="preview-close" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus:outline-none" aria-label="Tutup">&times;</button>
+            </div>
+        </div>
+        <div class="relative flex-1 overflow-auto bg-slate-100 p-4">
+            <div id="preview-stage" class="mx-auto flex min-h-full items-center justify-center transition-transform duration-150" style="transform-origin: top center;">
+                <iframe id="preview-iframe" title="Pratinjau PDF" class="hidden h-[75vh] w-full rounded-lg border border-slate-200 bg-white"></iframe>
+                <img id="preview-image" alt="Pratinjau Berkas" class="hidden max-h-[75vh] rounded-lg border border-slate-200 bg-white object-contain shadow-sm">
+                <div id="preview-fallback" class="hidden max-w-md rounded-xl border border-amber-200 bg-amber-50 p-6 text-center text-sm text-amber-800">
+                    <p class="font-semibold">Berkas tidak dapat ditampilkan langsung di pratinjau.</p>
+                    <p class="mt-1 text-xs text-amber-700">Silakan gunakan tombol <strong>Tab Baru</strong> atau <strong>Download</strong> di atas untuk membuka berkas.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var modal = document.getElementById('file-preview-modal');
+    if (!modal) return;
+    var titleEl = document.getElementById('file-preview-title');
+    var iframeEl = document.getElementById('preview-iframe');
+    var imgEl = document.getElementById('preview-image');
+    var fallbackEl = document.getElementById('preview-fallback');
+    var stageEl = document.getElementById('preview-stage');
+    var zoomLabel = document.getElementById('preview-zoom-label');
+    var newTabEl = document.getElementById('preview-new-tab');
+    var downloadEl = document.getElementById('preview-download');
+    var zoom = 100;
+
+    function applyZoom() {
+        zoomLabel.textContent = zoom + '%';
+        stageEl.style.transform = 'scale(' + (zoom / 100) + ')';
+    }
+
+    function openPreview(url, name) {
+        zoom = 100;
+        applyZoom();
+        titleEl.textContent = name || 'Pratinjau Berkas';
+        newTabEl.href = url;
+        downloadEl.href = url;
+        iframeEl.classList.add('hidden');
+        imgEl.classList.add('hidden');
+        fallbackEl.classList.add('hidden');
+        iframeEl.src = 'about:blank';
+        imgEl.src = '';
+
+        var cleanUrl = url.split('?')[0].toLowerCase();
+        if (/\.(jpg|jpeg|png|webp|gif)$/.test(cleanUrl)) {
+            imgEl.onerror = function () { imgEl.classList.add('hidden'); fallbackEl.classList.remove('hidden'); };
+            imgEl.src = url;
+            imgEl.classList.remove('hidden');
+        } else {
+            iframeEl.onerror = function () { iframeEl.classList.add('hidden'); fallbackEl.classList.remove('hidden'); };
+            iframeEl.src = url;
+            iframeEl.classList.remove('hidden');
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closePreview() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        iframeEl.src = 'about:blank';
+    }
+
+    document.addEventListener('click', function (e) {
+        var trigger = e.target.closest('[data-open-file-modal]');
+        if (trigger) {
+            openPreview(trigger.getAttribute('data-file-url') || '', trigger.getAttribute('data-file-name') || '');
+        } else if (e.target === modal || e.target.closest('#preview-close')) {
+            closePreview();
+        }
+    });
+    document.getElementById('preview-zoom-in').addEventListener('click', function () {
+        if (zoom < 200) { zoom += 25; applyZoom(); }
+    });
+    document.getElementById('preview-zoom-out').addEventListener('click', function () {
+        if (zoom > 50) { zoom -= 25; applyZoom(); }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) closePreview();
+    });
+})();
+</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
