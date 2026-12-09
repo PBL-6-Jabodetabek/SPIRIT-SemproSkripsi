@@ -363,26 +363,13 @@ $initials = static function (string $name): string {
                 <p class="text-sm font-bold text-slate-800">Total Keseluruhan Nilai Sidang</p>
                 <p class="text-xs text-slate-500">
                     <?php if ($nrpVal !== null && $nrbVal !== null): ?>
-                        Rumus Nilai Sidang: NS = (NRB + 2 × NRP) / 3 = (<strong class="text-slate-800"><?= $escape($nrbVal) ?></strong> + 2 × <strong class="text-slate-800"><?= $escape($nrpVal) ?></strong>) / 3 = <strong class="text-slate-900"><?= $escape($nsVal) ?> / 100</strong> ·
+                        NS = (NRB + 2 × NRP) / 3 = (<strong class="text-slate-800"><?= $escape($nrbVal) ?></strong> + 2 × <strong class="text-slate-800"><?= $escape($nrpVal) ?></strong>) / 3 = <strong class="text-slate-900"><?= $escape($nsVal) ?> / 100</strong> ·
                     <?php elseif (isset($result['total_sum_4_assessors'])): ?>
-                        Total Jumlah 4 Penilai: <strong class="text-slate-800"><?= $escape($result['total_sum_4_assessors']) ?></strong> ÷ 4 = <strong class="text-slate-900"><?= $totalScore ?> / 100</strong> ·
+                        Total Jumlah 4 Penilai: <strong class="text-slate-800"><?= $escape($result['total_sum_4_assessors']) ?></strong> ÷ 4 = <strong class="text-slate-900"><?= $totalScore ?> / 100</strong>
                     <?php endif; ?>
-                    Nilai ambang batas minimum kelulusan: <strong class="text-slate-700"><?= (float) ($result['minimum_score'] ?? 0) ?></strong>
                 </p>
             </div>
             <div class="flex flex-wrap items-baseline gap-4 sm:text-right">
-                <?php if ($nrpVal !== null): ?>
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">NRP (Penguji)</p>
-                        <p class="text-2xl font-extrabold tabular-nums text-primary"><?= $escape($nrpVal) ?></p>
-                    </div>
-                <?php endif; ?>
-                <?php if ($nrbVal !== null): ?>
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">NRB (Pembimbing)</p>
-                        <p class="text-2xl font-extrabold tabular-nums text-primary"><?= $escape($nrbVal) ?></p>
-                    </div>
-                <?php endif; ?>
                 <?php if ($nrpVal === null && $nrbVal === null && isset($result['total_sum_4_assessors'])): ?>
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total (4 Penilai)</p>
@@ -395,15 +382,6 @@ $initials = static function (string $name): string {
                         <?= $escape($nsVal) ?><span class="ml-1 text-base font-semibold text-slate-400">/ <?= (float) ($result['max_score'] ?? 100) ?></span>
                     </p>
                 </div>
-                <?php if (!$isWaiting && isset($result['huruf_mutu'], $result['angka_mutu'])): ?>
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Mutu</p>
-                        <p class="text-2xl font-extrabold tabular-nums text-primary">
-                            <?= $escape($result['huruf_mutu']) ?>
-                            <span class="text-sm font-semibold text-slate-500">(<?= $escape($result['angka_mutu']) ?>)</span>
-                        </p>
-                    </div>
-                <?php endif; ?>
             </div>
         </div>
     </section>
@@ -469,7 +447,7 @@ $initials = static function (string $name): string {
                     <p class="text-xs text-slate-600">Jadwal: <strong class="text-slate-800"><?= $escape(($result['date'] ?? '-') . ' · ' . ($result['time'] ?? '-')) ?></strong></p>
                     <p class="text-xs text-slate-600">Lokasi: <strong class="text-slate-800"><?= $escape($result['location'] ?? '-') ?></strong></p>
                     <?php if (isset($result['ns'])): ?>
-                        <p class="text-xs text-slate-600">Nilai Sidang (NS): <strong class="text-slate-800"><?= $escape($result['ns']) ?> / 100</strong><?php if (isset($result['nrp'], $result['nrb'])): ?> (NRB: <?= $escape($result['nrb']) ?> · NRP: <?= $escape($result['nrp']) ?>)<?php endif; ?></p>
+                        <p class="text-xs text-slate-600">Nilai Sidang (NS): <strong class="text-slate-800"><?= $escape($result['ns']) ?> / 100</strong><?php if (isset($result['nrp'], $result['nrb'])): ?> (NRB: <?= $escape($result['nrb']) ?> | NRP: <?= $escape($result['nrp']) ?>)<?php endif; ?></p>
                         <p class="text-xs text-slate-600">Huruf &amp; Angka Mutu: <strong class="text-slate-800"><?= $escape($result['huruf_mutu'] ?? '-') ?> (<?= $escape($result['angka_mutu'] ?? '-') ?>)</strong></p>
                     <?php elseif (isset($result['total_sum_4_assessors'])): ?>
                         <p class="text-xs text-slate-600">Rincian Nilai: <strong class="text-slate-800">Jumlah <?= $escape($result['total_sum_4_assessors']) ?> ÷ 4 = <?= $totalScore ?> / 100</strong></p>
