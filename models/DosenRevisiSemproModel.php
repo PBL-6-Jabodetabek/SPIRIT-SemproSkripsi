@@ -30,10 +30,8 @@ class DosenRevisiSemproModel
         return $row ? (string) $row['id'] : null;
     }
 
-    /**
-     * Ambil daftar pengajuan revisi proposal mahasiswa yang dibimbing oleh dosen ini.
-     */
-    public function getDaftarRevisi(string $dosenId, array $filters = []): array
+    /** Ambil daftar revisi proposal mahasiswa bimbingan (presigned URL dilewati secara default via `$withFileUrls = false`). */
+    public function getDaftarRevisi(string $dosenId, array $filters = [], bool $withFileUrls = false): array
     {
         if (!Uuid::isValid($dosenId)) {
             return [];
@@ -110,7 +108,7 @@ class DosenRevisiSemproModel
             $row['status_label']   = $statusLabel;
             $row['status_badge']   = $statusBadge;
             $row['status_code']    = $statusCode;
-            $row['file_url']       = $this->buildFileUrl($row['file_path'] ?? null);
+            $row['file_url']       = $withFileUrls ? $this->buildFileUrl($row['file_path'] ?? null) : null;
             $row['tanggal_format'] = !empty($row['tanggal_pengajuan']) ? date('d F Y H:i', strtotime((string) $row['tanggal_pengajuan'])) : '-';
 
             $result[] = $row;

@@ -115,10 +115,11 @@ class AdminPendaftaranSemproModel
 
         $search = trim((string) ($filters['q'] ?? ''));
         $selectedStatus = trim((string) ($filters['status'] ?? ''));
+        $preloaded = $this->preloadListRelations($rows);
         $filtered = [];
 
         foreach ($rows as $row) {
-            $item = $this->hydrateRow($row);
+            $item = $this->hydrateRow($row, $preloaded);
             $summary['total']++;
             if (isset($summary[$item['status']])) {
                 $summary[$item['status']]++;
@@ -725,26 +726,131 @@ class AdminPendaftaranSemproModel
         }
     }
 
-    private function hydrateRow(array $row): array
+    /** Muat relasi bimbingan, jadwal ditolak, dan jumlah kelompok secara batch. */
+    private function preloadListRelations(array $rows): array
+    {
+        $bimbinganCounts = [];
+        $rejectedJadwals = [];
+        $kelompokCounts = [];
+
+        $taIds = [];
+        $kelompokIds = [];
+        foreach ($rows as $row) {
+            $taId = trim((string) ($row['id'] ?? ''));
+            if ($taId !== '') {
+                $taIds[$taId] = $taId;
+            }
+            $kelId = trim((string) ($row['kelompok_id'] ?? ''));
+            if ($kelId !== '') {
+                $kelompokIds[$kelId] = $kelId;
+            }
+        }
+
+        if (!empty($taIds)) {
+            $taList = array_values($taIds);
+            $placeholders = implode(', ', array_fill(0, count($taList), '?'));
+
+            $bimStmt = $this->db->prepare("
+                SELECT tugas_akhir_id, tahun_akademik_id, COUNT(*) AS total
+                FROM bimbingan
+                WHERE tugas_akhir_id IN ({$placeholders})
+                  AND tipe = 'sempro'
+                  AND status = 'diterima'
+                  AND deleted_at IS NULL
+                GROUP BY tugas_akhir_id, tahun_akademik_id
+            ");
+            $bimStmt->execute($taList);
+            foreach ($bimStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $bRow) {
+                $key = (string) ($bRow['tugas_akhir_id'] ?? '') . '|' . (string) ($bRow['tahun_akademik_id'] ?? '');
+                $bimbinganCounts[$key] = (int) ($bRow['total'] ?? 0);
+            }
+
+            $jStmt = $this->db->prepare("
+                SELECT id, tugas_akhir_id, tahun_akademik_id, status, final_decision, needs_reschedule,
+                       result_snapshot, session_closed, updated_at, created_at
+                FROM jadwal
+                WHERE tugas_akhir_id IN ({$placeholders})
+                  AND type = 'sempro'
+                  AND deleted_at IS NULL
+                  AND (
+                      final_decision = 'tidak_lulus'
+                      OR needs_reschedule = TRUE
+                      OR (status = FALSE AND final_decision IS NULL)
+                  )
+                ORDER BY COALESCE(session_closed, updated_at, created_at) DESC
+            ");
+            $jStmt->execute($taList);
+            foreach ($jStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $jRow) {
+                $key = (string) ($jRow['tugas_akhir_id'] ?? '') . '|' . (string) ($jRow['tahun_akademik_id'] ?? '');
+                $rejectedJadwals[$key][] = $jRow;
+            }
+        }
+
+        if (!empty($kelompokIds)) {
+            $kelList = array_values($kelompokIds);
+            $placeholders = implode(', ', array_fill(0, count($kelList), '?'));
+
+            $kStmt = $this->db->prepare("
+                SELECT kelompok_id, COUNT(*) AS total
+                FROM mahasiswa
+                WHERE kelompok_id IN ({$placeholders})
+                  AND deleted_at IS NULL
+                GROUP BY kelompok_id
+            ");
+            $kStmt->execute($kelList);
+            foreach ($kStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $kRow) {
+                $kelompokCounts[(string) ($kRow['kelompok_id'] ?? '')] = (int) ($kRow['total'] ?? 0);
+            }
+        }
+
+        return [
+            'bimbingan_counts' => $bimbinganCounts,
+            'rejected_jadwals' => $rejectedJadwals,
+            'kelompok_counts'  => $kelompokCounts,
+        ];
+    }
+
+    private function hydrateRow(array $row, ?array $preloaded = null): array
     {
         $taId = (string) $row['id'];
         $taStatus = (string) $row['status_ta'];
         $tahunId = (string) ($row['tahun_akademik_id'] ?? '');
         $kelompokId = !empty($row['kelompok_id']) ? (string) $row['kelompok_id'] : null;
 
-        $jumlahBimbingan = $tahunId !== ''
-            ? $this->countAcceptedSemproBimbingan($taId, $tahunId)
-            : 0;
+        if ($tahunId !== '') {
+            if ($preloaded !== null) {
+                $jumlahBimbingan = (int) ($preloaded['bimbingan_counts']["{$taId}|{$tahunId}"] ?? 0);
+                $rawJadwals = $preloaded['rejected_jadwals']["{$taId}|{$tahunId}"] ?? [];
+                $preloadedRejectedJadwals = [];
+                foreach ($rawJadwals as $jRow) {
+                    $fd = $jRow['final_decision'] ?? null;
+                    $nr = filter_var($jRow['needs_reschedule'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                    $st = filter_var($jRow['status'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                    if (
+                        $fd === 'tidak_lulus'
+                        || $nr
+                        || (!$st && $fd === null && in_array($taStatus, ['bimbingan_proposal', 'pengajuan_seminar', 'seminar_proposal'], true))
+                    ) {
+                        $preloadedRejectedJadwals[] = $jRow;
+                    }
+                }
+            } else {
+                $jumlahBimbingan = $this->countAcceptedSemproBimbingan($taId, $tahunId);
+                $preloadedRejectedJadwals = null;
+            }
 
-        $rejection = $tahunId !== ''
-            ? $this->getRejectionHistory(
+            $rejection = $this->getRejectionHistory(
                 $taId,
                 $tahunId,
                 $taStatus,
                 (int) ($row['sempro_rejection_count'] ?? 0),
-                !empty($row['sempro_last_rejected_at']) ? (string) $row['sempro_last_rejected_at'] : null
-            )
-            : ['count' => 0, 'advisor_count' => 0, 'examiner_count' => 0, 'last_at' => null, 'examiner_last_at' => null];
+                !empty($row['sempro_last_rejected_at']) ? (string) $row['sempro_last_rejected_at'] : null,
+                $preloadedRejectedJadwals
+            );
+        } else {
+            $jumlahBimbingan = 0;
+            $rejection = ['count' => 0, 'advisor_count' => 0, 'examiner_count' => 0, 'last_at' => null, 'examiner_last_at' => null];
+        }
 
         $jumlahPenolakan = $rejection['count'];
         $minBimbingan = (int) ($rejection['min_bimbingan'] ?? (3 + $jumlahPenolakan));
@@ -763,9 +869,13 @@ class AdminPendaftaranSemproModel
 
         $anggotaCount = 0;
         if ($kelompokId !== null) {
-            $cStmt = $this->db->prepare('SELECT COUNT(*) FROM mahasiswa WHERE kelompok_id = ? AND id <> ? AND deleted_at IS NULL');
-            $cStmt->execute([$kelompokId, $row['mahasiswa_id']]);
-            $anggotaCount = (int) $cStmt->fetchColumn();
+            if ($preloaded !== null) {
+                $anggotaCount = max(0, (int) ($preloaded['kelompok_counts'][$kelompokId] ?? 0) - 1);
+            } else {
+                $cStmt = $this->db->prepare('SELECT COUNT(*) FROM mahasiswa WHERE kelompok_id = ? AND id <> ? AND deleted_at IS NULL');
+                $cStmt->execute([$kelompokId, $row['mahasiswa_id']]);
+                $anggotaCount = (int) $cStmt->fetchColumn();
+            }
         }
 
         $hasActiveJadwal = !empty($row['jadwal_aktif_id']);
@@ -861,7 +971,8 @@ class AdminPendaftaranSemproModel
         string $tahunAkademikId,
         string $currentStatus,
         ?int $advisorCount = null,
-        ?string $taLastRejectedAt = null
+        ?string $taLastRejectedAt = null,
+        ?array $preloadedRejectedJadwals = null
     ): array {
         if ($advisorCount === null) {
             $taStmt = $this->db->prepare('
@@ -879,26 +990,30 @@ class AdminPendaftaranSemproModel
             $advisorCount = max(0, $advisorCount);
         }
 
-        $jadwalStmt = $this->db->prepare("
-            SELECT id, result_snapshot, session_closed, updated_at, created_at
-            FROM jadwal
-            WHERE tugas_akhir_id = ?
-              AND tahun_akademik_id = ?
-              AND type = 'sempro'
-              AND deleted_at IS NULL
-              AND (
-                  final_decision = 'tidak_lulus'
-                  OR needs_reschedule = TRUE
-                  OR (
-                      status = FALSE
-                      AND final_decision IS NULL
-                      AND ? IN ('bimbingan_proposal', 'pengajuan_seminar', 'seminar_proposal')
+        if ($preloadedRejectedJadwals !== null) {
+            $rejectedJadwals = $preloadedRejectedJadwals;
+        } else {
+            $jadwalStmt = $this->db->prepare("
+                SELECT id, result_snapshot, session_closed, updated_at, created_at
+                FROM jadwal
+                WHERE tugas_akhir_id = ?
+                  AND tahun_akademik_id = ?
+                  AND type = 'sempro'
+                  AND deleted_at IS NULL
+                  AND (
+                      final_decision = 'tidak_lulus'
+                      OR needs_reschedule = TRUE
+                      OR (
+                          status = FALSE
+                          AND final_decision IS NULL
+                          AND ? IN ('bimbingan_proposal', 'pengajuan_seminar', 'seminar_proposal')
+                      )
                   )
-              )
-            ORDER BY COALESCE(session_closed, updated_at, created_at) DESC
-        ");
-        $jadwalStmt->execute([$tugasAkhirId, $tahunAkademikId, $currentStatus]);
-        $rejectedJadwals = $jadwalStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                ORDER BY COALESCE(session_closed, updated_at, created_at) DESC
+            ");
+            $jadwalStmt->execute([$tugasAkhirId, $tahunAkademikId, $currentStatus]);
+            $rejectedJadwals = $jadwalStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        }
 
         $examinerCount = count($rejectedJadwals);
         $examinerLastAt = null;

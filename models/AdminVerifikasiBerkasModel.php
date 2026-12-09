@@ -120,41 +120,36 @@ class AdminVerifikasiBerkasModel
     public function getSummary(): array
     {
         $stmt = $this->db->query("
-            SELECT m.sertifikat AS sertifikat_raw
-            FROM mahasiswa m
-            JOIN users u ON u.id = m.user_id
-            WHERE m.deleted_at IS NULL
-              AND u.deleted_at IS NULL
-              AND m.sertifikat IS NOT NULL
-              AND jsonb_typeof(m.sertifikat) = 'array'
-              AND jsonb_array_length(m.sertifikat) > 0
+            SELECT
+                COUNT(*) AS total,
+                COUNT(*) FILTER (WHERE has_valid) AS valid,
+                COUNT(*) FILTER (WHERE NOT has_valid AND has_pending) AS menunggu,
+                COUNT(*) FILTER (WHERE NOT has_valid AND NOT has_pending) AS tidak_valid
+            FROM (
+                SELECT
+                    BOOL_OR(COALESCE(LOWER(TRIM(elem->>'status')), 'menunggu') = 'valid') AS has_valid,
+                    BOOL_OR(COALESCE(LOWER(TRIM(elem->>'status')), 'menunggu') NOT IN ('valid', 'tidak_valid')) AS has_pending
+                FROM mahasiswa m
+                JOIN users u ON u.id = m.user_id
+                CROSS JOIN LATERAL jsonb_array_elements(m.sertifikat) AS elem
+                WHERE m.deleted_at IS NULL
+                  AND u.deleted_at IS NULL
+                  AND m.sertifikat IS NOT NULL
+                  AND jsonb_typeof(m.sertifikat) = 'array'
+                  AND jsonb_array_length(m.sertifikat) > 0
+                  AND jsonb_typeof(elem) = 'object'
+                  AND TRIM(COALESCE(elem->>'key', '')) <> ''
+                GROUP BY m.id
+            ) AS cert_stats
         ");
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
-        $summary = [
-            'total'       => 0,
-            'valid'       => 0,
-            'menunggu'    => 0,
-            'tidak_valid' => 0,
+        return [
+            'total'       => (int) ($row['total'] ?? 0),
+            'valid'       => (int) ($row['valid'] ?? 0),
+            'menunggu'    => (int) ($row['menunggu'] ?? 0),
+            'tidak_valid' => (int) ($row['tidak_valid'] ?? 0),
         ];
-
-        foreach ($rows as $row) {
-            $certs = $this->parseSertifikat($row['sertifikat_raw'] ?? null, false);
-            if (empty($certs)) {
-                continue;
-            }
-            $certSummary = $this->getSertifikatSummary($certs);
-            $summary['total']++;
-            if ($certSummary['valid_count'] > 0) {
-                $summary['valid']++;
-            } elseif ($certSummary['pending_count'] > 0) {
-                $summary['menunggu']++;
-            } else {
-                $summary['tidak_valid']++;
-            }
-        }
-
-        return $summary;
     }
 
     public function getByMahasiswaId(string $mahasiswaId): ?array

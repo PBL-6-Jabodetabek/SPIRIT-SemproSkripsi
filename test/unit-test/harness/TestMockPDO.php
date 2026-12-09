@@ -4048,6 +4048,31 @@ class TestMockPDO extends PDO
             return [];
         }
 
+        if (stripos($norm, 'SELECT tugas_akhir_id, tahun_akademik_id, COUNT(*) AS total FROM bimbingan WHERE tugas_akhir_id IN (') !== false
+            && stripos($norm, "tipe = 'sempro'") !== false
+            && stripos($norm, "status = 'diterima'") !== false
+            && stripos($norm, 'GROUP BY tugas_akhir_id, tahun_akademik_id') !== false
+        ) {
+            $taSet = array_flip(array_map('strval', $params));
+            $counts = [];
+            foreach ($this->tables['bimbingan'] as $b) {
+                $tid = (string)($b['tugas_akhir_id'] ?? '');
+                $thn = (string)($b['tahun_akademik_id'] ?? '');
+                if (($b['deleted_at'] ?? null) === null
+                    && isset($taSet[$tid])
+                    && ($b['tipe'] ?? '') === 'sempro'
+                    && ($b['status'] ?? '') === 'diterima'
+                ) {
+                    $k = $tid . '|' . $thn;
+                    if (!isset($counts[$k])) {
+                        $counts[$k] = ['tugas_akhir_id' => $tid, 'tahun_akademik_id' => $thn, 'total' => 0];
+                    }
+                    $counts[$k]['total']++;
+                }
+            }
+            return array_values($counts);
+        }
+
         if (stripos($norm, "FROM bimbingan WHERE tugas_akhir_id = ? AND tahun_akademik_id = ? AND tipe = 'sempro' AND status = 'diterima'") !== false) {
             $taId    = (string)($params[0] ?? '');
             $tahunId = (string)($params[1] ?? '');
@@ -4144,6 +4169,38 @@ class TestMockPDO extends PDO
                 'sempro_rejection_count'  => (int)($ta['sempro_rejection_count'] ?? 0),
                 'sempro_last_rejected_at' => $ta['sempro_last_rejected_at'] ?? null,
             ]];
+        }
+
+        if (stripos($norm, 'SELECT id, tugas_akhir_id, tahun_akademik_id, status, final_decision, needs_reschedule, result_snapshot, session_closed, updated_at, created_at FROM jadwal WHERE tugas_akhir_id IN (') !== false
+            && stripos($norm, "type = 'sempro'") !== false
+        ) {
+            $taSet = array_flip(array_map('strval', $params));
+            $rows = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                $tid = (string)($j['tugas_akhir_id'] ?? '');
+                if (($j['deleted_at'] ?? null) !== null || !isset($taSet[$tid]) || ($j['type'] ?? '') !== 'sempro') {
+                    continue;
+                }
+                $fd = $j['final_decision'] ?? null;
+                $nr = !empty($j['needs_reschedule']);
+                $st = !empty($j['status']);
+                if ($fd === 'tidak_lulus' || $nr || (!$st && $fd === null)) {
+                    $rows[] = [
+                        'id'                => $j['id'],
+                        'tugas_akhir_id'    => $tid,
+                        'tahun_akademik_id' => $j['tahun_akademik_id'] ?? null,
+                        'status'            => $j['status'] ?? false,
+                        'final_decision'    => $fd,
+                        'needs_reschedule'  => $j['needs_reschedule'] ?? false,
+                        'result_snapshot'   => $j['result_snapshot'] ?? null,
+                        'session_closed'    => $j['session_closed'] ?? null,
+                        'updated_at'        => $j['updated_at'] ?? null,
+                        'created_at'        => $j['created_at'] ?? $now,
+                    ];
+                }
+            }
+            usort($rows, fn($a, $b) => strcmp((string)($b['session_closed'] ?? $b['updated_at'] ?? $b['created_at']), (string)($a['session_closed'] ?? $a['updated_at'] ?? $a['created_at'])));
+            return $rows;
         }
 
         if (stripos($norm, 'SELECT id, result_snapshot, session_closed, updated_at, created_at FROM jadwal') !== false
@@ -4595,6 +4652,24 @@ class TestMockPDO extends PDO
                 ]);
             }
             return $res;
+        }
+
+        if (stripos($norm, 'SELECT kelompok_id, COUNT(*) AS total FROM mahasiswa WHERE kelompok_id IN (') !== false
+            && stripos($norm, 'GROUP BY kelompok_id') !== false
+        ) {
+            $kelSet = array_flip(array_map('strval', $params));
+            $counts = [];
+            foreach ($this->tables['mahasiswa'] as $m) {
+                $kid = (string)($m['kelompok_id'] ?? '');
+                if (($m['deleted_at'] ?? null) === null && $kid !== '' && isset($kelSet[$kid])) {
+                    $counts[$kid] = ($counts[$kid] ?? 0) + 1;
+                }
+            }
+            $rows = [];
+            foreach ($counts as $kid => $total) {
+                $rows[] = ['kelompok_id' => $kid, 'total' => $total];
+            }
+            return $rows;
         }
 
         if (stripos($norm, 'SELECT COUNT(*) FROM mahasiswa WHERE kelompok_id = ? AND id <> ?') !== false) {
@@ -7158,7 +7233,8 @@ class TestMockPDO extends PDO
         }
 
         if (stripos($norm, 'm.sertifikat IS NOT NULL') !== false && stripos($norm, 'FROM mahasiswa m JOIN users u') !== false) {
-            $isSummary = stripos($norm, 'SELECT m.sertifikat AS sertifikat_raw FROM mahasiswa m') !== false;
+            $isSummaryAgg = stripos($norm, 'COUNT(*) FILTER') !== false;
+            $isSummary = $isSummaryAgg || stripos($norm, 'SELECT m.sertifikat AS sertifikat_raw FROM mahasiswa m') !== false;
             $isCount   = stripos($norm, 'SELECT COUNT(*) FROM mahasiswa m') !== false;
             $search = null;
             $limit = 10;
@@ -7207,7 +7283,20 @@ class TestMockPDO extends PDO
                     if ($stFilter === 'tidak_valid' && ($hasValid || $hasPending)) continue;
                 }
 
-                if ($isSummary) {
+                if ($isSummaryAgg) {
+                    $validCerts = array_values(array_filter($certs, static fn($c) => is_array($c) && trim((string)($c['key'] ?? '')) !== ''));
+                    if (empty($validCerts)) continue;
+                    $statuses = array_map(static fn($c) => strtolower(trim((string)($c['status'] ?? 'menunggu'))), $validCerts);
+                    $hasValid = in_array('valid', $statuses, true);
+                    $hasPending = false;
+                    foreach ($statuses as $st) {
+                        if ($st !== 'valid' && $st !== 'tidak_valid') {
+                            $hasPending = true;
+                            break;
+                        }
+                    }
+                    $rows[] = ['has_valid' => $hasValid, 'has_pending' => $hasPending];
+                } elseif ($isSummary) {
                     $rows[] = ['sertifikat_raw' => is_string($m['sertifikat']) ? $m['sertifikat'] : json_encode($certs)];
                 } else {
                     $rows[] = [
@@ -7223,6 +7312,20 @@ class TestMockPDO extends PDO
                 }
             }
             if ($isCount) return [[count($rows)]];
+            if ($isSummaryAgg) {
+                $agg = ['total' => 0, 'valid' => 0, 'menunggu' => 0, 'tidak_valid' => 0];
+                foreach ($rows as $r) {
+                    $agg['total']++;
+                    if (!empty($r['has_valid'])) {
+                        $agg['valid']++;
+                    } elseif (!empty($r['has_pending'])) {
+                        $agg['menunggu']++;
+                    } else {
+                        $agg['tidak_valid']++;
+                    }
+                }
+                return [$agg];
+            }
             if ($isSummary) return $rows;
             usort($rows, fn($a, $b) => strcmp((string)$b['updated_at'], (string)$a['updated_at']) ?: strcmp((string)$a['nama_lengkap'], (string)$b['nama_lengkap']));
             return array_slice($rows, $offset, $limit);
