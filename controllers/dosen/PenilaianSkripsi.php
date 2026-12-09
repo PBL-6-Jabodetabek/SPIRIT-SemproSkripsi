@@ -193,6 +193,95 @@ class PenilaianSkripsi
     }
 
     /**
+     * Endpoint JSON read-only untuk menyegarkan status penilaian 4 penilai dan progres konfirmasi mahasiswa tanpa reload.
+     *
+     * Technical Sketch:
+     * - Route: `GET /dosen/skripsi/penjadwalan/{id}/nilai/status` (dispatched via `index.php` front controller)
+     * - Access Control: Requires authenticated `dosen` session (enforced in `__construct()`) and panel membership
+     *   verified via `DosenPenilaianSkripsiModel::getGradingSession($id, $this->dosenId, null)` (returns 404 on invalid UUID/missing session, 403 when unauthorized)
+     * - Response Headers: `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-store, no-cache, must-revalidate`
+     * - Data Strategy: Reuses existing `getGradingSession()` output without issuing new SQL queries; builds `members` summary (`nrp`, `nrb`, `ns`, `angka_mutu`, `huruf_mutu`, `assessors`) and session state flags
+     *
+     * @param string $id UUID v4 jadwal sidang skripsi
+     * @return void Outputs JSON payload with HTTP status 200, 403, or 404
+     */
+    public function status(string $id): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'message' => 'ID jadwal tidak valid.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $gradingData = $this->model->getGradingSession($id, $this->dosenId, null);
+        if ($gradingData === null) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'message' => 'Sesi penilaian tidak ditemukan.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        if (empty($gradingData['authorized'])) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'message' => 'Anda tidak memiliki akses ke sesi penilaian ini.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $rawMembers = (array) ($gradingData['session']['members'] ?? []);
+        $allMembersAssessorsFilled = !empty($rawMembers);
+        $membersPayload = [];
+
+        foreach ($rawMembers as $mItem) {
+            $memberFilled = !empty($mItem['all_assessors_filled']);
+            if (!$memberFilled) {
+                $allMembersAssessorsFilled = false;
+            }
+
+            $assessorsPayload = [];
+            foreach ((array) ($mItem['assessors'] ?? []) as $a) {
+                $roleKey = strtolower(trim((string) ($a['role_key'] ?? '')));
+                $peran = (string) ($a['peran'] ?? '-');
+                $isPembimbing = $roleKey === 'pembimbing' || str_contains(strtolower(trim($peran)), 'pembimbing');
+
+                $assessorsPayload[] = [
+                    'dosen_id'      => (string) ($a['dosen_id'] ?? ''),
+                    'peran'         => $peran,
+                    'nama'          => (string) ($a['nama'] ?? '-'),
+                    'is_pembimbing' => $isPembimbing,
+                    'all_filled'    => !empty($a['all_filled']),
+                    'total_score'   => round((float) ($a['total_score'] ?? 0), 2),
+                ];
+            }
+
+            $membersPayload[] = [
+                'tugas_akhir_id'       => (string) ($mItem['tugas_akhir_id'] ?? ''),
+                'name'                 => (string) ($mItem['name'] ?? '-'),
+                'all_assessors_filled' => $memberFilled,
+                'nrp'                  => round((float) ($mItem['nrp'] ?? 0), 2),
+                'nrb'                  => round((float) ($mItem['nrb'] ?? 0), 2),
+                'ns'                   => round((float) ($mItem['ns'] ?? 0), 2),
+                'angka_mutu'           => round((float) ($mItem['angka_mutu'] ?? 0), 2),
+                'huruf_mutu'           => (string) ($mItem['huruf_mutu'] ?? '-'),
+                'assessors'            => $assessorsPayload,
+            ];
+        }
+
+        echo json_encode([
+            'ok'                           => true,
+            'refreshed_at'                 => date('H:i:s'),
+            'is_started'                   => !empty($gradingData['isStarted']),
+            'is_closed'                    => !empty($gradingData['isClosed']),
+            'is_chair'                     => !empty($gradingData['isChair']),
+            'all_members_assessors_filled' => $allMembersAssessorsFilled,
+            'draft_sent_to_any'            => !empty($gradingData['draftSentToAny']),
+            'all_draft_eligible_confirmed' => !empty($gradingData['allDraftEligibleConfirmed']),
+            'members'                      => $membersPayload,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
      * Mengirim draf hasil sidang (nilai >= minimum) ke mahasiswa untuk dikonfirmasi (Terima / Tolak).
      * POST /dosen/skripsi/penjadwalan/{id}/nilai/kirim-draf
      */

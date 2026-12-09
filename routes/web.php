@@ -183,6 +183,7 @@ Route::get('/dosen/skripsi/penjadwalan', 'dosen/PenjadwalanSkripsi@index');
 Route::get('/penilaian-skripsi', 'dosen/PenilaianSkripsi@legacyRedirect');
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai', 'dosen/PenilaianSkripsi@index');
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/draf', 'dosen/PenilaianSkripsi@draft');
+Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/status', 'dosen/PenilaianSkripsi@status');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSkripsi@start');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSkripsi@saveDraft');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/kirim-draf', 'dosen/PenilaianSkripsi@sendDraft');
