@@ -1719,17 +1719,36 @@ class TestMockPDO extends PDO
         }
 
         // === KOMPONEN PENILAIAN ===
-        if ((stripos($norm, 'SELECT id, nama, parameter_uji, bobot, max_nilai, created_at, updated_at FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false
+        if ((stripos($norm, 'SELECT id, nama, parameter_uji, bobot, min_nilai, max_nilai, created_at, updated_at FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false
+                || stripos($norm, 'SELECT id, nama, parameter_uji, bobot, max_nilai, created_at, updated_at FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false
                 || stripos($norm, 'SELECT id, nama, bobot, max_nilai, created_at, updated_at FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false)
         ) {
             $rubrikId = (string)($params[0] ?? '');
             $res = [];
             foreach ($this->tables['komponen_penilaian'] as $kp) {
                 if ($kp['rubrik_id'] === $rubrikId && $kp['deleted_at'] === null) {
-                    $res[] = array_merge($kp, ['parameter_uji' => $kp['parameter_uji'] ?? null]);
+                    $res[] = array_merge($kp, [
+                        'parameter_uji' => $kp['parameter_uji'] ?? null,
+                        'min_nilai'     => $kp['min_nilai'] ?? 0,
+                    ]);
                 }
             }
             return $res;
+        }
+
+        if (stripos($norm, 'SELECT id FROM komponen_penilaian WHERE rubrik_id = ? AND deleted_at IS NULL') !== false) {
+            $rubrikId = (string)($params[0] ?? '');
+            $matched = [];
+            foreach ($this->tables['komponen_penilaian'] as $kp) {
+                if (($kp['rubrik_id'] ?? '') === $rubrikId && ($kp['deleted_at'] ?? null) === null) {
+                    $matched[] = $kp;
+                }
+            }
+            usort($matched, static function (array $a, array $b): int {
+                return strcmp((string)($a['created_at'] ?? ''), (string)($b['created_at'] ?? ''))
+                    ?: strcmp((string)($a['id'] ?? ''), (string)($b['id'] ?? ''));
+            });
+            return array_map(static fn (array $kp): array => ['id' => $kp['id']], $matched);
         }
 
         if (stripos($norm, 'FROM komponen_penilaian WHERE id = ? AND rubrik_id = ? AND deleted_at IS NULL') !== false) {
@@ -1737,21 +1756,26 @@ class TestMockPDO extends PDO
             $rubrikId = (string)($params[1] ?? '');
             $kp = $this->tables['komponen_penilaian'][$id] ?? null;
             if ($kp && $kp['rubrik_id'] === $rubrikId && $kp['deleted_at'] === null) {
-                return [array_merge($kp, ['parameter_uji' => $kp['parameter_uji'] ?? null])];
+                return [array_merge($kp, [
+                    'parameter_uji' => $kp['parameter_uji'] ?? null,
+                    'min_nilai'     => $kp['min_nilai'] ?? 0,
+                ])];
             }
             return [];
         }
 
         if (stripos($norm, 'INSERT INTO komponen_penilaian') !== false) {
             $id = (string)$params[0];
+            $hasMinNilai = stripos($norm, 'min_nilai') !== false && count($params) >= 7;
             $hasParamUji = stripos($norm, 'parameter_uji') !== false && count($params) >= 6;
             $this->tables['komponen_penilaian'][$id] = [
                 'id'            => $id,
                 'rubrik_id'     => (string)$params[1],
                 'nama'          => (string)$params[2],
-                'parameter_uji' => $hasParamUji ? ($params[3] !== null ? (string)$params[3] : null) : null,
-                'bobot'         => $hasParamUji ? (float)$params[4] : (float)$params[3],
-                'max_nilai'     => $hasParamUji ? (string)$params[5] : (string)$params[4],
+                'parameter_uji' => ($hasMinNilai || $hasParamUji) ? ($params[3] !== null ? (string)$params[3] : null) : null,
+                'bobot'         => ($hasMinNilai || $hasParamUji) ? (float)$params[4] : (float)$params[3],
+                'min_nilai'     => $hasMinNilai ? (float)$params[5] : 0.0,
+                'max_nilai'     => $hasMinNilai ? (string)$params[6] : ($hasParamUji ? (string)$params[5] : (string)$params[4]),
                 'created_at'    => $now,
                 'updated_at'    => null,
                 'deleted_at'    => null,
@@ -1759,15 +1783,22 @@ class TestMockPDO extends PDO
             return [];
         }
 
-        if (stripos($norm, 'UPDATE komponen_penilaian SET nama = ?, parameter_uji = ?, bobot = ?, max_nilai = ?') !== false
+        if (stripos($norm, 'UPDATE komponen_penilaian SET nama = ?, parameter_uji = ?, bobot = ?, min_nilai = ?, max_nilai = ?') !== false
+            || stripos($norm, 'UPDATE komponen_penilaian SET nama = ?, parameter_uji = ?, bobot = ?, max_nilai = ?') !== false
             || stripos($norm, 'UPDATE komponen_penilaian SET nama = ?, bobot = ?, max_nilai = ?') !== false
         ) {
+            $hasMinNilai = stripos($norm, 'min_nilai') !== false && count($params) >= 7;
             $hasParamUji = stripos($norm, 'parameter_uji') !== false && count($params) >= 6;
-            $id = $hasParamUji ? (string)$params[4] : (string)$params[3];
-            $rubrikId = $hasParamUji ? (string)$params[5] : (string)$params[4];
+            $id = $hasMinNilai ? (string)$params[5] : ($hasParamUji ? (string)$params[4] : (string)$params[3]);
+            $rubrikId = $hasMinNilai ? (string)$params[6] : ($hasParamUji ? (string)$params[5] : (string)$params[4]);
             if (isset($this->tables['komponen_penilaian'][$id]) && $this->tables['komponen_penilaian'][$id]['rubrik_id'] === $rubrikId) {
                 $this->tables['komponen_penilaian'][$id]['nama'] = (string)$params[0];
-                if ($hasParamUji) {
+                if ($hasMinNilai) {
+                    $this->tables['komponen_penilaian'][$id]['parameter_uji'] = $params[1] !== null ? (string)$params[1] : null;
+                    $this->tables['komponen_penilaian'][$id]['bobot'] = (float)$params[2];
+                    $this->tables['komponen_penilaian'][$id]['min_nilai'] = (float)$params[3];
+                    $this->tables['komponen_penilaian'][$id]['max_nilai'] = (string)$params[4];
+                } elseif ($hasParamUji) {
                     $this->tables['komponen_penilaian'][$id]['parameter_uji'] = $params[1] !== null ? (string)$params[1] : null;
                     $this->tables['komponen_penilaian'][$id]['bobot'] = (float)$params[2];
                     $this->tables['komponen_penilaian'][$id]['max_nilai'] = (string)$params[3];
@@ -2338,6 +2369,7 @@ class TestMockPDO extends PDO
 
         if (stripos($norm, 'SELECT id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
             || stripos($norm, 'SELECT id, status FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
+            || stripos($norm, 'SELECT id, status, sempro_approval_status, sempro_registered_at FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
             || stripos($norm, 'SELECT id, mahasiswa_id, status, dosen_pembimbing_id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
         ) {
             $id = (string)($params[0] ?? '');
@@ -3754,12 +3786,23 @@ class TestMockPDO extends PDO
             return $rows;
         }
 
-        if (stripos($norm, 'SELECT COUNT(*) FROM dosen WHERE deleted_at IS NULL AND id IN (') !== false) {
+        if (stripos($norm, 'SELECT COUNT(*) FROM dosen WHERE deleted_at IS NULL AND id IN (') !== false
+            || (stripos($norm, 'SELECT COUNT(*) FROM dosen d JOIN users u ON u.id = d.user_id') !== false && stripos($norm, 'd.id IN (') !== false)
+        ) {
+            $requireActiveUser = stripos($norm, 'JOIN users') !== false;
             $count = 0;
             foreach (array_unique($params) as $dId) {
-                if (isset($this->tables['dosen'][$dId]) && ($this->tables['dosen'][$dId]['deleted_at'] ?? null) === null) {
-                    $count++;
+                $dosen = $this->tables['dosen'][$dId] ?? null;
+                if (!$dosen || ($dosen['deleted_at'] ?? null) !== null) {
+                    continue;
                 }
+                if ($requireActiveUser) {
+                    $user = $this->tables['users'][$dosen['user_id'] ?? ''] ?? null;
+                    if (!$user || ($user['deleted_at'] ?? null) !== null || empty($user['is_active'])) {
+                        continue;
+                    }
+                }
+                $count++;
             }
             return [[$count]];
         }
