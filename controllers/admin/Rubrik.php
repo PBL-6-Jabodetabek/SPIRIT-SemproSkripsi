@@ -51,6 +51,7 @@ class Rubrik
         ]);
     }
 
+    /** Simpan rubrik baru beserta komponen penilaiannya dalam satu transaksi. */
     public function store(): void
     {
         $data = $this->rubrikInput();
@@ -125,6 +126,7 @@ class Rubrik
         ]);
     }
 
+    /** Perbarui data rubrik beserta komponen penilaiannya dalam satu transaksi. */
     public function update(string $id): void
     {
         $rubrik = $this->model->getById($id);
@@ -180,44 +182,61 @@ class Rubrik
         exit;
     }
 
+    /** Tampilkan form tambah komponen jika kuota bobot/nilai maksimal masih tersedia. */
     public function createComponent(string $rubrikId): void
     {
         $rubrik = $this->requireRubrik($rubrikId);
         if ($rubrik === null) return;
-        if ($rubrik['tipe'] === 'skripsi' && $this->componentWeightTotal($rubrikId) >= 100) {
+        if ($rubrik['tipe'] === 'sempro' && $this->componentWeightTotal($rubrikId) >= 100) {
             Auth::flash('error', 'Total bobot komponen sudah mencapai 100%. Komponen baru tidak dapat ditambahkan.');
+            header('Location: ' . BASE_URL . '/admin/rubrik/' . $rubrikId);
+            exit;
+        }
+        if ($rubrik['tipe'] === 'skripsi' && $this->componentMaxScoreTotal($rubrikId) >= 100) {
+            Auth::flash('error', 'Total nilai maksimal komponen sudah mencapai 100. Komponen baru tidak dapat ditambahkan.');
             header('Location: ' . BASE_URL . '/admin/rubrik/' . $rubrikId);
             exit;
         }
         $this->componentForm($rubrik, false);
     }
 
+    /** Simpan satu komponen baru sesuai aturan mode sempro (bobot) atau skripsi (min/max). */
     public function storeComponent(string $rubrikId): void
     {
         $rubrik = $this->requireRubrik($rubrikId);
         if ($rubrik === null) return;
-        if ($rubrik['tipe'] === 'skripsi' && $this->componentWeightTotal($rubrikId) >= 100) {
+        if ($rubrik['tipe'] === 'sempro' && $this->componentWeightTotal($rubrikId) >= 100) {
             Auth::flash('error', 'Total bobot komponen sudah mencapai 100%. Komponen baru tidak dapat ditambahkan.');
             header('Location: ' . BASE_URL . '/admin/rubrik/' . $rubrikId);
             exit;
         }
-        $data = $this->componentInput();
-        if ($rubrik['tipe'] === 'sempro') {
-            $data['bobot'] = 1.0;
-            $data['parameter_uji'] = null;
-        } else {
-            $data['parameter_uji'] = $data['parameter_uji'] === '' ? null : $data['parameter_uji'];
+        if ($rubrik['tipe'] === 'skripsi' && $this->componentMaxScoreTotal($rubrikId) >= 100) {
+            Auth::flash('error', 'Total nilai maksimal komponen sudah mencapai 100. Komponen baru tidak dapat ditambahkan.');
+            header('Location: ' . BASE_URL . '/admin/rubrik/' . $rubrikId);
+            exit;
         }
-        $data['max_nilai'] = '100';
+        $data = $this->componentInput();
         $errors = $this->validateComponent($data, $rubrik, $rubrikId);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $rubrikId . '/komponen/create');
-        if ($rubrik['tipe'] === 'skripsi') $data['bobot'] = (float) $data['bobot'] / 100;
+
+        if ($rubrik['tipe'] === 'sempro') {
+            $bobot = round((float) $data['bobot'], 2);
+            $data['bobot'] = $bobot;
+            $data['min_nilai'] = $bobot;
+            $data['max_nilai'] = round($bobot * 5.0, 2);
+            $data['parameter_uji'] = null;
+        } else {
+            $min = round((float) $data['min_nilai'], 2);
+            $max = round((float) $data['max_nilai'], 2);
+            $data['min_nilai'] = $min;
+            $data['max_nilai'] = $max;
+            $data['bobot'] = $max;
+            $data['parameter_uji'] = $data['parameter_uji'] === '' ? null : $data['parameter_uji'];
+        }
+
         $startedTx = $this->model->beginTransaction();
         try {
             $this->model->createComponent($rubrikId, $data);
-            if ($rubrik['tipe'] === 'sempro') {
-                $this->model->rebalanceSemproComponents($rubrikId);
-            }
             if ($startedTx) {
                 $this->model->commit();
             }
@@ -245,6 +264,7 @@ class Rubrik
         $this->componentForm($rubrik, true, $component);
     }
 
+    /** Perbarui satu komponen sesuai aturan mode sempro (bobot) atau skripsi (min/max). */
     public function updateComponent(string $rubrikId, string $id): void
     {
         $rubrik = $this->requireRubrik($rubrikId);
@@ -254,22 +274,27 @@ class Rubrik
             return;
         }
         $data = $this->componentInput();
-        if ($rubrik['tipe'] === 'sempro') {
-            $data['bobot'] = 1.0;
-            $data['parameter_uji'] = null;
-        } else {
-            $data['parameter_uji'] = $data['parameter_uji'] === '' ? null : $data['parameter_uji'];
-        }
-        $data['max_nilai'] = '100';
         $errors = $this->validateComponent($data, $rubrik, $rubrikId, $id);
         if ($errors) $this->backWithErrors($errors, $_POST, '/admin/rubrik/' . $rubrikId . '/komponen/' . $id . '/edit');
-        if ($rubrik['tipe'] === 'skripsi') $data['bobot'] = (float) $data['bobot'] / 100;
+
+        if ($rubrik['tipe'] === 'sempro') {
+            $bobot = round((float) $data['bobot'], 2);
+            $data['bobot'] = $bobot;
+            $data['min_nilai'] = $bobot;
+            $data['max_nilai'] = round($bobot * 5.0, 2);
+            $data['parameter_uji'] = null;
+        } else {
+            $min = round((float) $data['min_nilai'], 2);
+            $max = round((float) $data['max_nilai'], 2);
+            $data['min_nilai'] = $min;
+            $data['max_nilai'] = $max;
+            $data['bobot'] = $max;
+            $data['parameter_uji'] = $data['parameter_uji'] === '' ? null : $data['parameter_uji'];
+        }
+
         $startedTx = $this->model->beginTransaction();
         try {
             $this->model->updateComponent($id, $rubrikId, $data);
-            if ($rubrik['tipe'] === 'sempro') {
-                $this->model->rebalanceSemproComponents($rubrikId);
-            }
             if ($startedTx) {
                 $this->model->commit();
             }
@@ -285,6 +310,7 @@ class Rubrik
         exit;
     }
 
+    /** Soft-delete satu komponen tanpa mengubah bobot komponen lain. */
     public function deleteComponent(string $rubrikId, string $id): void
     {
         $rubrik = $this->requireRubrik($rubrikId);
@@ -296,9 +322,6 @@ class Rubrik
         $startedTx = $this->model->beginTransaction();
         try {
             $this->model->deleteComponent($id, $rubrikId);
-            if ($rubrik['tipe'] === 'sempro') {
-                $this->model->rebalanceSemproComponents($rubrikId);
-            }
             if ($startedTx) {
                 $this->model->commit();
             }
@@ -341,7 +364,8 @@ class Rubrik
 
         $this->load->view('views/admin/rubrik/komponen-form.php', [
             'rubrik' => $rubrik, 'component' => $component, 'isEdit' => $isEdit,
-            'bobotTotal' => array_sum(array_map(static fn($item) => (float) $item['bobot'] * 100, $components)),
+            'bobotTotal' => $this->componentWeightTotal($rubrik['id']),
+            'maxNilaiTotal' => $this->componentMaxScoreTotal($rubrik['id']),
             'parameterUjiOptions' => $parameterUjiOptions,
             'errors' => json_decode((string) Auth::pullFlash('errors'), true) ?: [],
             'old' => json_decode((string) Auth::pullFlash('old'), true) ?: [],
@@ -367,7 +391,7 @@ class Rubrik
         $minScores = is_array($_POST['komponen_min_nilai'] ?? null) ? $_POST['komponen_min_nilai'] : [];
         $maxScores = is_array($_POST['komponen_max_nilai'] ?? null) ? $_POST['komponen_max_nilai'] : [];
 
-        $count = max(count($names), count($weights), count($params), count($ids));
+        $count = max(count($names), count($weights), count($params), count($ids), count($minScores), count($maxScores));
         $items = [];
         for ($i = 0; $i < $count; $i++) {
             $items[] = [
@@ -375,8 +399,8 @@ class Rubrik
                 'nama'          => trim((string) ($names[$i] ?? '')),
                 'parameter_uji' => trim((string) ($params[$i] ?? '')),
                 'bobot'         => trim((string) ($weights[$i] ?? '')),
-                'min_nilai'     => trim((string) ($minScores[$i] ?? '0')),
-                'max_nilai'     => trim((string) ($maxScores[$i] ?? '100')),
+                'min_nilai'     => array_key_exists($i, $minScores) ? trim((string) $minScores[$i]) : '0',
+                'max_nilai'     => array_key_exists($i, $maxScores) ? trim((string) $maxScores[$i]) : '',
             ];
         }
         return $items;
@@ -391,6 +415,7 @@ class Rubrik
         }
 
         $totalWeight = 0.0;
+        $totalMaxNilai = 0.0;
         foreach ($components as $index => $component) {
             $rowNum = $index + 1;
             if ($component['nama'] === '') {
@@ -399,31 +424,37 @@ class Rubrik
                 $errors[] = "Nama komponen ke-{$rowNum} maksimal 150 karakter.";
             }
 
-            $weightRaw = $component['bobot'];
-            if ($weightRaw === '' || !is_numeric($weightRaw) || (float) $weightRaw <= 0 || !is_finite((float) $weightRaw)) {
-                $errors[] = "Bobot komponen ke-{$rowNum} harus berupa angka lebih dari nol.";
-            } else {
-                $totalWeight += (float) $weightRaw;
-            }
-
-            if ($tipe === 'skripsi') {
+            if ($tipe === 'sempro') {
+                $weightRaw = $component['bobot'];
+                if ($weightRaw === '' || !is_numeric($weightRaw) || (float) $weightRaw <= 0 || !is_finite((float) $weightRaw)) {
+                    $errors[] = "Bobot komponen ke-{$rowNum} harus berupa angka lebih dari nol.";
+                } else {
+                    $totalWeight += (float) $weightRaw;
+                }
+            } elseif ($tipe === 'skripsi') {
                 if ($component['parameter_uji'] !== '' && mb_strlen($component['parameter_uji']) > 150) {
                     $errors[] = "Parameter uji komponen ke-{$rowNum} maksimal 150 karakter.";
                 }
-                $minRaw = $component['min_nilai'] ?? '0';
-                $maxRaw = $component['max_nilai'] ?? '100';
-                if (!is_numeric($minRaw) || (float) $minRaw < 0 || !is_finite((float) $minRaw)) {
+                $minRaw = $component['min_nilai'] ?? '';
+                $maxRaw = $component['max_nilai'] ?? '';
+                if ($minRaw === '' || !is_numeric($minRaw) || (float) $minRaw < 0 || !is_finite((float) $minRaw)) {
                     $errors[] = "Nilai minimum komponen ke-{$rowNum} harus angka >= 0.";
-                } elseif (!is_numeric($maxRaw) || (float) $maxRaw <= 0 || !is_finite((float) $maxRaw)) {
+                } elseif ($maxRaw === '' || !is_numeric($maxRaw) || (float) $maxRaw <= 0 || !is_finite((float) $maxRaw)) {
                     $errors[] = "Nilai maksimal komponen ke-{$rowNum} harus angka > 0.";
                 } elseif ((float) $minRaw > (float) $maxRaw) {
                     $errors[] = "Nilai minimum komponen ke-{$rowNum} tidak boleh melebihi nilai maksimal.";
+                } else {
+                    $totalMaxNilai += (float) $maxRaw;
                 }
             }
         }
 
-        if (empty($errors) && abs($totalWeight - 100.0) > 0.000001) {
-            $errors[] = 'Total bobot komponen rubrik harus tepat 100%.';
+        if (empty($errors)) {
+            if ($tipe === 'sempro' && abs($totalWeight - 100.0) > 0.000001) {
+                $errors[] = 'Total bobot komponen rubrik harus tepat 100%.';
+            } elseif ($tipe === 'skripsi' && abs($totalMaxNilai - 100.0) > 0.000001) {
+                $errors[] = 'Total nilai maksimal komponen rubrik skripsi harus tepat 100.';
+            }
         }
 
         return $errors;
@@ -435,6 +466,7 @@ class Rubrik
             'nama' => trim((string) ($_POST['nama'] ?? '')),
             'parameter_uji' => trim((string) ($_POST['parameter_uji'] ?? '')),
             'bobot' => trim((string) ($_POST['bobot'] ?? '')),
+            'min_nilai' => array_key_exists('min_nilai', $_POST) ? trim((string) $_POST['min_nilai']) : '0',
             'max_nilai' => trim((string) ($_POST['max_nilai'] ?? '')),
         ];
     }
@@ -454,30 +486,62 @@ class Rubrik
         $errors = [];
         if ($data['nama'] === '') $errors[] = 'Nama komponen wajib diisi.';
         elseif (mb_strlen($data['nama']) > 150) $errors[] = 'Nama komponen maksimal 150 karakter.';
-        if ($rubrik['tipe'] === 'skripsi') {
+
+        if (($rubrik['tipe'] ?? '') === 'sempro') {
+            if ($data['bobot'] === '' || !is_numeric($data['bobot']) || (float) $data['bobot'] <= 0 || !is_finite((float) $data['bobot'])) {
+                $errors[] = 'Bobot harus berupa angka lebih dari nol.';
+            } else {
+                $total = $this->componentWeightTotal($rubrikId, $editingId);
+                if ($total + (float) $data['bobot'] > 100.000001) {
+                    $errors[] = 'Total bobot komponen tidak boleh lebih dari 100%.';
+                }
+            }
+        } elseif (($rubrik['tipe'] ?? '') === 'skripsi') {
             $parameterUji = trim((string) ($data['parameter_uji'] ?? ''));
             if ($parameterUji !== '' && mb_strlen($parameterUji) > 150) {
                 $errors[] = 'Parameter uji maksimal 150 karakter.';
             }
-            if ($data['bobot'] === '' || !is_numeric($data['bobot']) || (float) $data['bobot'] <= 0 || !is_finite((float) $data['bobot'])) {
-                $errors[] = 'Bobot harus berupa angka lebih dari nol.';
+            $minRaw = $data['min_nilai'] ?? '';
+            $maxRaw = $data['max_nilai'] ?? '';
+            if ($minRaw === '' || !is_numeric($minRaw) || (float) $minRaw < 0 || !is_finite((float) $minRaw)) {
+                $errors[] = 'Nilai minimum komponen harus berupa angka >= 0.';
+            } elseif ($maxRaw === '' || !is_numeric($maxRaw) || (float) $maxRaw <= 0 || !is_finite((float) $maxRaw)) {
+                $errors[] = 'Nilai maksimal komponen harus berupa angka > 0.';
+            } elseif ((float) $minRaw > (float) $maxRaw) {
+                $errors[] = 'Nilai minimum komponen tidak boleh melebihi nilai maksimal.';
             } else {
-                $total = 0.0;
-                foreach ($this->model->getComponents($rubrikId) as $component) {
-                    if ($component['id'] !== $editingId) $total += (float) $component['bobot'] * 100;
+                $totalMax = $this->componentMaxScoreTotal($rubrikId, $editingId);
+                if ($totalMax + (float) $maxRaw > 100.000001) {
+                    $errors[] = 'Total nilai maksimal komponen tidak boleh lebih dari 100.';
                 }
-                if ($total + (float) $data['bobot'] > 100.000001) $errors[] = 'Total bobot komponen tidak boleh lebih dari 100%.';
             }
         }
         return $errors;
     }
 
-    private function componentWeightTotal(string $rubrikId): float
+    private function componentWeightTotal(string $rubrikId, ?string $excludeId = null): float
     {
-        return array_sum(array_map(
-            static fn($component) => (float) $component['bobot'] * 100,
-            $this->model->getComponents($rubrikId)
-        ));
+        $total = 0.0;
+        foreach ($this->model->getComponents($rubrikId) as $component) {
+            if ($excludeId !== null && (string) ($component['id'] ?? '') === $excludeId) {
+                continue;
+            }
+            $b = (float) ($component['bobot'] ?? 0);
+            $total += $b > 1.000001 ? $b : $b * 100;
+        }
+        return round($total, 2);
+    }
+
+    private function componentMaxScoreTotal(string $rubrikId, ?string $excludeId = null): float
+    {
+        $total = 0.0;
+        foreach ($this->model->getComponents($rubrikId) as $component) {
+            if ($excludeId !== null && (string) ($component['id'] ?? '') === $excludeId) {
+                continue;
+            }
+            $total += (float) ($component['max_nilai'] ?? 0);
+        }
+        return round($total, 2);
     }
 
     private function backWithErrors(array $errors, array $old, string $path): void
