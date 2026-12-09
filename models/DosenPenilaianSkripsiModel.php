@@ -806,6 +806,24 @@ class DosenPenilaianSkripsiModel
                     $sumFourScores = (float) ($draftSnap['total_sum_4_assessors'] ?? $finalAverageScore);
                     $draftDecision = trim((string) ($draftSnap['keputusan_final'] ?? ''));
 
+                    $hasSnapNrp = isset($draftSnap['nrp']) && $draftSnap['nrp'] !== null;
+                    $hasSnapNrb = isset($draftSnap['nrb']) && $draftSnap['nrb'] !== null;
+                    $draftAgg = (!$hasSnapNrp || !$hasSnapNrb) && !empty($assessorSnapshots)
+                        ? $this->calculatePanelAggregation($assessorSnapshots)
+                        : null;
+                    $nrpVal = $hasSnapNrp ? (float) $draftSnap['nrp'] : ($draftAgg['nrp'] ?? null);
+                    $nrbVal = $hasSnapNrb ? (float) $draftSnap['nrb'] : ($draftAgg['nrb'] ?? null);
+                    $nsVal = isset($draftSnap['ns']) && $draftSnap['ns'] !== null
+                        ? (float) $draftSnap['ns']
+                        : ($draftAgg['ns'] ?? $finalAverageScore);
+                    $mutuFallback = self::calculateMutu((float) $nsVal);
+                    $angkaMutuVal = isset($draftSnap['angka_mutu']) && $draftSnap['angka_mutu'] !== null
+                        ? (float) $draftSnap['angka_mutu']
+                        : $mutuFallback['angka'];
+                    $hurufMutuVal = isset($draftSnap['huruf_mutu']) && trim((string) $draftSnap['huruf_mutu']) !== ''
+                        ? (string) $draftSnap['huruf_mutu']
+                        : $mutuFallback['huruf'];
+
                     $validatedByMember[$memberTaId] = [
                         'row'                 => $memberRow,
                         'has_draft_snapshot'  => true,
@@ -814,7 +832,12 @@ class DosenPenilaianSkripsiModel
                         'scores'              => $averagedScores,
                         'assessors'           => $assessorSnapshots,
                         'total_sum'           => $sumFourScores,
-                        'total_score'         => $finalAverageScore,
+                        'total_score'         => $nsVal,
+                        'nrp'                 => $nrpVal,
+                        'nrb'                 => $nrbVal,
+                        'ns'                  => $nsVal,
+                        'angka_mutu'          => $angkaMutuVal,
+                        'huruf_mutu'          => $hurufMutuVal,
                         'revisions'           => $revisionsList,
                         'revision_note'       => $combinedRevisionText,
                     ];
@@ -1566,6 +1589,25 @@ class DosenPenilaianSkripsiModel
                 $minBimbinganBaru = $bimbinganSebelum + 1;
             }
 
+            $snapAssessors = $snap !== null && is_array($snap['assessors'] ?? null) ? $snap['assessors'] : [];
+            $nrpVal = $snap !== null && isset($snap['nrp']) && $snap['nrp'] !== null ? (float) $snap['nrp'] : null;
+            $nrbVal = $snap !== null && isset($snap['nrb']) && $snap['nrb'] !== null ? (float) $snap['nrb'] : null;
+            $nsVal = $snap !== null && isset($snap['ns']) && $snap['ns'] !== null ? (float) $snap['ns'] : $totalScore;
+            if (($nrpVal === null || $nrbVal === null) && !empty($snapAssessors)) {
+                $derivedAgg = $this->calculatePanelAggregation($snapAssessors);
+                $nrpVal = $derivedAgg['nrp'];
+                $nrbVal = $derivedAgg['nrb'];
+                $nsVal = $derivedAgg['ns'];
+                $totalScore = $nsVal;
+            }
+            $mutuFallback = self::calculateMutu($nsVal);
+            $angkaMutuVal = $snap !== null && isset($snap['angka_mutu']) && $snap['angka_mutu'] !== null
+                ? (float) $snap['angka_mutu']
+                : $mutuFallback['angka'];
+            $hurufMutuVal = $snap !== null && isset($snap['huruf_mutu']) && trim((string) $snap['huruf_mutu']) !== ''
+                ? (string) $snap['huruf_mutu']
+                : $mutuFallback['huruf'];
+
             $members[] = [
                 'id'                    => $mId,
                 'tugas_akhir_id'        => $mTaId,
@@ -1582,13 +1624,13 @@ class DosenPenilaianSkripsiModel
                 'guidance_before'       => $bimbinganSebelum,
                 'min_bimbingan'         => $minBimbinganBaru,
                 'scores'                => $scoresList,
-                'assessors'             => $snap !== null && is_array($snap['assessors'] ?? null) ? $snap['assessors'] : [],
+                'assessors'             => $snapAssessors,
                 'total_sum_4_assessors' => $snap !== null && isset($snap['total_sum_4_assessors']) ? (float) $snap['total_sum_4_assessors'] : null,
-                'nrp'                   => $snap !== null && isset($snap['nrp']) ? (float) $snap['nrp'] : null,
-                'nrb'                   => $snap !== null && isset($snap['nrb']) ? (float) $snap['nrb'] : null,
-                'ns'                    => $snap !== null && isset($snap['ns']) ? (float) $snap['ns'] : $totalScore,
-                'angka_mutu'            => $snap !== null && isset($snap['angka_mutu']) ? (float) $snap['angka_mutu'] : self::calculateMutu($totalScore)['angka'],
-                'huruf_mutu'            => $snap !== null && isset($snap['huruf_mutu']) ? (string) $snap['huruf_mutu'] : self::calculateMutu($totalScore)['huruf'],
+                'nrp'                   => $nrpVal,
+                'nrb'                   => $nrbVal,
+                'ns'                    => $nsVal,
+                'angka_mutu'            => $angkaMutuVal,
+                'huruf_mutu'            => $hurufMutuVal,
                 'total'                 => $totalScore,
                 'minimum_score'         => $minSkripsi,
                 'max_score'             => $maxScore,

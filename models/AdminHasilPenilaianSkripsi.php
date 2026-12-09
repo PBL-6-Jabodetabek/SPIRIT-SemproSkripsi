@@ -3,17 +3,20 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/LogTugasAkhirModel.php';
+require_once __DIR__ . '/DosenPenilaianSkripsiModel.php';
 
 use Ramsey\Uuid\Uuid;
 
 class AdminHasilPenilaianSkripsi
 {
     private PDO $db;
+    private DosenPenilaianSkripsiModel $calcHelper;
 
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
+        $this->calcHelper = new DosenPenilaianSkripsiModel();
     }
 
     public function getList(array $filters = []): array
@@ -195,18 +198,17 @@ class AdminHasilPenilaianSkripsi
         $components = $this->getComponentsForTahun((string) ($row['tahun_akademik_id'] ?? ''));
         $assessors = $this->getAssessorsAndScores($taId, $components);
 
-        $totalNilai = 0.0;
         $jumlahNilai = 0;
         $catatanList = [];
         foreach ($assessors as $a) {
-            $totalNilai += $a['subtotal'];
             $jumlahNilai += count($a['scores']);
             if ($a['catatan'] !== '') {
                 $catatanList[] = $a['peran_label'] . ' (' . $a['dosen_nama'] . '): ' . $a['catatan'];
             }
         }
 
-        $row['total_nilai'] = $totalNilai;
+        $panelAgg = $this->calcHelper->calculatePanelAggregation($assessors);
+        $row['total_nilai'] = $jumlahNilai > 0 ? $panelAgg['ns'] : 0.0;
         $row['jumlah_nilai'] = $jumlahNilai;
         $row['catatan_terakhir'] = implode("\n", $catatanList);
 
@@ -215,8 +217,12 @@ class AdminHasilPenilaianSkripsi
         $detail['lokasi'] = trim((string) ($row['gedung'] ?? '') . ' - ' . (string) ($row['ruangan'] ?? ''), ' -') ?: '-';
         $detail['components'] = $components;
         $detail['assessors'] = $assessors;
-        $perAssessorMax = array_reduce($components, static fn (float $c, array $k): float => $c + (float) $k['max_nilai'], 0.0);
-        $detail['max_score'] = $perAssessorMax * max(1, count($assessors));
+        $detail['nrp'] = $panelAgg['nrp'];
+        $detail['nrb'] = $panelAgg['nrb'];
+        $detail['ns'] = $jumlahNilai > 0 ? $panelAgg['ns'] : 0.0;
+        $detail['angka_mutu'] = $jumlahNilai > 0 ? $panelAgg['mutu']['angka'] : 0.0;
+        $detail['huruf_mutu'] = $jumlahNilai > 0 ? $panelAgg['mutu']['huruf'] : '-';
+        $detail['max_score'] = 100.0;
 
         return $detail;
     }
@@ -255,13 +261,15 @@ class AdminHasilPenilaianSkripsi
                     if (!array_key_exists($compId, $pgScores) || trim((string) $pgScores[$compId]) === '') {
                         continue;
                     }
-                    $rawScore = trim((string) $pgScores[$compId]);
+                    $rawScore = str_replace(',', '.', trim((string) $pgScores[$compId]));
                     if (!is_numeric($rawScore)) {
                         throw new \InvalidArgumentException("Nilai komponen {$comp['nama']} harus berupa angka.");
                     }
                     $score = (float) $rawScore;
-                    if ($score < 0 || $score > (float) $comp['max_nilai']) {
-                        throw new \InvalidArgumentException("Nilai komponen {$comp['nama']} harus di antara 0 dan {$comp['max_nilai']}.");
+                    $minNilai = (float) ($comp['min_nilai'] ?? 0);
+                    $maxNilai = (float) ($comp['max_nilai'] ?? 100);
+                    if ($score < $minNilai || $score > $maxNilai) {
+                        throw new \InvalidArgumentException("Nilai komponen {$comp['nama']} harus di antara {$minNilai} dan {$maxNilai}.");
                     }
                     $scoredByCompId[(string) $compId] = $score;
                 }
@@ -275,16 +283,9 @@ class AdminHasilPenilaianSkripsi
                 throw new \InvalidArgumentException('Minimal satu nilai komponen penguji wajib diisi.');
             }
 
-            $sumStmt = $this->db->prepare("
-                SELECT COALESCE(SUM(ns.skor), 0) AS total_nilai
-                FROM penguji pg
-                JOIN nilai_skripsi ns ON ns.penguji_id = pg.id AND ns.deleted_at IS NULL
-                WHERE pg.tugas_akhir_id = ?
-                  AND pg.kategori = 'skripsi'
-                  AND pg.deleted_at IS NULL
-            ");
-            $sumStmt->execute([$taId]);
-            $recalculatedTotal = round((float) ($sumStmt->fetchColumn() ?: 0), 2);
+            $updatedAssessors = $this->getAssessorsAndScores($taId, $components);
+            $panelAgg = $this->calcHelper->calculatePanelAggregation($updatedAssessors);
+            $recalculatedTotal = $panelAgg['ns'];
 
             $jadwalRowStmt = $this->db->prepare("
                 SELECT id, result_snapshot
@@ -335,7 +336,12 @@ class AdminHasilPenilaianSkripsi
                 $snap['event'] = $snap['event'] ?? 'session_closed';
                 $snap['jadwal_id'] = $snap['jadwal_id'] ?? (string) $targetJadwal['id'];
                 $snap['total_score'] = $recalculatedTotal;
-                $snap['max_score'] = (float) ($detail['max_score'] ?? 0);
+                $snap['ns'] = $panelAgg['ns'];
+                $snap['nrp'] = $panelAgg['nrp'];
+                $snap['nrb'] = $panelAgg['nrb'];
+                $snap['angka_mutu'] = $panelAgg['mutu']['angka'];
+                $snap['huruf_mutu'] = $panelAgg['mutu']['huruf'];
+                $snap['max_score'] = 100.0;
                 $snap['minimum_score'] = (float) ($detail['min_skripsi'] ?? 0);
                 $snap['updated_at'] = date('c');
 
@@ -441,7 +447,7 @@ class AdminHasilPenilaianSkripsi
             return [];
         }
         $stmt = $this->db->prepare("
-            SELECT kp.id, kp.nama, kp.parameter_uji, kp.bobot, kp.max_nilai, r.nama AS rubrik_nama
+            SELECT kp.id, kp.nama, kp.parameter_uji, kp.bobot, kp.min_nilai, kp.max_nilai, r.nama AS rubrik_nama
             FROM rubrik r
             JOIN komponen_penilaian kp ON kp.rubrik_id = r.id AND kp.deleted_at IS NULL
             WHERE r.tahun_akademik_id = ? AND r.tipe = 'skripsi' AND r.deleted_at IS NULL
@@ -488,8 +494,9 @@ class AdminHasilPenilaianSkripsi
             $extracted = $this->extractSimpleScoresFromRows($scoreRows, $components);
             $scores = $extracted['scores'];
             $catatan = $extracted['note'];
+            $naNb = $this->calcHelper->calculateNaNbTotal($components, $scores);
             $subtotal = !empty($scores)
-                ? round(array_sum($scores), 2)
+                ? $naNb['total']
                 : (!empty($scoreRows) ? (float) ($scoreRows[0]['skor'] ?? 0) : 0.0);
 
             $result[] = [
@@ -498,7 +505,10 @@ class AdminHasilPenilaianSkripsi
                 'peran_label' => $this->formatPeranLabel((string) $pg['peran']),
                 'dosen_nama'  => $this->formatDosenName($pg['nama_lengkap'] ?? null, $pg['gelar_depan'] ?? null, $pg['gelar_belakang'] ?? null),
                 'scores'      => $scores,
+                'na'          => $naNb['na'],
+                'nb'          => $naNb['nb'],
                 'subtotal'    => $subtotal,
+                'total_score' => $subtotal,
                 'catatan'     => $catatan,
             ];
         }
@@ -587,8 +597,10 @@ class AdminHasilPenilaianSkripsi
             return;
         }
 
-        $skor = round($sumSkor, 2);
-        $skorRata = round($skor / 4, 2);
+        $naNb = $this->calcHelper->calculateNaNbTotal($components, $scoresByCompId);
+        $skor = $naNb['total'];
+        $divisor = max(1, count($components));
+        $skorRata = round($skor / $divisor, 2);
         $jsonPayload = json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
         $normalizedNote = $catatan !== '' ? $catatan : null;
 

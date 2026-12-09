@@ -86,17 +86,29 @@ $badgeClass = match ($status) {
           <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500">
             <tr>
               <th scope="col" class="px-6 py-3">Komponen Penilaian</th>
-              <th scope="col" class="px-6 py-3 text-center">Nilai Maksimal</th>
-              <th scope="col" class="px-6 py-3 text-right">Skor</th>
+              <th scope="col" class="px-6 py-3 text-center">Bobot</th>
+              <th scope="col" class="px-6 py-3 text-center">Skor (1–5)</th>
+              <th scope="col" class="px-6 py-3 text-right">Nilai (Skor × Bobot)</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            <?php foreach ($components as $comp): $cid = (string) $comp['id']; ?>
+            <?php foreach ($components as $comp): ?>
+              <?php
+              $cid = (string) $comp['id'];
+              $compBobot = (float) ($comp['effective_bobot'] ?? ($comp['bobot'] ?? 0));
+              $maxWeighted = round(5.0 * $compBobot, 2);
+              $rawScore = $ketuaAssessor['scores'][$cid] ?? null;
+              $weightedScore = $ketuaAssessor['weighted_scores'][$cid] ?? null;
+              ?>
               <tr>
                 <td class="px-6 py-3 font-medium text-slate-800"><?= $escape($comp['nama']) ?></td>
-                <td class="px-6 py-3 text-center text-slate-500"><?= (int) $comp['max_nilai'] ?></td>
-                <td class="px-6 py-3 text-right font-bold text-slate-800">
-                  <?= isset($ketuaAssessor['scores'][$cid]) ? number_format((float) $ketuaAssessor['scores'][$cid], 2) : '-' ?>
+                <td class="px-6 py-3 text-center text-slate-500 tabular-nums"><?= number_format($compBobot, 2) ?></td>
+                <td class="px-6 py-3 text-center text-slate-700 tabular-nums">
+                  <?= $rawScore !== null ? number_format((float) $rawScore, 0) . ' / 5' : '-' ?>
+                </td>
+                <td class="px-6 py-3 text-right font-bold text-slate-800 tabular-nums">
+                  <?= $weightedScore !== null ? number_format((float) $weightedScore, 2) : '-' ?>
+                  <span class="text-xs font-normal text-slate-400">/ <?= number_format($maxWeighted, 2) ?></span>
                 </td>
               </tr>
             <?php endforeach; ?>

@@ -51,7 +51,10 @@ $action = BASE_URL . $baseRoute . ($isEdit ? '/' . rawurlencode($selectedTaId) .
       <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 class="text-base font-bold text-slate-800"><?= $escape($detail['mahasiswa_nama']) ?> (NIM <?= $escape($detail['nim']) ?>)</h2>
         <p class="mt-1 text-sm text-slate-600"><?= $escape($detail['judul']) ?></p>
-        <p class="mt-2 text-xs text-slate-500">Nilai Minimum Kelulusan: <strong><?= number_format((float) ($detail['min_sempro'] ?? 0), 2) ?></strong></p>
+        <div class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500">
+          <span>Nilai Minimum Kelulusan: <strong class="text-slate-800"><?= number_format((float) ($detail['min_sempro'] ?? 0), 2) ?></strong></span>
+          <span>Skor Maksimal: <strong class="text-slate-800"><?= number_format((float) ($detail['max_score'] ?? 0), 2) ?></strong></span>
+        </div>
       </section>
 
       <?php $ketuaAssessor = is_array($detail['ketua_assessor'] ?? null) ? $detail['ketua_assessor'] : null; ?>
@@ -61,12 +64,27 @@ $action = BASE_URL . $baseRoute . ($isEdit ? '/' . rawurlencode($selectedTaId) .
             <h3 class="text-sm font-bold text-slate-800"><?= $escape($ketuaAssessor['peran_label']) ?> — <?= $escape($ketuaAssessor['dosen_nama']) ?></h3>
           </div>
           <div class="space-y-4 p-6">
-            <?php foreach (($detail['components'] ?? []) as $comp): $cid = (string) $comp['id']; ?>
+            <?php foreach (($detail['components'] ?? []) as $comp): ?>
+              <?php
+              $cid = (string) $comp['id'];
+              $compBobot = (float) ($comp['effective_bobot'] ?? ($comp['bobot'] ?? 0));
+              $maxWeighted = round(5.0 * $compBobot, 2);
+              $selectedScale = isset($ketuaAssessor['scores'][$cid]) ? (int) round((float) $ketuaAssessor['scores'][$cid]) : 0;
+              ?>
               <div class="grid grid-cols-1 items-center gap-3 sm:grid-cols-3">
                 <label for="score-<?= $escape($pgId . '-' . $cid) ?>" class="sm:col-span-2 text-sm font-medium text-slate-700">
-                  <?= $escape($comp['nama']) ?> <span class="text-xs text-slate-400">(Maks: <?= (int) $comp['max_nilai'] ?>)</span>
+                  <?= $escape($comp['nama']) ?>
+                  <span class="block text-xs font-normal text-slate-500">Bobot: <?= $escape(rtrim(rtrim(number_format($compBobot, 2, '.', ''), '0'), '.')) ?> · Skala 1–5 (Maks: <?= $escape(rtrim(rtrim(number_format($maxWeighted, 2, '.', ''), '0'), '.')) ?>)</span>
                 </label>
-                <input id="score-<?= $escape($pgId . '-' . $cid) ?>" type="number" step="0.01" min="0" max="<?= (int) $comp['max_nilai'] ?>" name="scores[<?= $escape($pgId) ?>][<?= $escape($cid) ?>]" value="<?= isset($ketuaAssessor['scores'][$cid]) ? $escape((string) $ketuaAssessor['scores'][$cid]) : '' ?>" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <select id="score-<?= $escape($pgId . '-' . $cid) ?>" name="scores[<?= $escape($pgId) ?>][<?= $escape($cid) ?>]" data-searchable="false" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                  <option value="">Pilih skor (1–5)</option>
+                  <?php for ($scale = 1; $scale <= 5; $scale++): ?>
+                    <?php $weightedOpt = round($scale * $compBobot, 2); ?>
+                    <option value="<?= $scale ?>" <?= $selectedScale === $scale ? 'selected' : '' ?>>
+                      <?= $scale ?> (Nilai: <?= $escape(rtrim(rtrim(number_format($weightedOpt, 2, '.', ''), '0'), '.')) ?>)
+                    </option>
+                  <?php endfor; ?>
+                </select>
               </div>
             <?php endforeach; ?>
             <div class="pt-3 border-t border-slate-100">
