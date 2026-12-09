@@ -492,6 +492,8 @@ function getDosenPenilaianSkripsiTestCases(): array
                 BackendTestCase::assertTrue((bool)$after['sessionClosed']);
                 BackendTestCase::assertEquals('Diterima', $after['result']['status']);
                 BackendTestCase::assertEquals(90.0, (float)$after['result']['total']);
+                BackendTestCase::assertEquals(90.0, (float)$after['result']['nrp']);
+                BackendTestCase::assertEquals(90.0, (float)$after['result']['nrb']);
                 BackendTestCase::assertEquals(90.0, (float)$after['result']['ns']);
                 BackendTestCase::assertEquals('A', (string)$after['result']['huruf_mutu']);
                 BackendTestCase::assertContainsString('Tambahkan lampiran kode sumber.', (string)$after['result']['revision']);
@@ -499,6 +501,7 @@ function getDosenPenilaianSkripsiTestCases(): array
                 $rMhs = TestRuntime::run(fn() => (new MahasiswaHasilSkripsiController())->index());
                 BackendTestCase::assertEquals(200, $rMhs->statusCode);
                 BackendTestCase::assertContainsString('Deteksi Serangan DDoS dengan Random Forest', $rMhs->body);
+                BackendTestCase::assertContainsString('Rumus Nilai Sidang: NS = (NRB + 2 × NRP) / 3', $rMhs->body);
                 BackendTestCase::assertContainsString('Tambahkan lampiran kode sumber.', $rMhs->body);
             },
         ],

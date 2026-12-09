@@ -510,17 +510,20 @@ $currentMember = $displayMembers[0];
                     <?php endif; ?>
                 </div>
 
-                <!-- Rekap Penilaian 4 Dosen & Hasil (Jumlah ÷ 4) -->
+                <!-- Rekap Penilaian Panel (NRP, NRB, NS & Mutu) -->
                 <div class="border-t border-slate-100 pt-5 space-y-3">
                     <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Rekap 4 Penilai (Jumlah ÷ 4)</h3>
-                        <p class="mt-0.5 text-xs text-slate-500">Nilai Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing dijumlahkan lalu dibagi 4.</p>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Rekap Penilaian Panel (NS)</h3>
+                        <p class="mt-0.5 text-xs text-slate-500">NRP = rata-rata Penguji, NRB = Pembimbing, NS = (NRB + 2 × NRP) / 3.</p>
                     </div>
                     <?php foreach ($displayMembers as $mItem): ?>
                         <?php
                         $memberAssessors = is_array($mItem['assessors'] ?? null) ? $mItem['assessors'] : [];
-                        $sumFour = (float) ($mItem['assessors_sum'] ?? 0);
-                        $avgFour = (float) ($mItem['assessors_average'] ?? 0);
+                        $nrpVal = (float) ($mItem['nrp'] ?? 0);
+                        $nrbVal = (float) ($mItem['nrb'] ?? 0);
+                        $nsVal = (float) ($mItem['ns'] ?? 0);
+                        $angkaMutu = (float) ($mItem['angka_mutu'] ?? 0);
+                        $hurufMutu = (string) ($mItem['huruf_mutu'] ?? '-');
                         ?>
                         <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
                             <?php if ($isGroup): ?>
@@ -544,12 +547,20 @@ $currentMember = $displayMembers[0];
                                 </ul>
                                 <div class="border-t border-slate-200 pt-2 space-y-1 text-xs">
                                     <div class="flex items-center justify-between text-slate-600">
-                                        <span>Jumlah (4 Penilai)</span>
-                                        <span class="font-bold tabular-nums text-slate-800"><?= $escape($formatNumber($sumFour)) ?></span>
+                                        <span>NRP (Rata-rata Penguji)</span>
+                                        <span class="font-bold tabular-nums text-slate-800"><?= $escape($formatNumber($nrpVal)) ?></span>
+                                    </div>
+                                    <div class="flex items-center justify-between text-slate-600">
+                                        <span>NRB (Pembimbing)</span>
+                                        <span class="font-bold tabular-nums text-slate-800"><?= $escape($formatNumber($nrbVal)) ?></span>
                                     </div>
                                     <div class="flex items-center justify-between font-bold text-slate-900">
-                                        <span>Nilai Akhir (÷ 4)</span>
-                                        <span class="tabular-nums text-primary"><?= $escape($formatNumber($avgFour)) ?> / 100</span>
+                                        <span>Nilai Sidang (NS)</span>
+                                        <span class="tabular-nums text-primary"><?= $escape($formatNumber($nsVal)) ?> / 100</span>
+                                    </div>
+                                    <div class="flex items-center justify-between font-bold text-slate-900">
+                                        <span>Mutu</span>
+                                        <span class="tabular-nums text-slate-800"><?= $escape($hurufMutu) ?> (<?= $escape($formatNumber($angkaMutu)) ?>)</span>
                                     </div>
                                 </div>
                             <?php else: ?>

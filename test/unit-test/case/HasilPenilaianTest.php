@@ -40,7 +40,7 @@ function seedHasilPenilaianState(): array
     ];
     $conn->tables['komponen_penilaian'][$cSkrId] = [
         'id' => $cSkrId, 'rubrik_id' => $rubSkrId, 'nama' => 'Ujian Skripsi',
-        'parameter_uji' => 'B. Ujian Sidang Skripsi', 'bobot' => 100, 'max_nilai' => 100, 'created_at' => $now, 'deleted_at' => null,
+        'parameter_uji' => 'B. Ujian Sidang Skripsi', 'bobot' => 100, 'min_nilai' => 41, 'max_nilai' => 100, 'created_at' => $now, 'deleted_at' => null,
     ];
 
     $conn->tables['tugas_akhir'][$taId] = [
@@ -174,12 +174,23 @@ function getHasilPenilaianTestCases(): array
 
                 $_POST = ['scores' => [$seed['pgSemId'] => [$seed['cSemId'] => '99']]];
                 TestRuntime::run(fn() => $semCtrl->update($seed['taId']));
-                BackendTestCase::assertContainsString('harus di antara 0', (string)Auth::pullFlash('error'));
+                BackendTestCase::assertContainsString('skala 1 hingga 5', (string)Auth::pullFlash('error'));
 
                 // Simpan skor valid tanpa memicu update status enum
                 $_POST = ['scores' => [$seed['pgSemId'] => [$seed['cSemId'] => '4']], 'notes' => [$seed['pgSemId'] => 'Diperbarui'], 'keputusan' => ''];
                 $rOk = TestRuntime::run(fn() => $semCtrl->update($seed['taId']));
                 BackendTestCase::assertEquals('/admin/sempro/hasil/' . $seed['taId'], $rOk->redirectUrl);
+                BackendTestCase::assertContainsString('berhasil diperbarui', (string)Auth::pullFlash('success'));
+
+                // Skripsi: tolak skor di bawah min_nilai (41) & simpan skor valid dalam rentang [41, 100]
+                $skrCtrl = new HasilPenilaianSkripsi();
+                $_POST = ['scores' => [$seed['pgSkrId'] => [$seed['cSkrId'] => '30']]];
+                TestRuntime::run(fn() => $skrCtrl->update($seed['taId']));
+                BackendTestCase::assertContainsString('harus di antara 41 dan 100', (string)Auth::pullFlash('error'));
+
+                $_POST = ['scores' => [$seed['pgSkrId'] => [$seed['cSkrId'] => '88']], 'notes' => [$seed['pgSkrId'] => 'Skripsi diperbarui'], 'keputusan' => ''];
+                $rSkrOk = TestRuntime::run(fn() => $skrCtrl->update($seed['taId']));
+                BackendTestCase::assertEquals('/admin/skripsi/hasil/' . $seed['taId'], $rSkrOk->redirectUrl);
                 BackendTestCase::assertContainsString('berhasil diperbarui', (string)Auth::pullFlash('success'));
             },
         ],

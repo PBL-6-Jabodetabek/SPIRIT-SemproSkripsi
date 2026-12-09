@@ -3,7 +3,7 @@ $page = 'hasil-skripsi';
 $title = 'Hasil Sidang Skripsi - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
-$escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
+$escape = static fn($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
 $result = is_array($result ?? null) ? $result : [];
 $members = is_array($members ?? null) ? $members : [];
 $selectedMemberId = (string) ($selectedMemberId ?? ($result['id'] ?? ''));
@@ -51,14 +51,18 @@ $initials = static function (string $name): string {
 <div class="mx-auto max-w-7xl space-y-6 font-sans">
     <?php if (!empty($success)): ?>
         <div class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 shadow-sm" role="status">
-            <svg class="h-5 w-5 shrink-0 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            <svg class="h-5 w-5 shrink-0 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+            </svg>
             <span><?= $escape($success) ?></span>
         </div>
     <?php endif; ?>
 
     <?php if (!empty($error)): ?>
         <div class="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 shadow-sm" role="alert">
-            <svg class="h-5 w-5 shrink-0 text-red-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+            <svg class="h-5 w-5 shrink-0 text-red-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+            </svg>
             <span><?= $escape($error) ?></span>
         </div>
     <?php endif; ?>
@@ -68,7 +72,7 @@ $initials = static function (string $name): string {
             <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm" role="status" aria-live="polite">
                 <div class="flex items-start gap-3">
                     <svg class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
                     </svg>
                     <div class="space-y-1 text-sm">
                         <p class="font-bold text-emerald-900">
@@ -101,12 +105,16 @@ $initials = static function (string $name): string {
                         <?php if ($isAlreadyConfirmed): ?>
                             <?php if ($confirmationAction === 'tolak'): ?>
                                 <span class="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-800">
-                                    <svg class="h-4 w-4 text-amber-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                                    <svg class="h-4 w-4 text-amber-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                                    </svg>
                                     Hasil Ditolak — Menunggu Penjadwalan Ulang (Belum Terjadwal)
                                 </span>
                             <?php else: ?>
                                 <span class="inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800">
-                                    <svg class="h-4 w-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                    <svg class="h-4 w-4 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                    </svg>
                                     <?= $isLulusDenganRevisi ? 'Hasil Diterima — Lanjutkan ke Revisi Skripsi' : 'Hasil Diterima — Lulus (Tanpa Revisi Skripsi)' ?>
                                 </span>
                             <?php endif; ?>
@@ -117,14 +125,20 @@ $initials = static function (string $name): string {
                                 <input type="hidden" name="action_type" id="actionTypeInput" value="terima">
 
                                 <button type="submit" id="btnTerimaHasil"
-                                        class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50">
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                    </svg>
                                     <span>Terima Hasil Sidang</span>
                                 </button>
 
                                 <button type="button" id="btnTolakHasil"
-                                        class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-not-allowed disabled:opacity-50">
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+                                    class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 shadow-sm transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-not-allowed disabled:opacity-50">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                                    </svg>
                                     <span>Tolak Hasil</span>
                                 </button>
                             </form>
@@ -133,7 +147,9 @@ $initials = static function (string $name): string {
                         <?php if ($isLulusDenganRevisi && $confirmationAction === 'terima' && !empty($result['session_closed'])): ?>
                             <a href="<?= BASE_URL ?>/mahasiswa/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
                                 <span>Lanjut ke Revisi Skripsi</span>
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m9 18 6-6-6-6"></path>
+                                </svg>
                             </a>
                         <?php endif; ?>
                     </div>
@@ -143,7 +159,7 @@ $initials = static function (string $name): string {
             <section class="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm" role="alert">
                 <div class="flex items-start gap-3">
                     <svg class="mt-0.5 h-5 w-5 shrink-0 text-red-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
                     </svg>
                     <div class="space-y-1 text-sm">
                         <p class="font-bold text-red-900">Hasil Sidang Skripsi: Tidak Lulus</p>
@@ -160,7 +176,9 @@ $initials = static function (string $name): string {
                 <div class="mt-4 border-t border-red-200/70 pt-4">
                     <a href="<?= BASE_URL ?>/mahasiswa/skripsi/bimbingan" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400">
                         <span>Kembali ke Bimbingan Skripsi</span>
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m9 18 6-6-6-6"></path>
+                        </svg>
                     </a>
                 </div>
             </section>
@@ -191,11 +209,18 @@ $initials = static function (string $name): string {
             <div class="flex shrink-0 flex-col gap-3 sm:items-end">
                 <span class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold <?= $statusClasses ?>" role="status">
                     <?php if ($passed): ?>
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m5 12 4 4L19 6"></path>
+                        </svg>
                     <?php elseif ($isWaiting): ?>
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
                     <?php else: ?>
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"></path></svg>
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m18 6-12 12M6 6l12 12"></path>
+                        </svg>
                     <?php endif; ?>
                     <?= $statusLabel ?>
                 </span>
@@ -338,26 +363,13 @@ $initials = static function (string $name): string {
                 <p class="text-sm font-bold text-slate-800">Total Keseluruhan Nilai Sidang</p>
                 <p class="text-xs text-slate-500">
                     <?php if ($nrpVal !== null && $nrbVal !== null): ?>
-                        Rumus Nilai Sidang: NS = (NRB + 2 × NRP) / 3 = (<strong class="text-slate-800"><?= $escape($nrbVal) ?></strong> + 2 × <strong class="text-slate-800"><?= $escape($nrpVal) ?></strong>) / 3 = <strong class="text-slate-900"><?= $escape($nsVal) ?> / 100</strong> ·
+                        NS = (NRB + 2 × NRP) / 3 = (<strong class="text-slate-800"><?= $escape($nrbVal) ?></strong> + 2 × <strong class="text-slate-800"><?= $escape($nrpVal) ?></strong>) / 3 = <strong class="text-slate-900"><?= $escape($nsVal) ?> / 100</strong> ·
                     <?php elseif (isset($result['total_sum_4_assessors'])): ?>
-                        Total Jumlah 4 Penilai: <strong class="text-slate-800"><?= $escape($result['total_sum_4_assessors']) ?></strong> ÷ 4 = <strong class="text-slate-900"><?= $totalScore ?> / 100</strong> ·
+                        Total Jumlah 4 Penilai: <strong class="text-slate-800"><?= $escape($result['total_sum_4_assessors']) ?></strong> ÷ 4 = <strong class="text-slate-900"><?= $totalScore ?> / 100</strong>
                     <?php endif; ?>
-                    Nilai ambang batas minimum kelulusan: <strong class="text-slate-700"><?= (float) ($result['minimum_score'] ?? 0) ?></strong>
                 </p>
             </div>
             <div class="flex flex-wrap items-baseline gap-4 sm:text-right">
-                <?php if ($nrpVal !== null): ?>
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">NRP (Penguji)</p>
-                        <p class="text-2xl font-extrabold tabular-nums text-primary"><?= $escape($nrpVal) ?></p>
-                    </div>
-                <?php endif; ?>
-                <?php if ($nrbVal !== null): ?>
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">NRB (Pembimbing)</p>
-                        <p class="text-2xl font-extrabold tabular-nums text-primary"><?= $escape($nrbVal) ?></p>
-                    </div>
-                <?php endif; ?>
                 <?php if ($nrpVal === null && $nrbVal === null && isset($result['total_sum_4_assessors'])): ?>
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total (4 Penilai)</p>
@@ -417,7 +429,11 @@ $initials = static function (string $name): string {
                     <p class="mt-1 text-sm text-slate-500">Dokumen resmi hasil Sidang Skripsi yang diterbitkan otomatis oleh sistem.</p>
                 </div>
                 <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 print:hidden">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                        <rect x="6" y="14" width="12" height="8"></rect>
+                    </svg>
                     <span>Cetak / Unduh PDF (BA &amp; SK)</span>
                 </button>
             </div>
@@ -425,14 +441,13 @@ $initials = static function (string $name): string {
                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-primary">Berita Acara Sidang Skripsi</span>
-                        <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Terbit Otomatis</span>
                     </div>
                     <p class="text-xs text-slate-600">Mahasiswa: <strong class="text-slate-800"><?= $escape($studentName) ?></strong> (NIM <?= $escape($result['nim'] ?? '-') ?>)</p>
                     <p class="text-xs text-slate-600">Status Kelulusan: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
                     <p class="text-xs text-slate-600">Jadwal: <strong class="text-slate-800"><?= $escape(($result['date'] ?? '-') . ' · ' . ($result['time'] ?? '-')) ?></strong></p>
                     <p class="text-xs text-slate-600">Lokasi: <strong class="text-slate-800"><?= $escape($result['location'] ?? '-') ?></strong></p>
                     <?php if (isset($result['ns'])): ?>
-                        <p class="text-xs text-slate-600">Nilai Sidang (NS): <strong class="text-slate-800"><?= $escape($result['ns']) ?> / 100</strong><?php if (isset($result['nrp'], $result['nrb'])): ?> (NRB: <?= $escape($result['nrb']) ?> · NRP: <?= $escape($result['nrp']) ?>)<?php endif; ?></p>
+                        <p class="text-xs text-slate-600">Nilai Sidang (NS): <strong class="text-slate-800"><?= $escape($result['ns']) ?> / 100</strong><?php if (isset($result['nrp'], $result['nrb'])): ?> (NRB: <?= $escape($result['nrb']) ?> | NRP: <?= $escape($result['nrp']) ?>)<?php endif; ?></p>
                         <p class="text-xs text-slate-600">Huruf &amp; Angka Mutu: <strong class="text-slate-800"><?= $escape($result['huruf_mutu'] ?? '-') ?> (<?= $escape($result['angka_mutu'] ?? '-') ?>)</strong></p>
                     <?php elseif (isset($result['total_sum_4_assessors'])): ?>
                         <p class="text-xs text-slate-600">Rincian Nilai: <strong class="text-slate-800">Jumlah <?= $escape($result['total_sum_4_assessors']) ?> ÷ 4 = <?= $totalScore ?> / 100</strong></p>
@@ -456,50 +471,54 @@ $initials = static function (string $name): string {
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const btnTolak = document.getElementById('btnTolakHasil');
-    const formKonfirmasi = document.getElementById('formKonfirmasiHasil');
-    const actionInput = document.getElementById('actionTypeInput');
+    document.addEventListener('DOMContentLoaded', function() {
+        const btnTolak = document.getElementById('btnTolakHasil');
+        const formKonfirmasi = document.getElementById('formKonfirmasiHasil');
+        const actionInput = document.getElementById('actionTypeInput');
 
-    if (btnTolak && formKonfirmasi) {
-        btnTolak.addEventListener('click', function (e) {
-            e.preventDefault();
-            var msg = 'Jika Anda menolak hasil sidang, keputusan akhir ditetapkan Tidak Lulus dan Anda wajib kembali ke Bimbingan Skripsi (+1 bimbingan tambahan). Apakah Anda yakin?';
-            if (typeof window.showGlobalConfirm === 'function') {
-                window.showGlobalConfirm({ message: msg }, function () {
-                    if (actionInput) actionInput.value = 'tolak';
-                    formKonfirmasi._globalConfirmed = true;
-                    formKonfirmasi.submit();
-                });
-            } else if (window.confirm(msg)) {
-                if (actionInput) actionInput.value = 'tolak';
-                formKonfirmasi.submit();
-            }
-        });
-    }
-
-    if (formKonfirmasi) {
-        formKonfirmasi.addEventListener('submit', function (e) {
-            if (formKonfirmasi._globalConfirmed) {
-                delete formKonfirmasi._globalConfirmed;
-                return;
-            }
-            if (actionInput && actionInput.value === 'terima') {
+        if (btnTolak && formKonfirmasi) {
+            btnTolak.addEventListener('click', function(e) {
                 e.preventDefault();
-                var msg = 'Apakah Anda yakin ingin menerima hasil sidang skripsi ini?';
+                var msg = 'Jika Anda menolak hasil sidang, keputusan akhir ditetapkan Tidak Lulus dan Anda wajib kembali ke Bimbingan Skripsi (+1 bimbingan tambahan). Apakah Anda yakin?';
                 if (typeof window.showGlobalConfirm === 'function') {
-                    window.showGlobalConfirm({ message: msg }, function () {
+                    window.showGlobalConfirm({
+                        message: msg
+                    }, function() {
+                        if (actionInput) actionInput.value = 'tolak';
                         formKonfirmasi._globalConfirmed = true;
                         formKonfirmasi.submit();
                     });
                 } else if (window.confirm(msg)) {
-                    formKonfirmasi._globalConfirmed = true;
+                    if (actionInput) actionInput.value = 'tolak';
                     formKonfirmasi.submit();
                 }
-            }
-        });
-    }
-});
+            });
+        }
+
+        if (formKonfirmasi) {
+            formKonfirmasi.addEventListener('submit', function(e) {
+                if (formKonfirmasi._globalConfirmed) {
+                    delete formKonfirmasi._globalConfirmed;
+                    return;
+                }
+                if (actionInput && actionInput.value === 'terima') {
+                    e.preventDefault();
+                    var msg = 'Apakah Anda yakin ingin menerima hasil sidang skripsi ini?';
+                    if (typeof window.showGlobalConfirm === 'function') {
+                        window.showGlobalConfirm({
+                            message: msg
+                        }, function() {
+                            formKonfirmasi._globalConfirmed = true;
+                            formKonfirmasi.submit();
+                        });
+                    } else if (window.confirm(msg)) {
+                        formKonfirmasi._globalConfirmed = true;
+                        formKonfirmasi.submit();
+                    }
+                }
+            });
+        }
+    });
 </script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

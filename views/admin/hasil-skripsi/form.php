@@ -51,21 +51,40 @@ $action = BASE_URL . $baseRoute . ($isEdit ? '/' . rawurlencode($selectedTaId) .
       <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 class="text-base font-bold text-slate-800"><?= $escape($detail['mahasiswa_nama']) ?> (NIM <?= $escape($detail['nim']) ?>)</h2>
         <p class="mt-1 text-sm text-slate-600"><?= $escape($detail['judul']) ?></p>
-        <p class="mt-2 text-xs text-slate-500">Nilai Minimum Kelulusan (Gabungan): <strong><?= number_format((float) ($detail['min_skripsi'] ?? 0), 2) ?></strong></p>
+        <div class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500">
+          <span>Nilai Minimum Kelulusan (NS): <strong class="text-slate-800"><?= number_format((float) ($detail['min_skripsi'] ?? 0), 2) ?></strong></span>
+          <?php if ((int) ($detail['jumlah_nilai'] ?? 0) > 0): ?>
+            <span>NRP: <strong class="text-slate-800"><?= number_format((float) ($detail['nrp'] ?? 0), 2) ?></strong></span>
+            <span>NRB: <strong class="text-slate-800"><?= number_format((float) ($detail['nrb'] ?? 0), 2) ?></strong></span>
+            <span>NS: <strong class="text-primary"><?= number_format((float) ($detail['ns'] ?? 0), 2) ?> / 100</strong></span>
+            <span>Mutu: <strong class="text-slate-800"><?= $escape($detail['huruf_mutu'] ?? '-') ?> (<?= number_format((float) ($detail['angka_mutu'] ?? 0), 2) ?>)</strong></span>
+          <?php endif; ?>
+        </div>
       </section>
 
       <?php foreach (($detail['assessors'] ?? []) as $assessor): $pgId = (string) $assessor['penguji_id']; ?>
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div class="border-b border-slate-100 px-6 py-4">
+          <div class="flex flex-col justify-between gap-2 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center">
             <h3 class="text-sm font-bold text-slate-800"><?= $escape($assessor['peran_label']) ?> — <?= $escape($assessor['dosen_nama']) ?></h3>
+            <span class="text-xs font-semibold text-primary tabular-nums">NA: <?= number_format((float) ($assessor['na'] ?? 0), 2) ?> · NB: <?= number_format((float) ($assessor['nb'] ?? 0), 2) ?> · Total: <?= number_format((float) ($assessor['subtotal'] ?? 0), 2) ?></span>
           </div>
           <div class="space-y-4 p-6">
-            <?php foreach (($detail['components'] ?? []) as $comp): $cid = (string) $comp['id']; ?>
+            <?php foreach (($detail['components'] ?? []) as $comp): ?>
+              <?php
+              $cid = (string) $comp['id'];
+              $minNilai = (float) ($comp['min_nilai'] ?? 0);
+              $maxNilai = (float) ($comp['max_nilai'] ?? 100);
+              $paramUji = trim((string) ($comp['parameter_uji'] ?? ''));
+              ?>
               <div class="grid grid-cols-1 items-center gap-3 sm:grid-cols-3">
                 <label for="score-<?= $escape($pgId . '-' . $cid) ?>" class="sm:col-span-2 text-sm font-medium text-slate-700">
-                  <?= $escape($comp['nama']) ?> <span class="text-xs text-slate-400">(Maks: <?= (int) $comp['max_nilai'] ?>)</span>
+                  <?= $escape($comp['nama']) ?>
+                  <span class="text-xs text-slate-500">(Rentang: <?= $escape(rtrim(rtrim(number_format($minNilai, 2, '.', ''), '0'), '.')) ?>–<?= $escape(rtrim(rtrim(number_format($maxNilai, 2, '.', ''), '0'), '.')) ?>)</span>
+                  <?php if ($paramUji !== ''): ?>
+                    <span class="block text-xs font-normal text-slate-400"><?= $escape($paramUji) ?></span>
+                  <?php endif; ?>
                 </label>
-                <input id="score-<?= $escape($pgId . '-' . $cid) ?>" type="number" step="0.01" min="0" max="<?= (int) $comp['max_nilai'] ?>" name="scores[<?= $escape($pgId) ?>][<?= $escape($cid) ?>]" value="<?= isset($assessor['scores'][$cid]) ? $escape((string) $assessor['scores'][$cid]) : '' ?>" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <input id="score-<?= $escape($pgId . '-' . $cid) ?>" type="number" step="0.01" min="<?= $escape((string) $minNilai) ?>" max="<?= $escape((string) $maxNilai) ?>" name="scores[<?= $escape($pgId) ?>][<?= $escape($cid) ?>]" value="<?= isset($assessor['scores'][$cid]) ? $escape((string) $assessor['scores'][$cid]) : '' ?>" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
               </div>
             <?php endforeach; ?>
             <div class="pt-3 border-t border-slate-100">

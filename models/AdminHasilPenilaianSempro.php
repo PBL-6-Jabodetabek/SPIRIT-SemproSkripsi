@@ -227,7 +227,11 @@ class AdminHasilPenilaianSempro
         $detail['components'] = $components;
         $detail['assessors'] = $assessors;
         $detail['ketua_assessor'] = $ketuaAssessor;
-        $detail['max_score'] = array_reduce($components, static fn (float $c, array $k): float => $c + (float) $k['max_nilai'], 0.0);
+        $detail['max_score'] = round(array_reduce(
+            $components,
+            fn (float $c, array $k): float => $c + (5.0 * $this->resolveEffectiveBobot($k)),
+            0.0
+        ), 2);
 
         return $detail;
     }
@@ -266,13 +270,13 @@ class AdminHasilPenilaianSempro
                     if (!array_key_exists($compId, $pgScores) || trim((string) $pgScores[$compId]) === '') {
                         continue;
                     }
-                    $rawScore = trim((string) $pgScores[$compId]);
+                    $rawScore = str_replace(',', '.', trim((string) $pgScores[$compId]));
                     if (!is_numeric($rawScore)) {
                         throw new \InvalidArgumentException("Nilai komponen {$comp['nama']} harus berupa angka.");
                     }
                     $score = (float) $rawScore;
-                    if ($score < 0 || $score > (float) $comp['max_nilai']) {
-                        throw new \InvalidArgumentException("Nilai komponen {$comp['nama']} harus di antara 0 dan {$comp['max_nilai']}.");
+                    if (!is_finite($score) || $score < 1 || $score > 5 || floor($score) !== $score) {
+                        throw new \InvalidArgumentException("Nilai komponen {$comp['nama']} harus berupa pilihan skala 1 hingga 5.");
                     }
                     $scoredByCompId[(string) $compId] = $score;
                 }
@@ -460,7 +464,13 @@ class AdminHasilPenilaianSempro
             ORDER BY kp.created_at ASC, kp.nama ASC
         ");
         $stmt->execute([$tahunAkademikId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        return array_map(function (array $row): array {
+            $effBobot = $this->resolveEffectiveBobot($row);
+            $row['effective_bobot'] = $effBobot;
+            $row['max_weighted'] = round(5.0 * $effBobot, 2);
+            return $row;
+        }, $rows);
     }
 
     private function getAssessorsAndScores(string $taId, array $components = []): array
@@ -499,19 +509,21 @@ class AdminHasilPenilaianSempro
 
             $extracted = $this->extractSimpleScoresFromRows($scoreRows, $components);
             $scores = $extracted['scores'];
+            $weightedScores = $extracted['weighted_scores'];
             $catatan = $extracted['note'];
-            $subtotal = !empty($scores)
-                ? round(array_sum($scores), 2)
+            $subtotal = !empty($weightedScores)
+                ? round(array_sum($weightedScores), 2)
                 : (!empty($scoreRows) ? (float) ($scoreRows[0]['skor'] ?? 0) : 0.0);
 
             $result[] = [
-                'penguji_id'  => $pgId,
-                'peran'       => (string) $pg['peran'],
-                'peran_label' => $this->formatPeranLabel((string) $pg['peran']),
-                'dosen_nama'  => $this->formatDosenName($pg['nama_lengkap'] ?? null, $pg['gelar_depan'] ?? null, $pg['gelar_belakang'] ?? null),
-                'scores'      => $scores,
-                'subtotal'    => $subtotal,
-                'catatan'     => $catatan,
+                'penguji_id'      => $pgId,
+                'peran'           => (string) $pg['peran'],
+                'peran_label'     => $this->formatPeranLabel((string) $pg['peran']),
+                'dosen_nama'      => $this->formatDosenName($pg['nama_lengkap'] ?? null, $pg['gelar_depan'] ?? null, $pg['gelar_belakang'] ?? null),
+                'scores'          => $scores,
+                'weighted_scores' => $weightedScores,
+                'subtotal'        => $subtotal,
+                'catatan'         => $catatan,
             ];
         }
         return $result;
@@ -573,6 +585,18 @@ class AdminHasilPenilaianSempro
         return trim((!empty($depan) ? $depan . ' ' : '') . $nama . (!empty($belakang) ? ', ' . $belakang : ''));
     }
 
+    private function resolveEffectiveBobot(array $component): float
+    {
+        if (isset($component['effective_bobot']) && (float) $component['effective_bobot'] > 0) {
+            return (float) $component['effective_bobot'];
+        }
+        $rawBobot = (float) ($component['bobot'] ?? 0);
+        if ($rawBobot > 0 && $rawBobot <= 1.0) {
+            return round($rawBobot * 100.0, 2);
+        }
+        return $rawBobot > 0 ? round($rawBobot, 2) : 1.0;
+    }
+
     private function saveSingleScoreRow(string $pengujiId, array $components, array $scoresByCompId, string $catatan): void
     {
         $items = [];
@@ -585,14 +609,18 @@ class AdminHasilPenilaianSempro
                 continue;
             }
             $val = round((float) $scoresByCompId[$compId], 2);
+            $effBobot = $this->resolveEffectiveBobot($comp);
+            $weightedVal = round($val * $effBobot, 2);
             if ($primaryKomponenId === null) {
                 $primaryKomponenId = $compId;
             }
             $items[] = [
-                'nama' => (string) ($comp['nama'] ?? 'Komponen'),
-                'skor' => $val,
+                'nama'  => (string) ($comp['nama'] ?? 'Komponen'),
+                'skor'  => $val,
+                'bobot' => $effBobot,
+                'nilai' => $weightedVal,
             ];
-            $sumSkor += $val;
+            $sumSkor += $weightedVal;
         }
 
         if ($primaryKomponenId === null || empty($items)) {
@@ -600,7 +628,8 @@ class AdminHasilPenilaianSempro
         }
 
         $skor = round($sumSkor, 2);
-        $skorRata = round($skor / 4, 2);
+        $divisor = max(1, count($components));
+        $skorRata = round($skor / $divisor, 2);
         $jsonPayload = json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
         $normalizedNote = $catatan !== '' ? $catatan : null;
 
@@ -650,15 +679,20 @@ class AdminHasilPenilaianSempro
     private function extractSimpleScoresFromRows(array $scoreRows, array $components): array
     {
         $compIdByName = [];
+        $compById = [];
         foreach ($components as $comp) {
             $id = (string) ($comp['id'] ?? '');
             $nameKey = strtolower(trim((string) ($comp['nama'] ?? '')));
+            if ($id !== '') {
+                $compById[$id] = $comp;
+            }
             if ($id !== '' && $nameKey !== '' && !isset($compIdByName[$nameKey])) {
                 $compIdByName[$nameKey] = $id;
             }
         }
 
         $scores = [];
+        $weightedScores = [];
         $note = '';
         foreach ($scoreRows as $row) {
             if ($note === '' && isset($row['catatan']) && trim((string) $row['catatan']) !== '') {
@@ -675,17 +709,31 @@ class AdminHasilPenilaianSempro
                         ? (string) $entry['komponen_penilaian_id']
                         : ($compIdByName[strtolower(trim((string) ($entry['nama'] ?? '')))] ?? '');
                     if ($compId !== '' && array_key_exists('skor', $entry) && !isset($scores[$compId])) {
-                        $scores[$compId] = (float) $entry['skor'];
+                        $rawVal = (float) $entry['skor'];
+                        $scores[$compId] = $rawVal;
+                        if (isset($entry['nilai']) && is_numeric($entry['nilai'])) {
+                            $weightedScores[$compId] = round((float) $entry['nilai'], 2);
+                        } else {
+                            $effBobot = isset($compById[$compId]) ? $this->resolveEffectiveBobot($compById[$compId]) : 1.0;
+                            $weightedScores[$compId] = ($rawVal >= 1.0 && $rawVal <= 5.0)
+                                ? round($rawVal * $effBobot, 2)
+                                : round($rawVal, 2);
+                        }
                     }
                 }
                 continue;
             }
             $compId = (string) ($row['komponen_penilaian_id'] ?? '');
             if ($compId !== '' && !isset($scores[$compId])) {
-                $scores[$compId] = (float) ($row['skor'] ?? 0);
+                $rawVal = (float) ($row['skor'] ?? 0);
+                $scores[$compId] = $rawVal;
+                $effBobot = isset($compById[$compId]) ? $this->resolveEffectiveBobot($compById[$compId]) : 1.0;
+                $weightedScores[$compId] = ($rawVal >= 1.0 && $rawVal <= 5.0)
+                    ? round($rawVal * $effBobot, 2)
+                    : round($rawVal, 2);
             }
         }
 
-        return ['scores' => $scores, 'note' => $note];
+        return ['scores' => $scores, 'weighted_scores' => $weightedScores, 'note' => $note];
     }
 }

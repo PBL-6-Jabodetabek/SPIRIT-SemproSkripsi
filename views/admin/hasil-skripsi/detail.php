@@ -57,14 +57,20 @@ $badgeClass = match ($status) {
     </dl>
   </section>
 
-  <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+  <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p class="text-xs font-semibold uppercase text-slate-400">Total Nilai Gabungan</p>
-      <p class="mt-2 text-2xl font-bold text-slate-800"><?= number_format((float) ($detail['total_nilai'] ?? 0), 2) ?></p>
+      <p class="text-xs font-semibold uppercase text-slate-400">Nilai Sidang (NS)</p>
+      <p class="mt-2 text-2xl font-bold text-slate-800 tabular-nums"><?= number_format((float) ($detail['ns'] ?? 0), 2) ?> <span class="text-sm font-semibold text-slate-400">/ 100</span></p>
+      <p class="mt-1 text-xs text-slate-500">NRP: <?= number_format((float) ($detail['nrp'] ?? 0), 2) ?> · NRB: <?= number_format((float) ($detail['nrb'] ?? 0), 2) ?></p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-semibold uppercase text-slate-400">Angka &amp; Huruf Mutu</p>
+      <p class="mt-2 text-2xl font-bold text-primary tabular-nums"><?= $escape($detail['huruf_mutu'] ?? '-') ?> <span class="text-base font-semibold text-slate-500">(<?= number_format((float) ($detail['angka_mutu'] ?? 0), 2) ?>)</span></p>
+      <p class="mt-1 text-xs text-slate-500">NS = (NRB + 2 × NRP) / 3</p>
     </div>
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <p class="text-xs font-semibold uppercase text-slate-400">Nilai Minimum Kelulusan</p>
-      <p class="mt-2 text-2xl font-bold text-slate-800"><?= number_format((float) ($detail['min_skripsi'] ?? 0), 2) ?></p>
+      <p class="mt-2 text-2xl font-bold text-slate-800 tabular-nums"><?= number_format((float) ($detail['min_skripsi'] ?? 0), 2) ?></p>
     </div>
     <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <p class="text-xs font-semibold uppercase text-slate-400">Status Kelulusan</p>
@@ -78,23 +84,34 @@ $badgeClass = match ($status) {
         <div>
           <h3 class="text-sm font-bold text-slate-800"><?= $escape($assessor['peran_label']) ?> — <?= $escape($assessor['dosen_nama']) ?></h3>
         </div>
-        <span class="text-sm font-bold text-primary">Subtotal: <?= number_format((float) $assessor['subtotal'], 2) ?></span>
+        <span class="text-sm font-bold text-primary tabular-nums">NA: <?= number_format((float) ($assessor['na'] ?? 0), 2) ?> · NB: <?= number_format((float) ($assessor['nb'] ?? 0), 2) ?> · Total: <?= number_format((float) $assessor['subtotal'], 2) ?></span>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500">
             <tr>
               <th scope="col" class="px-6 py-3">Komponen Penilaian</th>
-              <th scope="col" class="px-6 py-3 text-center">Nilai Maksimal</th>
+              <th scope="col" class="px-6 py-3 text-center">Rentang Nilai</th>
               <th scope="col" class="px-6 py-3 text-right">Skor</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            <?php foreach ($components as $comp): $cid = (string) $comp['id']; ?>
+            <?php foreach ($components as $comp): ?>
+              <?php
+              $cid = (string) $comp['id'];
+              $minVal = (float) ($comp['min_nilai'] ?? 0);
+              $maxVal = (float) ($comp['max_nilai'] ?? 100);
+              $paramUji = trim((string) ($comp['parameter_uji'] ?? ''));
+              ?>
               <tr>
-                <td class="px-6 py-3 font-medium text-slate-800"><?= $escape($comp['nama']) ?></td>
-                <td class="px-6 py-3 text-center text-slate-500"><?= (int) $comp['max_nilai'] ?></td>
-                <td class="px-6 py-3 text-right font-bold text-slate-800">
+                <td class="px-6 py-3 font-medium text-slate-800">
+                  <?= $escape($comp['nama']) ?>
+                  <?php if ($paramUji !== ''): ?>
+                    <span class="block text-xs font-normal text-slate-500"><?= $escape($paramUji) ?></span>
+                  <?php endif; ?>
+                </td>
+                <td class="px-6 py-3 text-center text-slate-500 tabular-nums"><?= number_format($minVal, 0) ?>–<?= number_format($maxVal, 0) ?></td>
+                <td class="px-6 py-3 text-right font-bold text-slate-800 tabular-nums">
                   <?= isset($assessor['scores'][$cid]) ? number_format((float) $assessor['scores'][$cid], 2) : '-' ?>
                 </td>
               </tr>

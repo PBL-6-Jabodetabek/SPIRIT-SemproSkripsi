@@ -6141,9 +6141,13 @@ class TestMockPDO extends PDO
         if (stripos($norm, 'SELECT peng.id AS penguji_id, peng.dosen_id, peng.peran, peng.kategori') !== false && stripos($norm, 'FROM penguji peng') !== false) {
             $taId = (string)($params[0] ?? '');
             $kat  = stripos($norm, "peng.kategori = 'sempro'") !== false ? 'sempro' : 'skripsi';
+            $excludePemb = stripos($norm, "LOWER(peng.peran) <> 'pembimbing'") !== false;
             $rows = [];
             foreach ($this->tables['penguji'] as $pg) {
                 if (($pg['deleted_at'] ?? null) === null && ($pg['tugas_akhir_id'] ?? '') === $taId && ($pg['kategori'] ?? '') === $kat) {
+                    if ($excludePemb && strtolower((string)($pg['peran'] ?? '')) === 'pembimbing') {
+                        continue;
+                    }
                     $d = $this->tables['dosen'][$pg['dosen_id'] ?? ''] ?? null;
                     if ($d && ($d['deleted_at'] ?? null) === null) {
                         $rows[] = [
@@ -6336,6 +6340,26 @@ class TestMockPDO extends PDO
                 }
             }
             return [['s' => $maxS]];
+        }
+
+        if (stripos($norm, 'SELECT session_started FROM jadwal WHERE tugas_akhir_id = ?') !== false) {
+            $taId = (string)($params[0] ?? '');
+            $reqType = stripos($norm, "type = 'skripsi'") !== false ? 'skripsi' : 'sempro';
+            $rows = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) === null && ($j['tugas_akhir_id'] ?? '') === $taId && ($j['type'] ?? '') === $reqType) {
+                    $rows[] = $j;
+                }
+            }
+            usort($rows, static function (array $a, array $b): int {
+                $sa = !empty($a['status']) ? 1 : 0;
+                $sb = !empty($b['status']) ? 1 : 0;
+                if ($sa !== $sb) {
+                    return $sb <=> $sa;
+                }
+                return strcmp((string)($b['created_at'] ?? ''), (string)($a['created_at'] ?? ''));
+            });
+            return empty($rows) ? [] : [['session_started' => $rows[0]['session_started'] ?? null]];
         }
 
         if (stripos($norm, 'SELECT student_confirmation_action, student_confirmed_at, draft_decision, final_decision FROM jadwal WHERE tugas_akhir_id = ?') !== false) {
@@ -7464,7 +7488,10 @@ class TestMockPDO extends PDO
             ]];
         }
 
-        if (stripos($norm, 'SELECT kp.id, kp.nama, kp.parameter_uji, kp.bobot, kp.max_nilai, r.nama AS rubrik_nama FROM rubrik r JOIN komponen_penilaian kp') !== false) {
+        if (stripos($norm, 'FROM rubrik r JOIN komponen_penilaian kp') !== false
+            && stripos($norm, 'kp.id, kp.nama, kp.parameter_uji, kp.bobot') !== false
+            && stripos($norm, 'kp.max_nilai, r.nama AS rubrik_nama') !== false
+        ) {
             $tahunId = (string)($params[0] ?? '');
             $tipe = stripos($norm, "r.tipe = 'skripsi'") !== false ? 'skripsi' : 'sempro';
             $rows = [];
@@ -7477,6 +7504,7 @@ class TestMockPDO extends PDO
                             'nama'          => $kp['nama'],
                             'parameter_uji' => $kp['parameter_uji'] ?? null,
                             'bobot'         => $kp['bobot'],
+                            'min_nilai'     => $kp['min_nilai'] ?? 0,
                             'max_nilai'     => $kp['max_nilai'],
                             'rubrik_nama'   => $r['nama'],
                         ];
