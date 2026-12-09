@@ -222,6 +222,10 @@ class BimbinganSkripsi
 
         $nextTahapan = $this->model->getNextTahapan((string) $tugasAkhir['id'], $this->tipe);
 
+        $wasSkripsiApproved = (string) ($tugasAkhir['status'] ?? '') === 'bimbingan_skripsi'
+            && (string) ($tugasAkhir['skripsi_approval_status'] ?? '') === 'disetujui'
+            && empty($tugasAkhir['skripsi_registered_at']);
+
         try {
             $this->model->create([
                 'pembimbing_id'     => $pembimbingId,
@@ -236,7 +240,11 @@ class BimbinganSkripsi
                 'biaya'             => $biaya,
             ]);
 
-            Auth::flash('success', 'Bimbingan skripsi berhasil diajukan.');
+            if ($wasSkripsiApproved) {
+                Auth::flash('success', 'Bimbingan skripsi berhasil diajukan. Status persetujuan sidang skripsi telah direset; silakan ajukan kembali persetujuan ke dosen pembimbing sebelum mendaftar Sidang Skripsi.');
+            } else {
+                Auth::flash('success', 'Bimbingan skripsi berhasil diajukan.');
+            }
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         } catch (\Throwable $e) {

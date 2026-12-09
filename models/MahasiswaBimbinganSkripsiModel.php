@@ -178,7 +178,7 @@ class MahasiswaBimbinganSkripsiModel
     }
 
     /**
-     * Simpan bimbingan baru
+     * Simpan catatan bimbingan skripsi baru dan reset persetujuan sidang bila perlu.
      */
     public function create(array $data): string
     {
@@ -194,9 +194,10 @@ class MahasiswaBimbinganSkripsiModel
         }
 
         try {
-            $lockStmt = $this->db->prepare('SELECT id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
+            $lockStmt = $this->db->prepare('SELECT id, status, skripsi_approval_status, skripsi_registered_at FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
             $lockStmt->execute([$taId]);
-            if (!$lockStmt->fetch(PDO::FETCH_ASSOC)) {
+            $lockedTa = $lockStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$lockedTa) {
                 throw new \RuntimeException('Tugas akhir tidak ditemukan.');
             }
 
@@ -242,6 +243,25 @@ class MahasiswaBimbinganSkripsiModel
                 $data['hasil'],
                 $data['biaya'],
             ]);
+
+            // Jika mahasiswa menambah bimbingan skripsi saat sudah di-ACC pembimbing (siap daftar, belum daftar),
+            // reset persetujuan skripsi agar mahasiswa wajib meminta persetujuan ulang dosen pembimbing sebelum mendaftar sidang.
+            if (
+                $tipe === 'skripsi'
+                && (string) ($lockedTa['status'] ?? '') === 'bimbingan_skripsi'
+                && (string) ($lockedTa['skripsi_approval_status'] ?? '') === 'disetujui'
+                && empty($lockedTa['skripsi_registered_at'])
+            ) {
+                $resetStmt = $this->db->prepare("
+                    UPDATE tugas_akhir
+                    SET skripsi_approval_status = 'belum_diajukan',
+                        skripsi_approval_note = NULL,
+                        skripsi_registered_at = NULL,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                ");
+                $resetStmt->execute([$taId]);
+            }
 
             $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $taId);
             if ($taCtx !== null && !empty($taCtx['mahasiswa_user_id'])) {
