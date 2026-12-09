@@ -757,6 +757,167 @@ function getDosenPenilaianSkripsiTestCases(): array
                 BackendTestCase::assertEquals('sidang_skripsi', $conn->tables['tugas_akhir'][$seed['ta1Id']]['status']);
             },
         ],
+        [
+            'id'       => 'TC-DSN-PNSK-014',
+            'group'    => 'dosen-penilaian-skripsi',
+            'category' => 'Fungsional & RBAC',
+            'priority' => 'P0',
+            'target'   => 'routes/web.php & DosenPenilaianSkripsiController::status()',
+            'title'    => 'Endpoint JSON status() terdaftar di routes/web.php, menegakkan guard RBAC/UUID, dan memantulkan progres 4 penilai serta NRP/NRB/NS secara akurat',
+            'run'      => function (): void {
+                global $conn;
+
+                // 1) Verifikasi registrasi rute GET status
+                $routesSrc = (string) file_get_contents(dirname(__DIR__, 3) . '/routes/web.php');
+                BackendTestCase::assertTrue(
+                    str_contains($routesSrc, "Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/status', 'dosen/PenilaianSkripsi@status');"),
+                    'Rute GET /dosen/skripsi/penjadwalan/{id}/nilai/status harus terdaftar di routes/web.php'
+                );
+
+                // 2) Guard RBAC tamu & non-dosen
+                BackendTestCase::resetState();
+                $rGuest = TestRuntime::run(fn() => new DosenPenilaianSkripsiController());
+                BackendTestCase::assertEquals(302, $rGuest->statusCode);
+                BackendTestCase::assertEquals('/login', $rGuest->redirectUrl);
+
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('mahasiswa');
+                BackendTestCase::assertEquals(403, TestRuntime::run(fn() => new DosenPenilaianSkripsiController())->statusCode);
+
+                // 3) Guard UUID invalid (404 JSON) & dosen non-panel (403 JSON)
+                BackendTestCase::resetState();
+                $seed = seedDosenPenilaianSkripsiState();
+                BackendTestCase::loginAs('dosen');
+
+                $rInvalid = TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->status('bukan-uuid'));
+                BackendTestCase::assertEquals(404, $rInvalid->statusCode);
+                $jsonInvalid = json_decode($rInvalid->body, true);
+                BackendTestCase::assertTrue(is_array($jsonInvalid));
+                BackendTestCase::assertFalse((bool) ($jsonInvalid['ok'] ?? true));
+
+                unset($conn->tables['penguji'][$seed['pgChairId']]);
+                $rNonPanel = TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->status($seed['jadwalId']));
+                BackendTestCase::assertEquals(403, $rNonPanel->statusCode);
+                $jsonNonPanel = json_decode($rNonPanel->body, true);
+                BackendTestCase::assertTrue(is_array($jsonNonPanel));
+                BackendTestCase::assertFalse((bool) ($jsonNonPanel['ok'] ?? true));
+
+                // 4) Sebelum 4 penilai lengkap: ok=true, all_members_assessors_filled=false, header JSON & no-store
+                BackendTestCase::resetState();
+                $seed = seedDosenPenilaianSkripsiState();
+                BackendTestCase::loginAs('dosen');
+
+                $rBefore = TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->status($seed['jadwalId']));
+                BackendTestCase::assertEquals(200, $rBefore->statusCode);
+                $headersJoined = strtolower(implode("\n", $rBefore->headers));
+                BackendTestCase::assertContainsString('content-type: application/json', $headersJoined);
+                BackendTestCase::assertContainsString('no-store', $headersJoined);
+
+                $payloadBefore = json_decode($rBefore->body, true);
+                BackendTestCase::assertTrue(is_array($payloadBefore));
+                BackendTestCase::assertTrue((bool) ($payloadBefore['ok'] ?? false));
+                BackendTestCase::assertTrue((bool) ($payloadBefore['is_chair'] ?? false));
+                BackendTestCase::assertFalse((bool) ($payloadBefore['all_members_assessors_filled'] ?? true));
+                BackendTestCase::assertEquals(1, count((array) ($payloadBefore['members'] ?? [])));
+                BackendTestCase::assertFalse((bool) ($payloadBefore['members'][0]['all_assessors_filled'] ?? true));
+
+                // 5) Setelah 4 penilai lengkap (Ketua simpan + 3 penilai lainnya): all_members_assessors_filled=true beserta NRP/NRB/NS/Mutu
+                TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->start($seed['jadwalId']));
+                Auth::pullFlash('success');
+                $_POST = [
+                    'scores'   => [$seed['ta1Id'] => [$seed['comp1Id'] => '34', $seed['comp2Id'] => '52']],
+                    'revision' => [$seed['ta1Id'] => 'Sempurnakan abstrak.'],
+                ];
+                TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->saveDraft($seed['jadwalId']));
+                Auth::pullFlash('success');
+                seedNonChairSkripsiScores($seed, 34.0, 52.0, 36.0, 54.0);
+
+                $rAfter = TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->status($seed['jadwalId']));
+                BackendTestCase::assertEquals(200, $rAfter->statusCode);
+                $payloadAfter = json_decode($rAfter->body, true);
+                BackendTestCase::assertTrue(is_array($payloadAfter));
+                BackendTestCase::assertTrue((bool) ($payloadAfter['ok'] ?? false));
+                BackendTestCase::assertTrue((bool) ($payloadAfter['is_chair'] ?? false));
+                BackendTestCase::assertTrue((bool) ($payloadAfter['is_started'] ?? false));
+                BackendTestCase::assertTrue((bool) ($payloadAfter['all_members_assessors_filled'] ?? false));
+
+                $memberAfter = $payloadAfter['members'][0] ?? [];
+                BackendTestCase::assertTrue((bool) ($memberAfter['all_assessors_filled'] ?? false));
+                BackendTestCase::assertTrue((float) ($memberAfter['nrp'] ?? 0) > 0);
+                BackendTestCase::assertTrue((float) ($memberAfter['nrb'] ?? 0) > 0);
+                BackendTestCase::assertTrue((float) ($memberAfter['ns'] ?? 0) > 0);
+                BackendTestCase::assertTrue(((string) ($memberAfter['huruf_mutu'] ?? '-')) !== '-');
+
+                $assessorsAfter = (array) ($memberAfter['assessors'] ?? []);
+                BackendTestCase::assertEquals(4, count($assessorsAfter));
+                $pembimbingCount = 0;
+                foreach ($assessorsAfter as $assessorRow) {
+                    BackendTestCase::assertTrue((bool) ($assessorRow['all_filled'] ?? false));
+                    if (!empty($assessorRow['is_pembimbing'])) {
+                        $pembimbingCount++;
+                        BackendTestCase::assertEquals($seed['dosen4Id'], $assessorRow['dosen_id']);
+                    }
+                }
+                BackendTestCase::assertEquals(1, $pembimbingCount);
+
+                // 6) Penilai non-ketua (Penguji 2): ok=true, is_chair=false, all_members_assessors_filled=true
+                BackendTestCase::resetState();
+                $seedNonChair = seedDosenPenilaianSkripsiState(null, '07:00', true);
+                (new DosenPenilaianSkripsiModel())->startSession(
+                    $seedNonChair['jadwalId'],
+                    $seedNonChair['dosen2Id'],
+                    '22222222-2222-4222-8222-222222222203'
+                );
+                BackendTestCase::loginAs('dosen');
+                $_POST = ['scores' => [$seedNonChair['ta1Id'] => [$seedNonChair['comp1Id'] => '34', $seedNonChair['comp2Id'] => '52']]];
+                TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->saveDraft($seedNonChair['jadwalId']));
+                Auth::pullFlash('success');
+
+                $futureTs = date('Y-m-d H:i:s', time() + 2);
+                $conn->tables['penguji'][$seedNonChair['pgPembId']] = [
+                    'id'             => $seedNonChair['pgPembId'],
+                    'tugas_akhir_id' => $seedNonChair['ta1Id'],
+                    'dosen_id'       => $seedNonChair['dosen4Id'],
+                    'kategori'       => 'skripsi',
+                    'peran'          => 'pembimbing',
+                    'created_at'     => $futureTs,
+                    'deleted_at'     => null,
+                ];
+                $jsonChair = json_encode([
+                    ['nama' => 'A1. Presentasi Sidang', 'skor' => 34.0],
+                    ['nama' => 'B1. Produk & Naskah Skripsi', 'skor' => 52.0],
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $jsonPemb = json_encode([
+                    ['nama' => 'A1. Presentasi Sidang', 'skor' => 36.0],
+                    ['nama' => 'B1. Produk & Naskah Skripsi', 'skor' => 54.0],
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                foreach ([
+                    ['99999999-1111-4111-8111-000000000101', $seedNonChair['pgChairId'], $jsonChair, 86.0, 'Catatan Ketua'],
+                    ['99999999-1111-4111-8111-000000000102', $seedNonChair['pgMem3Id'], $jsonChair, 86.0, 'Catatan Penguji 3'],
+                    ['99999999-1111-4111-8111-000000000103', $seedNonChair['pgPembId'], $jsonPemb, 90.0, 'Catatan Pembimbing'],
+                ] as [$nsId, $pgId, $payloadJson, $tot, $note]) {
+                    $conn->tables['nilai_skripsi'][$nsId] = [
+                        'id'                     => $nsId,
+                        'penguji_id'             => $pgId,
+                        'komponen_penilaian_id'  => $seedNonChair['comp1Id'],
+                        'catatan'                => $note,
+                        'komponen_nilai_skripsi' => $payloadJson,
+                        'skor'                   => $tot,
+                        'skor_rata'              => round($tot / 4, 2),
+                        'created_at'             => $futureTs,
+                        'updated_at'             => $futureTs,
+                        'deleted_at'             => null,
+                    ];
+                }
+
+                $rPenguji2 = TestRuntime::run(fn() => (new DosenPenilaianSkripsiController())->status($seedNonChair['jadwalId']));
+                BackendTestCase::assertEquals(200, $rPenguji2->statusCode);
+                $payloadPenguji2 = json_decode($rPenguji2->body, true);
+                BackendTestCase::assertTrue((bool) ($payloadPenguji2['ok'] ?? false));
+                BackendTestCase::assertFalse((bool) ($payloadPenguji2['is_chair'] ?? true));
+                BackendTestCase::assertTrue((bool) ($payloadPenguji2['all_members_assessors_filled'] ?? false));
+            },
+        ],
     ];
 }
 

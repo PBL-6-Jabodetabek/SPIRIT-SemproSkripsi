@@ -512,12 +512,30 @@ $currentMember = $displayMembers[0];
 
                 <!-- Rekap Penilaian Panel (NRP, NRB, NS & Mutu) -->
                 <div class="border-t border-slate-100 pt-5 space-y-3">
-                    <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Rekap Penilaian Panel (NS)</h3>
-                        <p class="mt-0.5 text-xs text-slate-500">NRP = rata-rata Penguji, NRB = Pembimbing, NS = (NRB + 2 × NRP) / 3.</p>
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Rekap Penilaian Panel (NS)</h3>
+                            <p class="mt-0.5 text-xs text-slate-500">NRP = rata-rata Penguji, NRB = Pembimbing, NS = (NRB + 2 × NRP) / 3.</p>
+                        </div>
+                        <button
+                            type="button"
+                            id="btnRefreshPanelStatus"
+                            class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                        >
+                            <svg id="iconRefreshPanel" class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                                <path d="M16 16h5v5"></path>
+                            </svg>
+                            <span id="labelRefreshPanel">Segarkan</span>
+                        </button>
                     </div>
+                    <p id="panelRefreshMeta" class="text-xs text-slate-500" aria-live="polite">Terakhir diperbarui: <?= $escape(date('H:i:s')) ?></p>
+                    <div id="panelStateChangeBanner" class="hidden rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800 space-y-2" role="status" aria-live="polite"></div>
                     <?php foreach ($displayMembers as $mItem): ?>
                         <?php
+                        $mPanelTaId = (string) ($mItem['tugas_akhir_id'] ?? '');
                         $memberAssessors = is_array($mItem['assessors'] ?? null) ? $mItem['assessors'] : [];
                         $nrpVal = (float) ($mItem['nrp'] ?? 0);
                         $nrbVal = (float) ($mItem['nrb'] ?? 0);
@@ -525,12 +543,12 @@ $currentMember = $displayMembers[0];
                         $angkaMutu = (float) ($mItem['angka_mutu'] ?? 0);
                         $hurufMutu = (string) ($mItem['huruf_mutu'] ?? '-');
                         ?>
-                        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2" data-panel-member="<?= $escape($mPanelTaId) ?>">
                             <?php if ($isGroup): ?>
                                 <p class="text-xs font-bold text-slate-800"><?= $escape($mItem['name'] ?? '-') ?></p>
                             <?php endif; ?>
                             <?php if (!empty($memberAssessors)): ?>
-                                <ul class="space-y-1.5 text-xs">
+                                <ul class="space-y-1.5 text-xs" data-panel-assessors="<?= $escape($mPanelTaId) ?>">
                                     <?php foreach ($memberAssessors as $a): ?>
                                         <li class="flex items-center justify-between gap-2">
                                             <div class="min-w-0">
@@ -548,19 +566,19 @@ $currentMember = $displayMembers[0];
                                 <div class="border-t border-slate-200 pt-2 space-y-1 text-xs">
                                     <div class="flex items-center justify-between text-slate-600">
                                         <span>NRP (Rata-rata Penguji)</span>
-                                        <span class="font-bold tabular-nums text-slate-800"><?= $escape($formatNumber($nrpVal)) ?></span>
+                                        <span class="font-bold tabular-nums text-slate-800" data-panel-nrp="<?= $escape($mPanelTaId) ?>"><?= $escape($formatNumber($nrpVal)) ?></span>
                                     </div>
                                     <div class="flex items-center justify-between text-slate-600">
                                         <span>NRB (Pembimbing)</span>
-                                        <span class="font-bold tabular-nums text-slate-800"><?= $escape($formatNumber($nrbVal)) ?></span>
+                                        <span class="font-bold tabular-nums text-slate-800" data-panel-nrb="<?= $escape($mPanelTaId) ?>"><?= $escape($formatNumber($nrbVal)) ?></span>
                                     </div>
                                     <div class="flex items-center justify-between font-bold text-slate-900">
                                         <span>Nilai Sidang (NS)</span>
-                                        <span class="tabular-nums text-primary"><?= $escape($formatNumber($nsVal)) ?> / 100</span>
+                                        <span class="tabular-nums text-primary" data-panel-ns="<?= $escape($mPanelTaId) ?>"><?= $escape($formatNumber($nsVal)) ?> / 100</span>
                                     </div>
                                     <div class="flex items-center justify-between font-bold text-slate-900">
                                         <span>Mutu</span>
-                                        <span class="tabular-nums text-slate-800"><?= $escape($hurufMutu) ?> (<?= $escape($formatNumber($angkaMutu)) ?>)</span>
+                                        <span class="tabular-nums text-slate-800" data-panel-mutu="<?= $escape($mPanelTaId) ?>"><?= $escape($hurufMutu) ?> (<?= $escape($formatNumber($angkaMutu)) ?>)</span>
                                     </div>
                                 </div>
                             <?php else: ?>
@@ -612,32 +630,34 @@ $currentMember = $displayMembers[0];
                 }
                 ?>
                 <div class="border-t border-slate-100 pt-5 space-y-3">
-                    <p class="text-xs text-slate-500">
+                    <p id="draftGateDescription" class="text-xs text-slate-500">
                         <?= $allMembersAssessorsFilled || $isClosed
                             ? 'Keempat penilai telah mengisi seluruh komponen penilaian. Lanjutkan ke Halaman Draf Hasil Sidang untuk melihat akumulasi nilai dan proses penetapan hasil.'
                             : 'Halaman Draf Hasil Sidang akan aktif setelah keempat penilai (Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing) menyimpan seluruh komponen penilaiannya.' ?>
                     </p>
 
-                    <?php if ($allMembersAssessorsFilled || $isClosed): ?>
-                        <a
-                            href="<?= $escape($baseActionUrl . '/draf') ?>"
-                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-primary-light"
-                        >
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M22 2 11 13"></path>
-                                <path d="m22 2-7 20-4-9-9-4 20-7z"></path>
-                            </svg>
-                            <span><?= $isChair ? ($isClosed ? 'Lihat Rekap Draf &amp; Hasil Akhir' : 'Lanjut ke Halaman Draf Hasil Sidang') : 'Lihat Draf Akumulasi Nilai' ?></span>
-                        </a>
-                    <?php else: ?>
-                        <button
-                            type="button"
-                            disabled
-                            class="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-3 text-sm font-bold text-slate-500"
-                        >
-                            <span>Menunggu 4 Penilai Lengkap</span>
-                        </button>
-                    <?php endif; ?>
+                    <div id="draftGateAction">
+                        <?php if ($allMembersAssessorsFilled || $isClosed): ?>
+                            <a
+                                href="<?= $escape($baseActionUrl . '/draf') ?>"
+                                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-primary-light"
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M22 2 11 13"></path>
+                                    <path d="m22 2-7 20-4-9-9-4 20-7z"></path>
+                                </svg>
+                                <span><?= $isChair ? ($isClosed ? 'Lihat Rekap Draf &amp; Hasil Akhir' : 'Lanjut ke Halaman Draf Hasil Sidang') : 'Lihat Draf Akumulasi Nilai' ?></span>
+                            </a>
+                        <?php else: ?>
+                            <button
+                                type="button"
+                                disabled
+                                class="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-3 text-sm font-bold text-slate-500"
+                            >
+                                <span>Menunggu 4 Penilai Lengkap</span>
+                            </button>
+                        <?php endif; ?>
+                    </div>
                 </div>
 
                 <?php if ($isClosed): ?>
@@ -660,6 +680,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const keputusanSelects = document.querySelectorAll('[data-keputusan-select="true"]');
     const minScore = <?= json_encode($minimumScore) ?>;
     const activeAssessorDosenId = <?= json_encode((string) ($activeAssessorDosenId ?? '')) ?>;
+    const statusEndpointUrl = <?= json_encode($baseActionUrl . '/status') ?>;
+    const draftPageUrl = <?= json_encode($baseActionUrl . '/draf') ?>;
+    const isChairRole = <?= json_encode($isChair) ?>;
+    let currentIsStarted = <?= json_encode($isStarted) ?>;
+    let currentIsClosed = <?= json_encode($isClosed) ?>;
 
     // Nilai Sidang (NS, skala 0-100) mengikuti formula backend:
     // NRP = rata-rata penguji, NRB = rata-rata pembimbing, NS = (NRB + 2 x NRP) / 3.
@@ -841,6 +866,217 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     calculateTotal();
+
+    const btnRefreshPanel = document.getElementById('btnRefreshPanelStatus');
+    const iconRefreshPanel = document.getElementById('iconRefreshPanel');
+    const labelRefreshPanel = document.getElementById('labelRefreshPanel');
+    const panelRefreshMeta = document.getElementById('panelRefreshMeta');
+    const panelStateChangeBanner = document.getElementById('panelStateChangeBanner');
+    const draftGateDescription = document.getElementById('draftGateDescription');
+    const draftGateAction = document.getElementById('draftGateAction');
+
+    function formatScoreNumber(val) {
+        const num = parseFloat(val);
+        if (isNaN(num)) return '0';
+        if (Math.abs(num - Math.round(num)) < 0.0001) {
+            return String(Math.round(num));
+        }
+        return num.toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    function renderDraftGate(canOpenDraft, closedState) {
+        if (draftGateDescription) {
+            draftGateDescription.textContent = (canOpenDraft || closedState)
+                ? 'Keempat penilai telah mengisi seluruh komponen penilaian. Lanjutkan ke Halaman Draf Hasil Sidang untuk melihat akumulasi nilai dan proses penetapan hasil.'
+                : 'Halaman Draf Hasil Sidang akan aktif setelah keempat penilai (Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing) menyimpan seluruh komponen penilaiannya.';
+        }
+
+        if (!draftGateAction) return;
+        while (draftGateAction.firstChild) {
+            draftGateAction.removeChild(draftGateAction.firstChild);
+        }
+
+        if (canOpenDraft || closedState) {
+            const linkEl = document.createElement('a');
+            linkEl.href = draftPageUrl;
+            linkEl.className = 'inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-primary-light';
+
+            const svgNs = 'http://www.w3.org/2000/svg';
+            const svgEl = document.createElementNS(svgNs, 'svg');
+            svgEl.setAttribute('class', 'h-4 w-4');
+            svgEl.setAttribute('viewBox', '0 0 24 24');
+            svgEl.setAttribute('fill', 'none');
+            svgEl.setAttribute('stroke', 'currentColor');
+            svgEl.setAttribute('stroke-width', '2');
+            svgEl.setAttribute('stroke-linecap', 'round');
+            svgEl.setAttribute('stroke-linejoin', 'round');
+            svgEl.setAttribute('aria-hidden', 'true');
+
+            const path1 = document.createElementNS(svgNs, 'path');
+            path1.setAttribute('d', 'M22 2 11 13');
+            const path2 = document.createElementNS(svgNs, 'path');
+            path2.setAttribute('d', 'm22 2-7 20-4-9-9-4 20-7z');
+            svgEl.appendChild(path1);
+            svgEl.appendChild(path2);
+
+            const textSpan = document.createElement('span');
+            if (isChairRole) {
+                textSpan.textContent = closedState ? 'Lihat Rekap Draf & Hasil Akhir' : 'Lanjut ke Halaman Draf Hasil Sidang';
+            } else {
+                textSpan.textContent = 'Lihat Draf Akumulasi Nilai';
+            }
+
+            linkEl.appendChild(svgEl);
+            linkEl.appendChild(textSpan);
+            draftGateAction.appendChild(linkEl);
+        } else {
+            const btnEl = document.createElement('button');
+            btnEl.type = 'button';
+            btnEl.disabled = true;
+            btnEl.className = 'inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-3 text-sm font-bold text-slate-500';
+            const textSpan = document.createElement('span');
+            textSpan.textContent = 'Menunggu 4 Penilai Lengkap';
+            btnEl.appendChild(textSpan);
+            draftGateAction.appendChild(btnEl);
+        }
+    }
+
+    function showStateChangeBanner(message) {
+        if (!panelStateChangeBanner) return;
+        while (panelStateChangeBanner.firstChild) {
+            panelStateChangeBanner.removeChild(panelStateChangeBanner.firstChild);
+        }
+
+        const msgEl = document.createElement('p');
+        msgEl.className = 'font-semibold';
+        msgEl.textContent = message;
+
+        const reloadBtn = document.createElement('button');
+        reloadBtn.type = 'button';
+        reloadBtn.className = 'inline-flex items-center rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-bold text-blue-800 transition-colors hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-primary-light';
+        reloadBtn.textContent = 'Muat Ulang Halaman';
+        reloadBtn.addEventListener('click', function () {
+            window.location.reload();
+        });
+
+        panelStateChangeBanner.appendChild(msgEl);
+        panelStateChangeBanner.appendChild(reloadBtn);
+        panelStateChangeBanner.classList.remove('hidden');
+    }
+
+    if (btnRefreshPanel) {
+        btnRefreshPanel.addEventListener('click', async function () {
+            btnRefreshPanel.disabled = true;
+            if (iconRefreshPanel) iconRefreshPanel.classList.add('animate-spin');
+            if (labelRefreshPanel) labelRefreshPanel.textContent = 'Menyegarkan...';
+
+            try {
+                const response = await fetch(statusEndpointUrl, {
+                    headers: { Accept: 'application/json' },
+                    cache: 'no-store'
+                });
+                const data = await response.json();
+                if (!response.ok || !data || !data.ok) {
+                    throw new Error((data && data.message) ? data.message : 'Gagal menyegarkan data panel.');
+                }
+
+                const membersList = Array.isArray(data.members) ? data.members : [];
+                membersList.forEach(function (member) {
+                    const taId = String(member.tugas_akhir_id || '');
+                    if (!taId) return;
+
+                    const assessorsList = document.querySelector('[data-panel-assessors="' + taId + '"]');
+                    if (assessorsList) {
+                        while (assessorsList.firstChild) {
+                            assessorsList.removeChild(assessorsList.firstChild);
+                        }
+                        const assessors = Array.isArray(member.assessors) ? member.assessors : [];
+                        assessors.forEach(function (a) {
+                            const li = document.createElement('li');
+                            li.className = 'flex items-center justify-between gap-2';
+
+                            const leftDiv = document.createElement('div');
+                            leftDiv.className = 'min-w-0';
+
+                            const roleSpan = document.createElement('span');
+                            roleSpan.className = 'font-semibold text-slate-700';
+                            roleSpan.textContent = String(a.peran || '-');
+
+                            const nameSpan = document.createElement('span');
+                            nameSpan.className = 'block truncate text-slate-500';
+                            nameSpan.textContent = String(a.nama || '-');
+
+                            leftDiv.appendChild(roleSpan);
+                            leftDiv.appendChild(nameSpan);
+                            li.appendChild(leftDiv);
+
+                            const statusSpan = document.createElement('span');
+                            if (a.all_filled) {
+                                statusSpan.className = 'shrink-0 font-bold tabular-nums text-slate-800';
+                                statusSpan.textContent = formatScoreNumber(a.total_score);
+                            } else {
+                                statusSpan.className = 'shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800';
+                                statusSpan.textContent = 'Belum';
+                            }
+                            li.appendChild(statusSpan);
+                            assessorsList.appendChild(li);
+                        });
+                    }
+
+                    const nrpEl = document.querySelector('[data-panel-nrp="' + taId + '"]');
+                    if (nrpEl) nrpEl.textContent = formatScoreNumber(member.nrp);
+
+                    const nrbEl = document.querySelector('[data-panel-nrb="' + taId + '"]');
+                    if (nrbEl) nrbEl.textContent = formatScoreNumber(member.nrb);
+
+                    const nsEl = document.querySelector('[data-panel-ns="' + taId + '"]');
+                    if (nsEl) nsEl.textContent = formatScoreNumber(member.ns) + ' / 100';
+
+                    const mutuEl = document.querySelector('[data-panel-mutu="' + taId + '"]');
+                    if (mutuEl) {
+                        mutuEl.textContent = String(member.huruf_mutu || '-') + ' (' + formatScoreNumber(member.angka_mutu) + ')';
+                    }
+
+                    const memberSelect = document.querySelector('[data-keputusan-select="true"][data-member-ta="' + taId + '"]');
+                    if (memberSelect) {
+                        const panelPayload = (Array.isArray(member.assessors) ? member.assessors : []).map(function (a) {
+                            return {
+                                id: String(a.dosen_id || ''),
+                                score: Number(a.total_score || 0),
+                                pembimbing: Boolean(a.is_pembimbing)
+                            };
+                        });
+                        memberSelect.dataset.panel = JSON.stringify(panelPayload);
+                    }
+                });
+
+                calculateTotal();
+                renderDraftGate(Boolean(data.all_members_assessors_filled), Boolean(data.is_closed));
+
+                if (!currentIsClosed && Boolean(data.is_closed)) {
+                    showStateChangeBanner('Sesi sidang baru saja ditutup oleh Ketua Penguji. Muat ulang halaman untuk melihat status final.');
+                } else if (!currentIsStarted && Boolean(data.is_started)) {
+                    showStateChangeBanner('Sesi sidang telah dimulai oleh Ketua Penguji. Muat ulang halaman untuk memperbarui status sesi.');
+                }
+                currentIsStarted = Boolean(data.is_started);
+                currentIsClosed = Boolean(data.is_closed);
+
+                if (panelRefreshMeta) {
+                    panelRefreshMeta.className = 'text-xs text-slate-500';
+                    panelRefreshMeta.textContent = 'Terakhir diperbarui: ' + String(data.refreshed_at || '-');
+                }
+            } catch (err) {
+                if (panelRefreshMeta) {
+                    panelRefreshMeta.className = 'text-xs text-semantic-danger';
+                    panelRefreshMeta.textContent = (err && err.message) ? err.message : 'Gagal menyegarkan data panel.';
+                }
+            } finally {
+                btnRefreshPanel.disabled = false;
+                if (iconRefreshPanel) iconRefreshPanel.classList.remove('animate-spin');
+                if (labelRefreshPanel) labelRefreshPanel.textContent = 'Segarkan';
+            }
+        });
+    }
 });
 </script>
 

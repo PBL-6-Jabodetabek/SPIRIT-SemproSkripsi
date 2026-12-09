@@ -79,6 +79,24 @@ foreach ($members as $mCheck) {
                 <?= $escape($session['title'] ?? '-') ?> · <?= $escape($session['date'] ?? '-') ?> (<?= $escape($session['start'] ?? '-') ?> - <?= $escape($session['end'] ?? '-') ?>) · Ambang Minimum: <strong class="text-slate-700"><?= $escape($formatNumber($minimumScore)) ?></strong>
             </p>
         </div>
+        <?php if (!$isClosed): ?>
+            <div class="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
+                <button
+                    type="button"
+                    id="btnRefreshDraftStatus"
+                    class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                >
+                    <svg id="iconRefreshDraft" class="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                        <path d="M3 3v5h5"></path>
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                        <path d="M16 16h5v5"></path>
+                    </svg>
+                    <span id="labelRefreshDraft">Segarkan Status</span>
+                </button>
+                <p id="draftRefreshMeta" class="text-xs text-slate-500 sm:text-right" aria-live="polite"></p>
+            </div>
+        <?php endif; ?>
     </header>
 
     <?php foreach ($members as $member): ?>
@@ -300,5 +318,63 @@ foreach ($members as $mCheck) {
         <?php endif; ?>
     </section>
 </div>
+
+<?php if (!$isClosed): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const btnRefreshDraft = document.getElementById('btnRefreshDraftStatus');
+    const iconRefreshDraft = document.getElementById('iconRefreshDraft');
+    const labelRefreshDraft = document.getElementById('labelRefreshDraft');
+    const draftRefreshMeta = document.getElementById('draftRefreshMeta');
+
+    if (!btnRefreshDraft) return;
+
+    const statusEndpointUrl = <?= json_encode($baseActionUrl . '/status') ?>;
+    const initialAllConfirmed = <?= json_encode($allDraftEligibleConfirmed) ?>;
+    const initialIsClosed = <?= json_encode($isClosed) ?>;
+    const initialDraftSent = <?= json_encode($draftSentToAny) ?>;
+
+    btnRefreshDraft.addEventListener('click', async function () {
+        btnRefreshDraft.disabled = true;
+        if (iconRefreshDraft) iconRefreshDraft.classList.add('animate-spin');
+        if (labelRefreshDraft) labelRefreshDraft.textContent = 'Menyegarkan...';
+
+        try {
+            const response = await fetch(statusEndpointUrl, {
+                headers: { Accept: 'application/json' },
+                cache: 'no-store'
+            });
+            const data = await response.json();
+            if (!response.ok || !data || !data.ok) {
+                throw new Error((data && data.message) ? data.message : 'Gagal menyegarkan status draf.');
+            }
+
+            if (
+                Boolean(data.all_draft_eligible_confirmed) !== initialAllConfirmed ||
+                Boolean(data.is_closed) !== initialIsClosed ||
+                Boolean(data.draft_sent_to_any) !== initialDraftSent
+            ) {
+                window.location.reload();
+                return;
+            }
+
+            if (draftRefreshMeta) {
+                draftRefreshMeta.className = 'text-xs text-slate-500 sm:text-right';
+                draftRefreshMeta.textContent = 'Terakhir diperbarui: ' + String(data.refreshed_at || '-') + ' · Belum ada perubahan status.';
+            }
+        } catch (err) {
+            if (draftRefreshMeta) {
+                draftRefreshMeta.className = 'text-xs text-semantic-danger sm:text-right';
+                draftRefreshMeta.textContent = (err && err.message) ? err.message : 'Gagal menyegarkan status draf.';
+            }
+        } finally {
+            btnRefreshDraft.disabled = false;
+            if (iconRefreshDraft) iconRefreshDraft.classList.remove('animate-spin');
+            if (labelRefreshDraft) labelRefreshDraft.textContent = 'Segarkan Status';
+        }
+    });
+});
+</script>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
