@@ -69,16 +69,7 @@ class AdminRubrikModel
         return $components;
     }
 
-    /**
-     * Groups assessment components by `parameter_uji` with weight and max-score subtotals.
-     *
-     * Technical Sketch:
-     * - Grouping Key: Case-insensitive trimmed `parameter_uji` (`__tanpa_kategori__` when null/empty).
-     * - Aggregation: Computes `total_bobot` (percent scale), `total_min_nilai`, and `total_max_nilai` per group.
-     *
-     * @param array<int, array<string, mixed>> $components Component rows fetched from `komponen_penilaian`
-     * @return array<int, array{parameter_uji: ?string, label: string, total_bobot: float, total_min_nilai: float, total_max_nilai: float, components: array}>
-     */
+    /** Kelompokkan komponen berdasarkan parameter_uji beserta subtotal bobot dan nilai min/maks. */
     public function groupComponentsByParameterUji(array $components): array
     {
         $groups = [];
@@ -255,23 +246,7 @@ class AdminRubrikModel
         return $ok;
     }
 
-    /**
-     * Synchronizes all active assessment components of a rubric inside a single PDO transaction.
-     *
-     * Technical Sketch:
-     * - Table: `komponen_penilaian` (id, rubrik_id, nama, parameter_uji, bobot, min_nilai, max_nilai, updated_at, deleted_at)
-     * - Transaction Strategy: Starts `$this->db->beginTransaction()` if no outer transaction is active;
-     *   updates retained components matched by valid UUID, inserts new components, and soft-deletes omitted rows.
-     * - Mode Normalization:
-     *   - `sempro`: stores explicit `bobot`, sets `min_nilai = bobot` and `max_nilai = bobot * 5`, forces `parameter_uji = null`.
-     *   - `skripsi`: stores `min_nilai` and `max_nilai` (`> 0`, fallback `100.0`), auto-fills `bobot = max_nilai`.
-     *
-     * @param string $rubrikId Target rubric UUID v4
-     * @param array<int, array{id?: string, nama: string, parameter_uji?: string, bobot?: string|float, min_nilai?: string|float, max_nilai?: string|float}> $components Normalized component payloads
-     * @param string $tipe Rubric type (`sempro` or `skripsi`)
-     * @return void
-     * @throws Throwable Re-throws PDO/database exceptions after transaction rollback
-     */
+    /** Sinkronisasi seluruh komponen rubrik (sempro: min=bobot, max=bobot*5; skripsi: bobot=max_nilai). */
     public function syncComponents(string $rubrikId, array $components, string $tipe): void
     {
         if (!Uuid::isValid($rubrikId)) {

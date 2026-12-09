@@ -51,19 +51,7 @@ class Rubrik
         ]);
     }
 
-    /**
-     * Handles POST submission to create a new rubric and optionally synchronize its components atomically.
-     *
-     * Technical Sketch:
-     * - Route: `POST /admin/rubrik/store` (dispatched via `index.php` front controller)
-     * - Access Control: Requires authenticated session (`Auth::check()`) with `admin` role (`Auth::hasRole('admin')`)
-     * - Validation: Checks valid `tahun_akademik_id`, `nama`, `tipe` (`sempro`|`skripsi`), and component constraints
-     *   (`sempro`: `SUM(bobot) === 100`; `skripsi`: `min_nilai <= max_nilai`, `SUM(max_nilai) === 100`)
-     * - Failure Flow: Flashes JSON-encoded `errors` and `old` input, then redirects to `GET /admin/rubrik/create`
-     * - Success Flow: Wraps `create()` + `syncComponents()` in PDO transaction, flashes `success`, redirects to `GET /admin/rubrik/{id}`
-     *
-     * @return void Outputs HTTP 302 redirect header and exits
-     */
+    /** Simpan rubrik baru beserta komponen penilaiannya dalam satu transaksi. */
     public function store(): void
     {
         $data = $this->rubrikInput();
@@ -138,19 +126,7 @@ class Rubrik
         ]);
     }
 
-    /**
-     * Handles POST submission to update an existing rubric and synchronize its components atomically.
-     *
-     * Technical Sketch:
-     * - Route: `POST /admin/rubrik/{id}/update` (dispatched via `index.php` front controller)
-     * - Access Control: Requires authenticated session (`Auth::check()`) with `admin` role (`Auth::hasRole('admin')`)
-     * - Validation: Returns 404 when rubric UUID is missing/invalid; validates rubric fields and mode-specific components
-     * - Failure Flow: Flashes JSON-encoded `errors` and `old` input, then redirects to `GET /admin/rubrik/{id}/edit`
-     * - Success Flow: Updates `rubrik` + `komponen_penilaian` inside PDO transaction, flashes `success`, redirects to `GET /admin/rubrik/{id}`
-     *
-     * @param string $id Rubric UUID v4 from route parameter
-     * @return void Outputs HTTP 404 view or HTTP 302 redirect header and exits
-     */
+    /** Perbarui data rubrik beserta komponen penilaiannya dalam satu transaksi. */
     public function update(string $id): void
     {
         $rubrik = $this->model->getById($id);
@@ -206,18 +182,7 @@ class Rubrik
         exit;
     }
 
-    /**
-     * Displays the single-component creation form for a rubric when quota remains available.
-     *
-     * Technical Sketch:
-     * - Route: `GET /admin/rubrik/{rubrikId}/komponen/create`
-     * - Access Control: Requires `admin` session role (`Auth::hasRole('admin')`)
-     * - Quota Guard: Blocks entry when `sempro` weight total >= 100% or `skripsi` max-score total >= 100
-     * - Output: Renders `views/admin/rubrik/komponen-form.php` or redirects to `GET /admin/rubrik/{rubrikId}` with flash error
-     *
-     * @param string $rubrikId Parent rubric UUID v4
-     * @return void
-     */
+    /** Tampilkan form tambah komponen jika kuota bobot/nilai maksimal masih tersedia. */
     public function createComponent(string $rubrikId): void
     {
         $rubrik = $this->requireRubrik($rubrikId);
@@ -235,21 +200,7 @@ class Rubrik
         $this->componentForm($rubrik, false);
     }
 
-    /**
-     * Handles POST submission to add a single assessment component to a rubric.
-     *
-     * Technical Sketch:
-     * - Route: `POST /admin/rubrik/{rubrikId}/komponen/store`
-     * - Access Control: Requires `admin` session role (`Auth::hasRole('admin')`)
-     * - Mode Rules:
-     *   - `sempro`: validates `bobot > 0` and cumulative weight <= 100%; sets `min_nilai = bobot`, `max_nilai = bobot * 5`, `parameter_uji = null`
-     *   - `skripsi`: validates `0 <= min_nilai <= max_nilai`, `max_nilai > 0`, cumulative `max_nilai <= 100`; auto-fills `bobot = max_nilai`
-     * - Failure Flow: Flashes `errors` & `old` and redirects to `GET /admin/rubrik/{rubrikId}/komponen/create`
-     * - Success Flow: Inserts row into `komponen_penilaian` inside transaction and redirects to `GET /admin/rubrik/{rubrikId}`
-     *
-     * @param string $rubrikId Parent rubric UUID v4
-     * @return void
-     */
+    /** Simpan satu komponen baru sesuai aturan mode sempro (bobot) atau skripsi (min/max). */
     public function storeComponent(string $rubrikId): void
     {
         $rubrik = $this->requireRubrik($rubrikId);
@@ -313,20 +264,7 @@ class Rubrik
         $this->componentForm($rubrik, true, $component);
     }
 
-    /**
-     * Handles POST submission to update a single assessment component in a rubric.
-     *
-     * Technical Sketch:
-     * - Route: `POST /admin/rubrik/{rubrikId}/komponen/{id}/update`
-     * - Access Control: Requires `admin` session role (`Auth::hasRole('admin')`)
-     * - Mode Rules: Same `sempro` (`bobot` -> `min_nilai`/`max_nilai`) and `skripsi` (`min_nilai`/`max_nilai` -> `bobot`) normalization as `storeComponent()`
-     * - Failure Flow: Returns 404 if rubric/component missing; flashes `errors` & `old` and redirects to `edit` form on validation error
-     * - Success Flow: Updates `komponen_penilaian` inside transaction and redirects to `GET /admin/rubrik/{rubrikId}`
-     *
-     * @param string $rubrikId Parent rubric UUID v4
-     * @param string $id Component UUID v4
-     * @return void
-     */
+    /** Perbarui satu komponen sesuai aturan mode sempro (bobot) atau skripsi (min/max). */
     public function updateComponent(string $rubrikId, string $id): void
     {
         $rubrik = $this->requireRubrik($rubrikId);
@@ -372,19 +310,7 @@ class Rubrik
         exit;
     }
 
-    /**
-     * Soft-deletes a single assessment component without altering explicit weights of sibling components.
-     *
-     * Technical Sketch:
-     * - Route: `POST /admin/rubrik/{rubrikId}/komponen/{id}/delete`
-     * - Access Control: Requires `admin` session role (`Auth::hasRole('admin')`)
-     * - Persistence: Sets `komponen_penilaian.deleted_at = CURRENT_TIMESTAMP` inside PDO transaction
-     * - Response: Returns HTTP 404 when rubric/component is not found; otherwise flashes result and redirects to `GET /admin/rubrik/{rubrikId}`
-     *
-     * @param string $rubrikId Parent rubric UUID v4
-     * @param string $id Component UUID v4
-     * @return void
-     */
+    /** Soft-delete satu komponen tanpa mengubah bobot komponen lain. */
     public function deleteComponent(string $rubrikId, string $id): void
     {
         $rubrik = $this->requireRubrik($rubrikId);
