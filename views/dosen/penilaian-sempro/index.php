@@ -219,7 +219,7 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                         <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
                             <h3 id="rubric-heading-<?= $memberIndex ?>" class="text-base font-bold text-slate-800">Form Penilaian &amp; Rubrik</h3>
                             <p class="mt-1 text-sm text-slate-500">
-                                Rumus: <strong>Nilai = Skor &times; Bobot</strong>; <strong>Total Nilai = <?= implode(' + ', array_map(static fn ($i): string => 'N' . ($i + 1), array_keys($components))) ?></strong> (Total Bobot <?= $escape($formatNumber(array_sum(array_map(static fn($c) => (float) ($c['bobot'] ?? 0), $components)))) ?>, Maksimum <?= $escape($formatNumber($maxScore)) ?>).
+                                Rumus: <strong>Nilai = Skor &times; Bobot</strong>; <strong>Total Nilai = <?= implode(' + ', array_map(static fn ($i): string => 'N' . ($i + 1), array_keys($components))) ?></strong> (Total Bobot <?= $escape($formatNumber(array_sum(array_map(static fn($c) => (float) ($c['bobot'] ?? 0), $components)))) ?>, Maksimum <?= $escape($formatNumber($maxScore)) ?>). <span class="text-slate-400"></br>Panduan Skor: 1 = Terendah &middot; 5 = Tertinggi.</span>
                             </p>
                         </div>
                         <div class="divide-y divide-slate-100">
@@ -239,22 +239,29 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                                         </div>
                                         <p class="mt-1 pl-9 text-xs text-slate-500">Bobot: <?= $escape($formatNumber($componentBobot)) ?> · Skala Skor 1–5 (Maks: <?= $escape($formatNumber(5 * $componentBobot)) ?>)</p>
                                     </div>
-                                    <div class="w-full sm:w-44">
-                                        <label for="score-<?= $memberIndex ?>-<?= $escape($componentId) ?>" class="mb-1 block text-xs font-semibold text-slate-600">Skor (1–5)</label>
-                                        <select
+                                    <div class="w-full sm:w-auto sm:shrink-0">
+                                        <span class="mb-1.5 block text-xs font-semibold text-slate-600">Skor (1–5)</span>
+                                        <input
+                                            type="hidden"
                                             id="score-<?= $memberIndex ?>-<?= $escape($componentId) ?>"
                                             name="scores[<?= $escape($memberTaId) ?>][<?= $escape($componentId) ?>]"
-                                            data-searchable="false"
-                                            class="<?= $inputClass ?>"
-                                            <?= $canEdit ? '' : 'disabled' ?>
+                                            value="<?= $selectedScale >= 1 && $selectedScale <= 5 ? $selectedScale : '' ?>"
+                                            data-score-input
                                         >
-                                            <option value=""><?= $isHiddenByDelay ? 'Sinkronisasi...' : 'Pilih skor (1–5)' ?></option>
+                                        <div class="flex items-center gap-1.5" role="group" aria-label="Skor <?= $escape($component['nama'] ?? $component['name'] ?? '') ?>">
                                             <?php for ($scale = 1; $scale <= 5; $scale++): ?>
-                                                <option value="<?= $scale ?>" <?= $selectedScale === $scale ? 'selected' : '' ?>>
-                                                    <?= $scale ?> (Nilai: <?= $escape($formatNumber($scale * $componentBobot)) ?>)
-                                                </option>
+                                                <?php $isActive = $selectedScale === $scale; ?>
+                                                <button
+                                                    type="button"
+                                                    data-score-btn="<?= $scale ?>"
+                                                    title="Skor <?= $scale ?> (Nilai: <?= $escape($formatNumber($scale * $componentBobot)) ?>)"
+                                                    <?= $canEdit ? '' : 'disabled' ?>
+                                                    class="inline-flex h-10 w-10 items-center justify-center rounded-lg border text-sm font-bold transition focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50 <?= $isActive ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-300 bg-white text-slate-700 hover:border-primary/50 hover:bg-primary/5' ?>"
+                                                >
+                                                    <?= $scale ?>
+                                                </button>
                                             <?php endfor; ?>
-                                        </select>
+                                        </div>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
@@ -390,3 +397,29 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
 </div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+<script>
+document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-score-btn]');
+    if (!btn || btn.disabled) return;
+    var group = btn.closest('[role="group"]');
+    var wrap = group ? group.parentElement : null;
+    var input = wrap ? wrap.querySelector('[data-score-input]') : null;
+    if (!input) return;
+
+    var val = btn.getAttribute('data-score-btn') || '';
+    input.value = val;
+
+    group.querySelectorAll('[data-score-btn]').forEach(function (b) {
+        var active = b === btn;
+        b.classList.toggle('border-primary', active);
+        b.classList.toggle('bg-primary', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('shadow-sm', active);
+        b.classList.toggle('border-slate-300', !active);
+        b.classList.toggle('bg-white', !active);
+        b.classList.toggle('text-slate-700', !active);
+        b.classList.toggle('hover:border-primary/50', !active);
+        b.classList.toggle('hover:bg-primary/5', !active);
+    });
+});
+</script>
