@@ -299,12 +299,27 @@ class Profile
             $existingCerts = $profile['sertifikat_list'] ?? [];
             $hapusKeys = isset($_POST['hapus_sertifikat']) && is_array($_POST['hapus_sertifikat']) ? $_POST['hapus_sertifikat'] : [];
 
+            $allowedCertFields = array_flip([
+                'key',
+                'name',
+                'size',
+                'mime',
+                'status',
+                'uploaded_at',
+                'verified_at',
+                'verified_by',
+                'catatan',
+            ]);
+
             $remainingCerts = [];
             foreach ($existingCerts as $cert) {
+                if (!is_array($cert)) {
+                    continue;
+                }
                 if (in_array($cert['key'] ?? '', $hapusKeys, true)) {
                     $deletedCertKeys[] = $cert['key'];
                 } else {
-                    $remainingCerts[] = $cert;
+                    $remainingCerts[] = array_intersect_key($cert, $allowedCertFields);
                 }
             }
 
