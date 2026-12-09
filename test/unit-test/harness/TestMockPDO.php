@@ -2370,6 +2370,7 @@ class TestMockPDO extends PDO
         if (stripos($norm, 'SELECT id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
             || stripos($norm, 'SELECT id, status FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
             || stripos($norm, 'SELECT id, status, sempro_approval_status, sempro_registered_at FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
+            || stripos($norm, 'SELECT id, status, skripsi_approval_status, skripsi_registered_at FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
             || stripos($norm, 'SELECT id, mahasiswa_id, status, dosen_pembimbing_id FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE') !== false
         ) {
             $id = (string)($params[0] ?? '');
@@ -5939,6 +5940,17 @@ class TestMockPDO extends PDO
             if (isset($this->tables['tugas_akhir'][$taId])) {
                 $this->tables['tugas_akhir'][$taId]['skripsi_approval_status'] = 'menunggu';
                 $this->tables['tugas_akhir'][$taId]['skripsi_approval_note']   = null;
+                $this->tables['tugas_akhir'][$taId]['updated_at']              = $now;
+            }
+            return [[1]];
+        }
+
+        if (stripos($norm, "UPDATE tugas_akhir SET skripsi_approval_status = 'belum_diajukan'") !== false) {
+            $taId = (string)($params[0] ?? '');
+            if (isset($this->tables['tugas_akhir'][$taId])) {
+                $this->tables['tugas_akhir'][$taId]['skripsi_approval_status'] = 'belum_diajukan';
+                $this->tables['tugas_akhir'][$taId]['skripsi_approval_note']   = null;
+                $this->tables['tugas_akhir'][$taId]['skripsi_registered_at']   = null;
                 $this->tables['tugas_akhir'][$taId]['updated_at']              = $now;
             }
             return [[1]];
