@@ -219,7 +219,10 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                         <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
                             <h3 id="rubric-heading-<?= $memberIndex ?>" class="text-base font-bold text-slate-800">Form Penilaian &amp; Rubrik</h3>
                             <p class="mt-1 text-sm text-slate-500">
-                                Rumus: <strong>Nilai = Skor &times; Bobot</strong>; <strong>Total Nilai = <?= implode(' + ', array_map(static fn ($i): string => 'N' . ($i + 1), array_keys($components))) ?></strong> (Total Bobot <?= $escape($formatNumber(array_sum(array_map(static fn($c) => (float) ($c['bobot'] ?? 0), $components)))) ?>, Maksimum <?= $escape($formatNumber($maxScore)) ?>). <span class="text-slate-400"></br>Panduan Skor: 1 = Terendah &middot; 5 = Tertinggi.</span>
+                                Rumus: <strong>Nilai = Skor &times; Bobot</strong>; <strong>Total Nilai = <?= implode(' + ', array_map(static fn ($i): string => 'N' . ($i + 1), array_keys($components))) ?></strong> (Total Bobot <?= $escape($formatNumber(array_sum(array_map(static fn($c) => (float) ($c['bobot'] ?? 0), $components)))) ?>, Maksimum <?= $escape($formatNumber($maxScore)) ?>).
+                            </p>
+                            <p class="mt-1 text-xs text-slate-500">
+                                Panduan Skor: <strong>1</strong> = Terendah &middot; <strong>5</strong> = Tertinggi.
                             </p>
                         </div>
                         <div class="divide-y divide-slate-100">
