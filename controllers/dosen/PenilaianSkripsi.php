@@ -2,7 +2,9 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../core/SkPdfGenerator.php';
 require_once __DIR__ . '/../../models/DosenPenilaianSkripsiModel.php';
+require_once __DIR__ . '/../../models/SuratKeputusanModel.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -424,7 +426,7 @@ class PenilaianSkripsi
 
         try {
             $result = $this->model->closeSession($id, $this->dosenId, $userId);
-            $msg = 'Hasil sidang skripsi resmi ditetapkan. Berita Acara telah dikirimkan secara otomatis ke mahasiswa (Surat Keputusan segera hadir).';
+            $msg = 'Hasil sidang skripsi resmi ditetapkan. Berita Acara dan Surat Keputusan (SK) telah diterbitkan secara otomatis.';
             Auth::flash('success', $msg);
         } catch (RuntimeException $e) {
             if ($e->getCode() === 404) {
@@ -445,5 +447,35 @@ class PenilaianSkripsi
 
         header('Location: ' . $redirectTo);
         exit;
+    }
+
+    /**
+     * Mengunduh / menampilkan PDF Surat Keputusan (SK) Sidang Skripsi oleh panel dosen (Ketua, Penguji 2/3, Pembimbing).
+     * GET /dosen/skripsi/penjadwalan/{id}/nilai/sk/{taId}
+     */
+    public function downloadSk(string $id, string $taId): void
+    {
+        if (!Uuid::isValid($id) || !Uuid::isValid($taId)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $skModel = new SuratKeputusanModel();
+        if (!$skModel->canDosenAccessSk($id, $taId, $this->dosenId)) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            return;
+        }
+
+        $skData = $skModel->getSkDataForTask($taId, $id);
+        if ($skData === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
+        SkPdfGenerator::streamSkPdf($skData, $forceDownload);
     }
 }

@@ -2,7 +2,12 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../core/SkPdfGenerator.php';
 require_once __DIR__ . '/../../models/AdminHasilPenilaianSkripsi.php';
+require_once __DIR__ . '/../../models/SuratKeputusanModel.php';
+require_once __DIR__ . '/../../vendor/autoload.php';
+
+use Ramsey\Uuid\Uuid;
 
 class HasilPenilaianSkripsi
 {
@@ -107,10 +112,15 @@ class HasilPenilaianSkripsi
             return;
         }
 
+        $skModel = new SuratKeputusanModel();
+        $skData = $skModel->getSkDataForTask($id);
+
         $this->load->view('views/admin/hasil-skripsi/detail.php', [
             'title'       => 'Detail Hasil Sidang Skripsi',
             'baseRoute'   => $this->baseRoute,
             'detail'      => $detail,
+            'hasClosedSk' => $skData !== null,
+            'skNomor'     => $skData['nomor_surat'] ?? null,
             'success'     => Auth::pullFlash('success'),
             'error'       => Auth::pullFlash('error'),
             'currentUser' => Auth::user(),
@@ -178,5 +188,30 @@ class HasilPenilaianSkripsi
         Auth::flash($ok ? 'success' : 'error', $ok ? 'Nilai hasil sidang skripsi berhasil dihapus.' : 'Tidak ada nilai hasil sidang skripsi yang dihapus.');
         header('Location: ' . BASE_URL . $this->baseRoute);
         exit;
+    }
+
+    /**
+     * Mengunduh / menampilkan PDF Surat Keputusan (SK) Sidang Skripsi oleh Admin.
+     * GET /admin/skripsi/hasil/{id}/sk
+     */
+    public function downloadSk(string $id): void
+    {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $jadwalId = trim((string) ($_GET['jadwal_id'] ?? ''));
+        $skModel = new SuratKeputusanModel();
+        $skData = $skModel->getSkDataForTask($id, $jadwalId !== '' ? $jadwalId : null);
+        if ($skData === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
+        SkPdfGenerator::streamSkPdf($skData, $forceDownload);
     }
 }

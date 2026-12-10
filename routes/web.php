@@ -77,6 +77,7 @@ Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
 Route::get('/mahasiswa/sempro/hasil', 'mahasiswa/HasilSempro@index');
 Route::get('/hasil-skripsi', 'mahasiswa/HasilSkripsi@index');
 Route::get('/mahasiswa/skripsi/hasil', 'mahasiswa/HasilSkripsi@index');
+Route::get('/mahasiswa/skripsi/hasil/sk', 'mahasiswa/HasilSkripsi@downloadSk');
 Route::post('/mahasiswa/skripsi/hasil/konfirmasi', 'mahasiswa/HasilSkripsi@konfirmasi');
 
 Route::get('/dosen/hasil-seminar', 'dosen/HasilPenilaianSempro@index');
@@ -105,6 +106,7 @@ Route::group('/admin/skripsi/hasil', function () {
     Route::get('/{id}/edit', 'admin/HasilPenilaianSkripsi@edit');
     Route::post('/{id}/update', 'admin/HasilPenilaianSkripsi@update');
     Route::post('/{id}/delete', 'admin/HasilPenilaianSkripsi@delete');
+    Route::get('/{id}/sk', 'admin/HasilPenilaianSkripsi@downloadSk');
     Route::get('/{id}', 'admin/HasilPenilaianSkripsi@detail');
 });
 
@@ -184,6 +186,7 @@ Route::get('/penilaian-skripsi', 'dosen/PenilaianSkripsi@legacyRedirect');
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai', 'dosen/PenilaianSkripsi@index');
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/draf', 'dosen/PenilaianSkripsi@draft');
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/status', 'dosen/PenilaianSkripsi@status');
+Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/sk/{taId}', 'dosen/PenilaianSkripsi@downloadSk');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSkripsi@start');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSkripsi@saveDraft');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/kirim-draf', 'dosen/PenilaianSkripsi@sendDraft');

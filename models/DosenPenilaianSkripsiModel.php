@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/LogTugasAkhirModel.php';
+require_once __DIR__ . '/SuratKeputusanModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -1064,7 +1065,7 @@ class DosenPenilaianSkripsiModel
                     'keputusan_final'             => $keputusanFinal,
                     'student_confirmation_action' => $confirmAction !== '' ? $confirmAction : null,
                     'berita_acara_issued'         => true,
-                    'sk_status'                   => 'coming_soon',
+                    'sk_status'                   => 'issued',
                     'total_score'                 => $totalScore,
                     'total_sum_4_assessors'       => $item['total_sum'],
                     'nrp'                         => $item['nrp'] ?? null,
@@ -1097,6 +1098,10 @@ class DosenPenilaianSkripsiModel
                     $accepted ? 'false' : 'true',
                     $memberTaId,
                 ], $linkedJadwalIds));
+
+                // Terbitkan metadata Surat Keputusan (nomor surat unik per prodi/tahun & batas revisi) di dalam transaksi yang sama
+                $skModel = new SuratKeputusanModel();
+                $skModel->issueForTask($jadwalId, $memberTaId, $userId, $keputusanFinal);
 
                 $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
                 $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $memberTaId);
@@ -1608,6 +1613,13 @@ class DosenPenilaianSkripsiModel
                 ? (string) $snap['huruf_mutu']
                 : $mutuFallback['huruf'];
 
+            $skMeta = null;
+            if ($sessionClosed) {
+                $skStmt = $this->db->prepare('SELECT id, nomor_surat, batas_revisi FROM surat_keputusan WHERE jadwal_id = ? AND tugas_akhir_id = ? LIMIT 1');
+                $skStmt->execute([$jadwalId, $mTaId]);
+                $skMeta = $skStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+            }
+
             $members[] = [
                 'id'                    => $mId,
                 'tugas_akhir_id'        => $mTaId,
@@ -1615,7 +1627,9 @@ class DosenPenilaianSkripsiModel
                 'draft_sent'            => $draftSent,
                 'session_closed'        => $sessionClosed,
                 'berita_acara_issued'   => $sessionClosed,
-                'sk_status'             => $sessionClosed ? 'coming_soon' : null,
+                'sk_status'             => $sessionClosed ? 'issued' : null,
+                'sk_nomor'              => $skMeta['nomor_surat'] ?? null,
+                'sk_batas_revisi'       => $skMeta['batas_revisi'] ?? null,
                 'student_confirmed'     => $studentConfirmed,
                 'confirmation_action'   => $confirmationAction,
                 'storage_index'         => (string) $index,
