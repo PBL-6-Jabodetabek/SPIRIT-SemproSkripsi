@@ -423,19 +423,9 @@ $initials = static function (string $name): string {
     <!-- Card 3: Berita Acara & Surat Keputusan (SK) Sidang Skripsi -->
     <?php if (!$isWaiting && ($isAlreadyConfirmed || !$passed) && !empty($result['session_closed'])): ?>
         <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="documents-heading">
-            <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <div>
-                    <h2 id="documents-heading" class="text-base font-bold text-slate-800">Berita Acara &amp; Surat Keputusan (SK)</h2>
-                    <p class="mt-1 text-sm text-slate-500">Dokumen resmi hasil Sidang Skripsi yang diterbitkan otomatis oleh sistem.</p>
-                </div>
-                <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 print:hidden">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                        <rect x="6" y="14" width="12" height="8"></rect>
-                    </svg>
-                    <span>Cetak / Unduh PDF (BA &amp; SK)</span>
-                </button>
+            <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
+                <h2 id="documents-heading" class="text-base font-bold text-slate-800">Berita Acara &amp; Surat Keputusan (SK)</h2>
+                <p class="mt-1 text-sm text-slate-500">Dokumen resmi hasil Sidang Skripsi yang diterbitkan otomatis oleh sistem.</p>
             </div>
             <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-6">
                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
@@ -459,9 +449,11 @@ $initials = static function (string $name): string {
                 <div class="rounded-xl border <?= !empty($sessionClosed) ? 'border-emerald-200 bg-emerald-50/40' : 'border-amber-200 bg-amber-50/60' ?> p-4 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-bold uppercase tracking-wider <?= !empty($sessionClosed) ? 'text-emerald-800' : 'text-amber-800' ?>">Surat Keputusan (SK) Hasil Sidang</span>
-                        <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold <?= !empty($sessionClosed) ? 'border-emerald-200 bg-emerald-100 text-emerald-800' : 'border-amber-200 bg-amber-100 text-amber-800' ?>">
-                            <?= !empty($sessionClosed) ? 'Terbit' : 'Menunggu Penutupan Sesi' ?>
-                        </span>
+                        <?php if (empty($sessionClosed)): ?>
+                            <span class="rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                                Menunggu Penutupan Sesi
+                            </span>
+                        <?php endif; ?>
                     </div>
                     <?php if (!empty($sessionClosed)): ?>
                         <p class="text-xs leading-relaxed text-slate-600">Surat Keputusan (SK) resmi Sidang Skripsi tersedia dalam format PDF.</p>
@@ -483,7 +475,7 @@ $initials = static function (string $name): string {
                                         <polyline points="7 10 12 15 17 10"></polyline>
                                         <line x1="12" y1="15" x2="12" y2="3"></line>
                                     </svg>
-                                    <span>Unduh SK (PDF)</span>
+                                    <span>Unduh SK</span>
                                 </a>
                             </div>
                         <?php endif; ?>

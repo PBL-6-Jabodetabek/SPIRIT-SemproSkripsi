@@ -34,7 +34,7 @@ $badgeClass = match ($status) {
             <polyline points="7 10 12 15 17 10"></polyline>
             <line x1="12" y1="15" x2="12" y2="3"></line>
           </svg>
-          <span>Unduh SK (PDF)</span>
+          <span>Unduh SK</span>
         </a>
       <?php endif; ?>
       <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>/edit" class="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light">Edit Nilai</a>
