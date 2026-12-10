@@ -6,8 +6,8 @@
   - Mahasiswa: `controllers/mahasiswa/HasilSkripsi.php`
 - **Skrip Uji:**
   - `test/unit-test/case/AdminPenilaianSkripsiTest.php` (`--group=admin-penilaian-skripsi`, 7 cases)
-  - `test/unit-test/case/DosenPenilaianSkripsiTest.php` (`--group=dosen-penilaian-skripsi`, 13 cases)
-- **Total Test Cases:** 20 (`TC-ADM-PNSK-001` – `TC-ADM-PNSK-007`, `TC-DSN-PNSK-001` – `TC-DSN-PNSK-013`)
+  - `test/unit-test/case/DosenPenilaianSkripsiTest.php` (`--group=dosen-penilaian-skripsi`, 14 cases)
+- **Total Test Cases:** 21 (`TC-ADM-PNSK-001` – `TC-ADM-PNSK-007`, `TC-DSN-PNSK-001` – `TC-DSN-PNSK-014`)
 
 ---
 
@@ -25,7 +25,7 @@
 
 ---
 
-## B. Dosen Penilaian Skripsi & Mahasiswa Hasil Skripsi (`TC-DSN-PNSK-001` – `TC-DSN-PNSK-013`)
+## B. Dosen Penilaian Skripsi & Mahasiswa Hasil Skripsi (`TC-DSN-PNSK-001` – `TC-DSN-PNSK-014`)
 
 | ID | Kategori | Prioritas | Target | Prasyarat | Langkah & Data Uji | Hasil yang Diharapkan |
 |---|---|---|---|---|---|---|
@@ -42,3 +42,4 @@
 | `TC-DSN-PNSK-011` | Positif | P0 | `Mahasiswa\HasilSkripsi::konfirmasi()` & `closeSession()` | Mahasiswa login dengan draf terkirim (`lulus_revisi`) | Kirim `action_type = 'tolak'` lalu jalankan `closeSession()`. | `student_confirmation_action = 'tolak'`, log tercatat, lalu `closeSession()` mengembalikan status TA ke `bimbingan_skripsi` (+1 bimbingan). |
 | `TC-DSN-PNSK-012` | Keamanan | P0 | `DosenPenilaianSkripsiModel::confirmStudentSkripsiResult()` (`SEC-HIGH-005`) | 4 skenario status draf & penutupan | Uji saat draf belum dikirim, saat `draft_decision = 'tidak_lulus'`, saat `session_closed` terisi, dan saat status sudah `lulus`. | Keempatnya ditolak dengan pesan guard spesifik (`belum dikirim`, `Tidak Diterima`, `sudah ditutup`, `status tugas akhir saat ini (lulus)`). |
 | `TC-DSN-PNSK-013` | Keamanan | P0 | `DosenPenilaianSkripsiModel::confirmStudentSkripsiResult()` | UUID invalid & 2 mahasiswa dengan `kelompok_id` sama | Uji `ta_id = 'invalid-ta'` dan percobaan konfirmasi silang oleh rekan sekelompok. | Parameter invalid ditolak dan rekan sekelompok yang berbeda pemilik ditolak untuk mencegah horizontal IDOR. |
+| `TC-DSN-PNSK-014` | Fungsional & RBAC | P0 | `routes/web.php`, `Dosen\PenilaianSkripsi::status()` | Rute `GET /dosen/skripsi/penjadwalan/{id}/nilai/status`; sesi tamu, `mahasiswa`, dosen non-panel, Ketua & Anggota panel | 1) Verifikasi rute terdaftar.<br>2) Uji tamu (`302 /login`), `mahasiswa` (`403`), UUID invalid (`404 JSON`), dosen non-panel (`403 JSON`).<br>3) Panggil `status()` sebelum & sesudah 4 penilai mengisi nilai (sebagai Ketua & Anggota). | Sebelum lengkap: `ok = true`, `all_members_assessors_filled = false`, header `application/json` + `no-store`; setelah lengkap: `all_members_assessors_filled = true` beserta `nrp`, `nrb`, `ns`, `angka_mutu`, dan `huruf_mutu` yang akurat. |

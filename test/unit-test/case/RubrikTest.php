@@ -331,6 +331,134 @@ function getRubrikTestCases(): array
                 BackendTestCase::assertEquals('Rubrik berhasil ditambahkan.', Auth::pullFlash('success'));
             },
         ],
+        [
+            'id'       => 'TC-ADM-RBK-016',
+            'group'    => 'admin-rubrik',
+            'category' => 'Boundary',
+            'priority' => 'P0',
+            'title'    => 'Validasi dual-mode sempro pada Rubrik::store() menuntut total bobot 100% dan auto-fill min_nilai = bobot, max_nilai = bobot * 5',
+            'target'   => 'Rubrik::store(), AdminRubrikModel::syncComponents()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('admin');
+                $model = new AdminRubrikModel();
+                $tahunId = (string) ($model->getAcademicYears()[0]['id'] ?? '88888888-8888-4888-8888-888888888801');
+
+                // 1) Total bobot != 100% -> ditolak
+                $_POST = [
+                    'tahun_akademik_id' => $tahunId,
+                    'nama'              => 'Rubrik Sempro Tidak Lengkap',
+                    'tipe'              => 'sempro',
+                    'komponen_nama'     => ['K1', 'K2'],
+                    'komponen_bobot'    => ['40', '50'],
+                ];
+                $resBad = TestRuntime::run(fn() => (new Rubrik())->store());
+                BackendTestCase::assertEquals('/admin/rubrik/create', $resBad->redirectUrl);
+                $errors = json_decode((string) Auth::pullFlash('errors'), true) ?: [];
+                BackendTestCase::assertInArray('Total bobot komponen rubrik harus tepat 100%.', $errors);
+
+                // 2) Total bobot = 100% dengan input parameter_uji/min_nilai/max_nilai spoofed -> diabaikan & auto-fill sempro
+                $_POST = [
+                    'tahun_akademik_id'      => $tahunId,
+                    'nama'                   => 'Rubrik Sempro Dual-Mode',
+                    'tipe'                   => 'sempro',
+                    'komponen_nama'          => ['Sistematika', 'Presentasi'],
+                    'komponen_bobot'         => ['40', '60'],
+                    'komponen_parameter_uji' => ['Spoof A', 'Spoof B'],
+                    'komponen_min_nilai'     => ['1', '2'],
+                    'komponen_max_nilai'     => ['10', '20'],
+                ];
+                $resOk = TestRuntime::run(fn() => (new Rubrik())->store());
+                BackendTestCase::assertTrue(str_starts_with((string) $resOk->redirectUrl, '/admin/rubrik/'));
+                BackendTestCase::assertEquals('Rubrik berhasil ditambahkan.', Auth::pullFlash('success'));
+
+                global $conn;
+                $newId = basename((string) $resOk->redirectUrl);
+                $comps = $model->getComponents($newId);
+                BackendTestCase::assertEquals(2, count($comps));
+                BackendTestCase::assertEquals(0.4, (float) $comps[0]['bobot']);
+                BackendTestCase::assertEquals(40.0, (float) $conn->tables['komponen_penilaian'][$comps[0]['id']]['bobot']);
+                BackendTestCase::assertEquals(40.0, (float) $comps[0]['min_nilai']);
+                BackendTestCase::assertEquals(200.0, (float) $comps[0]['max_nilai']);
+                BackendTestCase::assertNull($comps[0]['parameter_uji']);
+                BackendTestCase::assertEquals(0.6, (float) $comps[1]['bobot']);
+                BackendTestCase::assertEquals(60.0, (float) $conn->tables['komponen_penilaian'][$comps[1]['id']]['bobot']);
+                BackendTestCase::assertEquals(60.0, (float) $comps[1]['min_nilai']);
+                BackendTestCase::assertEquals(300.0, (float) $comps[1]['max_nilai']);
+                BackendTestCase::assertNull($comps[1]['parameter_uji']);
+            },
+        ],
+        [
+            'id'       => 'TC-ADM-RBK-017',
+            'group'    => 'admin-rubrik',
+            'category' => 'Boundary',
+            'priority' => 'P0',
+            'title'    => 'Validasi dual-mode skripsi pada Rubrik::store() menuntut min_nilai <= max_nilai, SUM(max_nilai) = 100, dan auto-fill bobot = max_nilai',
+            'target'   => 'Rubrik::store(), AdminRubrikModel::syncComponents()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('admin');
+                $model = new AdminRubrikModel();
+                $tahunId = (string) ($model->getAcademicYears()[0]['id'] ?? '88888888-8888-4888-8888-888888888801');
+
+                // 1) min_nilai > max_nilai -> ditolak
+                $_POST = [
+                    'tahun_akademik_id'  => $tahunId,
+                    'nama'               => 'Rubrik Skripsi Min Melebihi Max',
+                    'tipe'               => 'skripsi',
+                    'komponen_nama'      => ['K1'],
+                    'komponen_min_nilai' => ['60'],
+                    'komponen_max_nilai' => ['50'],
+                ];
+                $resMinGtMax = TestRuntime::run(fn() => (new Rubrik())->store());
+                BackendTestCase::assertEquals('/admin/rubrik/create', $resMinGtMax->redirectUrl);
+                $errorsMinGtMax = json_decode((string) Auth::pullFlash('errors'), true) ?: [];
+                BackendTestCase::assertInArray('Nilai minimum komponen ke-1 tidak boleh melebihi nilai maksimal.', $errorsMinGtMax);
+
+                // 2) SUM(max_nilai) != 100 -> ditolak
+                $_POST = [
+                    'tahun_akademik_id'  => $tahunId,
+                    'nama'               => 'Rubrik Skripsi Total Bukan 100',
+                    'tipe'               => 'skripsi',
+                    'komponen_nama'      => ['K1', 'K2'],
+                    'komponen_min_nilai' => ['20', '20'],
+                    'komponen_max_nilai' => ['40', '50'],
+                ];
+                $resBadSum = TestRuntime::run(fn() => (new Rubrik())->store());
+                BackendTestCase::assertEquals('/admin/rubrik/create', $resBadSum->redirectUrl);
+                $errorsBadSum = json_decode((string) Auth::pullFlash('errors'), true) ?: [];
+                BackendTestCase::assertInArray('Total nilai maksimal komponen rubrik skripsi harus tepat 100.', $errorsBadSum);
+
+                // 3) Valid tanpa input bobot -> parameter_uji tersimpan & bobot terisi otomatis = max_nilai
+                $_POST = [
+                    'tahun_akademik_id'      => $tahunId,
+                    'nama'                   => 'Rubrik Skripsi Dual-Mode',
+                    'tipe'                   => 'skripsi',
+                    'komponen_nama'          => ['Penyajian', 'Penguasaan'],
+                    'komponen_parameter_uji' => ['A. Naskah', 'B. Sidang'],
+                    'komponen_min_nilai'     => ['20', '21'],
+                    'komponen_max_nilai'     => ['40', '60'],
+                ];
+                $resOk = TestRuntime::run(fn() => (new Rubrik())->store());
+                BackendTestCase::assertTrue(str_starts_with((string) $resOk->redirectUrl, '/admin/rubrik/'));
+                BackendTestCase::assertEquals('Rubrik berhasil ditambahkan.', Auth::pullFlash('success'));
+
+                global $conn;
+                $newId = basename((string) $resOk->redirectUrl);
+                $comps = $model->getComponents($newId);
+                BackendTestCase::assertEquals(2, count($comps));
+                BackendTestCase::assertEquals('A. Naskah', $comps[0]['parameter_uji']);
+                BackendTestCase::assertEquals(20.0, (float) $comps[0]['min_nilai']);
+                BackendTestCase::assertEquals(40.0, (float) $comps[0]['max_nilai']);
+                BackendTestCase::assertEquals(0.4, (float) $comps[0]['bobot']);
+                BackendTestCase::assertEquals(40.0, (float) $conn->tables['komponen_penilaian'][$comps[0]['id']]['bobot']);
+                BackendTestCase::assertEquals('B. Sidang', $comps[1]['parameter_uji']);
+                BackendTestCase::assertEquals(21.0, (float) $comps[1]['min_nilai']);
+                BackendTestCase::assertEquals(60.0, (float) $comps[1]['max_nilai']);
+                BackendTestCase::assertEquals(0.6, (float) $comps[1]['bobot']);
+                BackendTestCase::assertEquals(60.0, (float) $conn->tables['komponen_penilaian'][$comps[1]['id']]['bobot']);
+            },
+        ],
     ];
 }
 
