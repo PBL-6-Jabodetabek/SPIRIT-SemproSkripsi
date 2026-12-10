@@ -8,9 +8,9 @@
 
 ## Ringkasan Eksekutif
 
-| Total Test Case | RBAC | Positif | Negatif | Boundary | Prioritas P0 | Prioritas P1 |
+| Total Test Case | RBAC | Positif | Negatif | Boundary / State | Prioritas P0 | Prioritas P1 |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **12** | 2 | 6 | 2 | 2 | 8 | 4 |
+| **14** | 2 | 7 | 2 | 3 | 10 | 4 |
 
 ---
 
@@ -146,3 +146,32 @@
   1. Verifikasi `canDelete('pending') === true`, `canDelete('ditolak') === false`, `canDelete('diterima') === false`.
   2. Panggil `delete($bimId)` untuk ketiga status tersebut.
 - **Hasil yang Diharapkan (*Expected Result*):** Status `'ditolak'` dan `'diterima'` ditolak dengan flash error; hanya status `'pending'` yang di-soft delete.
+
+### `TC-MHS-BIM-SKR-013` — Controller `edit()` dan `update()` mengizinkan pengajuan ulang bimbingan skripsi ditolak (`-> pending`) dan memblokir status `diterima`
+- **Kategori:** Positif
+- **Prioritas:** P0 (Critical)
+- **Komponen Target:** `BimbinganSkripsi::edit()`, `BimbinganSkripsi::update()` (`controllers/mahasiswa/BimbinganSkripsi.php`)
+- **Prasyarat (*Preconditions*):** Login sebagai `mahasiswa`; record bimbingan skripsi tersedia.
+- **Data Uji (*Test Data*):** Record bimbingan berstatus `'diterima'` dan `'pending'`/`'ditolak'`.
+- **Langkah Pengujian (*Test Steps*):**
+  1. Set status bimbingan ke `'diterima'` lalu panggil `edit()` dan `update()`.
+  2. Set status bimbingan ke `'pending'`/`'ditolak'` lalu panggil `edit()` dan kirim `POST` pembaruan lewat `update()`.
+- **Hasil yang Diharapkan (*Expected Result*):** Status `'diterima'` ditolak dengan redirect ke `/mahasiswa/skripsi/bimbingan` dan flash error; status selain `'diterima'` dapat dibuka (`HTTP 200`) dan diperbarui dengan status `'pending'`.
+
+### `TC-MHS-BIM-SKR-014` — Menambah bimbingan skripsi setelah ACC sebelum daftar sidang mereset `skripsi_approval_status` ke `belum_diajukan`, tidak mereset jika sudah daftar atau tahap `sidang_skripsi`
+- **Kategori:** State Transition
+- **Prioritas:** P0 (Critical)
+- **Komponen Target:** `MahasiswaBimbinganSkripsiModel::create()`, `BimbinganSkripsi::store()`
+- **Prasyarat (*Preconditions*):** Tugas akhir berstatus `'bimbingan_skripsi'` dengan `skripsi_approval_status = 'disetujui'`; seluruh bimbingan sebelumnya berstatus `'diterima'`.
+- **Data Uji (*Test Data*):**
+  1. `status = 'bimbingan_skripsi'`, `skripsi_approval_status = 'disetujui'`, `skripsi_registered_at = NULL`.
+  2. `status = 'bimbingan_skripsi'`, `skripsi_approval_status = 'disetujui'`, `skripsi_registered_at = '2026-11-20 09:00:00'`.
+  3. `status = 'sidang_skripsi'`, `skripsi_approval_status = 'disetujui'`.
+- **Langkah Pengujian (*Test Steps*):**
+  1. Jalankan `BimbinganSkripsi::store()` saat `skripsi_registered_at` masih `NULL`.
+  2. Jalankan `MahasiswaBimbinganSkripsiModel::create()` saat `skripsi_registered_at` sudah terisi.
+  3. Jalankan `BimbinganSkripsi::store()` saat `tugas_akhir.status = 'sidang_skripsi'`.
+- **Hasil yang Diharapkan (*Expected Result*):**
+  - Skenario 1: `skripsi_approval_status` di-reset ke `'belum_diajukan'`, `skripsi_approval_note` & `skripsi_registered_at` menjadi `NULL`, serta flash `success` mengingatkan mahasiswa untuk meminta persetujuan ulang.
+  - Skenario 2: `skripsi_approval_status` tetap `'disetujui'` dan `skripsi_registered_at` tidak berubah.
+  - Skenario 3: Pengajuan diblokir (`redirect` dengan flash error) dan tidak terjadi reset.

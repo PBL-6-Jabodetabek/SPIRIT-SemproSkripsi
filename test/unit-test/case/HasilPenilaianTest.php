@@ -224,6 +224,50 @@ function getHasilPenilaianTestCases(): array
                 BackendTestCase::assertTrue($conn->tables['nilai_sempro'][$seed['nsSemId']]['deleted_at'] !== null);
             },
         ],
+        [
+            'id'       => 'TC-HPN-006',
+            'group'    => 'hasil-penilaian',
+            'category' => 'Positif',
+            'priority' => 'P0',
+            'target'   => 'AdminHasilPenilaianSempro::getById() & AdminHasilPenilaianSkripsi::getById()',
+            'title'    => 'Penyelarasan skala 1–5 × bobot pada HasilPenilaianSempro dan perhitungan NRP/NRB/NS/Mutu pada HasilPenilaianSkripsi',
+            'run'      => function (): void {
+                global $conn;
+                BackendTestCase::resetState();
+                $seed = seedHasilPenilaianState();
+                $now = date('Y-m-d H:i:s');
+
+                // 1) Sempro: 2 komponen masing-masing bobot 1.0 -> effectiveBobot 100.0 -> max_score = 2 * (5.0 * 100.0) = 1000.0
+                $semModel = new AdminHasilPenilaianSempro();
+                $semDetail = $semModel->getById($seed['taId']);
+                BackendTestCase::assertNotNull($semDetail);
+                BackendTestCase::assertEquals(2, count($semDetail['components'] ?? []));
+                BackendTestCase::assertEquals(1000.0, (float) ($semDetail['max_score'] ?? 0));
+
+                // 2) Skripsi: Ketua Penguji (84) + Pembimbing (90) -> NRP=84, NRB=90, NS=86, Mutu=4.0/A
+                $conn->tables['nilai_skripsi'][$seed['nsSkrId']]['skor'] = 84.0;
+                $pgPembId = '18181818-1818-4181-8181-181818181809';
+                $nsPembId = '19191919-1919-4191-8191-191919191909';
+                $conn->tables['penguji'][$pgPembId] = [
+                    'id' => $pgPembId, 'tugas_akhir_id' => $seed['taId'], 'dosen_id' => $seed['dosen2'],
+                    'kategori' => 'skripsi', 'peran' => 'Pembimbing', 'created_at' => $now, 'deleted_at' => null,
+                ];
+                $conn->tables['nilai_skripsi'][$nsPembId] = [
+                    'id' => $nsPembId, 'penguji_id' => $pgPembId, 'komponen_penilaian_id' => $seed['cSkrId'],
+                    'skor' => 90.0, 'catatan' => 'Pembimbing ACC', 'created_at' => $now, 'updated_at' => $now, 'deleted_at' => null,
+                ];
+
+                $skrModel = new AdminHasilPenilaianSkripsi();
+                $skrDetail = $skrModel->getById($seed['taId']);
+                BackendTestCase::assertNotNull($skrDetail);
+                BackendTestCase::assertEquals(84.0, (float) ($skrDetail['nrp'] ?? 0));
+                BackendTestCase::assertEquals(90.0, (float) ($skrDetail['nrb'] ?? 0));
+                BackendTestCase::assertEquals(86.0, (float) ($skrDetail['ns'] ?? 0));
+                BackendTestCase::assertEquals(4.0, (float) ($skrDetail['angka_mutu'] ?? 0));
+                BackendTestCase::assertEquals('A', (string) ($skrDetail['huruf_mutu'] ?? ''));
+                BackendTestCase::assertEquals(100.0, (float) ($skrDetail['max_score'] ?? 0));
+            },
+        ],
     ];
 }
 

@@ -8,7 +8,7 @@ Dokumen ini mendefinisikan skenario pengujian fungsional, validasi batas skor, R
 
 | Total Test Case | Positif | Negatif | RBAC | Keamanan | Prioritas P0 |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| **5** | 2 | 1 | 1 | 1 | 5 |
+| **6** | 3 | 1 | 1 | 1 | 6 |
 
 ---
 
@@ -54,20 +54,24 @@ Dokumen ini mendefinisikan skenario pengujian fungsional, validasi batas skor, R
 
 ---
 
-### `TC-HPN-004` — Validasi skor kosong/di luar batas `max_nilai` dan pembaruan skor valid pada `store()`/`update()`
+### `TC-HPN-004` — Validasi skor kosong, skala `1–5` (Sempro), rentang `[min_nilai, max_nilai]` (Skripsi), dan pembaruan skor valid pada `store()`/`update()`
 - **Kategori:** Negatif
 - **Prioritas:** P0 (Critical)
-- **Komponen Target:** `models/AdminHasilPenilaianSempro.php`, `controllers/admin/HasilPenilaianSempro.php` (`store()`, `update()`)
+- **Komponen Target:** `models/AdminHasilPenilaianSempro.php`, `models/AdminHasilPenilaianSkripsi.php`, `controllers/admin/HasilPenilaianSempro.php`, `controllers/admin/HasilPenilaianSkripsi.php` (`store()`, `update()`)
 - **Data Uji (*Test Data*):**
   - Skor kosong: `scores = []`
-  - Skor melebihi `max_nilai = 5`: `scores[$pgSemId][$cSemId] = '99'`
-  - Skor valid: `scores[$pgSemId][$cSemId] = '4'`, `notes[$pgSemId] = 'Diperbarui'`
+  - Sempro skor di luar skala `1–5`: `scores[$pgSemId][$cSemId] = '99'`
+  - Sempro skor valid: `scores[$pgSemId][$cSemId] = '4'`, `notes[$pgSemId] = 'Diperbarui'`
+  - Skripsi skor di bawah `min_nilai` (`41`): `scores[$pgSkrId][$cSkrId] = '30'`
+  - Skripsi skor valid: `scores[$pgSkrId][$cSkrId] = '88'`, `notes[$pgSkrId] = 'Skripsi diperbarui'`
 - **Langkah Pengujian (*Test Steps*):**
-  1. Panggil `store()` dengan `scores` kosong.
-  2. Panggil `update($taId)` dengan skor `'99'`.
-  3. Panggil `update($taId)` dengan skor `'4'`.
+  1. Panggil `HasilPenilaianSempro::store()` dengan `scores` kosong.
+  2. Panggil `HasilPenilaianSempro::update($taId)` dengan skor `'99'` lalu skor `'4'`.
+  3. Panggil `HasilPenilaianSkripsi::update($taId)` dengan skor `'30'` lalu skor `'88'`.
 - **Hasil yang Diharapkan (*Expected Result*):**
-  - Skor kosong gagal dengan flash error memuat `'Minimal satu nilai'`; skor `'99'` gagal dengan flash error memuat `'harus di antara 0'`; skor `'4'` redirect ke `/admin/sempro/hasil/{taId}` dengan flash `success` memuat `'berhasil diperbarui'`.
+  - Skor kosong gagal dengan flash error memuat `'Minimal satu nilai'`.
+  - Sempro `'99'` gagal dengan flash error memuat `'skala 1 hingga 5'`; `'4'` redirect ke `/admin/sempro/hasil/{taId}` dengan flash `success`.
+  - Skripsi `'30'` gagal dengan flash error memuat `'harus di antara 41 dan 100'`; `'88'` redirect ke `/admin/skripsi/hasil/{taId}` dengan flash `success`.
 
 ---
 
@@ -81,3 +85,19 @@ Dokumen ini mendefinisikan skenario pengujian fungsional, validasi batas skor, R
 - **Hasil yang Diharapkan (*Expected Result*):**
   - Saat status `'lulus'`, `delete()` ditolak dengan flash error memuat `'Tidak ada nilai'` dan `nilai_skripsi.deleted_at` tetap `null`.
   - Saat status `'revisi_skripsi'`, kedua `delete()` berhasil melakukan soft-delete (`deleted_at !== null`) dengan flash `success` memuat `'berhasil dihapus'`.
+
+---
+
+### `TC-HPN-006` — Penyelarasan skala `1–5 × bobot` pada `AdminHasilPenilaianSempro` dan perhitungan `NRP/NRB/NS/Mutu` pada `AdminHasilPenilaianSkripsi`
+- **Kategori:** Positif
+- **Prioritas:** P0 (Critical)
+- **Komponen Target:** `models/AdminHasilPenilaianSempro.php#getById`, `models/AdminHasilPenilaianSkripsi.php#getById`
+- **Prasyarat (*Preconditions*):**
+  - Rubrik Sempro memiliki 2 komponen aktif masing-masing berbobot `1.0` (`effectiveBobot = 100.0`).
+  - Penilaian Skripsi memiliki `Ketua Penguji` (skor `84.0`) dan `Pembimbing` (skor `90.0`).
+- **Langkah Pengujian (*Test Steps*):**
+  1. Panggil `(new AdminHasilPenilaianSempro())->getById($taId)` dan periksa `max_score`.
+  2. Tambahkan penilai `Pembimbing` dengan skor `90.0` alongside `Ketua Penguji` `84.0`, lalu panggil `(new AdminHasilPenilaianSkripsi())->getById($taId)`.
+- **Hasil yang Diharapkan (*Expected Result*):**
+  - Sempro: `max_score === 1000.0` (`2 × 5.0 × 100.0`).
+  - Skripsi: `nrp === 84.0`, `nrb === 90.0`, `ns === 86.0` (`(90 + 2 × 84) / 3`), `angka_mutu === 4.0`, `huruf_mutu === 'A'`, dan `max_score === 100.0`.

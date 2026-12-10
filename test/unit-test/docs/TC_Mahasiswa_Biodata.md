@@ -29,6 +29,7 @@
 | `TC-MHS-BIO-012` | Gagal memperbarui password mahasiswa jika password < 6 karakter atau konfirmasi tidak cocok | Negatif | P1 (High) | `POST /profile/update` (`Profile::update()`) |
 | `TC-MHS-BIO-013` | Pengujian celah validasi `password_confirmation` kosong saat `password` baru diisi | Boundary | P1 (High) | `Profile::update()` (baris 123) |
 | `TC-MHS-BIO-014` | Proteksi kepemilikan biodata (Anti-IDOR) dan imutabilitas `prodi_id` oleh mahasiswa | RBAC | P0 (Critical) | `Profile::update()`, `ProfileModel::updateProfile()` |
+| `TC-MHS-BIO-015` | Menghapus presigned URL S3 ephemeral (`url` / `X-Amz-Signature`) sebelum menyimpan `mahasiswa.sertifikat` | Keamanan | P0 (Critical) | `Profile::update()`, `ProfileModel::updateProfile()` |
 
 ---
 
@@ -234,3 +235,17 @@
 - **Hasil yang Diharapkan (*Expected Result*):**
   - `Profile::update()` selalu mengambil `$userId = Auth::user()['id']` dari session (mengabaikan argumen `$id`).
   - Data Mahasiswa B tidak berubah, dan `prodi_id` Mahasiswa A tetap tidak berubah karena hanya Admin yang berhak mengubah program studi.
+
+### `TC-MHS-BIO-015` — Menghapus presigned URL S3 ephemeral (`url` / `X-Amz-Signature`) sebelum menyimpan `mahasiswa.sertifikat`
+- **Kategori:** Keamanan
+- **Prioritas:** P0 (Critical)
+- **Source Role:** `[qa, backend]`
+- **Trace:** `SEC-MED-011`
+- **Prasyarat (*Preconditions*):** Login sebagai `mahasiswa`; data `mahasiswa.sertifikat` memuat metadata sertifikat beserta key sementara `'url'` yang mengandung query `X-Amz-Signature`.
+- **Data Uji (*Test Data*):**
+  - Payload sertifikat dengan `'key'`, `'name'`, `'size'`, `'mime'`, `'status'`, `'uploaded_at'`, dan `'url' => 'https://s3.example.test/...?X-Amz-Signature=...'`.
+- **Langkah Pengujian (*Test Steps*):**
+  1. Panggil `ProfileModel::updateProfile()` dengan array `sertifikat` yang memuat key `'url'`.
+  2. Isi `mahasiswa.sertifikat` dengan item yang memuat `'url'` lalu jalankan `Profile::update()`.
+- **Hasil yang Diharapkan (*Expected Result*):**
+  - Kedua jalur menghapus key `'url'` dan parameter `X-Amz-Signature` sebelum menyandi JSON ke kolom `mahasiswa.sertifikat`, sambil tetap mempertahankan metadata kanonis (`key`, `name`, `status`, dll.).

@@ -499,6 +499,88 @@ function getMahasiswaBiodataTestCases(): array
                 BackendTestCase::assertEquals('11111111-1111-4111-8111-111111111101', $mhs1['prodi_id'], 'prodi_id mahasiswa tidak boleh berubah melalui form profil');
             },
         ],
+        [
+            'id'       => 'TC-MHS-BIO-015',
+            'group'    => 'mahasiswa-biodata',
+            'category' => 'Keamanan',
+            'priority' => 'P0',
+            'title'    => 'Menghapus presigned URL S3 ephemeral (url / X-Amz-Signature) sebelum menyimpan mahasiswa.sertifikat',
+            'target'   => 'Profile::update(), ProfileModel::updateProfile()',
+            'run'      => function (): void {
+                global $conn;
+                BackendTestCase::resetState();
+                $user = BackendTestCase::loginAs('mahasiswa');
+                $mhsId = '55555555-5555-4555-8555-555555555501';
+
+                // 1) Model langsung: updateProfile() harus membuang key ephemeral 'url' dari payload sertifikat
+                $model = new ProfileModel();
+                $ok = $model->updateProfile($user['id'], [
+                    'email'        => 'mahasiswa@spirit.ac.id',
+                    'password'     => '',
+                    'nama_lengkap' => 'Ahmad Fauzi',
+                    'alamat'       => 'Jl. Margonda Raya No. 100, Depok',
+                    'no_telp'      => '081234567890',
+                    'nama_ortu'    => 'Sulaiman',
+                    'no_telp_ortu' => '081298765432',
+                    'sertifikat'   => [
+                        [
+                            'key'         => 'mahasiswa/sertifikat/clean.pdf',
+                            'name'        => 'clean.pdf',
+                            'size'        => 20480,
+                            'mime'        => 'application/pdf',
+                            'status'      => 'pending',
+                            'uploaded_at' => '2026-12-10 09:00:00',
+                            'url'         => 'https://s3.example.test/bucket/mahasiswa/sertifikat/clean.pdf?X-Amz-Signature=secret123',
+                        ],
+                    ],
+                ]);
+                BackendTestCase::assertTrue($ok);
+
+                $rawModelJson = (string) ($conn->tables['mahasiswa'][$mhsId]['sertifikat'] ?? '');
+                BackendTestCase::assertFalse(str_contains($rawModelJson, 'X-Amz-Signature'), 'Presigned query signature tidak boleh tersimpan di DB');
+                $decodedModel = json_decode($rawModelJson, true) ?: [];
+                BackendTestCase::assertEquals(1, count($decodedModel));
+                BackendTestCase::assertEquals('mahasiswa/sertifikat/clean.pdf', $decodedModel[0]['key'] ?? null);
+                BackendTestCase::assertEquals('clean.pdf', $decodedModel[0]['name'] ?? null);
+                BackendTestCase::assertFalse(array_key_exists('url', $decodedModel[0]), 'Key ephemeral url harus dihapus oleh ProfileModel::updateProfile()');
+
+                // 2) Controller Profile::update(): pertahankan sertifikat eksisting tanpa menyimpan url presigned
+                $conn->tables['mahasiswa'][$mhsId]['sertifikat'] = json_encode([
+                    [
+                        'key'         => 'mahasiswa/sertifikat/existing.pdf',
+                        'name'        => 'existing.pdf',
+                        'size'        => 12345,
+                        'mime'        => 'application/pdf',
+                        'status'      => 'valid',
+                        'uploaded_at' => '2026-12-09 08:00:00',
+                        'url'         => 'https://s3.example.test/bucket/existing.pdf?X-Amz-Signature=ephemeral999',
+                    ],
+                ]);
+
+                $_POST = [
+                    'from_page'    => 'edit',
+                    'email'        => 'mahasiswa@spirit.ac.id',
+                    'nama_lengkap' => 'Ahmad Fauzi',
+                    'nama_ortu'    => 'Sulaiman',
+                    'no_telp_ortu' => '081298765432',
+                ];
+
+                $res = TestRuntime::run(function () {
+                    (new Profile())->update();
+                });
+
+                BackendTestCase::assertEquals('/profil', $res->redirectUrl);
+                BackendTestCase::assertEquals('Profil berhasil diperbarui.', Auth::pullFlash('success'));
+
+                $rawCtrlJson = (string) ($conn->tables['mahasiswa'][$mhsId]['sertifikat'] ?? '');
+                BackendTestCase::assertFalse(str_contains($rawCtrlJson, 'X-Amz-Signature'), 'Controller Profile::update() tidak boleh meneruskan signature S3 ke DB');
+                $decodedCtrl = json_decode($rawCtrlJson, true) ?: [];
+                BackendTestCase::assertEquals(1, count($decodedCtrl));
+                BackendTestCase::assertEquals('mahasiswa/sertifikat/existing.pdf', $decodedCtrl[0]['key'] ?? null);
+                BackendTestCase::assertEquals('valid', $decodedCtrl[0]['status'] ?? null);
+                BackendTestCase::assertFalse(array_key_exists('url', $decodedCtrl[0]), 'Key ephemeral url tidak boleh tersimpan lewat Profile::update()');
+            },
+        ],
     ];
 }
 
