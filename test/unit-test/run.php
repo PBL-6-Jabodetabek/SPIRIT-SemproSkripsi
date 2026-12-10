@@ -48,6 +48,7 @@ require_once __DIR__ . '/case/LogTugasAkhirTest.php';
 require_once __DIR__ . '/case/AdminVerifikasiBerkasTest.php';
 require_once __DIR__ . '/case/DosenMahasiswaBimbinganTest.php';
 require_once __DIR__ . '/case/HasilPenilaianTest.php';
+require_once __DIR__ . '/case/SuratKeputusanTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),
@@ -94,7 +95,8 @@ $allCases = array_merge(
     getLogTugasAkhirTestCases(),
     getAdminVerifikasiBerkasTestCases(),
     getDosenMahasiswaBimbinganTestCases(),
-    getHasilPenilaianTestCases()
+    getHasilPenilaianTestCases(),
+    getSuratKeputusanTestCases()
 );
 
 // Guard anti-duplikasi ID test case di seluruh suite
@@ -196,6 +198,9 @@ $groupAliases = [
     'dosen-mahasiswa-bimbingan'     => 'dosen-mahasiswa-bimbingan',
     'mahasiswa-bimbingan'           => 'dosen-mahasiswa-bimbingan',
     'hasil-penilaian'               => 'hasil-penilaian',
+    'surat-keputusan'               => 'surat-keputusan',
+    'sk-skripsi'                    => 'surat-keputusan',
+    'sk'                            => 'surat-keputusan',
 ];
 
 $groupLabels = [
@@ -246,6 +251,7 @@ $groupLabels = [
     'admin-verifikasi-berkas'       => '45. Admin Verifikasi Berkas (Certificate Verification CRUD)',
     'dosen-mahasiswa-bimbingan'     => '46. Dosen Mahasiswa Bimbingan (Advisor Cohort Overview)',
     'hasil-penilaian'               => '47. Hasil Penilaian Sempro & Skripsi (Recap & Validation)',
+    'surat-keputusan'               => '48. Surat Keputusan (SK) Sidang Skripsi PDF & Numbering',
 ];
 
 // Peta fallback file aplikasi per grup untuk diagnostik kegagalan apabila 'target' tidak memuat nama kelas/file eksplisit
@@ -297,6 +303,7 @@ $groupDefaultFiles = [
     'admin-verifikasi-berkas'       => ['controllers/admin/VerifikasiBerkas.php', 'models/AdminVerifikasiBerkasModel.php'],
     'dosen-mahasiswa-bimbingan'     => ['controllers/dosen/MahasiswaBimbingan.php', 'models/DosenMahasiswaBimbinganModel.php'],
     'hasil-penilaian'               => ['controllers/admin/HasilPenilaianSempro.php', 'controllers/admin/HasilPenilaianSkripsi.php', 'models/AdminHasilPenilaianSempro.php', 'models/AdminHasilPenilaianSkripsi.php', 'models/DosenHasilPenilaianSempro.php', 'models/DosenHasilPenilaianSkripsi.php'],
+    'surat-keputusan'               => ['models/SuratKeputusanModel.php', 'core/SkPdfGenerator.php', 'controllers/mahasiswa/HasilSkripsi.php', 'controllers/dosen/PenilaianSkripsi.php', 'controllers/admin/HasilPenilaianSkripsi.php'],
 ];
 
 $args           = array_slice($_SERVER['argv'] ?? [], 1);

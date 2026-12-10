@@ -2,7 +2,9 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../core/SkPdfGenerator.php';
 require_once __DIR__ . '/../../models/DosenPenilaianSkripsiModel.php';
+require_once __DIR__ . '/../../models/SuratKeputusanModel.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -160,5 +162,46 @@ class HasilSkripsi
 
         header('Location: ' . BASE_URL . '/mahasiswa/skripsi/hasil');
         exit;
+    }
+
+    /**
+     * Mengunduh / menampilkan PDF Surat Keputusan (SK) Sidang Skripsi milik mahasiswa login.
+     * GET /mahasiswa/skripsi/hasil/sk
+     */
+    public function downloadSk(): void
+    {
+        $user = Auth::user();
+        $mahasiswaId = $this->model->mahasiswaIdForUser((string) ($user['id'] ?? ''));
+        if ($mahasiswaId === null) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            return;
+        }
+
+        $taInfo = $this->model->getLatestTugasAkhirStatus($mahasiswaId);
+        $taId = (string) ($taInfo['id'] ?? '');
+        if ($taId === '' || !Uuid::isValid($taId)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $skModel = new SuratKeputusanModel();
+        if (!$skModel->canMahasiswaAccessSk($taId, $mahasiswaId)) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            return;
+        }
+
+        $jadwalId = trim((string) ($_GET['jadwal_id'] ?? ''));
+        $skData = $skModel->getSkDataForTask($taId, $jadwalId !== '' ? $jadwalId : null);
+        if ($skData === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
+        SkPdfGenerator::streamSkPdf($skData, $forceDownload);
     }
 }

@@ -52,15 +52,12 @@ foreach ($members as $mCheck) {
                 <span>Kembali ke Input Penilaian</span>
             </a>
             <div class="flex flex-wrap items-center gap-2">
-                <span class="rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                    Draf Akumulasi 4 Penilai
-                </span>
                 <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
                     <?= $escape($examinerRoleLabel ?? 'Penilai') ?>
                 </span>
                 <?php if ($isClosed): ?>
                     <span class="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">
-                        Hasil Resmi Ditetapkan · Berita Acara Terbit (SK Coming Soon)
+                        Hasil Resmi Ditetapkan · Berita Acara &amp; SK Terbit
                     </span>
                 <?php elseif ($draftSentToAny && !$allDraftEligibleConfirmed): ?>
                     <span class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">
@@ -121,36 +118,48 @@ foreach ($members as $mCheck) {
                     <h2 class="text-lg font-bold text-slate-800"><?= $escape($member['name'] ?? '-') ?></h2>
                     <p class="text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?> · <?= $escape($member['prodi'] ?? '-') ?></p>
                 </div>
-                <div class="flex flex-wrap items-center gap-3">
-                    <div class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-right">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nilai Sidang (NS = (NRB + 2&times;NRP) / 3)</p>
-                        <p class="text-xl font-extrabold tabular-nums <?= $meetsMin ? 'text-emerald-700' : 'text-red-700' ?>">
-                            <?= $escape($formatNumber($nsVal)) ?> / 100
-                            <span class="text-xs font-semibold text-slate-600">· Mutu: <?= $escape($hurufMutu) ?> (<?= $escape($formatNumber($angkaMutu)) ?>)</span>
+                <div class="flex flex-wrap items-center justify-end gap-3">
+                    <div class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-right">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nilai Sidang</p>
+                        <p class="mt-0.5 text-xl font-extrabold tabular-nums <?= $meetsMin ? 'text-emerald-700' : 'text-red-700' ?>">
+                            <?= $escape($formatNumber($nsVal)) ?><span class="text-sm font-semibold text-slate-400"> / 100</span>
                         </p>
-                        <p class="text-xs text-slate-500">NRP: <?= $escape($formatNumber($nrpVal)) ?> · NRB: <?= $escape($formatNumber($nrbVal)) ?></p>
+                        <p class="mt-0.5 text-xs text-slate-500">Mutu: <strong class="text-slate-700"><?= $escape($hurufMutu) ?> (<?= $escape($formatNumber($angkaMutu)) ?>)</strong> · NRP: <?= $escape($formatNumber($nrpVal)) ?> · NRB: <?= $escape($formatNumber($nrbVal)) ?></p>
                     </div>
-                    <?php if (!$meetsMin): ?>
-                        <span class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-800">
-                            Di Bawah Minimum (&lt; <?= $escape($formatNumber($minimumScore)) ?>) · Tidak Lulus
-                        </span>
-                    <?php elseif ($studentConfirmed && $confirmAction === 'tolak'): ?>
-                        <span class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-800">
-                            Mahasiswa Menolak Draf · Ditetapkan Tidak Lulus
-                        </span>
-                    <?php elseif ($studentConfirmed && $confirmAction === 'terima'): ?>
-                        <span class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
-                            Mahasiswa Menerima (<?= $escape($keputusanFinal !== '' ? $keputusanFinal : 'Lulus') ?>)
-                        </span>
-                    <?php elseif ($draftSent): ?>
-                        <span class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
-                            Draf Terkirim (<?= $escape($keputusanFinal) ?>) · Menunggu Mahasiswa
-                        </span>
-                    <?php else: ?>
-                        <span class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-800">
-                            Memenuhi Minimum (&ge; <?= $escape($formatNumber($minimumScore)) ?>)
-                        </span>
-                    <?php endif; ?>
+                    <div class="flex flex-col items-end gap-2">
+                        <?php if (!$meetsMin): ?>
+                            <span class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-800">
+                                Di Bawah Minimum (&lt; <?= $escape($formatNumber($minimumScore)) ?>) · Tidak Lulus
+                            </span>
+                        <?php elseif ($studentConfirmed && $confirmAction === 'tolak'): ?>
+                            <span class="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-800">
+                                Mahasiswa Menolak Draf · Ditetapkan Tidak Lulus
+                            </span>
+                        <?php elseif ($studentConfirmed && $confirmAction === 'terima'): ?>
+                            <span class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
+                                <?= $escape($keputusanFinal !== '' ? $keputusanFinal : 'Lulus') ?> · Dikonfirmasi Mahasiswa
+                            </span>
+                        <?php elseif ($draftSent): ?>
+                            <span class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
+                                Draf Terkirim (<?= $escape($keputusanFinal) ?>) · Menunggu Mahasiswa
+                            </span>
+                        <?php else: ?>
+                            <span class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-800">
+                                Memenuhi Minimum (&ge; <?= $escape($formatNumber($minimumScore)) ?>)
+                            </span>
+                        <?php endif; ?>
+                        <?php if ($isClosed && $memberTaId !== ''): ?>
+                            <a href="<?= $escape($baseActionUrl . '/sk/' . rawurlencode($memberTaId) . '?download=1') ?>"
+                               class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light">
+                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                <span>Unduh SK</span>
+                            </a>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
 
@@ -244,7 +253,7 @@ foreach ($members as $mCheck) {
         <?php if ($isClosed): ?>
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
                 <p class="font-bold">Hasil Sidang Skripsi Telah Resmi Ditetapkan</p>
-                <p class="mt-1 text-xs">Berita Acara telah dikirimkan secara otomatis ke mahasiswa. Surat Keputusan (SK) saat ini berstatus <strong>Coming Soon</strong>.</p>
+                <p class="mt-1 text-xs">Berita Acara dan Surat Keputusan (SK) telah diterbitkan secara otomatis. Seluruh dosen panel dapat mengunduh PDF SK pada masing-masing kartu mahasiswa di atas.</p>
             </div>
         <?php elseif ($isChair): ?>
             <?php if ($hasPassingMember && !$draftSentToAny): ?>
@@ -299,8 +308,8 @@ foreach ($members as $mCheck) {
                         </h2>
                         <p class="mt-1 text-xs text-slate-500">
                             <?= $hasPassingMember
-                                ? 'Mahasiswa telah mengonfirmasi draf hasil sidang. Klik tombol di bawah ini untuk menetapkan hasil akhir dan mengirimkan Berita Acara secara otomatis ke mahasiswa (Surat Keputusan segera hadir).'
-                                : 'Total nilai akumulasi berada di bawah batas minimum kelulusan. Ketua Penguji dapat langsung menetapkan hasil Tidak Lulus dan mengirimkan Berita Acara secara otomatis ke mahasiswa.' ?>
+                                ? 'Mahasiswa telah mengonfirmasi draf hasil sidang. Klik tombol di bawah ini untuk menetapkan hasil akhir serta menerbitkan Berita Acara dan Surat Keputusan (SK) secara otomatis ke mahasiswa.'
+                                : 'Total nilai akumulasi berada di bawah batas minimum kelulusan. Ketua Penguji dapat langsung menetapkan hasil Tidak Lulus serta menerbitkan Berita Acara dan Surat Keputusan (SK) secara otomatis.' ?>
                         </p>
                     </div>
                     <div class="flex justify-end">
