@@ -12,6 +12,9 @@ class AdminHasilPenilaianSkripsi
     private PDO $db;
     private DosenPenilaianSkripsiModel $calcHelper;
 
+    /**
+     * Menginisialisasi koneksi database PDO dan helper perhitungan penilaian skripsi.
+     */
     public function __construct()
     {
         global $conn;
@@ -19,6 +22,12 @@ class AdminHasilPenilaianSkripsi
         $this->calcHelper = new DosenPenilaianSkripsiModel();
     }
 
+    /**
+     * Mengambil daftar hasil penilaian sidang skripsi dengan dukungan pencarian dan filter status hasil.
+     *
+     * @param array $filters Filter opsional berisi kunci `q` (kata kunci pencarian) dan `status` (`Lulus`, `Tidak Lulus`, `Belum Dinilai`).
+     * @return array Daftar data ringkasan hasil penilaian sidang skripsi yang telah diformat.
+     */
     public function getList(array $filters = []): array
     {
         $search = trim((string) ($filters['q'] ?? ''));
@@ -121,6 +130,11 @@ class AdminHasilPenilaianSkripsi
         return $items;
     }
 
+    /**
+     * Mengambil daftar tugas akhir yang sudah memiliki penguji skripsi tetapi belum memiliki nilai skripsi.
+     *
+     * @return array Daftar opsi tugas akhir yang dapat dibuatkan penilaian sidang skripsi baru.
+     */
     public function getCreatableOptions(): array
     {
         $sql = "
@@ -146,6 +160,12 @@ class AdminHasilPenilaianSkripsi
         return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
+    /**
+     * Mengambil detail lengkap hasil penilaian sidang skripsi berdasarkan ID tugas akhir, termasuk agregasi nilai panel (NRP, NRB, NS, dan mutu).
+     *
+     * @param string $taId ID UUID tugas akhir.
+     * @return array|null Detail tugas akhir beserta komponen penilaian, daftar penguji, skor, dan agregasi mutu, atau null jika tidak ditemukan.
+     */
     public function getById(string $taId): ?array
     {
         if (!Uuid::isValid($taId)) {
@@ -227,6 +247,16 @@ class AdminHasilPenilaianSkripsi
         return $detail;
     }
 
+    /**
+     * Menyimpan skor dan catatan penilaian sidang skripsi dari para penguji, menghitung ulang agregasi panel, serta memperbarui status dan snapshot jadwal.
+     *
+     * @param string $taId ID UUID tugas akhir.
+     * @param array $scoresInput Peta skor per penguji dan komponen penilaian (`[penguji_id => [komponen_id => skor]]`).
+     * @param array $notesInput Peta catatan per penguji (`[penguji_id => catatan]`).
+     * @param string $keputusan Keputusan status opsional (`revisi_skripsi`, `lulus`, atau `tidak_lulus`).
+     * @param string|null $actorUserId ID UUID user admin yang melakukan perubahan untuk pencatatan log dan notifikasi.
+     * @return void
+     */
     public function save(string $taId, array $scoresInput, array $notesInput, string $keputusan = '', ?string $actorUserId = null): void
     {
         $detail = $this->getById($taId);
@@ -392,6 +422,13 @@ class AdminHasilPenilaianSkripsi
         }
     }
 
+    /**
+     * Menghapus seluruh nilai sidang skripsi suatu tugas akhir secara lunak (soft delete) dan mereset hasil pada jadwal skripsi.
+     *
+     * @param string $taId ID UUID tugas akhir.
+     * @param string|null $actorUserId ID UUID user admin yang melakukan penghapusan (opsional).
+     * @return bool True jika ada data nilai yang dihapus, false jika ID tidak valid, status final, atau tidak ada nilai yang dihapus.
+     */
     public function delete(string $taId, ?string $actorUserId = null): bool
     {
         if (!Uuid::isValid($taId)) {

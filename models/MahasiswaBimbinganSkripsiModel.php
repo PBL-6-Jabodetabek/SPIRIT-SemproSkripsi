@@ -9,6 +9,9 @@ class MahasiswaBimbinganSkripsiModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model bimbingan skripsi mahasiswa.
+     */
     public function __construct()
     {
         global $conn;

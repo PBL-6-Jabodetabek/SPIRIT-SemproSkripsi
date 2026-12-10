@@ -25,12 +25,21 @@ class DosenPenilaianSkripsiModel
 
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model penilaian sidang skripsi dosen.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID dosen berdasarkan ID akun pengguna yang aktif.
+     *
+     * @param string $userId ID pengguna (UUID).
+     * @return string|null ID dosen jika ditemukan dan valid, atau null jika tidak ditemukan.
+     */
     public function dosenIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) {
@@ -44,6 +53,12 @@ class DosenPenilaianSkripsiModel
         return $id ? (string) $id : null;
     }
 
+    /**
+     * Mengambil ID mahasiswa berdasarkan ID akun pengguna yang aktif.
+     *
+     * @param string $userId ID pengguna (UUID).
+     * @return string|null ID mahasiswa jika ditemukan dan valid, atau null jika tidak ditemukan.
+     */
     public function mahasiswaIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) {
@@ -57,6 +72,12 @@ class DosenPenilaianSkripsiModel
         return $id ? (string) $id : null;
     }
 
+    /**
+     * Mengambil data status tugas akhir terbaru milik mahasiswa.
+     *
+     * @param string $mahasiswaId ID mahasiswa (UUID).
+     * @return array|null Data ringkas tugas akhir (id, judul, status) jika ada, atau null jika tidak ditemukan.
+     */
     public function getLatestTugasAkhirStatus(string $mahasiswaId): ?array
     {
         if (!Uuid::isValid($mahasiswaId)) {
@@ -2215,6 +2236,13 @@ class DosenPenilaianSkripsiModel
         return $row ?: null;
     }
 
+    /**
+     * Mengambil daftar dosen penguji sidang skripsi (selain pembimbing) untuk suatu tugas akhir,
+     * diurutkan dengan Ketua Penguji terlebih dahulu.
+     *
+     * @param string $tugasAkhirId ID tugas akhir.
+     * @return array Daftar data penguji beserta informasi nama dan gelar dosen.
+     */
     public function fetchExaminers(string $tugasAkhirId): array
     {
         $stmt = $this->db->prepare("
@@ -2319,6 +2347,12 @@ class DosenPenilaianSkripsiModel
         return $panel;
     }
 
+    /**
+     * Menghitung nilai maksimum ternormalisasi dari total bobot seluruh komponen rubrik penilaian.
+     *
+     * @param array $components Daftar komponen penilaian beserta bobotnya.
+     * @return float Nilai maksimum hasil normalisasi (default 100.0 jika kosong atau nol).
+     */
     public function getNormalizedMaxScore(array $components): float
     {
         if (empty($components)) {
@@ -2499,11 +2533,24 @@ class DosenPenilaianSkripsiModel
         return ['huruf' => 'E', 'angka' => 0.0];
     }
 
+    /**
+     * Menghitung nilai total berbobot berdasarkan komponen rubrik dan skor per komponen.
+     *
+     * @param array $components Daftar komponen penilaian.
+     * @param array $scoresByCompId Peta nilai berdasarkan ID komponen penilaian.
+     * @return float Nilai total berbobot hasil perhitungan NA + NB.
+     */
     public function calculateWeightedScore(array $components, array $scoresByCompId): float
     {
         return $this->calculateNaNbTotal($components, $scoresByCompId)['total'];
     }
 
+    /**
+     * Memeriksa apakah label peran penguji merupakan peran Ketua Penguji.
+     *
+     * @param string $peran Nama peran penguji.
+     * @return bool True jika peran mengandung kata "ketua", false jika tidak.
+     */
     public function isChairRole(string $peran): bool
     {
         return str_contains(strtolower($peran), 'ketua');
@@ -2530,6 +2577,15 @@ class DosenPenilaianSkripsiModel
         throw new RuntimeException('Anda tidak terdaftar sebagai penilai (Penguji atau Dosen Pembimbing) pada sidang skripsi ini.', 403);
     }
 
+    /**
+     * Memastikan baris penguji kategori skripsi tersedia untuk dosen pada tugas akhir tertentu,
+     * memulihkan data jika sebelumnya terhapus (soft delete) atau membuat baris baru jika belum ada.
+     *
+     * @param string $targetTaId ID tugas akhir target.
+     * @param string $dosenId ID dosen penilai.
+     * @param string $peran Peran penilai yang disimpan (default 'pembimbing').
+     * @return string ID baris penguji yang ditemukan, dipulihkan, atau baru dibuat.
+     */
     public function ensurePengujiRowForDosen(string $targetTaId, string $dosenId, string $peran = 'pembimbing'): string
     {
         $findStmt = $this->db->prepare("
@@ -2633,6 +2689,15 @@ class DosenPenilaianSkripsiModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
+    /**
+     * Mengambil daftar anggota mahasiswa peserta sesi sidang skripsi (individu maupun sekelompok),
+     * disaring berdasarkan status penutupan sesi dan snapshot hasil atau tahap sidang_skripsi.
+     *
+     * @param array $schedule Data jadwal sidang skripsi.
+     * @param string $jadwalId ID jadwal sidang.
+     * @param bool $isClosed Menandakan apakah sesi penilaian sudah ditutup.
+     * @return array Daftar data mahasiswa peserta sesi beserta informasi tugas akhir dan pembimbingnya.
+     */
     public function fetchSessionMembers(array $schedule, string $jadwalId, bool $isClosed): array
     {
         $sql = "
@@ -3136,6 +3201,14 @@ class DosenPenilaianSkripsiModel
         return round($val, 2);
     }
 
+    /**
+     * Memformat nama lengkap dosen beserta gelar depan dan gelar belakang.
+     *
+     * @param string|null $nama Nama lengkap dosen.
+     * @param string|null $depan Gelar depan dosen.
+     * @param string|null $belakang Gelar belakang dosen.
+     * @return string Nama dosen terformat, atau '-' jika nama kosong.
+     */
     public function formatDosenName(?string $nama, ?string $depan, ?string $belakang): string
     {
         $nama = trim((string) $nama);

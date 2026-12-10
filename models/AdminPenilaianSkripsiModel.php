@@ -23,6 +23,9 @@ class AdminPenilaianSkripsiModel
     private PDO $db;
     private DosenPenilaianSkripsiModel $dosenModel;
 
+    /**
+     * Inisialisasi koneksi database dan model penilaian sidang skripsi dosen.
+     */
     public function __construct()
     {
         global $conn;

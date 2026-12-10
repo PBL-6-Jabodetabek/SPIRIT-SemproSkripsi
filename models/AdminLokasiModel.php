@@ -6,6 +6,9 @@ class AdminLokasiModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database pada model lokasi admin.
+     */
     public function __construct()
     {
         global $conn;

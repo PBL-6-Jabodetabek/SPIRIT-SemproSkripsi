@@ -10,12 +10,21 @@ class AdminHasilPenilaianSempro
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database PDO untuk model hasil penilaian sempro admin.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil daftar hasil penilaian seminar proposal dengan dukungan pencarian dan filter status hasil.
+     *
+     * @param array $filters Filter opsional berisi kunci `q` (kata kunci pencarian) dan `status` (`Lulus`, `Tidak Lulus`, `Belum Dinilai`).
+     * @return array Daftar data ringkasan hasil penilaian sempro yang telah diformat.
+     */
     public function getList(array $filters = []): array
     {
         $search = trim((string) ($filters['q'] ?? ''));
@@ -118,6 +127,11 @@ class AdminHasilPenilaianSempro
         return $items;
     }
 
+    /**
+     * Mengambil daftar tugas akhir yang sudah memiliki penguji sempro tetapi belum memiliki nilai sempro.
+     *
+     * @return array Daftar opsi tugas akhir yang dapat dibuatkan penilaian sempro baru.
+     */
     public function getCreatableOptions(): array
     {
         $sql = "
@@ -143,6 +157,12 @@ class AdminHasilPenilaianSempro
         return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
+    /**
+     * Mengambil detail lengkap hasil penilaian seminar proposal berdasarkan ID tugas akhir.
+     *
+     * @param string $taId ID UUID tugas akhir.
+     * @return array|null Detail tugas akhir beserta komponen penilaian, daftar penguji, skor, dan ketua penguji, atau null jika tidak ditemukan.
+     */
     public function getById(string $taId): ?array
     {
         if (!Uuid::isValid($taId)) {
@@ -236,6 +256,16 @@ class AdminHasilPenilaianSempro
         return $detail;
     }
 
+    /**
+     * Menyimpan skor dan catatan penilaian sempro dari para penguji serta memperbarui keputusan status dan snapshot jadwal.
+     *
+     * @param string $taId ID UUID tugas akhir.
+     * @param array $scoresInput Peta skor per penguji dan komponen penilaian (`[penguji_id => [komponen_id => skor]]`).
+     * @param array $notesInput Peta catatan per penguji (`[penguji_id => catatan]`).
+     * @param string $keputusan Keputusan status opsional (`revisi_proposal` atau `bimbingan_proposal`).
+     * @param string|null $actorUserId ID UUID user admin yang melakukan perubahan untuk pencatatan log dan notifikasi.
+     * @return void
+     */
     public function save(string $taId, array $scoresInput, array $notesInput, string $keputusan = '', ?string $actorUserId = null): void
     {
         $detail = $this->getById($taId);
@@ -402,6 +432,13 @@ class AdminHasilPenilaianSempro
         }
     }
 
+    /**
+     * Menghapus seluruh nilai seminar proposal suatu tugas akhir secara lunak (soft delete) dan mereset hasil pada jadwal sempro.
+     *
+     * @param string $taId ID UUID tugas akhir.
+     * @param string|null $actorUserId ID UUID user admin yang melakukan penghapusan (opsional).
+     * @return bool True jika ada data nilai yang dihapus, false jika ID tidak valid, status final, atau tidak ada nilai yang dihapus.
+     */
     public function delete(string $taId, ?string $actorUserId = null): bool
     {
         if (!Uuid::isValid($taId)) {

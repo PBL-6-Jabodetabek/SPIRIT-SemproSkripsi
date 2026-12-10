@@ -9,12 +9,21 @@ class MahasiswaTopikDosenModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model topik dosen mahasiswa.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID mahasiswa aktif berdasarkan user_id akun yang login.
+     *
+     * @param string $userId UUID pengguna pada tabel users.
+     * @return string|null UUID mahasiswa atau null jika tidak valid/tidak ditemukan.
+     */
     public function mahasiswaIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) return null;
@@ -24,6 +33,11 @@ class MahasiswaTopikDosenModel
         return $id === false ? null : (string) $id;
     }
 
+    /**
+     * Mengambil data tahun akademik yang sedang aktif.
+     *
+     * @return array|null Data tahun akademik aktif (id, tahun, semester) atau null jika tidak ada.
+     */
     public function getCurrentAcademicYear(): ?array
     {
         $stmt = $this->db->query('SELECT id, tahun, semester FROM tahun_akademik WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY tahun DESC LIMIT 1');
@@ -31,6 +45,12 @@ class MahasiswaTopikDosenModel
         return $row === false ? null : $row;
     }
 
+    /**
+     * Mengambil daftar topik dosen yang tersedia pada tahun akademik tertentu beserta jumlah kuota terpakai.
+     *
+     * @param string $academicYearId UUID tahun akademik.
+     * @return array Daftar topik dosen.
+     */
     public function getTopics(string $academicYearId): array
     {
         $stmt = $this->db->prepare('
@@ -48,6 +68,13 @@ class MahasiswaTopikDosenModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Mengambil detail lengkap satu topik dosen pada tahun akademik aktif.
+     *
+     * @param string $topicId UUID topik dosen.
+     * @param string $academicYearId UUID tahun akademik.
+     * @return array|null Detail topik dosen beserta informasi dosen dan kuota terisi, atau null jika tidak ditemukan.
+     */
     public function getTopicDetail(string $topicId, string $academicYearId): ?array
     {
         if (!Uuid::isValid($topicId) || !Uuid::isValid($academicYearId)) return null;
@@ -57,6 +84,12 @@ class MahasiswaTopikDosenModel
         return $row === false ? null : $row;
     }
 
+    /**
+     * Memeriksa apakah mahasiswa sudah pernah mengajukan judul tugas akhir aktif.
+     *
+     * @param string $mahasiswaId UUID mahasiswa.
+     * @return bool True jika sudah memiliki pengajuan tugas akhir, false selainnya.
+     */
     public function hasSubmitted(string $mahasiswaId): bool
     {
         $stmt = $this->db->prepare('SELECT 1 FROM tugas_akhir WHERE mahasiswa_id = ? AND deleted_at IS NULL LIMIT 1');

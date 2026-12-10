@@ -10,12 +10,21 @@ class DosenPengajuanJudulModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model pengajuan judul dosen.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID dosen berdasarkan ID akun pengguna yang valid dan aktif.
+     *
+     * @param string $userId UUID akun pengguna.
+     * @return string|null UUID dosen jika ditemukan, atau null jika tidak valid atau tidak ada.
+     */
     public function dosenIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) return null;
@@ -25,6 +34,12 @@ class DosenPengajuanJudulModel
         return $id === false ? null : (string) $id;
     }
 
+    /**
+     * Mengambil daftar pengajuan judul yang sudah diterima oleh dosen atau sedang berada pada giliran tinjauan dosen.
+     *
+     * @param string $dosenId UUID dosen.
+     * @return array Daftar pengajuan judul unik per kelompok atau individu beserta anggota kelompoknya.
+     */
     public function getAvailableForDosen(string $dosenId): array
     {
         $sql = '
@@ -99,6 +114,14 @@ class DosenPengajuanJudulModel
         return $uniqueRequests;
     }
 
+    /**
+     * Mengambil detail satu pengajuan judul beserta daftar calon pembimbing dan anggota kelompoknya untuk dosen.
+     *
+     * @param string $taskId UUID tugas akhir.
+     * @param string $dosenId UUID dosen.
+     * @param bool $onlyPending Jika true hanya mengambil pengajuan yang masih berstatus pending pada giliran dosen.
+     * @return array|null Data detail pengajuan judul jika ditemukan dan dapat diakses, atau null jika tidak.
+     */
     public function getDetailForDosen(string $taskId, string $dosenId, bool $onlyPending = true): ?array
     {
         if (!Uuid::isValid($taskId)) return null;
@@ -214,11 +237,27 @@ class DosenPengajuanJudulModel
               )';
     }
 
+    /**
+     * Menerima pengajuan judul mahasiswa (beserta seluruh anggota kelompoknya jika berkelompok) sebagai dosen pembimbing.
+     *
+     * @param string $taskId UUID tugas akhir.
+     * @param string $dosenId UUID dosen pembimbing.
+     * @param string $userId UUID akun pengguna dosen yang melakukan tindakan.
+     * @return bool True jika pengajuan berhasil diterima, false jika gagal atau tidak memenuhi syarat.
+     */
     public function accept(string $taskId, string $dosenId, string $userId): bool
     {
         return $this->decide($taskId, $dosenId, $userId, true);
     }
 
+    /**
+     * Menolak pengajuan judul mahasiswa (beserta seluruh anggota kelompoknya jika berkelompok) sebagai calon dosen pembimbing.
+     *
+     * @param string $taskId UUID tugas akhir.
+     * @param string $dosenId UUID dosen pembimbing.
+     * @param string $userId UUID akun pengguna dosen yang melakukan tindakan.
+     * @return bool True jika pengajuan berhasil ditolak, false jika gagal atau tidak memenuhi syarat.
+     */
     public function reject(string $taskId, string $dosenId, string $userId): bool
     {
         return $this->decide($taskId, $dosenId, $userId, false);

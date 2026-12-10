@@ -11,12 +11,21 @@ class MahasiswaRevisiSemproModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model revisi seminar proposal mahasiswa.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID mahasiswa aktif berdasarkan user_id akun yang login.
+     *
+     * @param string $userId UUID pengguna pada tabel users.
+     * @return string|null UUID mahasiswa atau null jika tidak valid/tidak ditemukan.
+     */
     public function mahasiswaIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) {

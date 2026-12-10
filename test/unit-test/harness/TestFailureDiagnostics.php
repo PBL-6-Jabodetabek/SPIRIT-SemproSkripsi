@@ -146,7 +146,7 @@ class TestFailureDiagnostics
             }
         }
 
-        // 3. Cek nama kelas standalone yang disebut tanpa '::' (mis. 'AdminBimbinganSkripsiModel')
+        // 3. Cek nama kelas standalone yang disebut tanpa '::' (mis. 'AdminBimbinganModel')
         if (preg_match_all('/\b([A-Z][A-Za-z0-9_]+)\b/', $target, $classTokens)) {
             foreach ($classTokens[1] as $token) {
                 if (class_exists($token, false)) {

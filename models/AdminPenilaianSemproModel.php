@@ -26,6 +26,9 @@ class AdminPenilaianSemproModel
     private PDO $db;
     private DosenPenilaianSemproModel $dosenModel;
 
+    /**
+     * Inisialisasi koneksi database dan model penilaian seminar proposal dosen.
+     */
     public function __construct()
     {
         global $conn;

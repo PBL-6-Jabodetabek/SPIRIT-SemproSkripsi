@@ -6,12 +6,21 @@ class DosenPenjadwalanModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model penjadwalan dosen penguji.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID dosen berdasarkan ID akun pengguna yang aktif.
+     *
+     * @param string $userId ID pengguna.
+     * @return string|null ID dosen jika ditemukan, atau null jika tidak ditemukan.
+     */
     public function dosenIdForUser(string $userId): ?string
     {
         $stmt = $this->db->prepare('SELECT id FROM dosen WHERE user_id = ? AND deleted_at IS NULL LIMIT 1');
@@ -21,6 +30,13 @@ class DosenPenjadwalanModel
         return $id ? (string) $id : null;
     }
 
+    /**
+     * Mengambil seluruh jadwal menguji aktif (seminar proposal dan sidang skripsi) untuk dosen penguji,
+     * lengkap dengan informasi pembimbing, lokasi, mahasiswa, dan label tipe jadwal.
+     *
+     * @param string $dosenId ID dosen penguji.
+     * @return array Daftar jadwal menguji yang terurut berdasarkan tanggal dan waktu mulai.
+     */
     public function getSchedulesForExaminer(string $dosenId): array
     {
         if ($dosenId === '') {
@@ -82,6 +98,13 @@ class DosenPenjadwalanModel
         return $schedules;
     }
 
+    /**
+     * Mengambil daftar jadwal menguji aktif untuk dosen penguji berdasarkan tipe jadwal tertentu.
+     *
+     * @param string $dosenId ID dosen penguji.
+     * @param string $type Tipe jadwal (misalnya 'sempro' atau 'skripsi').
+     * @return array Daftar jadwal menguji sesuai tipe yang diminta.
+     */
     public function getSchedulesForExaminerByType(string $dosenId, string $type): array
     {
         if ($dosenId === '') {

@@ -11,6 +11,9 @@ class DosenPengajuanSkripsiModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model pengajuan sidang skripsi dosen.
+     */
     public function __construct()
     {
         global $conn;

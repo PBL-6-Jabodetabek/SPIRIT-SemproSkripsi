@@ -6,12 +6,21 @@ class LoginModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model autentikasi login.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mencari akun pengguna aktif berdasarkan alamat email (case-insensitive).
+     *
+     * @param string $email Alamat email pengguna yang akan dicari.
+     * @return array|null Data pengguna (id, email, password_hash, role) atau null jika tidak ditemukan.
+     */
     public function findActiveUserByEmail(string $email): ?array
     {
         $stmt = $this->db->prepare('

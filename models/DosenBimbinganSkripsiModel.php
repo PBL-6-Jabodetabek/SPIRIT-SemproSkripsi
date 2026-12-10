@@ -7,12 +7,21 @@ class DosenBimbinganSkripsiModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model bimbingan skripsi dosen.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID dosen berdasarkan ID akun pengguna yang aktif.
+     *
+     * @param string $userId UUID akun pengguna.
+     * @return string|null UUID dosen jika ditemukan, atau null jika tidak ada.
+     */
     public function dosenIdForUser(string $userId): ?string
     {
         $stmt = $this->db->prepare('SELECT id FROM dosen WHERE user_id = ? AND deleted_at IS NULL LIMIT 1');
@@ -21,6 +30,13 @@ class DosenBimbinganSkripsiModel
         return $id ? (string) $id : null;
     }
 
+    /**
+     * Mengambil daftar log bimbingan skripsi milik mahasiswa bimbingan dosen dengan filter opsional.
+     *
+     * @param string $dosenId UUID dosen pembimbing.
+     * @param array $filters Filter pencarian opsional (nama/NIM, tanggal, tahapan).
+     * @return array Daftar data bimbingan skripsi.
+     */
     public function getList(string $dosenId, array $filters = []): array
     {
         $sql = "SELECT b.id, b.tahapan, b.status, b.tanggal_bimbingan, b.lokasi, b.tujuan, b.hasil, b.biaya,
@@ -54,6 +70,12 @@ class DosenBimbinganSkripsiModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
+    /**
+     * Mengambil daftar tugas akhir mahasiswa bimbingan dosen yang berada pada tahap bimbingan atau revisi skripsi.
+     *
+     * @param string $dosenId UUID dosen pembimbing.
+     * @return array Daftar tugas akhir beserta informasi mahasiswa.
+     */
     public function getTasksForDosen(string $dosenId): array
     {
         if (!\Ramsey\Uuid\Uuid::isValid($dosenId)) {
@@ -80,6 +102,13 @@ class DosenBimbinganSkripsiModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
+    /**
+     * Menghitung nomor tahapan bimbingan skripsi berikutnya untuk suatu tugas akhir milik dosen.
+     *
+     * @param string $taId UUID tugas akhir.
+     * @param string $dosenId UUID dosen pembimbing.
+     * @return int Nomor tahapan bimbingan berikutnya (minimal 1).
+     */
     public function getNextTahapan(string $taId, string $dosenId = ''): int
     {
         if (!\Ramsey\Uuid\Uuid::isValid($taId) || !\Ramsey\Uuid\Uuid::isValid($dosenId)) {
@@ -108,6 +137,13 @@ class DosenBimbinganSkripsiModel
         return max(1, (int) $stmt->fetchColumn());
     }
 
+    /**
+     * Membuat entri log bimbingan skripsi baru dengan status diterima serta mengirim notifikasi ke mahasiswa.
+     *
+     * @param string $dosenId UUID dosen pembimbing.
+     * @param array $data Data bimbingan (tugas_akhir_id, tanggal_bimbingan, lokasi, tujuan, hasil, biaya).
+     * @return string UUID entri bimbingan yang baru dibuat.
+     */
     public function create(string $dosenId, array $data): string
     {
         $taId = (string) ($data['tugas_akhir_id'] ?? '');
@@ -210,6 +246,13 @@ class DosenBimbinganSkripsiModel
         }
     }
 
+    /**
+     * Mengambil detail satu entri bimbingan skripsi milik dosen pembimbing.
+     *
+     * @param string $id UUID entri bimbingan.
+     * @param string $dosenId UUID dosen pembimbing.
+     * @return array|null Data detail bimbingan jika ditemukan, atau null jika tidak ada.
+     */
     public function getDetail(string $id, string $dosenId): ?array
     {
         if (!\Ramsey\Uuid\Uuid::isValid($id) || !\Ramsey\Uuid\Uuid::isValid($dosenId)) {
@@ -226,6 +269,15 @@ class DosenBimbinganSkripsiModel
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
+    /**
+     * Menentukan keputusan status bimbingan skripsi yang berstatus pending serta memperbarui detailnya jika diberikan.
+     *
+     * @param string $id UUID entri bimbingan.
+     * @param string $dosenId UUID dosen pembimbing.
+     * @param string $status Status keputusan baru ('diterima' atau 'pending').
+     * @param array|null $data Data bimbingan opsional untuk diperbarui bersamaan (tanggal_bimbingan, lokasi, tujuan, hasil, biaya).
+     * @return bool True jika data berhasil diperbarui, false jika tidak.
+     */
     public function decide(string $id, string $dosenId, string $status, ?array $data = null): bool
     {
         if (!\Ramsey\Uuid\Uuid::isValid($id) || !\Ramsey\Uuid\Uuid::isValid($dosenId)) {
@@ -298,6 +350,14 @@ class DosenBimbinganSkripsiModel
         );
     }
 
+    /**
+     * Memperbarui data entri bimbingan skripsi yang termasuk bimbingan dosen.
+     *
+     * @param string $id UUID entri bimbingan.
+     * @param string $dosenId UUID dosen pembimbing.
+     * @param array $data Data pembaruan bimbingan (tahapan, tanggal_bimbingan, lokasi, tujuan, hasil, biaya, status).
+     * @return bool True jika data berhasil diperbarui, false jika tidak.
+     */
     public function update(string $id, string $dosenId, array $data): bool
     {
         if (!\Ramsey\Uuid\Uuid::isValid($id) || !\Ramsey\Uuid\Uuid::isValid($dosenId)) {
@@ -338,6 +398,13 @@ class DosenBimbinganSkripsiModel
         return $stmt->rowCount() > 0;
     }
 
+    /**
+     * Melakukan soft delete pada entri bimbingan skripsi milik dosen pembimbing.
+     *
+     * @param string $id UUID entri bimbingan.
+     * @param string $dosenId UUID dosen pembimbing.
+     * @return bool True jika data berhasil dihapus secara lunak, false jika tidak.
+     */
     public function delete(string $id, string $dosenId): bool
     {
         if (!\Ramsey\Uuid\Uuid::isValid($id) || !\Ramsey\Uuid\Uuid::isValid($dosenId)) {

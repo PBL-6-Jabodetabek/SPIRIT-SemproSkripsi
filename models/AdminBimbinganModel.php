@@ -5,18 +5,34 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
-class AdminBimbinganSemproModel
+class AdminBimbinganModel
 {
     protected PDO $db;
+    protected string $type;
 
-    public function __construct()
+    /**
+     * Menginisialisasi koneksi database PDO dan tipe bimbingan (`sempro` atau `skripsi`) untuk model bimbingan admin.
+     *
+     * @param string $type Tipe bimbingan yang dikelola (`sempro` atau `skripsi`).
+     */
+    public function __construct(string $type = 'sempro')
     {
         global $conn;
         $this->db = $conn;
+        if (!in_array($type, ['sempro', 'skripsi'], true)) {
+            throw new InvalidArgumentException('Tipe bimbingan harus sempro atau skripsi.');
+        }
+        $this->type = $type;
     }
 
-    protected function type(): string { return 'sempro'; }
+    protected function type(): string { return $this->type; }
 
+    /**
+     * Mengambil daftar data bimbingan sesuai tipe model dengan dukungan filter pencarian.
+     *
+     * @param array $filters Filter opsional berisi kunci `nama`, `tanggal`, dan `tahapan`.
+     * @return array Daftar baris data bimbingan beserta informasi mahasiswa, tugas akhir, dan dosen pembimbing.
+     */
     public function getList(array $filters = []): array
     {
         $sql = "SELECT b.id, b.tahapan, b.status, b.tanggal_bimbingan, b.lokasi, b.tujuan, b.hasil, b.biaya,
@@ -49,6 +65,12 @@ class AdminBimbinganSemproModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
+    /**
+     * Mengambil detail satu data bimbingan berdasarkan ID UUID.
+     *
+     * @param string $id ID UUID bimbingan.
+     * @return array|null Data detail bimbingan atau null jika ID tidak valid atau tidak ditemukan.
+     */
     public function getById(string $id): ?array
     {
         if (!Uuid::isValid($id)) return null;
@@ -65,6 +87,11 @@ class AdminBimbinganSemproModel
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
+    /**
+     * Mengambil daftar opsi tugas akhir dan tahun akademik untuk keperluan formulir bimbingan.
+     *
+     * @return array Array asosiatif berisi daftar `tasks` dan `years`.
+     */
     public function getOptions(): array
     {
         $tasks = $this->db->query("SELECT ta.id, ta.mahasiswa_id, ta.dosen_pembimbing_id, ta.tahun_akademik_id,
@@ -100,6 +127,12 @@ class AdminBimbinganSemproModel
         return $id;
     }
 
+    /**
+     * Menghitung nomor tahapan bimbingan berikutnya untuk suatu tugas akhir.
+     *
+     * @param string $taId ID UUID tugas akhir.
+     * @return int Nomor tahapan berikutnya (minimal 1).
+     */
     public function getNextTahapan(string $taId): int
     {
         if (!Uuid::isValid($taId)) return 1;
@@ -108,6 +141,12 @@ class AdminBimbinganSemproModel
         return max(1, (int) $stmt->fetchColumn());
     }
 
+    /**
+     * Membuat data bimbingan baru dengan status awal pending dan tahapan otomatis.
+     *
+     * @param array $data Data bimbingan meliputi `tugas_akhir_id`, `tanggal_bimbingan`, `lokasi`, `tujuan`, `hasil`, dan `biaya`.
+     * @return string ID UUID bimbingan yang baru dibuat.
+     */
     public function create(array $data): string
     {
         $task = $this->resolveTask($data['tugas_akhir_id']);
@@ -133,6 +172,13 @@ class AdminBimbinganSemproModel
         return $id;
     }
 
+    /**
+     * Memperbarui data bimbingan yang sudah ada berdasarkan ID.
+     *
+     * @param string $id ID UUID bimbingan yang akan diperbarui.
+     * @param array $data Data pembaruan bimbingan meliputi `tugas_akhir_id`, `tahapan`, `tanggal_bimbingan`, `lokasi`, `tujuan`, `hasil`, `biaya`, dan opsional `status`.
+     * @return bool True jika pembaruan berhasil, false jika data tidak valid atau tidak ditemukan.
+     */
     public function update(string $id, array $data): bool
     {
         if (!Uuid::isValid($id)) return false;
@@ -158,6 +204,12 @@ class AdminBimbinganSemproModel
         ]);
     }
 
+    /**
+     * Menghapus data bimbingan secara lunak (soft delete) berdasarkan ID.
+     *
+     * @param string $id ID UUID bimbingan.
+     * @return bool True jika ada baris yang dihapus, false jika tidak ditemukan atau ID tidak valid.
+     */
     public function delete(string $id): bool
     {
         if (!Uuid::isValid($id)) return false;
@@ -165,5 +217,4 @@ class AdminBimbinganSemproModel
         $stmt->execute([$id, $this->type()]);
         return $stmt->rowCount() > 0;
     }
-
 }

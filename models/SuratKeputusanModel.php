@@ -9,6 +9,9 @@ class SuratKeputusanModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model surat keputusan sidang skripsi.
+     */
     public function __construct()
     {
         global $conn;

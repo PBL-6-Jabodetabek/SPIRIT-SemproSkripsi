@@ -9,6 +9,9 @@ class DosenModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model data dosen.
+     */
     public function __construct()
     {
         global $conn;

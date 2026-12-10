@@ -9,6 +9,9 @@ class MahasiswaBimbinganSemproModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model bimbingan seminar proposal mahasiswa.
+     */
     public function __construct()
     {
         global $conn;

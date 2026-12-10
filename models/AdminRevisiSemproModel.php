@@ -10,6 +10,9 @@ class AdminRevisiSemproModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database pada model revisi seminar proposal admin.
+     */
     public function __construct()
     {
         global $conn;

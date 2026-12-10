@@ -11,6 +11,9 @@ class DosenPengajuanSemproModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model pengajuan seminar proposal dosen.
+     */
     public function __construct()
     {
         global $conn;

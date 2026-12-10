@@ -18,6 +18,9 @@ class AdminPendaftaranSkripsiModel
         'siap_dijadwalkan',
     ];
 
+    /**
+     * Inisialisasi koneksi database pada model pendaftaran sidang skripsi admin.
+     */
     public function __construct()
     {
         global $conn;

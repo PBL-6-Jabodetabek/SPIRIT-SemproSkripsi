@@ -16,6 +16,9 @@ class AdminPenjadwalanSkripsiModel
     public const TYPE = 'skripsi';
     public const VALID_TYPES = ['sempro', 'skripsi'];
 
+    /**
+     * Inisialisasi koneksi database pada model penjadwalan sidang skripsi admin.
+     */
     public function __construct()
     {
         global $conn;
@@ -39,6 +42,11 @@ class AdminPenjadwalanSkripsiModel
         return $row ?: null;
     }
 
+    /**
+     * Mengambil daftar dosen aktif beserta kuota dan jumlah bimbingan terpakai untuk opsi pilihan.
+     *
+     * @return array<int, array<string, mixed>> Daftar opsi dosen aktif.
+     */
     public function getDosenOptions(): array
     {
         $stmt = $this->db->query("

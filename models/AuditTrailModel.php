@@ -39,6 +39,11 @@ class AuditTrailModel
 
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database pada model audit trail.
+     *
+     * @param PDO|null $db Koneksi PDO opsional; jika null akan menggunakan koneksi global.
+     */
     public function __construct(?PDO $db = null)
     {
         if ($db !== null) {
@@ -94,6 +99,11 @@ class AuditTrailModel
         }
     }
 
+    /**
+     * Mengekstrak alamat IP klien dari request saat ini dengan mempertimbangkan daftar trusted proxy.
+     *
+     * @return string Alamat IP klien yang valid (maksimal 45 karakter), atau string kosong jika tidak tersedia.
+     */
     public static function extractClientIp(): string
     {
         $remoteAddr = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));

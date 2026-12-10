@@ -18,12 +18,21 @@ class DosenPenilaianSemproModel
 
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model penilaian seminar proposal dosen.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID dosen berdasarkan ID akun pengguna yang aktif.
+     *
+     * @param string $userId ID pengguna (UUID).
+     * @return string|null ID dosen jika ditemukan dan valid, atau null jika tidak ditemukan.
+     */
     public function dosenIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) {
@@ -37,6 +46,12 @@ class DosenPenilaianSemproModel
         return $id ? (string) $id : null;
     }
 
+    /**
+     * Mengambil ID mahasiswa berdasarkan ID akun pengguna yang aktif.
+     *
+     * @param string $userId ID pengguna (UUID).
+     * @return string|null ID mahasiswa jika ditemukan dan valid, atau null jika tidak ditemukan.
+     */
     public function mahasiswaIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) {
