@@ -423,6 +423,7 @@ class SuratKeputusanModel
             'batas_revisi'    => $skMeta['batas_revisi'] ?? null,
             'ketua_nama'      => $chairName,
             'ketua_nip'       => $chairNip,
+            'session_closed'  => (string) ($row['session_closed'] ?? ''),
             'issued_at'       => (string) ($skMeta['issued_at'] ?? $row['session_closed'] ?? ''),
         ];
     }

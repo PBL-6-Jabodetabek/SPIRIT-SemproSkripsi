@@ -105,22 +105,18 @@ class SkPdfGenerator
     public static function renderHtml(array $skData): string
     {
         $projectRoot = dirname(__DIR__);
-        $logoCandidates = [
-            $projectRoot . '/assets/img/Logo PNJ.png',
-            $projectRoot . '/assets/img/logo-pnj.png',
-            $projectRoot . '/assets/img/logo.png',
-        ];
-        $logoPath = '';
-        foreach ($logoCandidates as $candidate) {
-            if (is_file($candidate)) {
-                $logoPath = $candidate;
-                break;
-            }
-        }
+        $logoJpg = $projectRoot . '/assets/img/logo-pnj.jpg';
         $logoDataUri = '';
-        // Dompdf requires ext-gd to decode PNG images; use local file path inside chroot so no temp file is needed
-        if (extension_loaded('gd') && $logoPath !== '') {
-            $logoDataUri = str_replace('\\', '/', $logoPath);
+        // Dompdf embeds JPEG streams directly without ext-gd; PNG fallback requires ext-gd
+        if (is_file($logoJpg)) {
+            $logoDataUri = str_replace('\\', '/', $logoJpg);
+        } elseif (extension_loaded('gd')) {
+            foreach ([$projectRoot . '/assets/img/Logo PNJ.png', $projectRoot . '/assets/img/logo.png'] as $candidate) {
+                if (is_file($candidate)) {
+                    $logoDataUri = str_replace('\\', '/', $candidate);
+                    break;
+                }
+            }
         }
 
         $nsNum = (float) ($skData['ns'] ?? 0);
@@ -195,12 +191,55 @@ class SkPdfGenerator
     }
 
     /**
+     * Builds the standardized SK Sidang Skripsi PDF filename.
+     *
+     * Technical Sketch:
+     * - Format: `{No_Surat}-SK-Sidang-Skripsi-{Year}-{NIM}-{YYYYMMDDHHMMSS}.pdf`
+     * - Example: `001-SK-Sidang-Skripsi-2027-2507411004-20270124110524.pdf`
+     * - Timestamp uses `session_closed` (when Ketua Penguji published the final result), falling back to `issued_at` then `now` in `Asia/Jakarta`.
+     *
+     * @param array $skData Structured SK metadata from `SuratKeputusanModel::getSkDataForTask()`
+     * @return string Sanitized `.pdf` filename
+     */
+    public static function buildFilename(array $skData): string
+    {
+        $noUrut = (int) ($skData['nomor_urut'] ?? 0);
+        if ($noUrut <= 0 && !empty($skData['nomor_surat']) && preg_match('/^(\d+)/', (string) $skData['nomor_surat'], $m)) {
+            $noUrut = (int) $m[1];
+        }
+        $noSuratPart = sprintf('%03d', max(1, $noUrut));
+
+        $year = (int) ($skData['tahun'] ?? 0);
+        if ($year <= 0) {
+            $year = (int) date('Y');
+        }
+
+        $nimClean = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($skData['nim_mahasiswa'] ?? 'mahasiswa'));
+        $nimClean = trim((string) $nimClean, '-') ?: 'mahasiswa';
+
+        $tz = new DateTimeZone('Asia/Jakarta');
+        $rawTs = trim((string) ($skData['session_closed'] ?? ''));
+        if ($rawTs === '') {
+            $rawTs = trim((string) ($skData['issued_at'] ?? ''));
+        }
+        try {
+            $dt = $rawTs !== '' ? new DateTimeImmutable($rawTs, $tz) : new DateTimeImmutable('now', $tz);
+            $dt = $dt->setTimezone($tz);
+        } catch (Throwable $e) {
+            $dt = new DateTimeImmutable('now', $tz);
+        }
+        $stamp = $dt->format('YmdHis');
+
+        return "{$noSuratPart}-SK-Sidang-Skripsi-{$year}-{$nimClean}-{$stamp}.pdf";
+    }
+
+    /**
      * Streams the generated SK Sidang Skripsi PDF directly in the HTTP response without saving to disk or S3.
      *
      * Technical Sketch:
      * - Headers: `Content-Type: application/pdf`, `Content-Disposition` (`inline` preview or `attachment` download),
      *   `Cache-Control: private, no-store, max-age=0` to prevent shared proxy caching of student records.
-     * - Filename: sanitized `SK-Sidang-Skripsi-<NIM>.pdf`.
+     * - Filename: `{No_Surat}-SK-Sidang-Skripsi-{Year}-{NIM}-{YYYYMMDDHHMMSS}.pdf`.
      *
      * @param array $skData Structured SK metadata from `SuratKeputusanModel::getSkDataForTask()`
      * @param bool $forceDownload `true` for `attachment`, `false` for inline browser PDF preview
@@ -209,9 +248,7 @@ class SkPdfGenerator
     public static function streamSkPdf(array $skData, bool $forceDownload = false): void
     {
         $pdfBytes = self::renderPdfBytes($skData);
-        $nimClean = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) ($skData['nim_mahasiswa'] ?? 'mahasiswa'));
-        $nimClean = trim((string) $nimClean, '-') ?: 'mahasiswa';
-        $filename = 'SK-Sidang-Skripsi-' . $nimClean . '.pdf';
+        $filename = self::buildFilename($skData);
         $disposition = $forceDownload ? 'attachment' : 'inline';
 
         if (!headers_sent()) {
