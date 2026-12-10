@@ -18,6 +18,9 @@ class AdminPendaftaranSemproModel
         'siap_dijadwalkan',
     ];
 
+    /**
+     * Inisialisasi koneksi database pada model pendaftaran seminar proposal admin.
+     */
     public function __construct()
     {
         global $conn;

@@ -11,6 +11,9 @@ class DosenHasilPenilaianSkripsi
     private PDO $db;
     private AdminHasilPenilaianSkripsi $adminModel;
 
+    /**
+     * Menginisialisasi koneksi database dan model penilaian skripsi admin.
+     */
     public function __construct()
     {
         global $conn;
@@ -18,6 +21,12 @@ class DosenHasilPenilaianSkripsi
         $this->adminModel = new AdminHasilPenilaianSkripsi();
     }
 
+    /**
+     * Mengambil ID dosen berdasarkan ID akun pengguna yang valid dan aktif.
+     *
+     * @param string $userId UUID akun pengguna.
+     * @return string|null UUID dosen jika ditemukan, atau null jika tidak valid atau tidak ada.
+     */
     public function dosenIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) {
@@ -29,6 +38,13 @@ class DosenHasilPenilaianSkripsi
         return $id ? (string) $id : null;
     }
 
+    /**
+     * Mengambil daftar hasil penilaian sidang skripsi untuk mahasiswa yang dibimbing maupun diuji oleh dosen.
+     *
+     * @param string $dosenId UUID dosen.
+     * @param array $filters Filter opsional (q untuk pencarian, status hasil, dan kategori peran).
+     * @return array Daftar ringkasan hasil penilaian sidang skripsi.
+     */
     public function getList(string $dosenId, array $filters = []): array
     {
         if (!Uuid::isValid($dosenId)) {
@@ -237,6 +253,13 @@ class DosenHasilPenilaianSkripsi
         return $items;
     }
 
+    /**
+     * Mengambil detail hasil penilaian sidang skripsi suatu tugas akhir apabila dosen terkait sebagai pembimbing atau penguji.
+     *
+     * @param string $taId UUID tugas akhir.
+     * @param string $dosenId UUID dosen.
+     * @return array|null Data detail hasil penilaian beserta kategori dan label peran dosen, atau null jika tidak berhak/tidak ditemukan.
+     */
     public function getDetail(string $taId, string $dosenId): ?array
     {
         if (!Uuid::isValid($taId) || !Uuid::isValid($dosenId)) {

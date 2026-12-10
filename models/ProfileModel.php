@@ -11,6 +11,9 @@ class ProfileModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model profil pengguna.
+     */
     public function __construct()
     {
         global $conn;

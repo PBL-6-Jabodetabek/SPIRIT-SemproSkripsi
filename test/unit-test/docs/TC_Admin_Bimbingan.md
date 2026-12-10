@@ -1,6 +1,6 @@
 # Spesifikasi Test Case: Admin Bimbingan Sempro & Skripsi
 
-- **Modul / Kategori Scrum:** Admin Bimbingan Sempro & Skripsi (`controllers/admin/BimbinganSempro.php`, `controllers/admin/BimbinganSkripsi.php`, `models/AdminBimbinganSemproModel.php`, `models/AdminBimbinganSkripsiModel.php`)
+- **Modul / Kategori Scrum:** Admin Bimbingan Sempro & Skripsi (`controllers/admin/BimbinganSempro.php`, `controllers/admin/BimbinganSkripsi.php`, `models/AdminBimbinganModel.php`, `models/AdminBimbinganModel.php`)
 - **Group Key (CLI Runner):** `admin-bimbingan-sempro`, `admin-bimbingan-skripsi`
 - **File Script Otomatis:** `test/unit-test/case/AdminBimbinganTest.php`
 
@@ -57,7 +57,7 @@
 ### `TC-ADM-BSKR-001` — RBAC dan siklus `store`/`update`/`delete` pada modul Admin Bimbingan Skripsi
 - **Kategori:** Positif
 - **Prioritas:** P0 (Critical)
-- **Komponen Target:** `AdminBimbinganSkripsiController`, `AdminBimbinganSkripsiModel` (`controllers/admin/BimbinganSkripsi.php`, `models/AdminBimbinganSkripsiModel.php`)
+- **Komponen Target:** `AdminBimbinganSkripsiController`, `AdminBimbinganModel` (`controllers/admin/BimbinganSkripsi.php`, `models/AdminBimbinganModel.php`)
 - **Prasyarat (*Preconditions*):** Role non-admin untuk uji RBAC, lalu login `admin` dengan tugas akhir bimbingan skripsi.
 - **Data Uji (*Test Data*):** Payload bimbingan bertipe `'skripsi'` dengan `status = 'pending'`, lalu update ke `'diterima'`.
 - **Langkah Pengujian (*Test Steps*):**

@@ -9,6 +9,9 @@ class AdminRevisiSkripsiModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database pada model revisi skripsi admin.
+     */
     public function __construct()
     {
         global $conn;

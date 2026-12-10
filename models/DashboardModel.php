@@ -9,6 +9,9 @@ class DashboardModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model dashboard.
+     */
     public function __construct()
     {
         global $conn;

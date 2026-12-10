@@ -12,12 +12,21 @@ class MahasiswaPengajuanJudulModel
 
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model pengajuan judul mahasiswa.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID mahasiswa aktif berdasarkan user_id akun yang login.
+     *
+     * @param string $userId UUID pengguna pada tabel users.
+     * @return string|null UUID mahasiswa atau null jika tidak valid/tidak ditemukan.
+     */
     public function mahasiswaIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) return null;
@@ -27,6 +36,11 @@ class MahasiswaPengajuanJudulModel
         return $id === false ? null : (string) $id;
     }
 
+    /**
+     * Mengambil data tahun akademik yang sedang aktif.
+     *
+     * @return array|null Data tahun akademik aktif (id, tahun, semester, kuota_bimbingan_dosen) atau null jika tidak ada.
+     */
     public function getCurrentAcademicYear(): ?array
     {
         $stmt = $this->db->query('SELECT id, tahun, semester, kuota_bimbingan_dosen FROM tahun_akademik WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY tahun DESC LIMIT 1');
@@ -34,6 +48,12 @@ class MahasiswaPengajuanJudulModel
         return $year === false ? null : $year;
     }
 
+    /**
+     * Mengambil daftar topik dosen yang tersedia pada tahun akademik tertentu beserta jumlah kuota terpakai.
+     *
+     * @param string $academicYearId UUID tahun akademik.
+     * @return array Daftar topik dosen.
+     */
     public function getTopics(string $academicYearId): array
     {
         $stmt = $this->db->prepare('
@@ -51,6 +71,13 @@ class MahasiswaPengajuanJudulModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Mengambil detail lengkap satu topik dosen pada tahun akademik aktif.
+     *
+     * @param string $topicId UUID topik dosen.
+     * @param string $academicYearId UUID tahun akademik.
+     * @return array|null Detail topik dosen beserta informasi dosen dan kuota terisi, atau null jika tidak ditemukan.
+     */
     public function getTopicDetail(string $topicId, string $academicYearId): ?array
     {
         if (!Uuid::isValid($topicId) || !Uuid::isValid($academicYearId)) return null;
@@ -60,6 +87,13 @@ class MahasiswaPengajuanJudulModel
         return $row === false ? null : $row;
     }
 
+    /**
+     * Mengambil daftar dosen aktif beserta jumlah bimbingan terpakai dan status keterpenuhan kuota.
+     *
+     * @param string|null $academicYearId UUID tahun akademik opsional untuk menghitung bimbingan terpakai.
+     * @param int $kuotaBimbingan Batas kuota bimbingan dosen pada tahun akademik tersebut.
+     * @return array Daftar dosen lengkap dengan nama bergelar dan informasi kuota.
+     */
     public function getDosen(?string $academicYearId = null, int $kuotaBimbingan = 0): array
     {
         if ($academicYearId !== null && Uuid::isValid($academicYearId)) {
@@ -111,6 +145,13 @@ class MahasiswaPengajuanJudulModel
         return $rows;
     }
 
+    /**
+     * Memeriksa apakah kuota bimbingan seorang dosen sudah penuh pada tahun akademik tertentu.
+     *
+     * @param string $dosenId UUID dosen.
+     * @param string $academicYearId UUID tahun akademik.
+     * @return bool True jika jumlah bimbingan aktif dosen sudah mencapai atau melebihi kuota, false selainnya.
+     */
     public function isDosenQuotaFull(string $dosenId, string $academicYearId): bool
     {
         if (!Uuid::isValid($dosenId) || !Uuid::isValid($academicYearId)) {
@@ -137,6 +178,12 @@ class MahasiswaPengajuanJudulModel
         return (int) $countStmt->fetchColumn() >= $kuota;
     }
 
+    /**
+     * Mengambil daftar mahasiswa aktif yang tersedia untuk diajak bergabung dalam kelompok pengajuan judul.
+     *
+     * @param string $currentId UUID mahasiswa yang sedang login (dikecualikan dari hasil).
+     * @return array Daftar opsi mahasiswa yang belum memiliki kelompok maupun tugas akhir.
+     */
     public function getMahasiswaOptions(string $currentId): array
     {
         $stmt = $this->db->prepare("SELECT m.id, m.nim, m.nama_lengkap FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.id <> ? AND m.deleted_at IS NULL AND m.kelompok_id IS NULL AND NOT EXISTS (SELECT 1 FROM tugas_akhir ta WHERE ta.mahasiswa_id = m.id AND ta.deleted_at IS NULL) ORDER BY m.nama_lengkap");
@@ -144,6 +191,13 @@ class MahasiswaPengajuanJudulModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Mengambil batas kuota minimum dan maksimum untuk suatu topik dosen pada tahun akademik tertentu.
+     *
+     * @param string $topicId UUID topik dosen.
+     * @param string $academicYearId UUID tahun akademik.
+     * @return array|null Array berisi kunci kuota_min dan kuota_max, atau null jika tidak ditemukan.
+     */
     public function getTopicQuota(string $topicId, string $academicYearId): ?array
     {
         if (!Uuid::isValid($topicId) || !Uuid::isValid($academicYearId)) return null;
@@ -157,6 +211,12 @@ class MahasiswaPengajuanJudulModel
         ];
     }
 
+    /**
+     * Mengambil daftar seluruh anggota kelompok dari mahasiswa tertentu beserta status pengisian judulnya.
+     *
+     * @param string $mahasiswaId UUID mahasiswa.
+     * @return array Daftar anggota kelompok dengan flag boolean sudah_mengisi.
+     */
     public function getGroupMembers(string $mahasiswaId): array
     {
         $stmt = $this->db->prepare('
@@ -184,6 +244,12 @@ class MahasiswaPengajuanJudulModel
         return $rows;
     }
 
+    /**
+     * Mengambil konteks pengajuan judul kelompok (topik, judul, pembimbing diajukan, dan anggota) milik mahasiswa.
+     *
+     * @param string $mahasiswaId UUID mahasiswa.
+     * @return array|null Data konteks kelompok atau null jika mahasiswa tidak tergabung dalam kelompok.
+     */
     public function getGroupContext(string $mahasiswaId): ?array
     {
         $stmt = $this->db->prepare('SELECT k.id AS kelompok_id, ta.id AS tugas_akhir_id, ta.judul, ta.topik_dosen_id, ta.type, ta.tahun_akademik_id, td.judul AS topik_dosen_judul, th.tahun, th.semester FROM mahasiswa m JOIN kelompok k ON k.id = m.kelompok_id AND k.deleted_at IS NULL JOIN tugas_akhir ta ON ta.id = k.tugas_akhir_id AND ta.deleted_at IS NULL LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id WHERE m.id = ? AND m.deleted_at IS NULL LIMIT 1');
@@ -197,6 +263,13 @@ class MahasiswaPengajuanJudulModel
         return $context;
     }
 
+    /**
+     * Mengambil ID dosen pemilik suatu topik pada tahun akademik tertentu.
+     *
+     * @param string $topicId UUID topik dosen.
+     * @param string $academicYearId UUID tahun akademik.
+     * @return string|null UUID dosen pemilik topik atau null jika tidak ditemukan.
+     */
     public function getTopicOwner(string $topicId, string $academicYearId): ?string
     {
         if (!Uuid::isValid($topicId)) return null;
@@ -206,6 +279,12 @@ class MahasiswaPengajuanJudulModel
         return $id === false ? null : (string) $id;
     }
 
+    /**
+     * Memeriksa apakah dosen dengan ID tertentu ada dan akunnya masih aktif.
+     *
+     * @param string $id UUID dosen.
+     * @return bool True jika dosen valid dan aktif, false selainnya.
+     */
     public function dosenExists(string $id): bool
     {
         if (!Uuid::isValid($id)) return false;
@@ -217,6 +296,12 @@ class MahasiswaPengajuanJudulModel
         return (bool) $stmt->fetchColumn();
     }
 
+    /**
+     * Memeriksa apakah mahasiswa sudah pernah mengajukan judul tugas akhir aktif.
+     *
+     * @param string $mahasiswaId UUID mahasiswa.
+     * @return bool True jika sudah memiliki pengajuan tugas akhir, false selainnya.
+     */
     public function hasSubmitted(string $mahasiswaId): bool
     {
         $stmt = $this->db->prepare('SELECT 1 FROM tugas_akhir WHERE mahasiswa_id = ? AND deleted_at IS NULL LIMIT 1');
@@ -224,6 +309,12 @@ class MahasiswaPengajuanJudulModel
         return (bool) $stmt->fetchColumn();
     }
 
+    /**
+     * Mengambil detail pengajuan judul tugas akhir milik mahasiswa beserta daftar pembimbing yang diajukan.
+     *
+     * @param string $mahasiswaId UUID mahasiswa.
+     * @return array|null Data pengajuan tugas akhir atau null jika belum mengajukan.
+     */
     public function getSubmissionForMahasiswa(string $mahasiswaId): ?array
     {
         $stmt = $this->db->prepare('
@@ -255,6 +346,12 @@ class MahasiswaPengajuanJudulModel
         return $submission;
     }
 
+    /**
+     * Menyimpan pengajuan judul tugas akhir baru (individu maupun kelompok) beserta pilihan pembimbing, reservasi kuota topik, dan notifikasi.
+     *
+     * @param array $data Data pengajuan judul (mahasiswa_id, user_id, judul, sub_judul, abstrak, sumber_referensi, type, tahun_akademik_id, pembimbing_ids, serta opsional topik_dosen_id, group_id, member_ids).
+     * @return string|null UUID tugas akhir yang berhasil dibuat, atau null jika mahasiswa tidak memenuhi syarat atau sudah mengajukan.
+     */
     public function create(array $data): ?string
     {
         $id = Uuid::uuid4()->toString();

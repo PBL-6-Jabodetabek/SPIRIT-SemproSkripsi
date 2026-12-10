@@ -9,6 +9,9 @@ class MahasiswaModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model data mahasiswa.
+     */
     public function __construct()
     {
         global $conn;

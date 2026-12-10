@@ -9,6 +9,9 @@ class AdminProdiModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database pada model program studi admin.
+     */
     public function __construct()
     {
         global $conn;

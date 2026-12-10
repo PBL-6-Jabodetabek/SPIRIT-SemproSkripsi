@@ -11,12 +11,21 @@ class DosenRevisiSemproModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model revisi seminar proposal dosen.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID dosen berdasarkan ID akun pengguna yang aktif.
+     *
+     * @param string $userId ID pengguna (UUID).
+     * @return string|null ID dosen jika ditemukan dan valid, atau null jika tidak ditemukan.
+     */
     public function dosenIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) {

@@ -24,12 +24,21 @@ class AdminPengajuanJudulModel
 
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database PDO untuk model pengajuan judul admin.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Menghitung total entri pengajuan judul unik (dikelompokkan berdasarkan kelompok atau tugas akhir) sesuai kata kunci pencarian.
+     *
+     * @param string|null $search Kata kunci pencarian opsional untuk judul, nama mahasiswa, NIM, atau judul topik dosen.
+     * @return int Jumlah total pengajuan judul.
+     */
     public function countAll(?string $search = null): int
     {
         [$where, $params] = $this->buildWhere($search);
@@ -44,6 +53,14 @@ class AdminPengajuanJudulModel
         return (int) $stmt->fetchColumn();
     }
 
+    /**
+     * Mengambil daftar pengajuan judul secara berhalaman beserta informasi anggota kelompok masing-masing.
+     *
+     * @param string|null $search Kata kunci pencarian opsional.
+     * @param int $page Nomor halaman yang diminta (minimal 1).
+     * @param int $perPage Jumlah data per halaman (antara 1 hingga 100).
+     * @return array Daftar baris pengajuan judul beserta array `anggota_kelompok`.
+     */
     public function getPaginated(?string $search = null, int $page = 1, int $perPage = 10): array
     {
         $page = max(1, $page);
@@ -105,6 +122,12 @@ class AdminPengajuanJudulModel
         ];
     }
 
+    /**
+     * Mengambil detail lengkap satu pengajuan judul berdasarkan ID UUID, termasuk dosen pilihan, anggota kelompok, dan pengajuan tiap anggota.
+     *
+     * @param string $id ID UUID tugas akhir.
+     * @return array|null Data detail pengajuan judul atau null jika ID tidak valid atau tidak ditemukan.
+     */
     public function getById(string $id): ?array
     {
         if (!Uuid::isValid($id)) return null;
@@ -184,6 +207,11 @@ class AdminPengajuanJudulModel
         return $row;
     }
 
+    /**
+     * Mengambil daftar mahasiswa aktif yang belum tergabung dalam kelompok dan belum memiliki tugas akhir.
+     *
+     * @return array Daftar mahasiswa yang tersedia untuk ditambahkan sebagai anggota kelompok.
+     */
     public function getAvailableGroupMemberOptions(): array
     {
         return $this->db->query('
@@ -202,6 +230,14 @@ class AdminPengajuanJudulModel
         ')->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Menambahkan mahasiswa baru ke dalam kelompok tugas akhir dengan validasi kuota topik atau batas maksimal anggota.
+     *
+     * @param string $taId ID UUID tugas akhir acuan.
+     * @param string $newMahasiswaId ID UUID mahasiswa yang akan ditambahkan ke kelompok.
+     * @param string|null $adminUserId ID UUID user admin yang melakukan aksi (opsional).
+     * @return bool True jika mahasiswa berhasil ditambahkan, false jika ID tidak valid atau tugas akhir tidak ditemukan.
+     */
     public function addGroupMember(string $taId, string $newMahasiswaId, ?string $adminUserId = null): bool
     {
         if (!Uuid::isValid($taId) || !Uuid::isValid($newMahasiswaId)) return false;
@@ -299,6 +335,14 @@ class AdminPengajuanJudulModel
         }
     }
 
+    /**
+     * Mengeluarkan seorang mahasiswa dari kelompok tugas akhir dan membubarkan kelompok jika anggota tersisa kurang dari dua.
+     *
+     * @param string $taId ID UUID tugas akhir acuan.
+     * @param string $targetMahasiswaId ID UUID mahasiswa yang akan dikeluarkan dari kelompok.
+     * @param string|null $adminUserId ID UUID user admin yang melakukan aksi (opsional).
+     * @return bool True jika mahasiswa berhasil dikeluarkan, false jika ID tidak valid atau tugas akhir tidak memiliki kelompok.
+     */
     public function removeGroupMember(string $taId, string $targetMahasiswaId, ?string $adminUserId = null): bool
     {
         if (!Uuid::isValid($taId) || !Uuid::isValid($targetMahasiswaId)) return false;
@@ -380,6 +424,11 @@ class AdminPengajuanJudulModel
         }
     }
 
+    /**
+     * Mengambil daftar seluruh mahasiswa aktif sebagai opsi pilihan formulir.
+     *
+     * @return array Daftar mahasiswa berisi `id`, `nim`, dan `nama_lengkap`.
+     */
     public function getMahasiswaOptions(): array
     {
         return $this->db->query('
@@ -391,6 +440,11 @@ class AdminPengajuanJudulModel
         ')->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Mengambil daftar topik dosen yang aktif beserta nama dosen dan tahun akademiknya.
+     *
+     * @return array Daftar opsi topik dosen.
+     */
     public function getTopikOptions(): array
     {
         return $this->db->query('
@@ -404,6 +458,11 @@ class AdminPengajuanJudulModel
         ')->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Mengambil daftar dosen aktif beserta kuota bimbingan dan jumlah bimbingan yang sedang terpakai.
+     *
+     * @return array Daftar opsi dosen pembimbing.
+     */
     public function getDosenOptions(): array
     {
         return $this->db->query("
@@ -432,6 +491,11 @@ class AdminPengajuanJudulModel
         ")->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Mengambil daftar tahun akademik yang tersedia diurutkan dari yang terbaru.
+     *
+     * @return array Daftar opsi tahun akademik berisi `id`, `tahun`, dan `semester`.
+     */
     public function getTahunAkademikOptions(): array
     {
         return $this->db->query('
@@ -442,26 +506,57 @@ class AdminPengajuanJudulModel
         ')->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Memeriksa apakah data mahasiswa aktif dengan ID tertentu tersedia di database.
+     *
+     * @param string $id ID UUID mahasiswa.
+     * @return bool True jika mahasiswa aktif ditemukan, false jika tidak.
+     */
     public function mahasiswaExists(string $id): bool
     {
         return $this->activeRecordExists('mahasiswa', $id);
     }
 
+    /**
+     * Memeriksa apakah data topik dosen dengan ID tertentu tersedia dan belum dihapus.
+     *
+     * @param string $id ID UUID topik dosen.
+     * @return bool True jika topik dosen ditemukan, false jika tidak.
+     */
     public function topikExists(string $id): bool
     {
         return $this->activeRecordExists('topik_dosen', $id);
     }
 
+    /**
+     * Memeriksa apakah data dosen aktif dengan ID tertentu tersedia di database.
+     *
+     * @param string $id ID UUID dosen.
+     * @return bool True jika dosen aktif ditemukan, false jika tidak.
+     */
     public function dosenExists(string $id): bool
     {
         return $this->activeRecordExists('dosen', $id);
     }
 
+    /**
+     * Memeriksa apakah data tahun akademik dengan ID tertentu tersedia dan belum dihapus.
+     *
+     * @param string $id ID UUID tahun akademik.
+     * @return bool True jika tahun akademik ditemukan, false jika tidak.
+     */
     public function tahunAkademikExists(string $id): bool
     {
         return $this->activeRecordExists('tahun_akademik', $id);
     }
 
+    /**
+     * Memeriksa apakah topik dosen sesuai dengan tahun akademik yang dipilih.
+     *
+     * @param string $topicId ID UUID topik dosen.
+     * @param string $academicYearId ID UUID tahun akademik.
+     * @return bool True jika topik cocok dengan tahun akademik tersebut, false jika tidak.
+     */
     public function topicMatchesAcademicYear(string $topicId, string $academicYearId): bool
     {
         if (!Uuid::isValid($topicId) || !Uuid::isValid($academicYearId)) return false;
@@ -489,6 +584,12 @@ class AdminPengajuanJudulModel
         return (bool) $stmt->fetchColumn();
     }
 
+    /**
+     * Membuat data pengajuan judul tugas akhir baru sekaligus menyinkronkan kuota topik dan data pembimbing.
+     *
+     * @param array $data Data tugas akhir meliputi `mahasiswa_id`, `topik_dosen_id`, `judul`, `type`, `dosen_pembimbing_id`, `tahun_akademik_id`, `status`, `sub_judul`, `abstrak`, dan `sumber_referensi`.
+     * @return string ID UUID tugas akhir yang baru dibuat.
+     */
     public function create(array $data): string
     {
         $id = Uuid::uuid4()->toString();
@@ -556,6 +657,14 @@ class AdminPengajuanJudulModel
         }
     }
 
+    /**
+     * Memperbarui data pengajuan judul tugas akhir beserta sinkronisasi tahun akademik, kuota topik, pembimbing, dan tabel siklus hidup status.
+     *
+     * @param string $id ID UUID tugas akhir yang akan diperbarui.
+     * @param array $data Data pembaruan tugas akhir.
+     * @param string|null $adminUserId ID UUID user admin yang melakukan perubahan untuk pencatatan log dan notifikasi.
+     * @return bool True jika pembaruan berhasil, false jika data tidak ditemukan atau eksekusi gagal.
+     */
     public function update(string $id, array $data, ?string $adminUserId = null): bool
     {
         $old = $this->getById($id);
@@ -1116,6 +1225,12 @@ class AdminPengajuanJudulModel
         $stmt->execute([$taId]);
     }
 
+    /**
+     * Menghapus data pengajuan judul tugas akhir secara lunak (soft delete) serta membersihkan relasi kelompok, kuota topik, dan pembimbing terkait.
+     *
+     * @param string $id ID UUID tugas akhir yang akan dihapus.
+     * @return bool True jika penghapusan berhasil, false jika data tidak ditemukan atau gagal.
+     */
     public function delete(string $id): bool
     {
         $old = $this->getById($id);

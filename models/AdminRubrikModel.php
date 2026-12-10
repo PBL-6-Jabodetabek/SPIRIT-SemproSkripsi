@@ -9,12 +9,21 @@ class AdminRubrikModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database pada model rubrik penilaian admin.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil semua data rubrik penilaian aktif beserta jumlah komponennya.
+     *
+     * @param string|null $search Kata kunci pencarian berdasarkan nama rubrik, tipe, atau tahun akademik.
+     * @return array<int, array<string, mixed>> Daftar data rubrik penilaian.
+     */
     public function getAll(?string $search = null): array
     {
         $sql = 'SELECT r.id, r.nama, r.tipe, r.tahun_akademik_id, ta.tahun, ta.semester,
@@ -36,6 +45,12 @@ class AdminRubrikModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Mengambil satu data rubrik penilaian berdasarkan ID.
+     *
+     * @param string $id UUID rubrik penilaian.
+     * @return array<string, mixed>|null Data rubrik jika ditemukan, atau null jika tidak ditemukan/tidak valid.
+     */
     public function getById(string $id): ?array
     {
         if (!Uuid::isValid($id)) return null;
@@ -48,6 +63,12 @@ class AdminRubrikModel
         return $row === false ? null : $row;
     }
 
+    /**
+     * Mengambil daftar komponen penilaian aktif untuk suatu rubrik.
+     *
+     * @param string $rubrikId UUID rubrik penilaian.
+     * @return array<int, array<string, mixed>> Daftar komponen penilaian dengan bobot ternormalisasi.
+     */
     public function getComponents(string $rubrikId): array
     {
         if (!Uuid::isValid($rubrikId)) return [];
@@ -98,11 +119,21 @@ class AdminRubrikModel
         return array_values($groups);
     }
 
+    /**
+     * Mengambil daftar seluruh tahun akademik aktif yang belum dihapus.
+     *
+     * @return array<int, array<string, mixed>> Daftar tahun akademik.
+     */
     public function getAcademicYears(): array
     {
         return $this->db->query('SELECT id, tahun, semester, is_active FROM tahun_akademik WHERE deleted_at IS NULL ORDER BY tahun DESC, semester')->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Mengambil data tahun akademik yang sedang aktif saat ini.
+     *
+     * @return array<string, mixed>|null Data tahun akademik aktif, atau null jika tidak ada.
+     */
     public function getCurrentAcademicYear(): ?array
     {
         $stmt = $this->db->query('SELECT id, tahun, semester FROM tahun_akademik WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY tahun DESC LIMIT 1');
@@ -110,6 +141,12 @@ class AdminRubrikModel
         return $year === false ? null : $year;
     }
 
+    /**
+     * Mengecek apakah tahun akademik dengan ID tertentu tersedia dan belum dihapus.
+     *
+     * @param string $id UUID tahun akademik.
+     * @return bool True jika tahun akademik ada, false jika tidak ditemukan atau ID tidak valid.
+     */
     public function academicYearExists(string $id): bool
     {
         if (!Uuid::isValid($id)) return false;
@@ -118,6 +155,12 @@ class AdminRubrikModel
         return (bool) $stmt->fetchColumn();
     }
 
+    /**
+     * Membuat data rubrik penilaian baru.
+     *
+     * @param array<string, mixed> $data Data rubrik yang mencakup tahun_akademik_id, nama, dan tipe.
+     * @return string UUID rubrik baru yang berhasil dibuat.
+     */
     public function create(array $data): string
     {
         $id = Uuid::uuid4()->toString();
@@ -126,6 +169,11 @@ class AdminRubrikModel
         return $id;
     }
 
+    /**
+     * Memulai transaksi database baru jika belum ada transaksi yang aktif.
+     *
+     * @return bool True jika transaksi baru dimulai, false jika sudah berada di dalam transaksi.
+     */
     public function beginTransaction(): bool
     {
         if ($this->db->inTransaction()) {
@@ -134,6 +182,11 @@ class AdminRubrikModel
         return $this->db->beginTransaction();
     }
 
+    /**
+     * Melakukan commit pada transaksi database yang sedang aktif.
+     *
+     * @return bool True jika commit berhasil, false jika tidak ada transaksi aktif.
+     */
     public function commit(): bool
     {
         if ($this->db->inTransaction()) {
@@ -142,6 +195,11 @@ class AdminRubrikModel
         return false;
     }
 
+    /**
+     * Melakukan rollback pada transaksi database yang sedang aktif.
+     *
+     * @return bool True jika rollback berhasil, false jika tidak ada transaksi aktif.
+     */
     public function rollBack(): bool
     {
         if ($this->db->inTransaction()) {
@@ -150,6 +208,13 @@ class AdminRubrikModel
         return false;
     }
 
+    /**
+     * Memperbarui data rubrik penilaian berdasarkan ID.
+     *
+     * @param string $id UUID rubrik yang akan diperbarui.
+     * @param array<string, mixed> $data Data rubrik baru yang mencakup tahun_akademik_id, nama, dan tipe.
+     * @return bool True jika pembaruan berhasil, false jika ID tidak valid atau rubrik tidak ditemukan.
+     */
     public function update(string $id, array $data): bool
     {
         if (!Uuid::isValid($id)) return false;
@@ -174,6 +239,12 @@ class AdminRubrikModel
         }
     }
 
+    /**
+     * Menghapus (soft delete) rubrik penilaian beserta seluruh komponen penilaiannya.
+     *
+     * @param string $id UUID rubrik yang akan dihapus.
+     * @return bool True jika penghapusan berhasil, false jika ID tidak valid atau rubrik tidak ditemukan.
+     */
     public function delete(string $id): bool
     {
         if (!Uuid::isValid($id)) return false;
@@ -202,6 +273,13 @@ class AdminRubrikModel
         }
     }
 
+    /**
+     * Mengambil satu data komponen penilaian berdasarkan ID komponen dan ID rubrik.
+     *
+     * @param string $id UUID komponen penilaian.
+     * @param string $rubrikId UUID rubrik induk.
+     * @return array<string, mixed>|null Data komponen penilaian jika ditemukan, atau null jika tidak ditemukan/tidak valid.
+     */
     public function getComponent(string $id, string $rubrikId): ?array
     {
         if (!Uuid::isValid($id) || !Uuid::isValid($rubrikId)) return null;
@@ -214,6 +292,13 @@ class AdminRubrikModel
         return $row === false ? null : $row;
     }
 
+    /**
+     * Menambahkan komponen penilaian baru ke dalam rubrik tertentu.
+     *
+     * @param string $rubrikId UUID rubrik induk.
+     * @param array<string, mixed> $data Data komponen meliputi nama, parameter_uji, bobot, min_nilai, dan max_nilai.
+     * @return string UUID komponen penilaian baru yang berhasil dibuat.
+     */
     public function createComponent(string $rubrikId, array $data): string
     {
         $id = Uuid::uuid4()->toString();
@@ -225,6 +310,14 @@ class AdminRubrikModel
         return $id;
     }
 
+    /**
+     * Memperbarui data komponen penilaian pada rubrik tertentu.
+     *
+     * @param string $id UUID komponen penilaian.
+     * @param string $rubrikId UUID rubrik induk.
+     * @param array<string, mixed> $data Data komponen yang diperbarui.
+     * @return bool True jika pembaruan berhasil, false jika komponen tidak ditemukan.
+     */
     public function updateComponent(string $id, string $rubrikId, array $data): bool
     {
         $old = $this->getComponent($id, $rubrikId);
@@ -237,6 +330,13 @@ class AdminRubrikModel
         return $ok;
     }
 
+    /**
+     * Menghapus (soft delete) satu komponen penilaian dari rubrik tertentu.
+     *
+     * @param string $id UUID komponen penilaian.
+     * @param string $rubrikId UUID rubrik induk.
+     * @return bool True jika penghapusan berhasil, false jika komponen tidak ditemukan.
+     */
     public function deleteComponent(string $id, string $rubrikId): bool
     {
         $old = $this->getComponent($id, $rubrikId);
@@ -313,6 +413,12 @@ class AdminRubrikModel
         }
     }
 
+    /**
+     * Menyeimbangkan ulang bobot seluruh komponen rubrik seminar proposal secara merata dengan total 1.
+     *
+     * @param string $rubrikId UUID rubrik seminar proposal.
+     * @return void
+     */
     public function rebalanceSemproComponents(string $rubrikId): void
     {
         $hasOuterTx = $this->db->inTransaction();

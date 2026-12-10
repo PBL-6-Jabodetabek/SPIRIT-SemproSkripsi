@@ -9,6 +9,9 @@ class AdminTahunAkademikModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database pada model tahun akademik admin.
+     */
     public function __construct()
     {
         global $conn;

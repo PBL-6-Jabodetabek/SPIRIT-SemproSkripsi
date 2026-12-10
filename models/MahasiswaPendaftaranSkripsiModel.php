@@ -11,6 +11,9 @@ class MahasiswaPendaftaranSkripsiModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model pendaftaran sidang skripsi mahasiswa.
+     */
     public function __construct()
     {
         global $conn;

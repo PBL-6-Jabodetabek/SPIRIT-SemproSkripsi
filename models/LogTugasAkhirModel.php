@@ -14,6 +14,11 @@ class LogTugasAkhirModel
     private static array $pendingEmails = [];
     private static bool $shutdownRegistered = false;
 
+    /**
+     * Inisialisasi koneksi database untuk model log dan notifikasi tugas akhir.
+     *
+     * @param PDO|null $db Instance koneksi PDO opsional; menggunakan koneksi global jika null.
+     */
     public function __construct(?PDO $db = null)
     {
         if ($db !== null) {

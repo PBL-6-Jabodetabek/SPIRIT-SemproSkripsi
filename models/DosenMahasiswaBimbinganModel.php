@@ -9,12 +9,21 @@ class DosenMahasiswaBimbinganModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model mahasiswa bimbingan dosen.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID dosen berdasarkan ID akun pengguna yang valid dan aktif.
+     *
+     * @param string $userId UUID akun pengguna.
+     * @return string|null UUID dosen jika ditemukan, atau null jika tidak valid atau tidak ada.
+     */
     public function dosenIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) {

@@ -13,6 +13,9 @@ class DosenPenjadwalanSkripsiModel extends DosenPenjadwalanModel
     private PDO $skripsiDb;
     private DosenPenilaianSkripsiModel $penilaianModel;
 
+    /**
+     * Menginisialisasi koneksi database dan model penilaian sidang skripsi.
+     */
     public function __construct()
     {
         parent::__construct();

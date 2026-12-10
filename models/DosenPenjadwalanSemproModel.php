@@ -13,6 +13,9 @@ class DosenPenjadwalanSemproModel extends DosenPenjadwalanModel
     private PDO $semproDb;
     private DosenPenilaianSemproModel $penilaianModel;
 
+    /**
+     * Menginisialisasi koneksi database dan model penilaian seminar proposal.
+     */
     public function __construct()
     {
         parent::__construct();

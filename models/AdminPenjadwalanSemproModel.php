@@ -16,6 +16,9 @@ class AdminPenjadwalanSemproModel
     public const TYPE = 'sempro';
     public const VALID_TYPES = ['sempro', 'skripsi'];
 
+    /**
+     * Inisialisasi koneksi database pada model penjadwalan seminar proposal admin.
+     */
     public function __construct()
     {
         global $conn;
@@ -39,6 +42,11 @@ class AdminPenjadwalanSemproModel
         return $row ?: null;
     }
 
+    /**
+     * Mengambil daftar dosen aktif beserta kuota dan jumlah bimbingan terpakai untuk opsi pilihan.
+     *
+     * @return array<int, array<string, mixed>> Daftar opsi dosen aktif.
+     */
     public function getDosenOptions(): array
     {
         $stmt = $this->db->query("

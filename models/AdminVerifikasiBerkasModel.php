@@ -11,6 +11,9 @@ class AdminVerifikasiBerkasModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database pada model verifikasi berkas sertifikat admin.
+     */
     public function __construct()
     {
         global $conn;
@@ -56,6 +59,13 @@ class AdminVerifikasiBerkasModel
         return [implode(' AND ', $conditions), $params];
     }
 
+    /**
+     * Menghitung total mahasiswa yang memiliki sertifikat sesuai filter pencarian dan status.
+     *
+     * @param string|null $search Kata kunci pencarian berdasarkan nama, NIM, email, atau prodi.
+     * @param string|null $status Filter status verifikasi sertifikat (valid, menunggu, tidak_valid).
+     * @return int Jumlah total mahasiswa yang cocok.
+     */
     public function countAll(?string $search = null, ?string $status = null): int
     {
         [$where, $params] = $this->buildWhere($search, $status);
@@ -70,6 +80,15 @@ class AdminVerifikasiBerkasModel
         return (int) $stmt->fetchColumn();
     }
 
+    /**
+     * Mengambil daftar mahasiswa bersertifikat beserta ringkasan sertifikatnya dengan pagination.
+     *
+     * @param string|null $search Kata kunci pencarian berdasarkan nama, NIM, email, atau prodi.
+     * @param string|null $status Filter status verifikasi sertifikat (valid, menunggu, tidak_valid).
+     * @param int $page Nomor halaman saat ini (minimal 1).
+     * @param int $perPage Jumlah data per halaman (1 hingga 100).
+     * @return array<int, array<string, mixed>> Daftar data mahasiswa beserta daftar dan ringkasan sertifikatnya.
+     */
     public function getPaginated(?string $search = null, ?string $status = null, int $page = 1, int $perPage = 10): array
     {
         $page = max(1, $page);
@@ -152,6 +171,12 @@ class AdminVerifikasiBerkasModel
         ];
     }
 
+    /**
+     * Mengambil detail data mahasiswa beserta daftar sertifikat (dengan presigned URL) dan ringkasannya.
+     *
+     * @param string $mahasiswaId UUID mahasiswa.
+     * @return array<string, mixed>|null Data detail mahasiswa dan sertifikatnya, atau null jika tidak ditemukan/tidak valid.
+     */
     public function getByMahasiswaId(string $mahasiswaId): ?array
     {
         if (!Uuid::isValid($mahasiswaId)) {
@@ -195,6 +220,11 @@ class AdminVerifikasiBerkasModel
         return $row;
     }
 
+    /**
+     * Mengambil daftar opsi mahasiswa aktif beserta jumlah sertifikat yang dimiliki.
+     *
+     * @return array<int, array<string, mixed>> Daftar opsi mahasiswa aktif.
+     */
     public function getMahasiswaOptions(): array
     {
         return $this->db->query("

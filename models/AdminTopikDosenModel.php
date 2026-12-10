@@ -9,6 +9,9 @@ class AdminTopikDosenModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database pada model topik dosen admin.
+     */
     public function __construct()
     {
         global $conn;

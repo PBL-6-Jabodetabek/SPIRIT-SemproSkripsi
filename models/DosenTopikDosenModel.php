@@ -9,12 +9,21 @@ class DosenTopikDosenModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model topik dosen.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID dosen berdasarkan ID akun pengguna yang aktif.
+     *
+     * @param string $userId ID pengguna (UUID).
+     * @return string|null ID dosen jika ditemukan dan valid, atau null jika tidak ditemukan.
+     */
     public function dosenIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) return null;
@@ -24,6 +33,12 @@ class DosenTopikDosenModel
         return $id === false ? null : (string) $id;
     }
 
+    /**
+     * Mengambil seluruh daftar topik milik dosen beserta informasi tahun akademik dan jumlah kuota terisi.
+     *
+     * @param string $dosenId ID dosen pemilik topik.
+     * @return array Daftar topik dosen yang terurut berdasarkan tahun akademik terbaru, semester, dan judul.
+     */
     public function getAllForDosen(string $dosenId): array
     {
         $stmt = $this->db->prepare('
@@ -39,6 +54,13 @@ class DosenTopikDosenModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Mengambil detail satu topik berdasarkan ID topik dan ID dosen, termasuk daftar mahasiswa yang mengambil topik tersebut.
+     *
+     * @param string $id ID topik dosen (UUID).
+     * @param string $dosenId ID dosen pemilik topik.
+     * @return array|null Data detail topik beserta daftar mahasiswa pada kunci `mahasiswa_topik`, atau null jika tidak ditemukan.
+     */
     public function getByIdForDosen(string $id, string $dosenId): ?array
     {
         if (!Uuid::isValid($id)) return null;
@@ -68,11 +90,22 @@ class DosenTopikDosenModel
         return $row;
     }
 
+    /**
+     * Mengambil seluruh daftar tahun akademik yang aktif (belum dihapus).
+     *
+     * @return array Daftar tahun akademik terurut berdasarkan tahun terbaru dan semester.
+     */
     public function getAcademicYears(): array
     {
         return $this->db->query('SELECT id, tahun, semester, is_active FROM tahun_akademik WHERE deleted_at IS NULL ORDER BY tahun DESC, semester')->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Memeriksa apakah tahun akademik dengan ID tertentu tersedia dan belum dihapus.
+     *
+     * @param string $id ID tahun akademik (UUID).
+     * @return bool True jika tahun akademik valid dan ditemukan, false jika tidak.
+     */
     public function academicYearExists(string $id): bool
     {
         if (!Uuid::isValid($id)) return false;
@@ -81,6 +114,13 @@ class DosenTopikDosenModel
         return (bool) $stmt->fetchColumn();
     }
 
+    /**
+     * Membuat data topik dosen baru dan menyimpannya ke database.
+     *
+     * @param string $dosenId ID dosen pemilik topik.
+     * @param array $data Data topik (tahun_akademik_id, judul, uraian, kuota_min, kuota_max).
+     * @return string UUID topik dosen yang baru dibuat.
+     */
     public function create(string $dosenId, array $data): string
     {
         $id = Uuid::uuid4()->toString();
@@ -89,6 +129,14 @@ class DosenTopikDosenModel
         return $id;
     }
 
+    /**
+     * Memperbarui data topik dosen milik dosen tertentu.
+     *
+     * @param string $id ID topik dosen yang akan diperbarui.
+     * @param string $dosenId ID dosen pemilik topik.
+     * @param array $data Data pembaruan topik (tahun_akademik_id, judul, uraian, kuota_min, kuota_max).
+     * @return bool True jika pembaruan berhasil, false jika topik tidak ditemukan atau gagal diperbarui.
+     */
     public function updateForDosen(string $id, string $dosenId, array $data): bool
     {
         $old = $this->getByIdForDosen($id, $dosenId);
@@ -98,6 +146,13 @@ class DosenTopikDosenModel
         return $ok;
     }
 
+    /**
+     * Menghapus secara lunak (soft delete) topik dosen milik dosen tertentu.
+     *
+     * @param string $id ID topik dosen yang akan dihapus.
+     * @param string $dosenId ID dosen pemilik topik.
+     * @return bool True jika penghapusan berhasil, false jika topik tidak ditemukan atau gagal dihapus.
+     */
     public function deleteForDosen(string $id, string $dosenId): bool
     {
         $old = $this->getByIdForDosen($id, $dosenId);
@@ -107,6 +162,12 @@ class DosenTopikDosenModel
         return $ok;
     }
 
+    /**
+     * Memeriksa apakah topik dosen sudah digunakan pada tugas akhir atau kuota topik mahasiswa.
+     *
+     * @param string $id ID topik dosen.
+     * @return bool True jika topik sudah digunakan, false jika belum.
+     */
     public function isUsed(string $id): bool
     {
         $stmt = $this->db->prepare('SELECT EXISTS (SELECT 1 FROM tugas_akhir WHERE topik_dosen_id = ? AND deleted_at IS NULL) OR EXISTS (SELECT 1 FROM kuota_topik WHERE topik_dosen_id = ?)');
