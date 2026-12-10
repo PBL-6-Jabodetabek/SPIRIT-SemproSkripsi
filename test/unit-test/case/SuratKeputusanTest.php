@@ -187,6 +187,15 @@ function getSuratKeputusanTestCases(): array
                 BackendTestCase::assertEquals(2026, SuratKeputusanModel::resolveCalendarYear('2026/2027', 'ganjil'));
                 BackendTestCase::assertEquals(2027, SuratKeputusanModel::resolveCalendarYear('2026/2027', 'genap'));
                 BackendTestCase::assertEquals(2028, SuratKeputusanModel::resolveCalendarYear('2027/2028', 'genap'));
+
+                $filename = SkPdfGenerator::buildFilename([
+                    'nomor_urut'     => 1,
+                    'nomor_surat'    => '001/PAN-TA/TI/2027',
+                    'tahun'          => 2027,
+                    'nim_mahasiswa'  => '2507411004',
+                    'session_closed' => '2027-01-24 11:05:24',
+                ]);
+                BackendTestCase::assertEquals('001-SK-Sidang-Skripsi-2027-2507411004-20270124110524.pdf', $filename);
             },
         ],
         [
