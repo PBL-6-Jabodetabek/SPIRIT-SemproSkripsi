@@ -88,8 +88,8 @@ $initials = static function (string $name): string {
                                     Konfirmasi Anda telah dikirim. Menunggu Ketua Penguji menetapkan hasil akhir dan mengirimkan Berita Acara secara otomatis.
                                 <?php else: ?>
                                     <?= $isLulusDenganRevisi
-                                        ? 'Anda telah menerima hasil sidang. Berita Acara telah diterbitkan (Surat Keputusan: Coming Soon). Silakan selesaikan Revisi Skripsi sesuai catatan dewan penguji.'
-                                        : 'Anda telah menerima hasil sidang dan dinyatakan Lulus tanpa kewajiban Revisi Skripsi. Berita Acara telah diterbitkan (Surat Keputusan: Coming Soon).' ?>
+                                        ? 'Anda telah menerima hasil sidang. Berita Acara dan Surat Keputusan (SK) telah diterbitkan. Silakan selesaikan Revisi Skripsi sesuai catatan dewan penguji.'
+                                        : 'Anda telah menerima hasil sidang dan dinyatakan Lulus tanpa kewajiban Revisi Skripsi. Berita Acara dan Surat Keputusan (SK) telah diterbitkan.' ?>
                                 <?php endif; ?>
                             <?php else: ?>
                                 <?= $isLulusDenganRevisi
@@ -456,14 +456,42 @@ $initials = static function (string $name): string {
                     <?php endif; ?>
                     <p class="text-xs text-slate-600">Ketua Penguji: <strong class="text-slate-800"><?= $escape($reviewer) ?></strong></p>
                 </div>
-                <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-amber-800">Surat Keputusan (SK) Hasil Sidang</span>
-                        <span class="rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Coming Soon</span>
+                <div class="rounded-xl border <?= !empty($sessionClosed) ? 'border-emerald-200 bg-emerald-50/40' : 'border-amber-200 bg-amber-50/60' ?> p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider <?= !empty($sessionClosed) ? 'text-emerald-800' : 'text-amber-800' ?>">Surat Keputusan (SK) Hasil Sidang</span>
+                        <span class="rounded-full border px-2.5 py-0.5 text-xs font-semibold <?= !empty($sessionClosed) ? 'border-emerald-200 bg-emerald-100 text-emerald-800' : 'border-amber-200 bg-amber-100 text-amber-800' ?>">
+                            <?= !empty($sessionClosed) ? 'Terbit' : 'Menunggu Penutupan Sesi' ?>
+                        </span>
                     </div>
-                    <p class="text-xs leading-relaxed text-amber-900">Penerbitan Surat Keputusan (SK) otomatis saat ini masih dalam pengembangan (<strong>Coming Soon</strong>).</p>
-                    <p class="text-xs text-slate-600">Keputusan: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
-                    <p class="text-xs text-slate-600">Tahun Akademik: <strong class="text-slate-800"><?= $escape($result['academic_year'] ?? '-') ?></strong></p>
+                    <?php if (!empty($sessionClosed)): ?>
+                        <p class="text-xs leading-relaxed text-slate-600">Surat Keputusan (SK) resmi Sidang Skripsi tersedia dalam format PDF.</p>
+                        <?php if (!empty($result['sk_nomor'])): ?>
+                            <p class="text-xs text-slate-600">Nomor SK: <strong class="text-slate-800"><?= $escape($result['sk_nomor']) ?></strong></p>
+                        <?php endif; ?>
+                        <p class="text-xs text-slate-600">Keputusan: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
+                        <p class="text-xs text-slate-600">Tahun Akademik: <strong class="text-slate-800"><?= $escape($result['academic_year'] ?? '-') ?></strong></p>
+                        <?php if ($isOwnResult): ?>
+                            <div class="flex flex-wrap items-center gap-2 pt-1">
+                                <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/sk" target="_blank" rel="noopener"
+                                   class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light">
+                                    <span>Lihat SK</span>
+                                </a>
+                                <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/sk?download=1"
+                                   class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light">
+                                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                    <span>Unduh SK (PDF)</span>
+                                </a>
+                            </div>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <p class="text-xs leading-relaxed text-amber-900">Surat Keputusan (SK) akan diterbitkan otomatis setelah Ketua Penguji menutup sesi sidang.</p>
+                        <p class="text-xs text-slate-600">Keputusan: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
+                        <p class="text-xs text-slate-600">Tahun Akademik: <strong class="text-slate-800"><?= $escape($result['academic_year'] ?? '-') ?></strong></p>
+                    <?php endif; ?>
                 </div>
             </div>
         </section>
