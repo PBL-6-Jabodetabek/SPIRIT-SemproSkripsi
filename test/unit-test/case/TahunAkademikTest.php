@@ -205,6 +205,76 @@ function getTahunAkademikTestCases(): array
                 BackendTestCase::assertEquals(404, $res->statusCode);
             },
         ],
+        [
+            'id'       => 'TC-ADM-TAK-007',
+            'group'    => 'admin-tahun-akademik',
+            'category' => 'Positif',
+            'priority' => 'P0',
+            'title'    => 'getById() memuat konfigurasi rubrik dan update() menyimpan serta memvalidasi rubrik_sempro_id / rubrik_skripsi_id',
+            'target'   => 'AdminTahunAkademikModel::getById/getRubrikOptions/update(), TahunAkademik::update()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('admin');
+                $model = new AdminTahunAkademikModel();
+
+                $taId = '88888888-8888-4888-8888-888888888801';
+                $rubrikSemproId = '99999999-9999-4999-8999-999999999901';
+                $rubrikSkripsiId = '99999999-9999-4999-8999-999999999902';
+
+                // 1. getById() memuat rubrik sempro & skripsi aktif dan getRubrikOptions memfilter per tipe
+                $ta = $model->getById($taId);
+                BackendTestCase::assertTrue($ta !== null);
+                BackendTestCase::assertEquals($rubrikSemproId, (string) ($ta['rubrik_sempro_id'] ?? ''));
+                BackendTestCase::assertEquals('Rubrik Seminar Proposal 2026', (string) ($ta['rubrik_sempro'] ?? ''));
+                BackendTestCase::assertEquals($rubrikSkripsiId, (string) ($ta['rubrik_skripsi_id'] ?? ''));
+                BackendTestCase::assertEquals('Rubrik Sidang Skripsi 2026', (string) ($ta['rubrik_skripsi'] ?? ''));
+                BackendTestCase::assertTrue(count($model->getRubrikOptions('sempro')) >= 1);
+                BackendTestCase::assertTrue(count($model->getRubrikOptions('skripsi')) >= 1);
+
+                // 2. Rubrik dengan tipe tertukar (rubrik skripsi dikirim ke rubrik_sempro_id) ditolak validasi
+                $_POST = [
+                    'tahun'                 => '2026',
+                    'semester'              => 'Ganjil',
+                    'is_active'             => '1',
+                    'kuota_bimbingan_dosen' => '10',
+                    'min_sempro'            => '300',
+                    'min_skripsi'           => '75',
+                    'rubrik_sempro_id'      => $rubrikSkripsiId,
+                    'rubrik_skripsi_id'     => $rubrikSkripsiId,
+                ];
+                $resInvalidRubrik = TestRuntime::run(fn () => (new TahunAkademik())->update($taId));
+                BackendTestCase::assertEquals('/admin/tahun-akademik/' . $taId . '/edit', $resInvalidRubrik->redirectUrl);
+                $errors = json_decode((string) Auth::pullFlash('errors'), true) ?: [];
+                BackendTestCase::assertTrue(!empty($errors) && str_contains(implode(' ', $errors), 'Rubrik penilaian sempro'));
+
+                // 3. Create periode baru lalu pilih rubrik yang sudah ada saat update -> tahun_akademik_id rubrik ikut terhubung
+                $newTaId = $model->create([
+                    'tahun'                 => 2028,
+                    'semester'              => 'genap',
+                    'is_active'             => 0,
+                    'kuota_bimbingan_dosen' => 12,
+                    'min_sempro'            => 350,
+                    'min_skripsi'           => 75,
+                ]);
+                $_POST = [
+                    'tahun'                 => '2028',
+                    'semester'              => 'Genap',
+                    'is_active'             => '0',
+                    'kuota_bimbingan_dosen' => '12',
+                    'min_sempro'            => '350',
+                    'min_skripsi'           => '75',
+                    'rubrik_sempro_id'      => $rubrikSemproId,
+                    'rubrik_skripsi_id'     => $rubrikSkripsiId,
+                ];
+                $resValidUpdate = TestRuntime::run(fn () => (new TahunAkademik())->update($newTaId));
+                BackendTestCase::assertEquals('/admin/tahun-akademik', $resValidUpdate->redirectUrl);
+                BackendTestCase::assertEquals('Tahun akademik berhasil diperbarui.', Auth::pullFlash('success'));
+
+                $updatedNewTa = $model->getById($newTaId);
+                BackendTestCase::assertEquals($rubrikSemproId, (string) ($updatedNewTa['rubrik_sempro_id'] ?? ''));
+                BackendTestCase::assertEquals($rubrikSkripsiId, (string) ($updatedNewTa['rubrik_skripsi_id'] ?? ''));
+            },
+        ],
     ];
 }
 

@@ -1633,6 +1633,70 @@ class TestMockPDO extends PDO
         }
 
         // === RUBRIK ===
+        if (stripos($norm, 'FROM rubrik r JOIN tahun_akademik ta') !== false && stripos($norm, 'LOWER(r.tipe::text) = LOWER(?)') !== false) {
+            $tipe = strtolower(trim((string) ($params[0] ?? '')));
+            $res = [];
+            foreach ($this->tables['rubrik'] as $r) {
+                if (($r['deleted_at'] ?? null) !== null) continue;
+                if (strtolower((string) ($r['tipe'] ?? '')) !== $tipe) continue;
+                $ta = $this->tables['tahun_akademik'][$r['tahun_akademik_id']] ?? null;
+                if (!$ta || ($ta['deleted_at'] ?? null) !== null) continue;
+                $res[] = [
+                    'id'                    => $r['id'],
+                    'nama'                  => $r['nama'],
+                    'tipe'                  => $r['tipe'],
+                    'tahun_akademik_id'     => $r['tahun_akademik_id'],
+                    'tahun'                 => $ta['tahun'],
+                    'semester'              => $ta['semester'],
+                    'tahun_akademik_aktif'  => $ta['is_active'] ?? false,
+                ];
+            }
+            return $res;
+        }
+
+        if (stripos($norm, 'SELECT id, nama, tipe, tahun_akademik_id FROM rubrik WHERE tahun_akademik_id = ?') !== false) {
+            $taId = (string) ($params[0] ?? '');
+            $res = [];
+            foreach ($this->tables['rubrik'] as $r) {
+                if (($r['deleted_at'] ?? null) === null && ($r['tahun_akademik_id'] ?? '') === $taId) {
+                    $res[] = [
+                        'id'                => $r['id'],
+                        'nama'              => $r['nama'],
+                        'tipe'              => $r['tipe'],
+                        'tahun_akademik_id' => $r['tahun_akademik_id'],
+                        'created_at'        => $r['created_at'] ?? $now,
+                    ];
+                }
+            }
+            usort($res, fn ($a, $b) => strcmp((string) $b['created_at'], (string) $a['created_at']));
+            return $res;
+        }
+
+        if (stripos($norm, 'SELECT 1 FROM rubrik WHERE id = ? AND LOWER(tipe::text) = LOWER(?) AND deleted_at IS NULL') !== false) {
+            $id = (string) ($params[0] ?? '');
+            $tipe = strtolower(trim((string) ($params[1] ?? '')));
+            $r = $this->tables['rubrik'][$id] ?? null;
+            if ($r && ($r['deleted_at'] ?? null) === null && strtolower((string) ($r['tipe'] ?? '')) === $tipe) {
+                return [[1]];
+            }
+            return [];
+        }
+
+        if (stripos($norm, 'UPDATE rubrik SET tahun_akademik_id = ?, created_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
+            $taId = (string) ($params[0] ?? '');
+            $id   = (string) ($params[1] ?? '');
+            $tipe = strtolower(trim((string) ($params[2] ?? '')));
+            if (isset($this->tables['rubrik'][$id])
+                && ($this->tables['rubrik'][$id]['deleted_at'] ?? null) === null
+                && strtolower((string) ($this->tables['rubrik'][$id]['tipe'] ?? '')) === $tipe
+            ) {
+                $this->tables['rubrik'][$id]['tahun_akademik_id'] = $taId;
+                $this->tables['rubrik'][$id]['created_at'] = $now;
+                $this->tables['rubrik'][$id]['updated_at'] = $now;
+            }
+            return [[1]];
+        }
+
         if (stripos($norm, 'SELECT r.id, r.nama, r.tipe, r.tahun_akademik_id, ta.tahun, ta.semester') !== false) {
             $res = [];
             $search = null;

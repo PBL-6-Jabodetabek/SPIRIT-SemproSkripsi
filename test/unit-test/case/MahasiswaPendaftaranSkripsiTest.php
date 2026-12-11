@@ -208,6 +208,22 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
                 $rClosed = TestRuntime::run(fn() => (new MahasiswaPendaftaranSkripsiController())->daftar());
                 BackendTestCase::assertEquals('/mahasiswa/skripsi/pendaftaran', $rClosed->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'telah ditutup'));
+
+                // Belum diatur (open_skripsi / close_skripsi null) -> blokir ajukan() dan daftar()
+                BackendTestCase::resetState();
+                $seedUnset = seedMahasiswaPendaftaranSkripsiState(10, null, 'bimbingan_skripsi');
+                $GLOBALS['conn']->tables['tahun_akademik'][$seedUnset['tahunId']]['open_skripsi'] = null;
+                $GLOBALS['conn']->tables['tahun_akademik'][$seedUnset['tahunId']]['close_skripsi'] = null;
+                BackendTestCase::loginAs('mahasiswa');
+
+                $rUnsetAjukan = TestRuntime::run(fn() => (new MahasiswaPendaftaranSkripsiController())->ajukan());
+                BackendTestCase::assertEquals('/mahasiswa/skripsi/pendaftaran', $rUnsetAjukan->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'belum diatur'));
+
+                $_POST = ['anggota_kelompok' => [$seedUnset['mhs1Id']]];
+                $rUnsetDaftar = TestRuntime::run(fn() => (new MahasiswaPendaftaranSkripsiController())->daftar());
+                BackendTestCase::assertEquals('/mahasiswa/skripsi/pendaftaran', $rUnsetDaftar->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'belum diatur'));
             },
         ],
         [
