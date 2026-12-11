@@ -69,24 +69,34 @@ class PendaftaranSkripsi
         $openSkripsi  = $tugasAkhir['open_skripsi'] ?? null;
         $closeSkripsi = $tugasAkhir['close_skripsi'] ?? null;
 
-        if (!empty($openSkripsi)) {
-            $openTs = strtotime((string) $openSkripsi);
-            if ($openTs !== false && $now < $openTs) {
-                return [
-                    'is_open' => false,
-                    'message' => 'Periode pendaftaran sidang skripsi baru dibuka pada ' . date('d M Y H:i', $openTs) . ' WIB.',
-                ];
-            }
+        if (empty($openSkripsi) || empty($closeSkripsi)) {
+            return [
+                'is_open' => false,
+                'message' => 'Periode pendaftaran sidang skripsi belum dibuka.',
+            ];
         }
 
-        if (!empty($closeSkripsi)) {
-            $closeTs = strtotime((string) $closeSkripsi);
-            if ($closeTs !== false && $now > $closeTs) {
-                return [
-                    'is_open' => false,
-                    'message' => 'Periode pendaftaran sidang skripsi telah ditutup pada ' . date('d M Y H:i', $closeTs) . ' WIB.',
-                ];
-            }
+        $openTs  = strtotime((string) $openSkripsi);
+        $closeTs = strtotime((string) $closeSkripsi);
+        if ($openTs === false || $closeTs === false) {
+            return [
+                'is_open' => false,
+                'message' => 'Periode pendaftaran sidang skripsi belum dibuka.',
+            ];
+        }
+
+        if ($now < $openTs) {
+            return [
+                'is_open' => false,
+                'message' => 'Periode pendaftaran sidang skripsi baru dibuka pada ' . date('d M Y H:i', $openTs) . ' WIB.',
+            ];
+        }
+
+        if ($now > $closeTs) {
+            return [
+                'is_open' => false,
+                'message' => 'Periode pendaftaran sidang skripsi telah ditutup pada ' . date('d M Y H:i', $closeTs) . ' WIB.',
+            ];
         }
 
         return [
@@ -188,7 +198,7 @@ class PendaftaranSkripsi
 
         $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
         if (!$windowStatus['is_open']) {
-            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran sidang skripsi belum aktif.'));
+            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran sidang skripsi belum dibuka.'));
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
@@ -285,7 +295,7 @@ class PendaftaranSkripsi
 
         $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
         if (!$windowStatus['is_open']) {
-            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran sidang skripsi belum aktif.'));
+            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran sidang skripsi belum dibuka.'));
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
