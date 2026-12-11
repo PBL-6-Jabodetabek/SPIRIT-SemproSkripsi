@@ -100,10 +100,12 @@ class TahunAkademik
         $old     = $oldJson ? json_decode($oldJson, true) : [];
 
         $this->load->view('views/admin/tahun-akademik/form.php', [
-            'isEdit'      => false,
-            'errors'      => $errors,
-            'old'         => $old,
-            'currentUser' => Auth::user(),
+            'isEdit'               => false,
+            'errors'               => $errors,
+            'old'                  => $old,
+            'rubrikSemproOptions'  => $this->model->getRubrikOptions('sempro'),
+            'rubrikSkripsiOptions' => $this->model->getRubrikOptions('skripsi'),
+            'currentUser'          => Auth::user(),
         ]);
     }
 
@@ -125,6 +127,8 @@ class TahunAkademik
         $kuotaBimbinganRaw = trim((string)($_POST['kuota_bimbingan_dosen'] ?? ''));
         $minSemproRaw    = trim((string)($_POST['min_sempro'] ?? $_POST['nilai_minimum_sempro'] ?? ''));
         $minSkripsiRaw   = trim((string)($_POST['min_skripsi'] ?? $_POST['nilai_minimum_skripsi'] ?? ''));
+        $rubrikSemproId  = trim((string)($_POST['rubrik_sempro_id'] ?? ''));
+        $rubrikSkripsiId = trim((string)($_POST['rubrik_skripsi_id'] ?? ''));
 
         $errors = [];
         $tahun  = null;
@@ -220,6 +224,14 @@ class TahunAkademik
             }
         }
 
+        if ($rubrikSemproId !== '' && (!Uuid::isValid($rubrikSemproId) || !$this->model->rubrikExistsWithType($rubrikSemproId, 'sempro'))) {
+            $errors[] = 'Rubrik penilaian sempro yang dipilih tidak valid.';
+        }
+
+        if ($rubrikSkripsiId !== '' && (!Uuid::isValid($rubrikSkripsiId) || !$this->model->rubrikExistsWithType($rubrikSkripsiId, 'skripsi'))) {
+            $errors[] = 'Rubrik penilaian skripsi yang dipilih tidak valid.';
+        }
+
         $data = [
             'tahun'                 => $tahun,
             'semester'              => strtolower($semester),
@@ -231,6 +243,8 @@ class TahunAkademik
             'kuota_bimbingan_dosen' => $kuotaBimbingan,
             'min_sempro'            => $minSempro,
             'min_skripsi'           => $minSkripsi,
+            'rubrik_sempro_id'      => $rubrikSemproId !== '' ? $rubrikSemproId : null,
+            'rubrik_skripsi_id'     => $rubrikSkripsiId !== '' ? $rubrikSkripsiId : null,
         ];
 
         return [$data, $errors];
@@ -285,12 +299,14 @@ class TahunAkademik
         $old     = $oldJson ? json_decode($oldJson, true) : [];
 
         $this->load->view('views/admin/tahun-akademik/form.php', [
-            'isEdit'        => true,
-            'id'            => $id,
-            'tahunAkademik' => $ta,
-            'errors'        => $errors,
-            'old'           => $old,
-            'currentUser'   => Auth::user(),
+            'isEdit'               => true,
+            'id'                   => $id,
+            'tahunAkademik'        => $ta,
+            'errors'               => $errors,
+            'old'                  => $old,
+            'rubrikSemproOptions'  => $this->model->getRubrikOptions('sempro'),
+            'rubrikSkripsiOptions' => $this->model->getRubrikOptions('skripsi'),
+            'currentUser'          => Auth::user(),
         ]);
     }
 

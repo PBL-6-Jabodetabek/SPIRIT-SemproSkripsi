@@ -86,14 +86,9 @@ $rubrikSkripsi = $ta['rubrik_skripsi'] ?? ($ta['rubrik_skripsi_id'] ?? null);
   <?php endif; ?>
 
   <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
-    <div class="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-start sm:text-left">
-      <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-xl font-bold text-primary">
-        TA
-      </div>
-      <div class="min-w-0 flex-1">
-        <h1 class="text-2xl font-bold tracking-tight text-slate-800">Tahun Akademik <?= $display($labelTahun) ?></h1>
-        <p class="mt-1.5 text-sm text-slate-500">Semester <?= $display($semester !== null ? ucfirst((string) $semester) : null) ?></p>
-      </div>
+    <div class="min-w-0">
+      <h1 class="text-2xl font-bold tracking-tight text-slate-800">Tahun Akademik <?= $display($labelTahun) ?></h1>
+      <p class="mt-1.5 text-sm text-slate-500">Semester <?= $display($semester !== null ? ucfirst((string) $semester) : null) ?></p>
     </div>
   </section>
 

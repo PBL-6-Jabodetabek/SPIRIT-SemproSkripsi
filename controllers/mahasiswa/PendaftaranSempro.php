@@ -67,24 +67,34 @@ class PendaftaranSempro
         $openSempro  = $tugasAkhir['open_sempro'] ?? null;
         $closeSempro = $tugasAkhir['close_sempro'] ?? null;
 
-        if (!empty($openSempro)) {
-            $openTs = strtotime((string) $openSempro);
-            if ($openTs !== false && $now < $openTs) {
-                return [
-                    'is_open' => false,
-                    'message' => 'Periode pendaftaran seminar proposal baru dibuka pada ' . date('d M Y H:i', $openTs) . '.',
-                ];
-            }
+        if (empty($openSempro) || empty($closeSempro)) {
+            return [
+                'is_open' => false,
+                'message' => 'Periode pendaftaran seminar proposal belum dibuka.',
+            ];
         }
 
-        if (!empty($closeSempro)) {
-            $closeTs = strtotime((string) $closeSempro);
-            if ($closeTs !== false && $now > $closeTs) {
-                return [
-                    'is_open' => false,
-                    'message' => 'Periode pendaftaran seminar proposal telah ditutup pada ' . date('d M Y H:i', $closeTs) . '.',
-                ];
-            }
+        $openTs  = strtotime((string) $openSempro);
+        $closeTs = strtotime((string) $closeSempro);
+        if ($openTs === false || $closeTs === false) {
+            return [
+                'is_open' => false,
+                'message' => 'Periode pendaftaran seminar proposal belum dibuka.',
+            ];
+        }
+
+        if ($now < $openTs) {
+            return [
+                'is_open' => false,
+                'message' => 'Periode pendaftaran seminar proposal baru dibuka pada ' . date('d M Y H:i', $openTs) . '.',
+            ];
+        }
+
+        if ($now > $closeTs) {
+            return [
+                'is_open' => false,
+                'message' => 'Periode pendaftaran seminar proposal telah ditutup pada ' . date('d M Y H:i', $closeTs) . '.',
+            ];
         }
 
         return [
@@ -289,7 +299,7 @@ class PendaftaranSempro
 
         $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
         if (!$windowStatus['is_open']) {
-            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran seminar proposal belum aktif.'));
+            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran seminar proposal belum dibuka.'));
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
@@ -384,7 +394,7 @@ class PendaftaranSempro
 
         $windowStatus = $this->checkRegistrationWindow($tugasAkhir);
         if (!$windowStatus['is_open']) {
-            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran seminar proposal belum aktif.'));
+            Auth::flash('error', (string) ($windowStatus['message'] ?? 'Periode pendaftaran seminar proposal belum dibuka.'));
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }

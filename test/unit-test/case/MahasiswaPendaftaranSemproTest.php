@@ -18,6 +18,9 @@ function seedMhsPendaftaranSemproState(string $status = 'bimbingan_proposal', in
     $ta1Id     = '77777777-7777-4777-8777-777777777701';
     $ta2Id     = '77777777-7777-4777-8777-777777777702';
 
+    $conn->tables['tahun_akademik'][$tahunId]['open_sempro']  = date('Y-m-d H:i:s', strtotime('-7 days'));
+    $conn->tables['tahun_akademik'][$tahunId]['close_sempro'] = date('Y-m-d H:i:s', strtotime('+14 days'));
+
     $conn->tables['pembimbing'][$pembId] = [
         'id'           => $pembId,
         'dosen_id'     => $dosen1Id,
@@ -143,6 +146,26 @@ function getMahasiswaPendaftaranSemproTestCases(): array
                 });
                 BackendTestCase::assertEquals('/mahasiswa/sempro/pendaftaran', $resDaftar->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'telah ditutup'));
+
+                // Periode belum diatur (open_sempro / close_sempro null) -> blokir ajukan() dan daftar()
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('mahasiswa');
+                $idsUnset = seedMhsPendaftaranSemproState();
+                $GLOBALS['conn']->tables['tahun_akademik'][$idsUnset['tahunId']]['open_sempro'] = null;
+                $GLOBALS['conn']->tables['tahun_akademik'][$idsUnset['tahunId']]['close_sempro'] = null;
+
+                $resUnsetAjukan = TestRuntime::run(function () {
+                    (new MahasiswaPendaftaranSempro())->ajukan();
+                });
+                BackendTestCase::assertEquals('/mahasiswa/sempro/pendaftaran', $resUnsetAjukan->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'belum diatur'));
+
+                $_POST = ['anggota_kelompok' => [$idsUnset['mhs1Id']]];
+                $resUnsetDaftar = TestRuntime::run(function () {
+                    (new MahasiswaPendaftaranSempro())->daftar();
+                });
+                BackendTestCase::assertEquals('/mahasiswa/sempro/pendaftaran', $resUnsetDaftar->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'belum diatur'));
             },
         ],
         [

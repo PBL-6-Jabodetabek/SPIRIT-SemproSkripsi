@@ -394,6 +394,99 @@ function getDosenPenilaianSemproTestCases(): array
                 BackendTestCase::assertTrue(str_contains($resView->body, 'Rapikan tabel pengujian Bab III.'));
             },
         ],
+        [
+            'id'       => 'TC-DSN-PNS-008',
+            'group'    => 'dosen-penilaian-sempro',
+            'category' => 'Positif',
+            'priority' => 'P0',
+            'title'    => 'status() mengembalikan JSON skor dan catatan revisi terbaru secara langsung untuk Anggota Penguji serta menolak 404/403 untuk UUID tidak valid atau non-penguji',
+            'target'   => 'DosenPenilaianSemproController::status()',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                $ids = seedDosenPenilaianSemproState();
+                BackendTestCase::loginAs('dosen');
+
+                // 1. UUID tidak valid -> 404 JSON
+                $resInvalid = TestRuntime::run(fn () => (new DosenPenilaianSemproController())->status('bukan-uuid'));
+                BackendTestCase::assertEquals(404, $resInvalid->statusCode);
+                $jsonInvalid = json_decode($resInvalid->body, true);
+                BackendTestCase::assertTrue(is_array($jsonInvalid));
+                BackendTestCase::assertFalse((bool) ($jsonInvalid['ok'] ?? true));
+
+                // 2. Dosen non-penguji (IDOR) -> 403 JSON
+                $_SESSION['auth'] = [
+                    'id'    => '22222222-2222-4222-8222-222222222299',
+                    'email' => 'nonpenguji@spirit.ac.id',
+                    'role'  => 'dosen',
+                ];
+                $resNonExaminer = TestRuntime::run(fn () => (new DosenPenilaianSemproController())->status($ids['jadwalId']));
+                BackendTestCase::assertEquals(403, $resNonExaminer->statusCode);
+                $jsonNonExaminer = json_decode($resNonExaminer->body, true);
+                BackendTestCase::assertTrue(is_array($jsonNonExaminer));
+                BackendTestCase::assertFalse((bool) ($jsonNonExaminer['ok'] ?? true));
+
+                // 3. Ketua memulai sesi dan menyimpan draft penilaian + catatan revisi
+                BackendTestCase::loginAs('dosen');
+                $dosenUid = (string) Auth::user()['id'];
+                (new DosenPenilaianSemproModel())->startSession($ids['jadwalId'], $ids['dosen1Id'], $dosenUid);
+                $_POST = [
+                    'scores'   => [$ids['taId'] => [$ids['comp1Id'] => '4', $ids['comp2Id'] => '']],
+                    'revision' => [$ids['taId'] => 'Lengkapi diagram alur.'],
+                ];
+                TestRuntime::run(fn () => (new DosenPenilaianSemproController())->saveDraft($ids['jadwalId']));
+                Auth::pullFlash('success');
+
+                // 4. Switch sesi aktif ke Anggota Penguji (dosen2) -> segera menerima skor & catatan tanpa jeda/reset
+                $_SESSION['auth'] = [
+                    'id'    => '22222222-2222-4222-8222-222222222203',
+                    'email' => 'dosen2@spirit.ac.id',
+                    'role'  => 'dosen',
+                ];
+
+                $resImmediate = TestRuntime::run(fn () => (new DosenPenilaianSemproController())->status($ids['jadwalId']));
+                BackendTestCase::assertEquals(200, $resImmediate->statusCode);
+                $headersJoined = strtolower(implode("\n", $resImmediate->headers));
+                BackendTestCase::assertContainsString('content-type: application/json', $headersJoined);
+                BackendTestCase::assertContainsString('no-store', $headersJoined);
+
+                $payload = json_decode($resImmediate->body, true);
+                BackendTestCase::assertTrue((bool) ($payload['ok'] ?? false));
+                BackendTestCase::assertFalse((bool) ($payload['is_chair'] ?? true));
+                BackendTestCase::assertTrue((bool) ($payload['is_started'] ?? false));
+                BackendTestCase::assertFalse((bool) ($payload['is_closed'] ?? true));
+                BackendTestCase::assertFalse((bool) ($payload['delay_pending'] ?? true));
+                BackendTestCase::assertEquals(0, (int) ($payload['view_delay_seconds'] ?? -1));
+                BackendTestCase::assertFalse((bool) ($payload['members'][0]['revision_hidden_by_delay'] ?? true));
+                BackendTestCase::assertEquals('4', (string) ($payload['members'][0]['scores'][$ids['comp1Id']] ?? ''));
+                BackendTestCase::assertEquals('Lengkapi diagram alur.', (string) ($payload['members'][0]['revision'] ?? ''));
+                BackendTestCase::assertEquals(200.0, (float) ($payload['members'][0]['total_score'] ?? 0));
+                BackendTestCase::assertEquals(1, (int) ($payload['members'][0]['filled_count'] ?? 0));
+
+                // 5. Ketua memperbarui draft dengan skor kedua dan catatan revisi baru -> status() langsung mengembalikan pembaruan
+                BackendTestCase::loginAs('dosen');
+                $_POST = [
+                    'scores'   => [$ids['taId'] => [$ids['comp1Id'] => '5', $ids['comp2Id'] => '3']],
+                    'revision' => [$ids['taId'] => 'Perbaiki rumusan masalah dan metode.'],
+                ];
+                TestRuntime::run(fn () => (new DosenPenilaianSemproController())->saveDraft($ids['jadwalId']));
+                Auth::pullFlash('success');
+
+                $_SESSION['auth'] = [
+                    'id'    => '22222222-2222-4222-8222-222222222203',
+                    'email' => 'dosen2@spirit.ac.id',
+                    'role'  => 'dosen',
+                ];
+                $resUpdated = TestRuntime::run(fn () => (new DosenPenilaianSemproController())->status($ids['jadwalId']));
+                BackendTestCase::assertEquals(200, $resUpdated->statusCode);
+                $payloadUpdated = json_decode($resUpdated->body, true);
+                BackendTestCase::assertFalse((bool) ($payloadUpdated['delay_pending'] ?? true));
+                BackendTestCase::assertEquals('5', (string) ($payloadUpdated['members'][0]['scores'][$ids['comp1Id']] ?? ''));
+                BackendTestCase::assertEquals('3', (string) ($payloadUpdated['members'][0]['scores'][$ids['comp2Id']] ?? ''));
+                BackendTestCase::assertEquals('Perbaiki rumusan masalah dan metode.', (string) ($payloadUpdated['members'][0]['revision'] ?? ''));
+                BackendTestCase::assertEquals(400.0, (float) ($payloadUpdated['members'][0]['total_score'] ?? 0));
+                BackendTestCase::assertEquals(2, (int) ($payloadUpdated['members'][0]['filled_count'] ?? 0));
+            },
+        ],
     ];
 }
 
