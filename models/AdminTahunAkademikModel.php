@@ -201,7 +201,141 @@ class AdminTahunAkademikModel
         $stmt->execute([$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $row === false ? null : $row;
+        if ($row === false) {
+            return null;
+        }
+
+        $assigned = $this->getAssignedRubriks($id);
+        $row['rubrik_sempro_id']  = $assigned['sempro']['id'] ?? null;
+        $row['rubrik_sempro']     = $assigned['sempro']['nama'] ?? null;
+        $row['rubrik_skripsi_id'] = $assigned['skripsi']['id'] ?? null;
+        $row['rubrik_skripsi']    = $assigned['skripsi']['nama'] ?? null;
+
+        return $row;
+    }
+
+    /**
+     * Mengambil daftar rubrik penilaian aktif berdasarkan tipe ('sempro' atau 'skripsi').
+     *
+     * Technical Sketch:
+     * - Tables: `rubrik` (id, nama, tipe, tahun_akademik_id, created_at, deleted_at) joined with `tahun_akademik` (tahun, semester, is_active)
+     * - Filtering: Excludes soft-deleted rubriks (`r.deleted_at IS NULL`) and matches `LOWER(r.tipe::text) = LOWER(?)`
+     * - Ordering: Active academic year first (`ta.is_active DESC, ta.tahun DESC, r.created_at DESC, r.nama ASC`)
+     *
+     * @param string $tipe Tipe rubrik (`sempro` atau `skripsi`)
+     * @return array<int, array<string, mixed>> Daftar opsi rubrik penilaian
+     */
+    public function getRubrikOptions(string $tipe): array
+    {
+        $stmt = $this->db->prepare('
+            SELECT r.id, r.nama, r.tipe, r.tahun_akademik_id, ta.tahun, ta.semester, ta.is_active AS tahun_akademik_aktif
+            FROM rubrik r
+            JOIN tahun_akademik ta ON ta.id = r.tahun_akademik_id AND ta.deleted_at IS NULL
+            WHERE r.deleted_at IS NULL
+              AND LOWER(r.tipe::text) = LOWER(?)
+            ORDER BY ta.is_active DESC, ta.tahun DESC, r.created_at DESC, r.nama ASC
+        ');
+        $stmt->execute([strtolower(trim($tipe))]);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    /**
+     * Mengambil rubrik Sempro dan Skripsi terbaru yang terhubung ke tahun akademik tertentu.
+     *
+     * Technical Sketch:
+     * - Table: `rubrik` (`id, nama, tipe, tahun_akademik_id`) filtered by `tahun_akademik_id = ? AND deleted_at IS NULL`
+     * - Resolution: Ordered by `created_at DESC`, selecting the first row per tipe (`sempro`, `skripsi`) to match grading model lookup semantics
+     *
+     * @param string $tahunAkademikId UUID v4 tahun akademik
+     * @return array{sempro: ?array<string, mixed>, skripsi: ?array<string, mixed>} Pasangan rubrik sempro dan skripsi aktif
+     */
+    public function getAssignedRubriks(string $tahunAkademikId): array
+    {
+        $assigned = ['sempro' => null, 'skripsi' => null];
+        if (!Uuid::isValid($tahunAkademikId)) {
+            return $assigned;
+        }
+
+        $stmt = $this->db->prepare('
+            SELECT id, nama, tipe, tahun_akademik_id
+            FROM rubrik
+            WHERE tahun_akademik_id = ?
+              AND deleted_at IS NULL
+            ORDER BY created_at DESC
+        ');
+        $stmt->execute([$tahunAkademikId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        foreach ($rows as $row) {
+            $tipe = strtolower(trim((string) ($row['tipe'] ?? '')));
+            if (in_array($tipe, ['sempro', 'skripsi'], true) && $assigned[$tipe] === null) {
+                $assigned[$tipe] = $row;
+            }
+        }
+
+        return $assigned;
+    }
+
+    /**
+     * Memvalidasi apakah rubrik aktif dengan ID dan tipe tertentu tersedia di database.
+     *
+     * Technical Sketch:
+     * - Validation: Returns false immediately when `$rubrikId` is not a valid UUID v4
+     * - Query: Prepared `SELECT 1 FROM rubrik WHERE id = ? AND LOWER(tipe::text) = LOWER(?) AND deleted_at IS NULL LIMIT 1`
+     *
+     * @param string $rubrikId UUID v4 rubrik penilaian
+     * @param string $tipe Tipe rubrik (`sempro` atau `skripsi`)
+     * @return bool True jika rubrik aktif ditemukan dengan tipe yang sesuai
+     */
+    public function rubrikExistsWithType(string $rubrikId, string $tipe): bool
+    {
+        if (!Uuid::isValid($rubrikId)) {
+            return false;
+        }
+
+        $stmt = $this->db->prepare('
+            SELECT 1
+            FROM rubrik
+            WHERE id = ?
+              AND LOWER(tipe::text) = LOWER(?)
+              AND deleted_at IS NULL
+            LIMIT 1
+        ');
+        $stmt->execute([$rubrikId, strtolower(trim($tipe))]);
+
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /**
+     * Menghubungkan rubrik terpilih ke tahun akademik tertentu dan memprioritaskannya sebagai rubrik aktif periode ini.
+     *
+     * Technical Sketch:
+     * - Table: `rubrik` (`tahun_akademik_id`, `created_at`, `updated_at`)
+     * - Strategy: Updates `tahun_akademik_id = ?`, `created_at = CURRENT_TIMESTAMP`, and `updated_at = CURRENT_TIMESTAMP`
+     *   for the selected rubrik matching `id` and `tipe` so `ORDER BY created_at DESC LIMIT 1` in grading models resolves it deterministically.
+     *
+     * @param string $tahunAkademikId UUID v4 tahun akademik target
+     * @param ?string $rubrikId UUID v4 rubrik terpilih atau null jika tidak diubah
+     * @param string $tipe Tipe rubrik (`sempro` atau `skripsi`)
+     * @return void
+     */
+    private function assignRubrikToAcademicYear(string $tahunAkademikId, ?string $rubrikId, string $tipe): void
+    {
+        if ($rubrikId === null || !Uuid::isValid($rubrikId)) {
+            return;
+        }
+
+        $stmt = $this->db->prepare('
+            UPDATE rubrik
+            SET tahun_akademik_id = ?,
+                created_at = CURRENT_TIMESTAMP,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+              AND LOWER(tipe::text) = LOWER(?)
+              AND deleted_at IS NULL
+        ');
+        $stmt->execute([$tahunAkademikId, $rubrikId, strtolower(trim($tipe))]);
     }
 
     /**
@@ -298,6 +432,9 @@ class AdminTahunAkademikModel
 
             $stmt->execute();
 
+            $this->assignRubrikToAcademicYear($id, $data['rubrik_sempro_id'] ?? null, 'sempro');
+            $this->assignRubrikToAcademicYear($id, $data['rubrik_skripsi_id'] ?? null, 'skripsi');
+
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -370,6 +507,9 @@ class AdminTahunAkademikModel
             $stmt->bindValue(':id', $id);
 
             $result = $stmt->execute();
+
+            $this->assignRubrikToAcademicYear($id, $data['rubrik_sempro_id'] ?? null, 'sempro');
+            $this->assignRubrikToAcademicYear($id, $data['rubrik_skripsi_id'] ?? null, 'skripsi');
 
             if (!$hasOuterTx) {
                 $this->db->commit();
