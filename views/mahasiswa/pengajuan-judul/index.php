@@ -579,7 +579,10 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
             button.closest('.group-member-row').remove();
           } else if (rows.length === 1) {
             const select = rows[0].querySelector('select');
-            if (select) select.value = '';
+            if (select) {
+              select.value = '';
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
           }
         }
       });
