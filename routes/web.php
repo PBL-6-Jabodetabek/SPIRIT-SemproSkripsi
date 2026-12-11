@@ -178,6 +178,7 @@ Route::get('/penilaian-sempro', 'dosen/PenilaianSempro@legacyRedirect');
 Route::get('/dosen/penjadwalan', 'dosen/PenjadwalanSempro@index');
 Route::get('/dosen/sempro/penjadwalan', 'dosen/PenjadwalanSempro@index');
 Route::get('/dosen/sempro/penjadwalan/{id}/nilai', 'dosen/PenilaianSempro@index');
+Route::get('/dosen/sempro/penjadwalan/{id}/nilai/status', 'dosen/PenilaianSempro@status');
 Route::post('/dosen/sempro/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSempro@start');
 Route::post('/dosen/sempro/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSempro@saveDraft');
 Route::post('/dosen/sempro/penjadwalan/{id}/nilai/tutup', 'dosen/PenilaianSempro@close');

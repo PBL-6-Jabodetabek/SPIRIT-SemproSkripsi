@@ -124,6 +124,98 @@ class PenilaianSempro
     }
 
     /**
+     * Endpoint JSON read-only untuk menyegarkan nilai, catatan revisi, dan status sesi penilaian sempro tanpa reload halaman.
+     *
+     * Technical Sketch:
+     * - Route: `GET /dosen/sempro/penjadwalan/{id}/nilai/status` (dispatched via `index.php` front controller)
+     * - Access Control: Requires authenticated `dosen` session (enforced in `__construct()`) and panel membership
+     *   verified via `DosenPenilaianSemproModel::getGradingSession($id, $this->dosenId)` (returns 404 on invalid UUID/missing session, 403 when unauthorized)
+     * - Response Headers: `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-store, no-cache, must-revalidate`
+     * - Data Strategy: Reuses `getGradingSession()` output so non-chair sync delay (`hidden_score_components`, `revision_hidden_by_delay`) is enforced consistently with `index()`
+     *
+     * @param string $id UUID v4 jadwal seminar proposal
+     * @return void Outputs JSON payload with HTTP status 200, 403, or 404
+     */
+    public function status(string $id): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'message' => 'ID jadwal tidak valid.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $gradingData = $this->model->getGradingSession($id, $this->dosenId);
+        if ($gradingData === null) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'message' => 'Sesi penilaian tidak ditemukan.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        if (empty($gradingData['authorized'])) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'message' => 'Anda tidak memiliki akses ke sesi penilaian ini.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $components = (array) ($gradingData['components'] ?? []);
+        $membersPayload = [];
+        foreach ((array) ($gradingData['session']['members'] ?? []) as $member) {
+            $memberScores = is_array($member['scores'] ?? null) ? $member['scores'] : [];
+            $hiddenComponents = is_array($member['hidden_score_components'] ?? null) ? $member['hidden_score_components'] : [];
+
+            $visibleScores = [];
+            $hiddenCompMap = [];
+            foreach ($components as $component) {
+                $compId = (string) ($component['id'] ?? '');
+                if ($compId === '') {
+                    continue;
+                }
+                if (!empty($hiddenComponents[$compId])) {
+                    $hiddenCompMap[$compId] = true;
+                } elseif (isset($memberScores[$compId]) && $memberScores[$compId] !== '') {
+                    $visibleScores[$compId] = (string) $memberScores[$compId];
+                }
+            }
+
+            $revisionHidden = !empty($member['revision_hidden_by_delay']);
+
+            $membersPayload[] = [
+                'tugas_akhir_id'           => (string) ($member['tugas_akhir_id'] ?? ''),
+                'name'                     => (string) ($member['name'] ?? '-'),
+                'scores'                   => (object) $visibleScores,
+                'hidden_score_components'  => (object) $hiddenCompMap,
+                'revision'                 => $revisionHidden ? '' : (string) ($member['revision'] ?? ''),
+                'revision_hidden_by_delay' => $revisionHidden,
+                'total_score'              => round((float) ($member['total_score'] ?? 0), 2),
+                'filled_count'             => (int) ($member['filled_count'] ?? 0),
+                'component_count'          => (int) ($member['component_count'] ?? count($components)),
+                'all_filled'               => !empty($member['all_filled']),
+                'meets_minimum'            => !empty($member['meets_minimum']),
+                'status_hasil'             => $member['status_hasil'] ?? null,
+                'bimbingan_sebelum'        => (int) ($member['bimbingan_sebelum'] ?? 0),
+                'min_bimbingan_baru'       => (int) ($member['min_bimbingan_baru'] ?? 0),
+            ];
+        }
+
+        echo json_encode([
+            'ok'                      => true,
+            'refreshed_at'            => date('H:i:s'),
+            'is_started'              => !empty($gradingData['isStarted']),
+            'is_closed'               => !empty($gradingData['isClosed']),
+            'is_chair'                => !empty($gradingData['isChair']),
+            'view_delay_seconds'      => max(0, (int) ($gradingData['viewDelaySeconds'] ?? 10)),
+            'delay_pending'           => !empty($gradingData['delayPending']),
+            'delay_remaining_seconds' => max(0, (int) ($gradingData['delayRemainingSeconds'] ?? 0)),
+            'max_score'               => round((float) ($gradingData['session']['max_score'] ?? 0), 2),
+            'minimum_score'           => round((float) ($gradingData['session']['minimum_score'] ?? 0), 2),
+            'members'                 => $membersPayload,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
      * Memulai sesi seminar proposal (khusus Ketua Penguji, saat >= waktu_mulai).
      * POST /dosen/sempro/penjadwalan/{id}/nilai/mulai
      */

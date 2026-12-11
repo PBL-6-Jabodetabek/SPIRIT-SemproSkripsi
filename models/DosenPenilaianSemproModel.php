@@ -9,7 +9,7 @@ use Ramsey\Uuid\Uuid;
 class DosenPenilaianSemproModel
 {
     public const TIMEZONE = 'Asia/Jakarta';
-    public const NON_CHAIR_VIEW_DELAY_SECONDS = 10;
+    public const NON_CHAIR_VIEW_DELAY_SECONDS = 0;
 
     public const EVENT_SESSION_STARTED = 'Mulai Sesi Seminar Proposal';
     public const EVENT_RESULT_ACCEPTED = 'Hasil Seminar Proposal: Diterima';
@@ -162,7 +162,7 @@ class DosenPenilaianSemproModel
                     $snapshotClosedTs = $this->toTimestamp($snapshot['closed_at'] ?? $closedAt);
                     $closedAge = $snapshotClosedTs !== null ? ($nowTs - $snapshotClosedTs) : self::NON_CHAIR_VIEW_DELAY_SECONDS;
                 }
-                $hideByDelay = !$isChair && $closedAge < self::NON_CHAIR_VIEW_DELAY_SECONDS;
+                $hideByDelay = self::NON_CHAIR_VIEW_DELAY_SECONDS > 0 && !$isChair && $closedAge < self::NON_CHAIR_VIEW_DELAY_SECONDS;
 
                 if ($hideByDelay) {
                     $delayPending = true;
@@ -198,7 +198,7 @@ class DosenPenilaianSemproModel
 
                 foreach ($scoreRows as $scoreRow) {
                     $rowAge = isset($scoreRow['age_seconds']) ? (int) floor((float) $scoreRow['age_seconds']) : self::NON_CHAIR_VIEW_DELAY_SECONDS;
-                    $rowDelayed = !$isChair && $rowAge < self::NON_CHAIR_VIEW_DELAY_SECONDS;
+                    $rowDelayed = self::NON_CHAIR_VIEW_DELAY_SECONDS > 0 && !$isChair && $rowAge < self::NON_CHAIR_VIEW_DELAY_SECONDS;
                     $parsedJson = $this->decodeComponentJsonRow($scoreRow, $compIdByName);
 
                     if (!empty($parsedJson)) {
@@ -244,7 +244,8 @@ class DosenPenilaianSemproModel
                 }
 
                 if ($latestNote !== '') {
-                    $noteDelayed = !$isChair
+                    $noteDelayed = self::NON_CHAIR_VIEW_DELAY_SECONDS > 0
+                        && !$isChair
                         && $latestNoteAge !== null
                         && $latestNoteAge < self::NON_CHAIR_VIEW_DELAY_SECONDS;
                     if ($noteDelayed) {
