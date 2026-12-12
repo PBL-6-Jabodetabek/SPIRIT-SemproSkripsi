@@ -382,6 +382,248 @@ class Mahasiswa
         exit;
     }
 
+    /**
+     * Impor Akun Mahasiswa dari File CSV (POST) tanpa menyimpan file ke server/storage.
+     */
+    public function importCsv(): void
+    {
+        $expectedHeader = [
+            'NIM',
+            'NAMA_LENGKAP',
+            'KODE_PRODI',
+            'EMAIL',
+            'ALAMAT',
+            'NO_TELP',
+            'NAMA_WALI',
+            'NO_TELP_ORTU',
+            'PASSWORD',
+        ];
+
+        if (!isset($_FILES['csv_file']) || !is_array($_FILES['csv_file'])) {
+            Auth::flash('errors', json_encode(['File CSV wajib diunggah.']));
+            header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+            exit;
+        }
+
+        $file = $_FILES['csv_file'];
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            Auth::flash('errors', json_encode(['Gagal mengunggah file CSV. Pastikan file dipilih dengan benar.']));
+            header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+            exit;
+        }
+
+        $tmpPath = (string) ($file['tmp_name'] ?? '');
+        $originalName = (string) ($file['name'] ?? '');
+        $fileSize = (int) ($file['size'] ?? 0);
+
+        if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+            Auth::flash('errors', json_encode(['File unggahan tidak valid.']));
+            header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+            exit;
+        }
+
+        if (strtolower(pathinfo($originalName, PATHINFO_EXTENSION)) !== 'csv') {
+            Auth::flash('errors', json_encode(['Format file harus berupa .csv.']));
+            header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+            exit;
+        }
+
+        if ($fileSize <= 0 || $fileSize > 5 * 1024 * 1024) {
+            Auth::flash('errors', json_encode(['Ukuran file CSV harus lebih dari 0 byte dan maksimal 5 MB.']));
+            header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+            exit;
+        }
+
+        $handle = fopen($tmpPath, 'rb');
+        if ($handle === false) {
+            Auth::flash('errors', json_encode(['File CSV tidak dapat dibaca.']));
+            header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+            exit;
+        }
+
+        $rowsToInsert = [];
+        $errors = [];
+
+        try {
+            $firstLine = fgets($handle);
+            if ($firstLine === false) {
+                Auth::flash('errors', json_encode(['File CSV kosong.']));
+                header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+                exit;
+            }
+            $firstLine = preg_replace('/^\xEF\xBB\xBF/', '', $firstLine);
+            $delimiter = (substr_count($firstLine, ';') >= 8 && substr_count($firstLine, ',') < 8) ? ';' : ',';
+            rewind($handle);
+
+            $header = fgetcsv($handle, 0, $delimiter, '"', '');
+            if ($header === false) {
+                Auth::flash('errors', json_encode(['Header CSV tidak ditemukan.']));
+                header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+                exit;
+            }
+
+            if (isset($header[0])) {
+                $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]);
+            }
+            $normalizedHeader = array_map(static fn ($col): string => trim((string) $col), $header);
+
+            if ($normalizedHeader !== $expectedHeader) {
+                Auth::flash('errors', json_encode(['Header CSV mahasiswa tidak sesuai. Format wajib: ' . implode(',', $expectedHeader)]));
+                header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+                exit;
+            }
+
+            $prodiMap = $this->model->getProdiMapByKode();
+            $seenEmails = [];
+            $seenNims = [];
+            $lineNumber = 1;
+
+            while (($rawRow = fgetcsv($handle, 0, $delimiter, '"', '')) !== false) {
+                $lineNumber++;
+
+                $isEmptyRow = true;
+                foreach ($rawRow as $cell) {
+                    if (trim((string) $cell) !== '') {
+                        $isEmptyRow = false;
+                        break;
+                    }
+                }
+                if ($isEmptyRow) {
+                    continue;
+                }
+
+                if (count($rawRow) !== count($expectedHeader)) {
+                    $errors[] = "Baris {$lineNumber}: Jumlah kolom tidak sesuai (harus " . count($expectedHeader) . ' kolom).';
+                    continue;
+                }
+
+                $nim         = trim((string) $rawRow[0]);
+                $namaLengkap = trim((string) $rawRow[1]);
+                $kodeProdi   = strtoupper(trim((string) $rawRow[2]));
+                $email       = strtolower(trim((string) $rawRow[3]));
+                $alamat      = trim((string) $rawRow[4]);
+                $noTelp      = trim((string) $rawRow[5]);
+                $namaWali    = trim((string) $rawRow[6]);
+                $noTelpOrtu  = trim((string) $rawRow[7]);
+                $password    = (string) $rawRow[8];
+
+                $rowErrors = [];
+
+                if ($nim === '') {
+                    $rowErrors[] = 'NIM wajib diisi';
+                } elseif (mb_strlen($nim, 'UTF-8') > 20) {
+                    $rowErrors[] = 'NIM maksimal 20 karakter';
+                } else {
+                    $nimKey = strtolower($nim);
+                    if (isset($seenNims[$nimKey])) {
+                        $rowErrors[] = "NIM {$nim} duplikat di dalam CSV";
+                    } elseif ($this->model->isNimExists($nim)) {
+                        $rowErrors[] = "NIM {$nim} sudah terdaftar";
+                    }
+                }
+
+                if ($namaLengkap === '') {
+                    $rowErrors[] = 'NAMA_LENGKAP wajib diisi';
+                } elseif (mb_strlen($namaLengkap, 'UTF-8') > 150) {
+                    $rowErrors[] = 'NAMA_LENGKAP maksimal 150 karakter';
+                }
+
+                if ($kodeProdi === '') {
+                    $rowErrors[] = 'KODE_PRODI wajib diisi';
+                } elseif (!isset($prodiMap[$kodeProdi])) {
+                    $rowErrors[] = "KODE_PRODI '{$kodeProdi}' tidak ditemukan";
+                }
+
+                if ($email === '') {
+                    $rowErrors[] = 'EMAIL wajib diisi';
+                } elseif (mb_strlen($email, 'UTF-8') > 255) {
+                    $rowErrors[] = 'EMAIL maksimal 255 karakter';
+                } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $rowErrors[] = "Format EMAIL '{$email}' tidak valid";
+                } elseif (isset($seenEmails[$email])) {
+                    $rowErrors[] = "EMAIL {$email} duplikat di dalam CSV";
+                } elseif ($this->model->isEmailExists($email)) {
+                    $rowErrors[] = "EMAIL {$email} sudah terdaftar";
+                }
+
+                if ($noTelp !== '' && mb_strlen($noTelp, 'UTF-8') > 20) {
+                    $rowErrors[] = 'NO_TELP maksimal 20 karakter';
+                }
+
+                if ($namaWali === '') {
+                    $rowErrors[] = 'NAMA_WALI wajib diisi';
+                } elseif (mb_strlen($namaWali, 'UTF-8') > 150) {
+                    $rowErrors[] = 'NAMA_WALI maksimal 150 karakter';
+                }
+
+                if ($noTelpOrtu === '') {
+                    $rowErrors[] = 'NO_TELP_ORTU wajib diisi';
+                } elseif (mb_strlen($noTelpOrtu, 'UTF-8') > 20) {
+                    $rowErrors[] = 'NO_TELP_ORTU maksimal 20 karakter';
+                }
+
+                if ($password === '') {
+                    $rowErrors[] = 'PASSWORD wajib diisi';
+                } elseif (strlen($password) < 8) {
+                    $rowErrors[] = 'PASSWORD minimal 8 karakter';
+                }
+
+                if (!empty($rowErrors)) {
+                    $errors[] = "Baris {$lineNumber}: " . implode(', ', $rowErrors) . '.';
+                    continue;
+                }
+
+                $seenNims[strtolower($nim)] = true;
+                $seenEmails[$email] = true;
+
+                $rowsToInsert[] = [
+                    'nim'          => $nim,
+                    'nama_lengkap' => $namaLengkap,
+                    'prodi_id'     => $prodiMap[$kodeProdi],
+                    'email'        => $email,
+                    'alamat'       => $alamat !== '' ? $alamat : null,
+                    'no_telp'      => $noTelp !== '' ? $noTelp : null,
+                    'nama_ortu'    => $namaWali,
+                    'no_telp_ortu' => $noTelpOrtu,
+                    'password'     => $password,
+                ];
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        if (!empty($errors)) {
+            $preview = array_slice($errors, 0, 10);
+            if (count($errors) > 10) {
+                $preview[] = '... dan ' . (count($errors) - 10) . ' kesalahan lainnya.';
+            }
+            Auth::flash('errors', json_encode($preview));
+            header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+            exit;
+        }
+
+        if (empty($rowsToInsert)) {
+            Auth::flash('errors', json_encode(['File CSV tidak berisi data mahasiswa untuk diimpor.']));
+            header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+            exit;
+        }
+
+        try {
+            if (function_exists('set_time_limit')) {
+                @set_time_limit(0);
+            }
+            $inserted = $this->model->importBatch($rowsToInsert);
+            Auth::flash('success', 'Berhasil mengimpor ' . $inserted . ' akun mahasiswa dari file CSV.');
+            header('Location: ' . BASE_URL . '/admin/mahasiswa');
+            exit;
+        } catch (Throwable $e) {
+            error_log('admin/Mahasiswa::importCsv error: ' . $e->getMessage());
+            Auth::flash('errors', json_encode(['Gagal mengimpor data mahasiswa. Pastikan seluruh data unik dan sesuai ketentuan.']));
+            header('Location: ' . BASE_URL . '/admin/mahasiswa/create');
+            exit;
+        }
+    }
+
     private function flashSafeOldInput(): void
     {
         $oldSafe = $_POST;

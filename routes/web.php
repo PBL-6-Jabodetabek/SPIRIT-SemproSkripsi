@@ -266,6 +266,7 @@ Route::group('/admin/dosen', function () {
     Route::get('/', 'admin/Dosen@index');
     Route::get('/create', 'admin/Dosen@create');
     Route::post('/store', 'admin/Dosen@store');
+    Route::post('/import', 'admin/Dosen@importCsv');
 
     Route::get('/{id}', 'admin/Dosen@detail');
     Route::get('/{id}/detail', 'admin/Dosen@detail');
@@ -282,6 +283,7 @@ Route::group('/admin/mahasiswa', function () {
     Route::get('/', 'admin/Mahasiswa@index');
     Route::get('/create', 'admin/Mahasiswa@create');
     Route::post('/store', 'admin/Mahasiswa@store');
+    Route::post('/import', 'admin/Mahasiswa@importCsv');
 
     Route::get('/{id}', 'admin/Mahasiswa@detail');
     Route::get('/{id}/detail', 'admin/Mahasiswa@detail');

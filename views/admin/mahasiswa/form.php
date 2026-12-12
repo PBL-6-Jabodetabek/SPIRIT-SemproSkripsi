@@ -204,6 +204,78 @@ require_once __DIR__ . '/../../layout/header.php';
     </div>
 
   </form>
+
+  <?php if (!$isEdit): ?>
+    <!-- Divider ATAU -->
+    <div class="relative flex items-center py-2">
+      <div class="flex-1 border-t border-slate-200"></div>
+      <span class="mx-4 shrink-0 text-xs font-bold uppercase tracking-widest text-slate-400">ATAU</span>
+      <div class="flex-1 border-t border-slate-200"></div>
+    </div>
+
+    <!-- Section Import CSV -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-800">Import Massal via CSV</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Unggah file CSV untuk menambahkan banyak akun mahasiswa sekaligus (otomatis aktif).</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="<?= BASE_URL ?>/assets/csv/TEMPLATE_MAHASISWA.csv"
+             download="TEMPLATE_MAHASISWA.csv"
+             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-300">
+            <svg class="h-4 w-4 shrink-0 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download Template</span>
+          </a>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+            .CSV · Maks 5 MB
+          </span>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <form id="mahasiswa-csv-form" action="<?= BASE_URL ?>/admin/mahasiswa/import" method="POST" enctype="multipart/form-data">
+          <?= Auth::csrfField() ?>
+          <label id="mahasiswa-csv-dropzone"
+                 for="csv_file_mahasiswa"
+                 class="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/50 px-6 py-8 text-center transition-colors hover:border-primary hover:bg-primary/5 cursor-pointer">
+            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-500 shadow-sm">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <div class="space-y-1">
+              <p id="mahasiswa-csv-label" class="text-sm font-semibold text-slate-700">
+                Klik untuk memilih file CSV atau seret ke sini
+              </p>
+              <p id="mahasiswa-csv-sublabel" class="text-xs text-slate-400">
+                Import akan langsung diproses otomatis setelah file dipilih
+              </p>
+            </div>
+          </label>
+          <input type="file"
+                 id="csv_file_mahasiswa"
+                 name="csv_file"
+                 accept=".csv,text/csv"
+                 required
+                 class="hidden">
+        </form>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1.5">
+          <p class="text-xs font-semibold text-slate-700">Format Header CSV Wajib:</p>
+          <p class="text-xs font-mono text-slate-600 break-all">
+            NIM,NAMA_LENGKAP,KODE_PRODI,EMAIL,ALAMAT,NO_TELP,NAMA_WALI,NO_TELP_ORTU,PASSWORD
+          </p>
+        </div>
+      </div>
+    </div>
+  <?php endif; ?>
 </div>
 
 <script>
@@ -251,6 +323,52 @@ require_once __DIR__ . '/../../layout/header.php';
       }
     }
   });
+
+  (function () {
+    var csvForm = document.getElementById('mahasiswa-csv-form');
+    var csvInput = document.getElementById('csv_file_mahasiswa');
+    var dropzone = document.getElementById('mahasiswa-csv-dropzone');
+    var label = document.getElementById('mahasiswa-csv-label');
+    var sublabel = document.getElementById('mahasiswa-csv-sublabel');
+    if (!csvForm || !csvInput || !dropzone) return;
+
+    function triggerSubmit(fileName) {
+      if (label) label.textContent = 'Memproses ' + (fileName || 'file CSV') + '...';
+      if (sublabel) sublabel.textContent = 'Mohon tunggu, data sedang divalidasi dan diimpor.';
+      dropzone.classList.add('pointer-events-none', 'opacity-50');
+      csvForm.submit();
+    }
+
+    csvInput.addEventListener('change', function () {
+      if (csvInput.files && csvInput.files.length > 0) {
+        triggerSubmit(csvInput.files[0].name);
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach(function (evtName) {
+      dropzone.addEventListener(evtName, function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add('border-primary', 'bg-primary/5');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(function (evtName) {
+      dropzone.addEventListener(evtName, function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('border-primary', 'bg-primary/5');
+      });
+    });
+
+    dropzone.addEventListener('drop', function (e) {
+      var files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length > 0) {
+        csvInput.files = files;
+        triggerSubmit(files[0].name);
+      }
+    });
+  })();
 </script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
