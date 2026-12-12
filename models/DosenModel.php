@@ -211,6 +211,101 @@ class DosenModel
     }
 
     /**
+     * Mengambil pemetaan kode program studi (uppercase) ke ID UUID prodi aktif.
+     *
+     * @return array<string, string> Pemetaan `KODE_PRODI => prodi_id`.
+     */
+    public function getProdiMapByKode(): array
+    {
+        $stmt = $this->db->query('
+            SELECT id, kode_prodi
+            FROM prodi
+            WHERE deleted_at IS NULL
+        ');
+        $map = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $kode = strtoupper(trim((string) ($row['kode_prodi'] ?? '')));
+            if ($kode !== '') {
+                $map[$kode] = (string) $row['id'];
+            }
+        }
+        return $map;
+    }
+
+    /**
+     * Mengimpor banyak akun user (`is_active = true`) dan data dosen sekaligus dalam 1 transaksi atomik.
+     *
+     * @param array<int, array<string, mixed>> $rows Daftar baris dosen tervalidasi hasil parsing CSV.
+     * @return int Jumlah data dosen yang berhasil dimasukkan.
+     */
+    public function importBatch(array $rows): int
+    {
+        if (empty($rows)) {
+            return 0;
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $userStmt = $this->db->prepare("
+                INSERT INTO users (id, email, password_hash, role, is_active, created_at)
+                VALUES (?, ?, ?, 'dosen', TRUE, CURRENT_TIMESTAMP)
+            ");
+
+            $dosenStmt = $this->db->prepare('
+                INSERT INTO dosen (
+                    id, nip, nidn, nama_lengkap, gelar_depan, gelar_belakang, peminatan, prodi_id, user_id, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ');
+
+            $inserted = 0;
+            foreach ($rows as $row) {
+                $userId = Uuid::uuid4()->toString();
+                $passwordHash = password_hash((string) $row['password'], PASSWORD_BCRYPT, ['cost' => 10]);
+
+                $userStmt->execute([
+                    $userId,
+                    strtolower(trim((string) $row['email'])),
+                    $passwordHash,
+                ]);
+
+                $dosenId = Uuid::uuid4()->toString();
+                $gelarDepan = isset($row['gelar_depan']) && trim((string) $row['gelar_depan']) !== '' ? trim((string) $row['gelar_depan']) : null;
+                $gelarBelakang = isset($row['gelar_belakang']) && trim((string) $row['gelar_belakang']) !== '' ? trim((string) $row['gelar_belakang']) : null;
+                $peminatan = isset($row['peminatan']) && trim((string) $row['peminatan']) !== '' ? trim((string) $row['peminatan']) : null;
+
+                $dosenStmt->execute([
+                    $dosenId,
+                    trim((string) $row['nip']),
+                    trim((string) $row['nidn']),
+                    trim((string) $row['nama_lengkap']),
+                    $gelarDepan,
+                    $gelarBelakang,
+                    $peminatan,
+                    $row['prodi_id'],
+                    $userId,
+                ]);
+
+                $inserted++;
+            }
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return $inserted;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
      * Cek apakah email sudah terdaftar di tabel users.
      */
     public function isEmailExists(string $email, ?string $excludeUserId = null): bool
