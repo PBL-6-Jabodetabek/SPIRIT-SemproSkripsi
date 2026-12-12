@@ -69,12 +69,6 @@ require_once __DIR__ . '/../layout/header.php';
         <?= Auth::csrfField() ?>
         <input type="hidden" name="from_page" value="edit">
 
-        <?php if ($role === 'dosen'): ?>
-            <!-- NIP/NIDN tetap dikirim agar validasi backend terpenuhi -->
-            <input type="hidden" name="nip" value="<?= htmlspecialchars($value('nip')) ?>">
-            <input type="hidden" name="nidn" value="<?= htmlspecialchars($value('nidn')) ?>">
-        <?php endif; ?>
-
         <div class="grid md:grid-cols-2 gap-6">
             <!-- Email (readonly) -->
             <div>
@@ -141,7 +135,7 @@ require_once __DIR__ . '/../layout/header.php';
                         id="peminatan"
                         name="peminatan"
                         value="<?= htmlspecialchars($value('peminatan')) ?>"
-                        maxlength="150"
+                        maxlength="100"
                         class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                     >
                 </div>
@@ -152,40 +146,13 @@ require_once __DIR__ . '/../layout/header.php';
                     <input
                         type="text"
                         id="nim"
-                        name="nim"
                         value="<?= htmlspecialchars($value('nim')) ?>"
+                        maxlength="10"
                         readonly
+                        disabled
                         class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed"
                     >
                     <p class="text-xs text-slate-400 mt-1.5">NIM tidak dapat diubah dari halaman ini.</p>
-                </div>
-
-                <!-- Kelas -->
-                <div>
-                    <label for="kelas" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Kelas</label>
-                    <input
-                        type="text"
-                        id="kelas"
-                        name="kelas"
-                        value="<?= htmlspecialchars($value('kelas')) ?>"
-                        required
-                        maxlength="20"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
-                </div>
-
-                <!-- Angkatan -->
-                <div>
-                    <label for="angkatan" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Angkatan</label>
-                    <input
-                        type="text"
-                        id="angkatan"
-                        name="angkatan"
-                        value="<?= htmlspecialchars($value('angkatan')) ?>"
-                        required
-                        maxlength="20"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
                 </div>
 
                 <!-- Alamat -->
@@ -203,11 +170,15 @@ require_once __DIR__ . '/../layout/header.php';
                 <div>
                     <label for="no_telp" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">No. Telepon</label>
                     <input
-                        type="text"
+                        type="tel"
                         id="no_telp"
                         name="no_telp"
                         value="<?= htmlspecialchars($value('no_telp')) ?>"
-                        maxlength="20"
+                        minlength="12"
+                        maxlength="13"
+                        pattern="[0-9]{12,13}"
+                        inputmode="numeric"
+                        placeholder="12–13 digit angka"
                         class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                     >
                 </div>

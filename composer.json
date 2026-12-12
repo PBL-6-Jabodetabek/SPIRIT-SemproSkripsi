@@ -1,7 +1,8 @@
 {
     "require": {
         "ramsey/uuid": "^4.9",
-        "aws/aws-sdk-php": "^3.402"
+        "aws/aws-sdk-php": "^3.402",
+        "dompdf/dompdf": "^3.1"
     },
     "scripts": {
         "serve": "php -S localhost:5000 index.php",

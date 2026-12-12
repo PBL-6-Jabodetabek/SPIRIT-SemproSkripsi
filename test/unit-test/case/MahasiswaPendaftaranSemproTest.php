@@ -18,6 +18,9 @@ function seedMhsPendaftaranSemproState(string $status = 'bimbingan_proposal', in
     $ta1Id     = '77777777-7777-4777-8777-777777777701';
     $ta2Id     = '77777777-7777-4777-8777-777777777702';
 
+    $conn->tables['tahun_akademik'][$tahunId]['open_sempro']  = date('Y-m-d H:i:s', strtotime('-7 days'));
+    $conn->tables['tahun_akademik'][$tahunId]['close_sempro'] = date('Y-m-d H:i:s', strtotime('+14 days'));
+
     $conn->tables['pembimbing'][$pembId] = [
         'id'           => $pembId,
         'dosen_id'     => $dosen1Id,
@@ -143,6 +146,26 @@ function getMahasiswaPendaftaranSemproTestCases(): array
                 });
                 BackendTestCase::assertEquals('/mahasiswa/sempro/pendaftaran', $resDaftar->redirectUrl);
                 BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'telah ditutup'));
+
+                // Periode belum diatur (open_sempro / close_sempro null) -> blokir ajukan() dan daftar()
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('mahasiswa');
+                $idsUnset = seedMhsPendaftaranSemproState();
+                $GLOBALS['conn']->tables['tahun_akademik'][$idsUnset['tahunId']]['open_sempro'] = null;
+                $GLOBALS['conn']->tables['tahun_akademik'][$idsUnset['tahunId']]['close_sempro'] = null;
+
+                $resUnsetAjukan = TestRuntime::run(function () {
+                    (new MahasiswaPendaftaranSempro())->ajukan();
+                });
+                BackendTestCase::assertEquals('/mahasiswa/sempro/pendaftaran', $resUnsetAjukan->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'belum dibuka'));
+
+                $_POST = ['anggota_kelompok' => [$idsUnset['mhs1Id']]];
+                $resUnsetDaftar = TestRuntime::run(function () {
+                    (new MahasiswaPendaftaranSempro())->daftar();
+                });
+                BackendTestCase::assertEquals('/mahasiswa/sempro/pendaftaran', $resUnsetDaftar->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'belum dibuka'));
             },
         ],
         [
@@ -190,7 +213,8 @@ function getMahasiswaPendaftaranSemproTestCases(): array
                 BackendTestCase::loginAs('mahasiswa');
                 $ids = seedMhsPendaftaranSemproState('pengajuan_seminar', 3);
 
-                // Tambahkan log persetujuan pembimbing untuk mahasiswa 1
+                // Tandai persetujuan pembimbing untuk mahasiswa 1
+                $GLOBALS['conn']->tables['tugas_akhir'][$ids['ta1Id']]['sempro_approval_status'] = 'disetujui';
                 $GLOBALS['conn']->tables['log_tugas_akhir']['log-approve-001'] = [
                     'id'             => 'log-approve-001',
                     'tugas_akhir_id' => $ids['ta1Id'],
@@ -236,6 +260,9 @@ function getMahasiswaPendaftaranSemproTestCases(): array
                 $rejectTime = date('Y-m-d H:i:s', time() - 3600);
 
                 $GLOBALS['conn']->tables['tugas_akhir'][$ids['ta1Id']]['updated_at'] = $rejectTime;
+                $GLOBALS['conn']->tables['tugas_akhir'][$ids['ta1Id']]['draft_proposal_updated_at'] = $pastUpload;
+                $GLOBALS['conn']->tables['tugas_akhir'][$ids['ta1Id']]['sempro_rejection_count'] = 1;
+                $GLOBALS['conn']->tables['tugas_akhir'][$ids['ta1Id']]['sempro_last_rejected_at'] = $rejectTime;
                 $GLOBALS['conn']->tables['log_tugas_akhir']['log-up-old'] = [
                     'id'             => 'log-up-old',
                     'tugas_akhir_id' => $ids['ta1Id'],
@@ -266,6 +293,62 @@ function getMahasiswaPendaftaranSemproTestCases(): array
                 BackendTestCase::assertFalse($members[0]['bimbingan_cukup']);
                 BackendTestCase::assertFalse($members[0]['draft_terbaru']);
                 BackendTestCase::assertTrue($members[0]['pernah_ditolak']);
+            },
+        ],
+        [
+            'id'       => 'TC-MHS-PSEM-006',
+            'group'    => 'mahasiswa-pendaftaran-sempro',
+            'category' => 'Boundary',
+            'priority' => 'P1',
+            'title'    => 'Penolakan penguji memakai min_bimbingan_baru dari jadwal/snapshot dan bertambah jika ada penolakan pembimbing berikutnya',
+            'target'   => 'MahasiswaPendaftaranSemproModel::getGroupMembersWithVerification() [examiner retake threshold]',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+                $ids = seedMhsPendaftaranSemproState('bimbingan_proposal', 5, 'https://storage.spirit.local/draft-retake.pdf');
+                $examinerRejTime = date('Y-m-d H:i:s', time() - 3600);
+                $advisorRejTime  = date('Y-m-d H:i:s', time() - 1800);
+                $latestUpload    = date('Y-m-d H:i:s', time() - 600);
+
+                // 1. Penolakan penguji dengan min_bimbingan_baru = 6 pada result_snapshot jadwal
+                $GLOBALS['conn']->tables['tugas_akhir'][$ids['ta1Id']]['draft_proposal_updated_at'] = $latestUpload;
+                $GLOBALS['conn']->tables['jadwal']['jad-exm-rej'] = [
+                    'id'                => 'jad-exm-rej',
+                    'tugas_akhir_id'    => $ids['ta1Id'],
+                    'tahun_akademik_id' => $ids['tahunId'],
+                    'lokasi_id'         => 1,
+                    'type'              => 'sempro',
+                    'status'            => false,
+                    'final_decision'    => 'tidak_lulus',
+                    'needs_reschedule'  => true,
+                    'session_closed'    => $examinerRejTime,
+                    'result_snapshot'   => json_encode(['min_bimbingan_baru' => 6]),
+                    'created_at'        => $examinerRejTime,
+                    'updated_at'        => $examinerRejTime,
+                    'deleted_at'        => null,
+                ];
+                $GLOBALS['conn']->tables['log_tugas_akhir']['log-up-new'] = [
+                    'id'             => 'log-up-new',
+                    'tugas_akhir_id' => $ids['ta1Id'],
+                    'user_id'        => '22222222-2222-4222-8222-222222222204',
+                    'tipe'           => 'sempro',
+                    'aktivitas'      => 'Unggah draft proposal',
+                    'status_lama'    => 'bimbingan_proposal',
+                    'status_baru'    => 'bimbingan_proposal',
+                    'keterangan'     => 'Draft baru',
+                    'created_at'     => $latestUpload,
+                ];
+
+                $model = new MahasiswaPendaftaranSemproModel();
+                $members1 = $model->getGroupMembersWithVerification($ids['mhs1Id'], null, $ids['tahunId']);
+                BackendTestCase::assertEquals(6, $members1[0]['min_bimbingan']);
+                BackendTestCase::assertFalse($members1[0]['bimbingan_cukup']);
+                BackendTestCase::assertTrue($members1[0]['draft_terbaru']);
+
+                // 2. Tambah 1 penolakan pembimbing setelah penolakan penguji -> min_bimbingan naik menjadi 7
+                $GLOBALS['conn']->tables['tugas_akhir'][$ids['ta1Id']]['sempro_rejection_count'] = 1;
+                $GLOBALS['conn']->tables['tugas_akhir'][$ids['ta1Id']]['sempro_last_rejected_at'] = $advisorRejTime;
+                $members2 = $model->getGroupMembersWithVerification($ids['mhs1Id'], null, $ids['tahunId']);
+                BackendTestCase::assertEquals(7, $members2[0]['min_bimbingan']);
             },
         ],
     ];

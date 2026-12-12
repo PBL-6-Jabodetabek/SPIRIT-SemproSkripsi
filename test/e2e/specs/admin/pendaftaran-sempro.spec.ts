@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 import { AdminCrudListPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-SEM — Modul Pendaftaran Sempro Admin (sesi admin)', () => {
@@ -31,20 +31,16 @@ test.describe('E2E-ADM-SEM — Modul Pendaftaran Sempro Admin (sesi admin)', () 
   });
 
   test('E2E-ADM-SEM-003: parameter pencarian (?q=...) aman dari Reflected XSS', async ({ page }) => {
-    const semproPage = new AdminCrudListPage(page, '/admin/sempro/pendaftaran', /pendaftaran seminar proposal/i);
-    const xssPayload = '<script>window.__xssExecuted = true;</script>';
-    const response = await semproPage.goto(`?q=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered).toBeUndefined();
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/admin/sempro/pendaftaran');
   });
 
-  test('E2E-ADM-SEM-004: akses GET ke /admin/sempro/pendaftaran/store ditolak dengan 404/405', async ({ page }) => {
+  test('E2E-ADM-SEM-004: akses GET ke /admin/sempro/pendaftaran/store ditolak 404/405 dan UUID tidak valid menghasilkan 404', async ({
+    page,
+  }) => {
+    await expectGetRejected(page, '/admin/sempro/pendaftaran/store');
+
     const semproPage = new AdminCrudListPage(page, '/admin/sempro/pendaftaran', /pendaftaran seminar proposal/i);
-    const response = await semproPage.gotoStoreDirectly();
-    expect([404, 405]).toContain(response?.status());
+    expect((await semproPage.gotoDetail('00000000-0000-0000-0000-000000000000'))?.status()).toBe(404);
     await expectNoServerLeak(page);
   });
 });

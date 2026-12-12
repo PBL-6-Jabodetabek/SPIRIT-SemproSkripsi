@@ -1,75 +1,105 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 import { AdminPenjadwalanPage } from '../../fixtures/pages';
 
-test.describe('E2E-ADM-JDW — Modul Penjadwalan Sidang Admin (sesi admin)', () => {
-  test('E2E-ADM-JDW-001: halaman index /admin/penjadwalan dimuat dengan status HTTP 200 dan layout lengkap', async ({
-    page,
-  }) => {
-    const jdwPage = new AdminPenjadwalanPage(page);
-    const response = await jdwPage.goto();
-    expect(response?.status()).toBe(200);
-    await expect(page).toHaveURL(/\/admin\/penjadwalan\/?$/);
+const SCHEDULE_TARGETS: Array<{
+  label: string;
+  basePath: '/admin/sempro/penjadwalan' | '/admin/skripsi/penjadwalan';
+}> = [
+  { label: 'Sempro', basePath: '/admin/sempro/penjadwalan' },
+  { label: 'Skripsi', basePath: '/admin/skripsi/penjadwalan' },
+];
 
-    await expect(jdwPage.heading).toBeVisible();
-    await expect(jdwPage.scheduleDateInput).toBeVisible();
-    await expect(jdwPage.scheduleStartInput).toBeVisible();
-    await expect(jdwPage.scheduleTypeSelect).toBeVisible();
-    await expect(jdwPage.searchInput).toBeVisible();
-    await expect(jdwPage.table).toBeVisible();
+test.describe('E2E-ADM-JDW — Modul Penjadwalan Sempro & Skripsi Admin (sesi admin)', () => {
+  for (const target of SCHEDULE_TARGETS) {
+    test(`E2E-ADM-JDW-001 [${target.label}]: halaman index ${target.basePath} dimuat dengan status HTTP 200 dan layout lengkap`, async ({
+      page,
+    }) => {
+      const jdwPage = new AdminPenjadwalanPage(page, target.basePath);
+      const response = await jdwPage.goto();
+      expect(response?.status()).toBe(200);
+      await expect(page).toHaveURL(new RegExp(`${target.basePath.replace(/\//g, '\\/')}/?$`));
 
-    await expectNoServerLeak(page);
-  });
+      await expect(jdwPage.heading).toBeVisible();
+      await expect(jdwPage.studentSelect).toBeVisible();
+      await expect(jdwPage.scheduleDateInput).toBeVisible();
+      await expect(jdwPage.scheduleStartInput).toBeVisible();
+      await expect(jdwPage.searchInput).toBeVisible();
+      await expect(jdwPage.table).toBeVisible();
+      await expect(jdwPage.calendarPrevButton).toBeVisible();
+      await expect(jdwPage.calendarNextButton).toBeVisible();
 
-  test('E2E-ADM-JDW-002: pencarian jadwal (?q=...) menyaring daftar tanpa membocorkan error', async ({ page }) => {
-    const jdwPage = new AdminPenjadwalanPage(page);
-    const response = await jdwPage.goto('?q=Sistem');
-    expect(response?.status()).toBe(200);
-    await expect(jdwPage.searchInput).toHaveValue('Sistem');
-    await expectNoServerLeak(page);
-  });
+      await expectNoServerLeak(page);
+    });
 
-  test('E2E-ADM-JDW-003: parameter pencarian (?q=...) aman dari Reflected XSS', async ({ page }) => {
-    const jdwPage = new AdminPenjadwalanPage(page);
-    const xssPayload = '<script>window.__xssExecuted = true;</script><img src=x onerror="window.__xssExecuted=true">';
-    const response = await jdwPage.goto(`?q=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
+    test(`E2E-ADM-JDW-002 [${target.label}]: pencarian jadwal (?q=...) menyaring daftar tanpa membocorkan error`, async ({
+      page,
+    }) => {
+      const jdwPage = new AdminPenjadwalanPage(page, target.basePath);
+      const response = await jdwPage.goto('?q=Sistem');
+      expect(response?.status()).toBe(200);
+      await expect(jdwPage.searchInput).toHaveValue('Sistem');
+      await expectNoServerLeak(page);
+    });
 
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered, 'Payload XSS tidak boleh dieksekusi pada /admin/penjadwalan').toBeUndefined();
-    await expectNoServerLeak(page);
-  });
+    test(`E2E-ADM-JDW-003 [${target.label}]: parameter pencarian (?q=...) aman dari Reflected XSS`, async ({
+      page,
+    }) => {
+      await expectNoReflectedXss(page, target.basePath);
+    });
 
-  test('E2E-ADM-JDW-004: navigasi kalender dan pemilihan tipe jadwal (sempro / skripsi) berfungsi responsif', async ({
-    page,
-  }) => {
-    const jdwPage = new AdminPenjadwalanPage(page);
-    const response = await jdwPage.goto();
-    expect(response?.status()).toBe(200);
+    test(`E2E-ADM-JDW-004 [${target.label}]: akses GET langsung ke endpoint mutasi ${target.basePath}/store ditolak dengan 404/405`, async ({
+      page,
+    }) => {
+      await expectGetRejected(page, `${target.basePath}/store`);
+    });
 
-    await jdwPage.scheduleTypeSelect.selectOption('skripsi');
-    await expect(jdwPage.scheduleTypeSelect).toHaveValue('skripsi');
+    test(`E2E-ADM-JDW-005 [${target.label}]: detail jadwal dengan UUID tidak terdaftar menghasilkan HTTP 404 tanpa leak`, async ({
+      page,
+    }) => {
+      const jdwPage = new AdminPenjadwalanPage(page, target.basePath);
+      const response = await jdwPage.gotoDetail('00000000-0000-0000-0000-000000000000');
+      expect(response?.status(), 'UUID tidak valid harus menghasilkan HTTP 404').toBe(404);
+      await expectNoServerLeak(page);
+    });
 
-    await expect(jdwPage.calendarPrevButton).toBeVisible();
-    await expect(jdwPage.calendarNextButton).toBeVisible();
+    test(`E2E-ADM-JDW-006 [${target.label}]: dropdown penguji unik menonaktifkan dosen yang sudah dipilih di dropdown penguji lain`, async ({
+      page,
+    }) => {
+      const jdwPage = new AdminPenjadwalanPage(page, target.basePath);
+      const response = await jdwPage.goto();
+      expect(response?.status()).toBe(200);
 
-    await expectNoServerLeak(page);
-  });
+      const examinerSelects = page.locator('select[data-examiner-select]');
+      expect(await examinerSelects.count()).toBeGreaterThanOrEqual(2);
 
-  test('E2E-ADM-JDW-005: akses GET langsung ke endpoint mutasi /admin/penjadwalan/store ditolak dengan 404/405', async ({
-    page,
-  }) => {
-    const jdwPage = new AdminPenjadwalanPage(page);
-    const response = await jdwPage.gotoStoreDirectly();
-    expect([404, 405], 'GET /admin/penjadwalan/store harus menghasilkan 404 atau 405').toContain(response?.status());
-    await expectNoServerLeak(page);
-  });
+      const firstSelect = examinerSelects.nth(0);
+      const secondSelect = examinerSelects.nth(1);
 
-  test('E2E-ADM-JDW-006: detail jadwal dengan UUID tidak terdaftar menghasilkan HTTP 404 tanpa leak', async ({
-    page,
-  }) => {
-    const jdwPage = new AdminPenjadwalanPage(page);
-    const response = await jdwPage.gotoDetail('00000000-0000-0000-0000-000000000000');
-    expect(response?.status(), 'UUID tidak valid harus menghasilkan HTTP 404').toBe(404);
-    await expectNoServerLeak(page);
-  });
+      const availableValues = await firstSelect.evaluate((el: HTMLSelectElement) =>
+        Array.from(el.options)
+          .filter((opt) => opt.value !== '' && !opt.disabled)
+          .map((opt) => opt.value)
+      );
+
+      expect(
+        availableValues.length,
+        'Data seed harus menyediakan minimal 2 dosen penguji agar interaksi dropdown unik teruji'
+      ).toBeGreaterThanOrEqual(2);
+
+      const [firstId, secondId] = availableValues;
+
+      await firstSelect.selectOption(firstId);
+      await expect(secondSelect.locator(`option[value="${firstId}"]`)).toBeDisabled();
+      await expect(secondSelect.locator(`option[value="${secondId}"]`)).toBeEnabled();
+
+      await firstSelect.selectOption(secondId);
+      await expect(secondSelect.locator(`option[value="${firstId}"]`)).toBeEnabled();
+      await expect(secondSelect.locator(`option[value="${secondId}"]`)).toBeDisabled();
+
+      await firstSelect.selectOption('');
+      await expect(secondSelect.locator(`option[value="${secondId}"]`)).toBeEnabled();
+
+      await expectNoServerLeak(page);
+    });
+  }
 });

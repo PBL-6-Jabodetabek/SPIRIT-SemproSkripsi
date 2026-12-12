@@ -4,16 +4,25 @@ if (!class_exists('Seeder')) {
     require_once dirname(__DIR__, 2) . '/tools/make-seeder.php';
 }
 
+require_once dirname(__DIR__, 2) . '/core/Env.php';
+require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
+
 use Ramsey\Uuid\Uuid;
 
 class DummyDosenSeeder extends Seeder
 {
     /**
      * Run the database seeds.
+     *
+     * @param PDO $pdo Active database connection
+     * @return void
      */
     public function run(PDO $pdo): void
     {
-        // Password default: sama untuk semua user (hashed sekali, dipakai ulang)
+        if (strtolower(trim((string) env('APP_ENV', 'production'))) !== 'local') {
+            throw new RuntimeException('DummyDosenSeeder hanya dapat dijalankan pada APP_ENV=local.');
+        }
+
         $passwordHash = password_hash('User#123', PASSWORD_BCRYPT);
 
         $dosens = [
@@ -120,29 +129,24 @@ class DummyDosenSeeder extends Seeder
         ];
 
         foreach ($dosens as $d) {
-            // Skip jika NIP sudah ada
             $check = $pdo->prepare('SELECT id FROM dosen WHERE nip = ? LIMIT 1');
             $check->execute([$d['nip']]);
             if ($check->fetch()) {
                 continue;
             }
 
-            // Cari prodi_id berdasarkan kode_prodi
             $prodiStmt = $pdo->prepare('SELECT id FROM prodi WHERE kode_prodi = ? LIMIT 1');
             $prodiStmt->execute([$d['kode_prodi']]);
-            $prodi = $prodiStmt->fetch(PDO::FETCH_ASSOC);
-            if (!$prodi) {
-                throw new RuntimeException("Prodi '{$d['kode_prodi']}' tidak ditemukan. Jalankan ProdiSeeder terlebih dahulu.");
+            $prodiId = $prodiStmt->fetchColumn();
+            if (!$prodiId) {
+                $prodiId = $pdo->query('SELECT id FROM prodi LIMIT 1')->fetchColumn();
             }
 
-            // Cek apakah user dengan email ini sudah ada
             $userStmt = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
             $userStmt->execute([$d['email']]);
-            $user = $userStmt->fetch(PDO::FETCH_ASSOC);
+            $userId = $userStmt->fetchColumn();
 
-            if ($user) {
-                $userId = $user['id'];
-            } else {
+            if (!$userId) {
                 $userId = Uuid::uuid4()->toString();
                 $insertUser = $pdo->prepare('
                     INSERT INTO users (id, email, password_hash, role, is_active, created_at)
@@ -157,7 +161,6 @@ class DummyDosenSeeder extends Seeder
                 ]);
             }
 
-            // Insert dosen
             $insertDosen = $pdo->prepare('
                 INSERT INTO dosen (id, user_id, prodi_id, nip, nidn, nama_lengkap, gelar_depan, gelar_belakang, peminatan, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
@@ -165,7 +168,7 @@ class DummyDosenSeeder extends Seeder
             $insertDosen->execute([
                 Uuid::uuid4()->toString(),
                 $userId,
-                $prodi['id'],
+                $prodiId,
                 $d['nip'],
                 $d['nidn'],
                 $d['nama_lengkap'],

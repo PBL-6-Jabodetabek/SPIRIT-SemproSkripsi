@@ -1,4 +1,4 @@
-import { expect, Locator, Page } from '@playwright/test';
+import { expect, Locator, Page, Response } from '@playwright/test';
 
 /**
  * Page Object Model (POM) untuk halaman login (views/login/index.php).
@@ -12,7 +12,7 @@ export class LoginPage {
 
   constructor(private readonly page: Page) {
     this.emailInput = page.getByLabel(/email/i);
-    this.passwordInput = page.getByLabel(/password|kata sandi/i);
+    this.passwordInput = page.getByRole('textbox', { name: /password|kata sandi/i });
     this.submitButton = page.getByRole('button', { name: /login|masuk/i });
     this.alertMessage = page.getByRole('alert');
   }
@@ -59,20 +59,20 @@ export class AdminCrudListPage {
     this.table = page.locator('table');
   }
 
-  async goto(query = '') {
+  async goto(query = ''): Promise<Response | null> {
     const target = query !== '' ? `${this.basePath}${query}` : this.basePath;
     return this.page.goto(target);
   }
 
-  async gotoCreate() {
+  async gotoCreate(): Promise<Response | null> {
     return this.page.goto(`${this.basePath}/create`);
   }
 
-  async gotoStoreDirectly() {
+  async gotoStoreDirectly(): Promise<Response | null> {
     return this.page.goto(`${this.basePath}/store`);
   }
 
-  async gotoDetail(id: string, suffix = '') {
+  async gotoDetail(id: string, suffix = ''): Promise<Response | null> {
     return this.page.goto(`${this.basePath}/${id}${suffix}`);
   }
 }
@@ -100,20 +100,26 @@ export class AdminLokasiPage extends AdminCrudListPage {
 }
 
 /**
- * POM untuk Penjadwalan Sidang Admin (/admin/penjadwalan).
+ * POM untuk Penjadwalan Sidang Admin (/admin/sempro/penjadwalan & /admin/skripsi/penjadwalan).
  */
 export class AdminPenjadwalanPage extends AdminCrudListPage {
   readonly scheduleDateInput: Locator;
   readonly scheduleStartInput: Locator;
-  readonly scheduleTypeSelect: Locator;
+  readonly studentSelect: Locator;
   readonly calendarPrevButton: Locator;
   readonly calendarNextButton: Locator;
 
-  constructor(page: Page) {
-    super(page, '/admin/penjadwalan', /penjadwalan seminar & sidang/i, '#search-input');
+  constructor(
+    page: Page,
+    basePath: '/admin/sempro/penjadwalan' | '/admin/skripsi/penjadwalan' = '/admin/sempro/penjadwalan',
+    headingPattern: RegExp = basePath.includes('skripsi')
+      ? /penjadwalan sidang skripsi/i
+      : /penjadwalan seminar proposal/i
+  ) {
+    super(page, basePath, headingPattern, '#schedule-search');
     this.scheduleDateInput = page.locator('#schedule-date');
     this.scheduleStartInput = page.locator('#schedule-start');
-    this.scheduleTypeSelect = page.locator('#schedule-type');
+    this.studentSelect = page.locator('#student-name');
     this.calendarPrevButton = page.locator('#calendar-prev');
     this.calendarNextButton = page.locator('#calendar-next');
   }
@@ -126,7 +132,7 @@ export class AdminRubrikPage extends AdminCrudListPage {
   readonly addLink: Locator;
   readonly namaInput: Locator;
   readonly tipeSelect: Locator;
-  readonly tahunAkademikDisplay: Locator;
+  readonly tahunAkademikSelect: Locator;
   readonly totalBobotWrap: Locator;
   readonly submitButton: Locator;
 
@@ -135,7 +141,7 @@ export class AdminRubrikPage extends AdminCrudListPage {
     this.addLink = page.getByRole('link', { name: /tambah rubrik/i });
     this.namaInput = page.locator('#nama');
     this.tipeSelect = page.locator('#tipe');
-    this.tahunAkademikDisplay = page.locator('#tahun_akademik_display');
+    this.tahunAkademikSelect = page.locator('#tahun_akademik_id');
     this.totalBobotWrap = page.locator('#total-bobot-wrap');
     this.submitButton = page.getByRole('button', { name: /simpan/i });
   }
@@ -185,7 +191,7 @@ export class DosenTopikPage {
   readonly saveTopicButton: Locator;
   readonly table: Locator;
 
-  constructor(private readonly page: Page) {
+  constructor(page: Page) {
     this.topicSearchInput = page.locator('#topic-search');
     this.requestSearchInput = page.locator('#request-search');
     this.judulInput = page.locator('#judul');
@@ -205,20 +211,18 @@ export class DosenSemproBimbinganPage {
   readonly filterNamaInput: Locator;
   readonly filterStatusSelect: Locator;
   readonly filterTanggalInput: Locator;
-  readonly filterTahapanSelect: Locator;
   readonly table: Locator;
 
-  constructor(private readonly page: Page) {
+  constructor(page: Page) {
     this.filterNamaInput = page.locator('#filter-nama');
     this.filterStatusSelect = page.locator('#filter-status');
     this.filterTanggalInput = page.locator('#filter-tanggal');
-    this.filterTahapanSelect = page.locator('#filter-tahapan');
     this.table = page.locator('table');
   }
 }
 
 /**
- * POM untuk Bimbingan & Pengajuan Judul Mahasiswa (/mahasiswa/sempro/bimbingan, /mahasiswa/pengajuan-judul).
+ * POM untuk Bimbingan & Pengajuan Judul Mahasiswa (/mahasiswa/sempro/bimbingan, /mahasiswa/skripsi/bimbingan, /mahasiswa/pengajuan-judul).
  */
 export class MahasiswaPortalPage {
   readonly topikBimbinganInput: Locator;
@@ -231,7 +235,7 @@ export class MahasiswaPortalPage {
   readonly referenceCards: Locator;
   readonly submitProposalButton: Locator;
 
-  constructor(private readonly page: Page) {
+  constructor(page: Page) {
     this.topikBimbinganInput = page.locator('#topik_bimbingan');
     this.tanggalBimbinganInput = page.locator('#tanggal_bimbingan');
     this.fileInputs = page.locator('input[type="file"]');

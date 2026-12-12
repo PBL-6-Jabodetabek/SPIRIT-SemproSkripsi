@@ -2,13 +2,13 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/TopikDosenModel.php';
+require_once __DIR__ . '/../../models/AdminTopikDosenModel.php';
 
 use Ramsey\Uuid\Uuid;
 
 class TopikDosen
 {
-    private TopikDosenModel $model;
+    private AdminTopikDosenModel $model;
     private Loader $load;
 
     public function __construct()
@@ -28,7 +28,7 @@ class TopikDosen
             exit;
         }
 
-        $this->model = new TopikDosenModel();
+        $this->model = new AdminTopikDosenModel();
         $this->load  = new Loader();
     }
 
@@ -54,7 +54,7 @@ class TopikDosen
         $dosenList         = $this->model->getAllDosen();
         $tahunAkademikList = $this->model->getAllTahunAkademik();
 
-        $this->load->view('views/admin/topik/index.php', [
+        $this->load->view('views/admin/topik-dosen/index.php', [
             'topikList'         => $topikList,
             'dosenList'         => $dosenList,
             'tahunAkademikList' => $tahunAkademikList,
@@ -85,7 +85,7 @@ class TopikDosen
             exit;
         }
 
-        $this->load->view('views/admin/topik/detail.php', [
+        $this->load->view('views/admin/topik-dosen/detail.php', [
             'topik'       => $topik,
             'currentUser' => Auth::user(),
         ]);
@@ -105,7 +105,7 @@ class TopikDosen
         $oldJson = Auth::pullFlash('old');
         $old     = $oldJson ? json_decode($oldJson, true) : [];
 
-        $this->load->view('views/admin/topik/form.php', [
+        $this->load->view('views/admin/topik-dosen/form.php', [
             'isEdit'            => false,
             'dosenList'         => $dosenList,
             'tahunAkademikList' => $tahunAkademikList,
@@ -228,7 +228,7 @@ class TopikDosen
         $oldJson = Auth::pullFlash('old');
         $old     = $oldJson ? json_decode($oldJson, true) : [];
 
-        $this->load->view('views/admin/topik/form.php', [
+        $this->load->view('views/admin/topik-dosen/form.php', [
             'isEdit'            => true,
             'id'                => $id,
             'topik'             => $topik,

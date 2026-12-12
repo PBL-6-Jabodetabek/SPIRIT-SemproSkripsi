@@ -2,8 +2,8 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../core/S3.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -18,6 +18,9 @@ class AdminPendaftaranSemproModel
         'siap_dijadwalkan',
     ];
 
+    /**
+     * Inisialisasi koneksi database pada model pendaftaran seminar proposal admin.
+     */
     public function __construct()
     {
         global $conn;
@@ -40,11 +43,16 @@ class AdminPendaftaranSemproModel
                    ta.sub_judul,
                    ta.status AS status_ta,
                    ta.draft_proposal,
+                   ta.draft_proposal_updated_at,
+                   ta.sempro_approval_status,
+                   ta.sempro_approval_note,
+                   ta.sempro_registered_at,
+                   ta.sempro_rejection_count,
+                   ta.sempro_last_rejected_at,
                    ta.created_at,
                    ta.updated_at,
                    m.nim,
                    m.nama_lengkap AS nama,
-                   m.kelas,
                    m.kelompok_id,
                    tak.tahun AS tahun_akademik_tahun,
                    tak.semester AS tahun_akademik_semester,
@@ -61,15 +69,7 @@ class AdminPendaftaranSemproModel
                          AND j.status = TRUE
                        ORDER BY j.tanggal DESC, j.waktu_mulai DESC
                        LIMIT 1
-                   ) AS jadwal_aktif_id,
-                   (
-                       SELECT l_last.aktivitas
-                       FROM log_tugas_akhir l_last
-                       WHERE l_last.tugas_akhir_id = ta.id
-                         AND l_last.tipe = 'sempro'
-                       ORDER BY l_last.created_at DESC
-                       LIMIT 1
-                   ) AS latest_sempro_log
+                   ) AS jadwal_aktif_id
             FROM tugas_akhir ta
             JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             LEFT JOIN tahun_akademik tak ON tak.id = ta.tahun_akademik_id AND tak.deleted_at IS NULL
@@ -88,27 +88,16 @@ class AdminPendaftaranSemproModel
                   )
                   OR (
                       ta.status = 'bimbingan_proposal'
-                      AND COALESCE((
-                          SELECT l_chk.aktivitas
-                          FROM log_tugas_akhir l_chk
-                          WHERE l_chk.tugas_akhir_id = ta.id
-                            AND l_chk.tipe = 'sempro'
-                          ORDER BY l_chk.created_at DESC
-                          LIMIT 1
-                      ), '') <> 'Pendaftaran Seminar Proposal dihapus oleh admin'
-                      AND EXISTS (
-                          SELECT 1
-                          FROM log_tugas_akhir l_any
-                          WHERE l_any.tugas_akhir_id = ta.id
-                            AND l_any.tipe = 'sempro'
-                            AND (
-                                l_any.aktivitas = 'Pengajuan Mau Seminar Proposal'
-                                OR l_any.aktivitas ILIKE '%ditolak pembimbing%'
-                                OR l_any.aktivitas ILIKE '%ditolak penguji%'
-                                OR l_any.aktivitas ILIKE '%tidak diterima%'
-                                OR l_any.aktivitas ILIKE 'Pendaftaran Seminar Proposal dicatat admin%'
-                                OR (l_any.status_lama = 'seminar_proposal' AND l_any.status_baru IN ('bimbingan_proposal', 'tidak_lulus'))
-                            )
+                      AND (
+                          ta.sempro_approval_status IN ('menunggu', 'disetujui', 'ditolak')
+                          OR ta.sempro_registered_at IS NOT NULL
+                          OR EXISTS (
+                              SELECT 1
+                              FROM jadwal j3
+                              WHERE j3.tugas_akhir_id = ta.id
+                                AND j3.type = 'sempro'
+                                AND j3.deleted_at IS NULL
+                          )
                       )
                   )
               )
@@ -122,16 +111,18 @@ class AdminPendaftaranSemproModel
         $summary = [
             'total'               => 0,
             'Siap Dijadwalkan'    => 0,
+            'Belum Daftar Sempro' => 0,
             'Menunggu Verifikasi' => 0,
             'Jadwal Ditentukan'   => 0,
         ];
 
         $search = trim((string) ($filters['q'] ?? ''));
         $selectedStatus = trim((string) ($filters['status'] ?? ''));
+        $preloaded = $this->preloadListRelations($rows);
         $filtered = [];
 
         foreach ($rows as $row) {
-            $item = $this->hydrateRow($row);
+            $item = $this->hydrateRow($row, $preloaded);
             $summary['total']++;
             if (isset($summary[$item['status']])) {
                 $summary[$item['status']]++;
@@ -159,8 +150,9 @@ class AdminPendaftaranSemproModel
 
         $priority = [
             'Siap Dijadwalkan'    => 0,
-            'Menunggu Verifikasi' => 1,
-            'Jadwal Ditentukan'   => 2,
+            'Belum Daftar Sempro' => 1,
+            'Menunggu Verifikasi' => 2,
+            'Jadwal Ditentukan'   => 3,
         ];
 
         usort($filtered, static function (array $a, array $b) use ($priority): int {
@@ -193,7 +185,6 @@ class AdminPendaftaranSemproModel
                    ta.status AS status_ta,
                    m.nim,
                    m.nama_lengkap AS nama,
-                   m.kelas,
                    m.kelompok_id,
                    p.nama_prodi,
                    tak.tahun AS tahun_akademik_tahun,
@@ -232,7 +223,6 @@ class AdminPendaftaranSemproModel
 
         $detail = $this->hydrateRow($row);
         $detail['nama_prodi'] = (string) ($row['nama_prodi'] ?? '-');
-        $detail['kelas'] = (string) ($row['kelas'] ?? '-');
         $detail['sub_judul'] = (string) ($row['sub_judul'] ?? '');
         $detail['topik_judul'] = (string) ($row['topik_judul'] ?? '');
         $detail['dosen_pembimbing_id'] = !empty($row['dosen_pembimbing_id']) ? (string) $row['dosen_pembimbing_id'] : '';
@@ -259,7 +249,6 @@ class AdminPendaftaranSemproModel
                 SELECT m.id AS mahasiswa_id,
                        m.nama_lengkap AS nama,
                        m.nim,
-                       m.kelas,
                        ta.id AS tugas_akhir_id,
                        ta.status AS status_ta
                 FROM mahasiswa m
@@ -445,33 +434,34 @@ class AdminPendaftaranSemproModel
                 UPDATE tugas_akhir
                 SET status = 'bimbingan_proposal',
                     draft_proposal = NULL,
+                    draft_proposal_updated_at = NULL,
+                    sempro_approval_status = 'belum_diajukan',
+                    sempro_approval_note = NULL,
+                    sempro_registered_at = NULL,
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             ");
             $upd->execute([$taId]);
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', 'Pendaftaran Seminar Proposal dihapus oleh admin', ?, 'bimbingan_proposal', ?, CURRENT_TIMESTAMP)
-            ");
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
-                $taId,
-                $userId,
-                $oldStatus,
-                'Admin menghapus data pendaftaran seminar proposal.',
-            ]);
-
-            AuditTrailModel::log('DELETE', 'pendaftaran_sempro', [
-                'id'     => $taId,
-                'status' => 'bimbingan_proposal',
-            ], [
-                'id'             => $taId,
-                'status'         => $oldStatus,
-                'draft_proposal' => $oldDraft,
-            ], $userId, $this->db);
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $taId);
+            $recipients = [];
+            if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/pendaftaran'];
+            }
+            if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/pendaftaran'];
+            }
+            LogTugasAkhirModel::notify(
+                $this->db,
+                (string) $taId,
+                (string) $userId,
+                'sempro',
+                'Admin menghapus pendaftaran Seminar Proposal',
+                (string) $oldStatus,
+                'bimbingan_proposal',
+                $recipients,
+                'Admin menghapus data pendaftaran seminar proposal.'
+            );
 
             $oldKeysToDelete = [];
             if ($oldDraft !== null) {
@@ -517,6 +507,12 @@ class AdminPendaftaranSemproModel
             'siap_dijadwalkan'                           => 'seminar_proposal',
             default                                      => 'bimbingan_proposal',
         };
+        $targetApprovalStatus = match ($stage) {
+            'menunggu_pembimbing'  => 'menunggu',
+            'disetujui_pembimbing', 'siap_dijadwalkan' => 'disetujui',
+            default                => 'belum_diajukan',
+        };
+        $targetApprovalNote = $catatan !== '' ? $catatan : null;
 
         $hasOuterTx = $this->db->inTransaction();
         if (!$hasOuterTx) {
@@ -564,21 +560,45 @@ class AdminPendaftaranSemproModel
             }
 
             $oldKeysCandidate = [];
-            $updStmt = $this->db->prepare('
+            $updStmt = $this->db->prepare("
                 UPDATE tugas_akhir
                 SET status = ?,
                     dosen_pembimbing_id = ?,
                     draft_proposal = ?,
+                    draft_proposal_updated_at = CASE
+                        WHEN ? THEN CURRENT_TIMESTAMP
+                        WHEN ? THEN NULL
+                        ELSE draft_proposal_updated_at
+                    END,
+                    sempro_approval_status = ?,
+                    sempro_approval_note = ?,
+                    sempro_registered_at = CASE
+                        WHEN ? = 'siap_dijadwalkan' THEN COALESCE(sempro_registered_at, CURRENT_TIMESTAMP)
+                        ELSE NULL
+                    END,
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
+            ");
+
+            $softDelAllPembimbing = $this->db->prepare('
+                UPDATE pembimbing
+                SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                WHERE mahasiswa_id = ? AND deleted_at IS NULL
             ');
 
-            $logStmt = $this->db->prepare("
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, 'sempro', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ");
+            $softDelDiffPembimbing = $this->db->prepare('
+                UPDATE pembimbing
+                SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                WHERE mahasiswa_id = ? AND dosen_id != ? AND deleted_at IS NULL
+            ');
+
+            $insPembimbing = $this->db->prepare('
+                INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at)
+                SELECT ?, ?, ?, CURRENT_TIMESTAMP
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM pembimbing WHERE dosen_id = ? AND mahasiswa_id = ? AND deleted_at IS NULL
+                )
+            ');
 
             foreach ($targets as $target) {
                 $curTaId = (string) $target['id'];
@@ -616,85 +636,72 @@ class AdminPendaftaranSemproModel
                     }
                 }
 
-                $updStmt->execute([$targetStatus, $finalDosen, $finalDraft, $curTaId]);
+                $updStmt->execute([
+                    $targetStatus,
+                    $finalDosen,
+                    $finalDraft,
+                    $newS3Key !== null ? 'true' : 'false',
+                    ($hapusDraft && $newS3Key === null) ? 'true' : 'false',
+                    $targetApprovalStatus,
+                    $targetApprovalNote,
+                    $stage,
+                    $curTaId,
+                ]);
 
-                if ($newS3Key !== null) {
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $curTaId,
-                        $userId,
-                        'Unggah draft proposal',
-                        $oldStatus,
-                        $targetStatus,
-                        'Admin mengunggah/memperbarui draft proposal seminar ke S3.',
-                    ]);
+                $curMahasiswaId = (string) $target['mahasiswa_id'];
+                if ($finalDosen === null) {
+                    $softDelAllPembimbing->execute([$curMahasiswaId]);
+                } else {
+                    $softDelDiffPembimbing->execute([$curMahasiswaId, $finalDosen]);
+                    $insPembimbing->execute([Uuid::uuid4()->toString(), $finalDosen, $curMahasiswaId, $finalDosen, $curMahasiswaId]);
+                }
+
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $curTaId);
+                $recipients = [];
+                if ($taCtx && !empty($taCtx['mahasiswa_user_id'])) {
+                    $recipients[] = ['user_id' => $taCtx['mahasiswa_user_id'], 'role' => 'mahasiswa', 'url' => '/mahasiswa/sempro/pendaftaran'];
+                }
+                if ($taCtx && !empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = ['user_id' => $taCtx['pembimbing_user_id'], 'role' => 'dosen', 'url' => '/dosen/sempro/pendaftaran'];
                 }
 
                 $notePrefix = $catatan !== '' ? $catatan : ($isCreate ? 'Pendaftaran seminar proposal dibuat oleh admin.' : 'Pendaftaran seminar proposal diperbarui oleh admin.');
 
-                if ($stage === 'menunggu_pembimbing') {
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
+                if ($newS3Key !== null) {
+                    LogTugasAkhirModel::notify(
+                        $this->db,
                         $curTaId,
-                        $userId,
-                        'Pengajuan Mau Seminar Proposal',
+                        (string) $userId,
+                        'sempro',
+                        'Admin mengunggah draft proposal Seminar Proposal',
                         $oldStatus,
                         $targetStatus,
-                        $notePrefix,
-                    ]);
-                } elseif ($stage === 'disetujui_pembimbing') {
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $curTaId,
-                        $userId,
-                        'Pengajuan seminar disetujui pembimbing',
-                        $oldStatus,
-                        $targetStatus,
-                        $notePrefix,
-                    ]);
-                } elseif ($stage === 'siap_dijadwalkan') {
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $curTaId,
-                        $userId,
-                        'Pengajuan seminar disetujui pembimbing',
-                        $oldStatus,
-                        $targetStatus,
-                        'Verifikasi pembimbing dicatat oleh admin.',
-                    ]);
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $curTaId,
-                        $userId,
-                        'Pendaftaran Seminar Proposal',
-                        $oldStatus,
-                        $targetStatus,
-                        $notePrefix,
-                    ]);
-                } else {
-                    $logStmt->execute([
-                        Uuid::uuid4()->toString(),
-                        $curTaId,
-                        $userId,
-                        'Pendaftaran Seminar Proposal dicatat admin (menunggu verifikasi)',
-                        $oldStatus,
-                        $targetStatus,
-                        $notePrefix,
-                    ]);
+                        $recipients,
+                        'Admin mengunggah/memperbarui draft proposal seminar.'
+                    );
                 }
 
-                AuditTrailModel::log($isCreate ? 'CREATE' : 'UPDATE', 'pendaftaran_sempro', [
-                    'id'                  => $curTaId,
-                    'status'              => $targetStatus,
-                    'dosen_pembimbing_id' => $finalDosen,
-                    'draft_proposal'      => $finalDraft,
-                    'stage'               => $stage,
-                ], [
-                    'id'                  => $curTaId,
-                    'status'              => $oldStatus,
-                    'dosen_pembimbing_id' => $oldDosen,
-                    'draft_proposal'      => $oldDraft,
-                ], $userId, $this->db);
+                $msg = $isCreate
+                    ? 'Admin mendaftarkan Seminar Proposal mahasiswa'
+                    : 'Admin memperbarui pendaftaran Seminar Proposal';
+                if ($stage === 'disetujui_pembimbing' || $stage === 'siap_dijadwalkan') {
+                    $msg = $isCreate
+                        ? 'Admin mencatat pendaftaran Seminar Proposal siap dijadwalkan'
+                        : 'Admin memperbarui status pendaftaran Seminar Proposal';
+                }
+
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    $curTaId,
+                    (string) $userId,
+                    'sempro',
+                    $msg,
+                    $oldStatus,
+                    $targetStatus,
+                    $recipients,
+                    $notePrefix
+                );
+
             }
 
             $keysToDelete = [];
@@ -722,47 +729,166 @@ class AdminPendaftaranSemproModel
         }
     }
 
-    private function hydrateRow(array $row): array
+    /** Muat relasi bimbingan, jadwal ditolak, dan jumlah kelompok secara batch. */
+    private function preloadListRelations(array $rows): array
+    {
+        $bimbinganCounts = [];
+        $rejectedJadwals = [];
+        $kelompokCounts = [];
+
+        $taIds = [];
+        $kelompokIds = [];
+        foreach ($rows as $row) {
+            $taId = trim((string) ($row['id'] ?? ''));
+            if ($taId !== '') {
+                $taIds[$taId] = $taId;
+            }
+            $kelId = trim((string) ($row['kelompok_id'] ?? ''));
+            if ($kelId !== '') {
+                $kelompokIds[$kelId] = $kelId;
+            }
+        }
+
+        if (!empty($taIds)) {
+            $taList = array_values($taIds);
+            $placeholders = implode(', ', array_fill(0, count($taList), '?'));
+
+            $bimStmt = $this->db->prepare("
+                SELECT tugas_akhir_id, tahun_akademik_id, COUNT(*) AS total
+                FROM bimbingan
+                WHERE tugas_akhir_id IN ({$placeholders})
+                  AND tipe = 'sempro'
+                  AND status = 'diterima'
+                  AND deleted_at IS NULL
+                GROUP BY tugas_akhir_id, tahun_akademik_id
+            ");
+            $bimStmt->execute($taList);
+            foreach ($bimStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $bRow) {
+                $key = (string) ($bRow['tugas_akhir_id'] ?? '') . '|' . (string) ($bRow['tahun_akademik_id'] ?? '');
+                $bimbinganCounts[$key] = (int) ($bRow['total'] ?? 0);
+            }
+
+            $jStmt = $this->db->prepare("
+                SELECT id, tugas_akhir_id, tahun_akademik_id, status, final_decision, needs_reschedule,
+                       result_snapshot, session_closed, updated_at, created_at
+                FROM jadwal
+                WHERE tugas_akhir_id IN ({$placeholders})
+                  AND type = 'sempro'
+                  AND deleted_at IS NULL
+                  AND (
+                      final_decision = 'tidak_lulus'
+                      OR needs_reschedule = TRUE
+                      OR (status = FALSE AND final_decision IS NULL)
+                  )
+                ORDER BY COALESCE(session_closed, updated_at, created_at) DESC
+            ");
+            $jStmt->execute($taList);
+            foreach ($jStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $jRow) {
+                $key = (string) ($jRow['tugas_akhir_id'] ?? '') . '|' . (string) ($jRow['tahun_akademik_id'] ?? '');
+                $rejectedJadwals[$key][] = $jRow;
+            }
+        }
+
+        if (!empty($kelompokIds)) {
+            $kelList = array_values($kelompokIds);
+            $placeholders = implode(', ', array_fill(0, count($kelList), '?'));
+
+            $kStmt = $this->db->prepare("
+                SELECT kelompok_id, COUNT(*) AS total
+                FROM mahasiswa
+                WHERE kelompok_id IN ({$placeholders})
+                  AND deleted_at IS NULL
+                GROUP BY kelompok_id
+            ");
+            $kStmt->execute($kelList);
+            foreach ($kStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $kRow) {
+                $kelompokCounts[(string) ($kRow['kelompok_id'] ?? '')] = (int) ($kRow['total'] ?? 0);
+            }
+        }
+
+        return [
+            'bimbingan_counts' => $bimbinganCounts,
+            'rejected_jadwals' => $rejectedJadwals,
+            'kelompok_counts'  => $kelompokCounts,
+        ];
+    }
+
+    private function hydrateRow(array $row, ?array $preloaded = null): array
     {
         $taId = (string) $row['id'];
         $taStatus = (string) $row['status_ta'];
         $tahunId = (string) ($row['tahun_akademik_id'] ?? '');
         $kelompokId = !empty($row['kelompok_id']) ? (string) $row['kelompok_id'] : null;
 
-        $jumlahBimbingan = $tahunId !== ''
-            ? $this->countAcceptedSemproBimbingan($taId, $tahunId)
-            : 0;
+        if ($tahunId !== '') {
+            if ($preloaded !== null) {
+                $jumlahBimbingan = (int) ($preloaded['bimbingan_counts']["{$taId}|{$tahunId}"] ?? 0);
+                $rawJadwals = $preloaded['rejected_jadwals']["{$taId}|{$tahunId}"] ?? [];
+                $preloadedRejectedJadwals = [];
+                foreach ($rawJadwals as $jRow) {
+                    $fd = $jRow['final_decision'] ?? null;
+                    $nr = filter_var($jRow['needs_reschedule'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                    $st = filter_var($jRow['status'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                    if (
+                        $fd === 'tidak_lulus'
+                        || $nr
+                        || (!$st && $fd === null && in_array($taStatus, ['bimbingan_proposal', 'pengajuan_seminar', 'seminar_proposal'], true))
+                    ) {
+                        $preloadedRejectedJadwals[] = $jRow;
+                    }
+                }
+            } else {
+                $jumlahBimbingan = $this->countAcceptedSemproBimbingan($taId, $tahunId);
+                $preloadedRejectedJadwals = null;
+            }
 
-        $rejection = $tahunId !== ''
-            ? $this->getRejectionHistory($taId, $tahunId, $taStatus)
-            : ['count' => 0, 'advisor_count' => 0, 'examiner_count' => 0, 'last_at' => null, 'examiner_last_at' => null];
+            $rejection = $this->getRejectionHistory(
+                $taId,
+                $tahunId,
+                $taStatus,
+                (int) ($row['sempro_rejection_count'] ?? 0),
+                !empty($row['sempro_last_rejected_at']) ? (string) $row['sempro_last_rejected_at'] : null,
+                $preloadedRejectedJadwals
+            );
+        } else {
+            $jumlahBimbingan = 0;
+            $rejection = ['count' => 0, 'advisor_count' => 0, 'examiner_count' => 0, 'last_at' => null, 'examiner_last_at' => null];
+        }
 
         $jumlahPenolakan = $rejection['count'];
-        $minBimbingan = 3 + $jumlahPenolakan;
+        $minBimbingan = (int) ($rejection['min_bimbingan'] ?? (3 + $jumlahPenolakan));
         $bimbinganCukup = ($jumlahBimbingan >= $minBimbingan);
 
         $draftKey = !empty($row['draft_proposal']) ? (string) $row['draft_proposal'] : null;
         $draftTersedia = ($draftKey !== null);
-        $draftTerbaru = $this->isDraftLatest($taId, $draftKey, $rejection['last_at'], $row['updated_at'] ?? null);
+        $draftTerbaru = $this->isDraftLatest(
+            $draftKey,
+            $rejection['last_at'],
+            !empty($row['draft_proposal_updated_at']) ? (string) $row['draft_proposal_updated_at'] : null,
+            !empty($row['updated_at']) ? (string) $row['updated_at'] : null
+        );
 
-        $statusPersetujuanDosen = $this->resolveApprovalStatus($taId, $taStatus, $rejection['examiner_last_at']);
+        $statusPersetujuanDosen = $this->resolveApprovalStatus($taStatus, $row['sempro_approval_status'] ?? null);
 
         $anggotaCount = 0;
         if ($kelompokId !== null) {
-            $cStmt = $this->db->prepare('SELECT COUNT(*) FROM mahasiswa WHERE kelompok_id = ? AND id <> ? AND deleted_at IS NULL');
-            $cStmt->execute([$kelompokId, $row['mahasiswa_id']]);
-            $anggotaCount = (int) $cStmt->fetchColumn();
+            if ($preloaded !== null) {
+                $anggotaCount = max(0, (int) ($preloaded['kelompok_counts'][$kelompokId] ?? 0) - 1);
+            } else {
+                $cStmt = $this->db->prepare('SELECT COUNT(*) FROM mahasiswa WHERE kelompok_id = ? AND id <> ? AND deleted_at IS NULL');
+                $cStmt->execute([$kelompokId, $row['mahasiswa_id']]);
+                $anggotaCount = (int) $cStmt->fetchColumn();
+            }
         }
 
         $hasActiveJadwal = !empty($row['jadwal_aktif_id']);
 
         if ($hasActiveJadwal || in_array($taStatus, ['revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus'], true)) {
             $displayStatus = 'Jadwal Ditentukan';
-        } elseif (
-            $taStatus === 'seminar_proposal'
-            || ($taStatus === 'pengajuan_seminar' && $statusPersetujuanDosen === 'disetujui' && $bimbinganCukup && $draftTersedia && $draftTerbaru)
-        ) {
+        } elseif ($taStatus === 'seminar_proposal') {
             $displayStatus = 'Siap Dijadwalkan';
+        } elseif ($taStatus === 'pengajuan_seminar' && $statusPersetujuanDosen === 'disetujui' && $bimbinganCukup && $draftTersedia && $draftTerbaru) {
+            $displayStatus = 'Belum Daftar Sempro';
         } else {
             $displayStatus = 'Menunggu Verifikasi';
         }
@@ -843,67 +969,112 @@ class AdminPendaftaranSemproModel
         }
     }
 
-    private function getRejectionHistory(string $tugasAkhirId, string $tahunAkademikId, string $currentStatus): array
-    {
-        $advisorStmt = $this->db->prepare("
-            SELECT COUNT(*) AS cnt, MAX(created_at) AS last_at
-            FROM log_tugas_akhir
-            WHERE tugas_akhir_id = ?
-              AND tipe = 'sempro'
-              AND (
-                  aktivitas ILIKE '%ditolak pembimbing%'
-                  OR (status_lama = 'pengajuan_seminar' AND status_baru = 'bimbingan_proposal')
-              )
-        ");
-        $advisorStmt->execute([$tugasAkhirId]);
-        $advisorRow = $advisorStmt->fetch(PDO::FETCH_ASSOC);
-        $advisorCount = (int) ($advisorRow['cnt'] ?? 0);
-        $advisorLastAt = !empty($advisorRow['last_at']) ? (string) $advisorRow['last_at'] : null;
-
-        $logStmt = $this->db->prepare("
-            SELECT COUNT(*) AS cnt, MAX(created_at) AS last_at
-            FROM log_tugas_akhir
-            WHERE tugas_akhir_id = ?
-              AND tipe = 'sempro'
-              AND (
-                  (status_lama = 'seminar_proposal' AND status_baru IN ('bimbingan_proposal', 'tidak_lulus'))
-                  OR aktivitas ILIKE '%ditolak penguji%'
-                  OR aktivitas ILIKE '%tidak diterima%'
-              )
-        ");
-        $logStmt->execute([$tugasAkhirId]);
-        $logRow = $logStmt->fetch(PDO::FETCH_ASSOC);
-        $logCount = (int) ($logRow['cnt'] ?? 0);
-        $logLastAt = !empty($logRow['last_at']) ? (string) $logRow['last_at'] : null;
-
-        $jadwalSql = "
-            SELECT COUNT(*) AS cnt, MAX(created_at) AS last_at
-            FROM jadwal
-            WHERE tugas_akhir_id = ?
-              AND tahun_akademik_id = ?
-              AND type = 'sempro'
-              AND deleted_at IS NULL
-        ";
-        if (!in_array($currentStatus, ['bimbingan_proposal', 'pengajuan_seminar'], true)) {
-            $jadwalSql .= ' AND status = FALSE';
+    private function getRejectionHistory(
+        string $tugasAkhirId,
+        string $tahunAkademikId,
+        string $currentStatus,
+        ?int $advisorCount = null,
+        ?string $taLastRejectedAt = null,
+        ?array $preloadedRejectedJadwals = null
+    ): array {
+        if ($advisorCount === null) {
+            $taStmt = $this->db->prepare('
+                SELECT COALESCE(sempro_rejection_count, 0) AS sempro_rejection_count,
+                       sempro_last_rejected_at
+                FROM tugas_akhir
+                WHERE id = ? AND deleted_at IS NULL
+                LIMIT 1
+            ');
+            $taStmt->execute([$tugasAkhirId]);
+            $taRow = $taStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            $advisorCount = max(0, (int) ($taRow['sempro_rejection_count'] ?? 0));
+            $taLastRejectedAt = !empty($taRow['sempro_last_rejected_at']) ? (string) $taRow['sempro_last_rejected_at'] : null;
+        } else {
+            $advisorCount = max(0, $advisorCount);
         }
 
-        $jadwalStmt = $this->db->prepare($jadwalSql);
-        $jadwalStmt->execute([$tugasAkhirId, $tahunAkademikId]);
-        $jadwalRow = $jadwalStmt->fetch(PDO::FETCH_ASSOC);
-        $jadwalCount = (int) ($jadwalRow['cnt'] ?? 0);
-        $jadwalLastAt = !empty($jadwalRow['last_at']) ? (string) $jadwalRow['last_at'] : null;
-
-        $examinerCount = max($logCount, $jadwalCount);
-        $examinerLastAt = $logLastAt;
-        if ($jadwalLastAt !== null && ($examinerLastAt === null || $this->isAfterTimestamp($jadwalLastAt, $examinerLastAt))) {
-            $examinerLastAt = $jadwalLastAt;
+        if ($preloadedRejectedJadwals !== null) {
+            $rejectedJadwals = $preloadedRejectedJadwals;
+        } else {
+            $jadwalStmt = $this->db->prepare("
+                SELECT id, result_snapshot, session_closed, updated_at, created_at
+                FROM jadwal
+                WHERE tugas_akhir_id = ?
+                  AND tahun_akademik_id = ?
+                  AND type = 'sempro'
+                  AND deleted_at IS NULL
+                  AND (
+                      final_decision = 'tidak_lulus'
+                      OR needs_reschedule = TRUE
+                      OR (
+                          status = FALSE
+                          AND final_decision IS NULL
+                          AND ? IN ('bimbingan_proposal', 'pengajuan_seminar', 'seminar_proposal')
+                      )
+                  )
+                ORDER BY COALESCE(session_closed, updated_at, created_at) DESC
+            ");
+            $jadwalStmt->execute([$tugasAkhirId, $tahunAkademikId, $currentStatus]);
+            $rejectedJadwals = $jadwalStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         }
 
-        $lastAt = $advisorLastAt;
+        $examinerCount = count($rejectedJadwals);
+        $examinerLastAt = null;
+        if ($examinerCount > 0) {
+            $latestJadwal = $rejectedJadwals[0];
+            $examinerLastAt = (string) ($latestJadwal['session_closed'] ?? $latestJadwal['updated_at'] ?? $latestJadwal['created_at'] ?? '');
+            if ($examinerLastAt === '') {
+                $examinerLastAt = null;
+            }
+        }
+
+        $lastAt = $taLastRejectedAt;
         if ($examinerLastAt !== null && ($lastAt === null || $this->isAfterTimestamp($examinerLastAt, $lastAt))) {
             $lastAt = $examinerLastAt;
         }
+
+        $examinerMinBimbingan = 0;
+        if ($examinerCount > 0 && $examinerLastAt !== null) {
+            $latestJadwal = $rejectedJadwals[0];
+            $decoded = json_decode((string) ($latestJadwal['result_snapshot'] ?? ''), true);
+            $advisorRejectionsBefore = null;
+            if (is_array($decoded)) {
+                if (isset($decoded['min_bimbingan_baru']) && (int) $decoded['min_bimbingan_baru'] > 0) {
+                    $examinerMinBimbingan = (int) $decoded['min_bimbingan_baru'];
+                }
+                if (array_key_exists('advisor_rejections_before', $decoded) && $decoded['advisor_rejections_before'] !== null) {
+                    $advisorRejectionsBefore = max(0, (int) $decoded['advisor_rejections_before']);
+                }
+            }
+
+            if ($examinerMinBimbingan === 0) {
+                $beforeStmt = $this->db->prepare("
+                    SELECT COUNT(*)
+                    FROM bimbingan
+                    WHERE tugas_akhir_id = ?
+                      AND tahun_akademik_id = ?
+                      AND tipe = 'sempro'
+                      AND status = 'diterima'
+                      AND deleted_at IS NULL
+                      AND COALESCE(updated_at, created_at) <= ?
+                ");
+                $beforeStmt->execute([$tugasAkhirId, $tahunAkademikId, $examinerLastAt]);
+                $examinerMinBimbingan = ((int) $beforeStmt->fetchColumn()) + 1;
+            }
+
+            if ($examinerMinBimbingan > 0) {
+                if ($advisorRejectionsBefore !== null) {
+                    $advAfter = max(0, $advisorCount - $advisorRejectionsBefore);
+                } elseif ($advisorCount > 0 && $taLastRejectedAt !== null && $this->isAfterTimestamp($taLastRejectedAt, $examinerLastAt)) {
+                    $advAfter = 1;
+                } else {
+                    $advAfter = 0;
+                }
+                $examinerMinBimbingan += $advAfter;
+            }
+        }
+
+        $minBimbingan = max(3 + $advisorCount + $examinerCount, $examinerMinBimbingan);
 
         return [
             'count'            => $advisorCount + $examinerCount,
@@ -911,10 +1082,11 @@ class AdminPendaftaranSemproModel
             'examiner_count'   => $examinerCount,
             'last_at'          => $lastAt,
             'examiner_last_at' => $examinerLastAt,
+            'min_bimbingan'    => $minBimbingan,
         ];
     }
 
-    private function isDraftLatest(string $tugasAkhirId, ?string $draftKey, ?string $lastRejectionAt, ?string $taUpdatedAt): bool
+    private function isDraftLatest(?string $draftKey, ?string $lastRejectionAt, ?string $draftUpdatedAt, ?string $taUpdatedAt): bool
     {
         if ($draftKey === null || trim($draftKey) === '') {
             return false;
@@ -924,81 +1096,33 @@ class AdminPendaftaranSemproModel
             return true;
         }
 
-        $uploadStmt = $this->db->prepare("
-            SELECT MAX(created_at)
-            FROM log_tugas_akhir
-            WHERE tugas_akhir_id = ?
-              AND tipe = 'sempro'
-              AND aktivitas = 'Unggah draft proposal'
-        ");
-        $uploadStmt->execute([$tugasAkhirId]);
-        $lastUploadAt = $uploadStmt->fetchColumn();
-
-        if ($lastUploadAt !== false && $lastUploadAt !== null) {
-            return $this->isAfterTimestamp((string) $lastUploadAt, $lastRejectionAt);
+        if ($draftUpdatedAt !== null && trim($draftUpdatedAt) !== '') {
+            return $this->isAfterTimestamp($draftUpdatedAt, $lastRejectionAt);
         }
 
-        if ($taUpdatedAt !== null) {
+        if ($taUpdatedAt !== null && trim($taUpdatedAt) !== '') {
             return $this->isAfterTimestamp($taUpdatedAt, $lastRejectionAt);
         }
 
         return false;
     }
 
-    private function resolveApprovalStatus(string $tugasAkhirId, string $taStatus, ?string $lastExaminerRejectionAt): string
+    private function resolveApprovalStatus(string $taStatus, ?string $semproApprovalStatus): string
     {
         if (in_array($taStatus, ['seminar_proposal', 'revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus'], true)) {
             return 'disetujui';
         }
 
-        $params = [$tugasAkhirId];
-        $sql = "
-            SELECT aktivitas, status_lama, status_baru
-            FROM log_tugas_akhir
-            WHERE tugas_akhir_id = ?
-              AND tipe = 'sempro'
-        ";
-        if ($lastExaminerRejectionAt !== null) {
-            $sql .= ' AND created_at > ?';
-            $params[] = $lastExaminerRejectionAt;
-        }
-        $sql .= ' ORDER BY created_at DESC';
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-        $logs = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-
-        $latestDecision = null;
-        foreach ($logs as $log) {
-            $aktivitas = strtolower((string) $log['aktivitas']);
-            if ($aktivitas === 'pengajuan mau seminar proposal') {
-                break;
-            }
-            if ((string) $log['status_lama'] === 'seminar_proposal' && in_array((string) $log['status_baru'], ['bimbingan_proposal', 'tidak_lulus'], true)) {
-                break;
-            }
-            if (str_contains($aktivitas, 'ditolak penguji') || str_contains($aktivitas, 'tidak diterima')) {
-                break;
-            }
-            if (str_contains($aktivitas, 'pembimbing') && (str_contains($aktivitas, 'disetujui') || str_contains($aktivitas, 'setuju'))) {
-                $latestDecision = 'disetujui';
-                break;
-            }
-            if (str_contains($aktivitas, 'pembimbing') && str_contains($aktivitas, 'ditolak')) {
-                $latestDecision = 'ditolak';
-                break;
-            }
-            if ((string) $log['status_lama'] === 'pengajuan_seminar' && (string) $log['status_baru'] === 'bimbingan_proposal') {
-                $latestDecision = 'ditolak';
-                break;
-            }
+        $approval = trim((string) ($semproApprovalStatus ?? 'belum_diajukan'));
+        if (!in_array($approval, ['belum_diajukan', 'menunggu', 'disetujui', 'ditolak'], true)) {
+            $approval = 'belum_diajukan';
         }
 
-        if ($taStatus === 'pengajuan_seminar') {
-            return $latestDecision ?? 'menunggu';
+        if ($taStatus === 'pengajuan_seminar' && $approval === 'belum_diajukan') {
+            return 'menunggu';
         }
 
-        return $latestDecision === 'ditolak' ? 'ditolak' : 'belum_diajukan';
+        return $approval;
     }
 
     private function mapToFormStage(string $taStatus, string $approvalStatus): string

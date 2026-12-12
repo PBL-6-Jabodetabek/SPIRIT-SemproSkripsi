@@ -13,6 +13,7 @@ class BimbinganSkripsi
     private Loader $load;
     private string $tipe = 'skripsi';
     private string $baseRoute = '/mahasiswa/skripsi/bimbingan';
+    private int $minimumBimbingan = 10;
 
     public function __construct()
     {
@@ -54,17 +55,29 @@ class BimbinganSkripsi
         $mahasiswaId = $this->getMahasiswaId();
         $tugasAkhir  = $this->model->getTugasAkhirByMahasiswa($mahasiswaId);
 
-        $bimbinganList = [];
-        if ($tugasAkhir !== null) {
-            $bimbinganList = $this->model->getBimbinganList((string) $tugasAkhir['id'], $this->tipe);
+        $unlockedStages = ['bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus'];
+        $statusTa = (string) ($tugasAkhir['status'] ?? '');
+        if ($tugasAkhir === null || !in_array($statusTa, $unlockedStages, true)) {
+            $this->load->view('views/mahasiswa/skripsi-gate.php', [
+                'page'          => 'bimbingan-skripsi',
+                'title'         => 'Bimbingan Skripsi Terkunci - SPIRIT Academic',
+                'gateTitle'     => 'Bimbingan Skripsi Belum Tersedia',
+                'currentStatus' => $statusTa,
+                'judul'         => (string) ($tugasAkhir['judul'] ?? ''),
+            ]);
+            return;
         }
 
+        $bimbinganList = $this->model->getBimbinganList((string) $tugasAkhir['id'], $this->tipe);
+        $minimumBimbingan = $this->model->getMinimumBimbingan((string) $tugasAkhir['id'], $this->minimumBimbingan);
+
         $this->load->view('views/mahasiswa/bimbingan-skripsi/index.php', [
-            'bimbinganList' => $bimbinganList,
-            'tugasAkhir'    => $tugasAkhir,
-            'baseRoute'     => $this->baseRoute,
-            'success'       => Auth::pullFlash('success'),
-            'error'         => Auth::pullFlash('error'),
+            'bimbinganList'    => $bimbinganList,
+            'tugasAkhir'       => $tugasAkhir,
+            'baseRoute'        => $this->baseRoute,
+            'minimumBimbingan' => $minimumBimbingan,
+            'success'          => Auth::pullFlash('success'),
+            'error'            => Auth::pullFlash('error'),
         ]);
     }
 
@@ -92,6 +105,14 @@ class BimbinganSkripsi
         $pembimbingId = $this->model->getPembimbingId($mahasiswaId, $tugasAkhir['dosen_pembimbing_id'] ?? null);
         if ($pembimbingId === null) {
             Auth::flash('error', 'Dosen pembimbing belum ditetapkan untuk tugas akhir Anda. Silakan hubungi admin atau tunggu persetujuan dosen.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        // Cek apakah ada bimbingan sebelumnya yang belum diterima (status pending)
+        $unaccepted = $this->model->getUnacceptedBimbingan((string) $tugasAkhir['id'], $this->tipe);
+        if ($unaccepted !== null) {
+            Auth::flash('error', 'Bimbingan sebelumnya masih menunggu persetujuan dosen pembimbing. Anda baru dapat menambah bimbingan setelah bimbingan sebelumnya diterima.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         }
@@ -137,15 +158,42 @@ class BimbinganSkripsi
             exit;
         }
 
-        $topikBimbingan   = trim((string) ($_POST['topik_bimbingan'] ?? ''));
+        // Cek apakah ada bimbingan sebelumnya yang belum diterima (status pending)
+        $unaccepted = $this->model->getUnacceptedBimbingan((string) $tugasAkhir['id'], $this->tipe);
+        if ($unaccepted !== null) {
+            Auth::flash('error', 'Bimbingan sebelumnya masih menunggu persetujuan dosen pembimbing. Anda baru dapat menambah bimbingan setelah bimbingan sebelumnya diterima.');
+            header('Location: ' . BASE_URL . $this->baseRoute);
+            exit;
+        }
+
+        $lokasi           = trim((string) ($_POST['lokasi'] ?? ''));
+        $tujuan           = trim((string) ($_POST['tujuan'] ?? ''));
+        $hasil            = trim((string) ($_POST['hasil'] ?? ''));
+        $biayaRaw         = trim((string) ($_POST['biaya'] ?? ''));
+        if ($biayaRaw === '') {
+            $biayaRaw = '0';
+        }
         $tanggalBimbingan = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
 
         $errors = [];
-        if ($topikBimbingan === '') {
-            $errors[] = 'Topik bimbingan wajib diisi.';
-        } elseif (mb_strlen($topikBimbingan) > 255) {
-            $errors[] = 'Topik bimbingan maksimal 255 karakter.';
+        if ($lokasi === '') {
+            $errors[] = 'Lokasi bimbingan wajib diisi.';
+        } elseif (mb_strlen($lokasi) > 255) {
+            $errors[] = 'Lokasi bimbingan maksimal 255 karakter.';
         }
+
+        if ($tujuan === '') {
+            $errors[] = 'Tujuan bimbingan wajib diisi.';
+        }
+
+        if ($hasil === '') {
+            $errors[] = 'Hasil bimbingan wajib diisi.';
+        }
+
+        if ($biayaRaw === '' || !is_numeric($biayaRaw) || (float) $biayaRaw < 0 || (float) $biayaRaw > 9999999999.99) {
+            $errors[] = 'Biaya bimbingan wajib diisi dengan angka valid (minimal 0).';
+        }
+        $biaya = is_numeric($biayaRaw) ? number_format((float) $biayaRaw, 2, '.', '') : '0.00';
 
         if ($tanggalBimbingan === '') {
             $errors[] = 'Tanggal bimbingan wajib diisi.';
@@ -174,6 +222,10 @@ class BimbinganSkripsi
 
         $nextTahapan = $this->model->getNextTahapan((string) $tugasAkhir['id'], $this->tipe);
 
+        $wasSkripsiApproved = (string) ($tugasAkhir['status'] ?? '') === 'bimbingan_skripsi'
+            && (string) ($tugasAkhir['skripsi_approval_status'] ?? '') === 'disetujui'
+            && empty($tugasAkhir['skripsi_registered_at']);
+
         try {
             $this->model->create([
                 'pembimbing_id'     => $pembimbingId,
@@ -182,10 +234,17 @@ class BimbinganSkripsi
                 'tahapan'           => $nextTahapan,
                 'tipe'              => $this->tipe,
                 'tanggal_bimbingan' => $tanggalBimbingan,
-                'topik_bimbingan'   => $topikBimbingan,
+                'lokasi'            => $lokasi,
+                'tujuan'            => $tujuan,
+                'hasil'             => $hasil,
+                'biaya'             => $biaya,
             ]);
 
-            Auth::flash('success', 'Bimbingan skripsi berhasil diajukan.');
+            if ($wasSkripsiApproved) {
+                Auth::flash('success', 'Bimbingan skripsi berhasil diajukan. Status persetujuan sidang skripsi telah direset; silakan ajukan kembali persetujuan ke dosen pembimbing sebelum mendaftar Sidang Skripsi.');
+            } else {
+                Auth::flash('success', 'Bimbingan skripsi berhasil diajukan.');
+            }
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;
         } catch (\Throwable $e) {
@@ -289,15 +348,34 @@ class BimbinganSkripsi
             exit;
         }
 
-        $topikBimbingan   = trim((string) ($_POST['topik_bimbingan'] ?? ''));
+        $lokasi           = trim((string) ($_POST['lokasi'] ?? ''));
+        $tujuan           = trim((string) ($_POST['tujuan'] ?? ''));
+        $hasil            = trim((string) ($_POST['hasil'] ?? ''));
+        $biayaRaw         = trim((string) ($_POST['biaya'] ?? ''));
+        if ($biayaRaw === '') {
+            $biayaRaw = '0';
+        }
         $tanggalBimbingan = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
 
         $errors = [];
-        if ($topikBimbingan === '') {
-            $errors[] = 'Topik bimbingan wajib diisi.';
-        } elseif (mb_strlen($topikBimbingan) > 255) {
-            $errors[] = 'Topik bimbingan maksimal 255 karakter.';
+        if ($lokasi === '') {
+            $errors[] = 'Lokasi bimbingan wajib diisi.';
+        } elseif (mb_strlen($lokasi) > 255) {
+            $errors[] = 'Lokasi bimbingan maksimal 255 karakter.';
         }
+
+        if ($tujuan === '') {
+            $errors[] = 'Tujuan bimbingan wajib diisi.';
+        }
+
+        if ($hasil === '') {
+            $errors[] = 'Hasil bimbingan wajib diisi.';
+        }
+
+        if ($biayaRaw === '' || !is_numeric($biayaRaw) || (float) $biayaRaw < 0 || (float) $biayaRaw > 9999999999.99) {
+            $errors[] = 'Biaya bimbingan wajib diisi dengan angka valid (minimal 0).';
+        }
+        $biaya = is_numeric($biayaRaw) ? number_format((float) $biayaRaw, 2, '.', '') : '0.00';
 
         if ($tanggalBimbingan === '') {
             $errors[] = 'Tanggal bimbingan wajib diisi.';
@@ -312,16 +390,19 @@ class BimbinganSkripsi
 
         if (!empty($errors)) {
             Auth::flash('errors', json_encode($errors));
+            Auth::flash('old', json_encode($_POST));
             header('Location: ' . BASE_URL . $this->baseRoute . '/' . $id . '/edit');
             exit;
         }
 
         try {
             $updateData = [
-                'topik_bimbingan'   => $topikBimbingan,
+                'lokasi'            => $lokasi,
+                'tujuan'            => $tujuan,
+                'hasil'             => $hasil,
+                'biaya'             => $biaya,
                 'tanggal_bimbingan' => $tanggalBimbingan,
             ];
-            // Jika status ditolak, otomatis pending kembali
             $this->model->update($id, $updateData, (string) $bimbingan['status']);
 
             Auth::flash('success', 'Bimbingan skripsi berhasil diperbarui.');
@@ -356,7 +437,7 @@ class BimbinganSkripsi
         }
 
         // Aturan: Jika status sudah diterima, tidak bisa dihapus
-        if (!MahasiswaBimbinganSkripsiModel::canModify((string) $bimbingan['status'])) {
+        if ((string) $bimbingan['status'] === 'diterima') {
             Auth::flash('error', 'Bimbingan yang sudah diterima tidak dapat dihapus.');
             header('Location: ' . BASE_URL . $this->baseRoute);
             exit;

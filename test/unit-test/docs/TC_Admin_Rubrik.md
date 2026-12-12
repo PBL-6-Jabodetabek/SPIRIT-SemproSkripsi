@@ -10,7 +10,7 @@
 
 | Total Test Case | RBAC | Positif | Negatif | Boundary | Prioritas P0 | Prioritas P1 |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **14** | 2 | 7 | 2 | 3 | 10 | 4 |
+| **17** | 2 | 8 | 2 | 5 | 12 | 5 |
 
 ---
 
@@ -146,16 +146,16 @@
   2. Ambil komponen via `getById()` dan jumlahkan nilai `bobot`.
 - **Hasil yang Diharapkan (*Expected Result*):** Komponen tersimpan dan bobot terbagi rata otomatis (`auto-rebalance`) dengan total kumulatif 100%.
 
-### `TC-ADM-RBK-013` — Menolak penambahan komponen pada rubrik skripsi jika total bobot melebihi 100%
+### `TC-ADM-RBK-013` — Menolak penambahan komponen pada rubrik skripsi jika total nilai maksimal melebihi 100
 - **Kategori:** Boundary
 - **Prioritas:** P0 (Critical)
-- **Komponen Target:** `RubrikModel::addComponent()`
-- **Prasyarat (*Preconditions*):** Rubrik bertipe `'skripsi'` sudah memiliki komponen berbobot total 80%.
-- **Data Uji (*Test Data*):** Penambahan komponen baru dengan `bobot = 25` (total menjadi 105% > 100%).
+- **Komponen Target:** `Rubrik::storeComponent()` (`controllers/admin/Rubrik.php`)
+- **Prasyarat (*Preconditions*):** Login sebagai `admin`; rubrik bertipe `'skripsi'` tersedia.
+- **Data Uji (*Test Data*):** Penambahan komponen baru dengan `min_nilai = '0'` dan `max_nilai = '150'` (melebihi batas `100`).
 - **Langkah Pengujian (*Test Steps*):**
-  1. Tambahkan komponen pertama bobot `80`.
-  2. Coba tambahkan komponen kedua bobot `25` via `addComponent()`.
-- **Hasil yang Diharapkan (*Expected Result*):** Mengembalikan `false` / menolak penambahan komponen ketika kumulatif melebihi 100.00%.
+  1. Set `$_POST` komponen skripsi dengan `max_nilai = '150'`.
+  2. Panggil `Rubrik::storeComponent($rubrikId)`.
+- **Hasil yang Diharapkan (*Expected Result*):** Redirect kembali ke `/admin/rubrik/{rubrikId}/komponen/create` dan flash `errors` memuat pesan penolakan batas total nilai maksimal `100`.
 
 ### `TC-ADM-RBK-014` — Memperbarui dan menghapus komponen penilaian
 - **Kategori:** Positif
@@ -167,3 +167,43 @@
   1. Panggil `updateComponent()` untuk mengubah deskripsi dan bobot.
   2. Panggil `deleteComponent()` pada komponen target.
 - **Hasil yang Diharapkan (*Expected Result*):** Komponen berhasil diperbarui lalu di-soft delete (`deleted_at` terisi) secara akurat.
+
+### `TC-ADM-RBK-015` — `getAcademicYears()` mengembalikan daftar tahun akademik dan `store()` memvalidasi serta menyimpan `tahun_akademik_id` pilihan form
+- **Kategori:** Positif
+- **Prioritas:** P1 (High)
+- **Komponen Target:** `AdminRubrikModel::getAcademicYears()`, `Rubrik::create()`, `Rubrik::store()`
+- **Prasyarat (*Preconditions*):** Login sebagai `admin`; minimal 1 tahun akademik aktif tersedia.
+- **Data Uji (*Test Data*):** `tahun_akademik_id = 'invalid-year-id'` dan `tahun_akademik_id` valid dari `getAcademicYears()`.
+- **Langkah Pengujian (*Test Steps*):**
+  1. Panggil `Rubrik::create()` untuk merender form dengan pilihan tahun akademik.
+  2. Kirim `store()` dengan `tahun_akademik_id` invalid.
+  3. Kirim `store()` dengan `tahun_akademik_id` valid.
+- **Hasil yang Diharapkan (*Expected Result*):** Form create mengembalikan HTTP `200`; ID tahun invalid ditolak dengan pesan `'Tahun akademik wajib dipilih dan harus valid.'`; ID valid tersimpan dan redirect ke `/admin/rubrik/{id}`.
+
+### `TC-ADM-RBK-016` — Validasi dual-mode `sempro` pada `Rubrik::store()` menuntut total bobot `100%` dan auto-fill `min_nilai = bobot`, `max_nilai = bobot * 5`
+- **Kategori:** Boundary
+- **Prioritas:** P0 (Critical)
+- **Komponen Target:** `Rubrik::store()`, `AdminRubrikModel::syncComponents()`
+- **Prasyarat (*Preconditions*):** Login sebagai `admin`; `tahun_akademik_id` valid tersedia.
+- **Data Uji (*Test Data*):**
+  1. `tipe = 'sempro'`, `komponen_bobot = ['40', '50']` (total `90%`).
+  2. `tipe = 'sempro'`, `komponen_bobot = ['40', '60']` (total `100%`) dengan input `parameter_uji`, `min_nilai`, `max_nilai` yang di-spoof.
+- **Langkah Pengujian (*Test Steps*):**
+  1. Kirim `Rubrik::store()` dengan total bobot `90%`.
+  2. Kirim `Rubrik::store()` dengan total bobot `100%` dan field `skripsi` yang di-spoof.
+  3. Periksa komponen hasil penyimpanan di DB dan melalui `getComponents()`.
+- **Hasil yang Diharapkan (*Expected Result*):** Total bobot != `100%` ditolak dengan pesan `'Total bobot komponen rubrik harus tepat 100%.'`; payload `100%` tersimpan dengan `parameter_uji = NULL`, `min_nilai` = `40` / `60`, `max_nilai` = `200` / `300`, dan `bobot` DB = `40` / `60` (dinormalisasi ke `0.4` / `0.6` saat dibaca).
+
+### `TC-ADM-RBK-017` — Validasi dual-mode `skripsi` pada `Rubrik::store()` menuntut `min_nilai <= max_nilai`, `SUM(max_nilai) = 100`, dan auto-fill `bobot = max_nilai`
+- **Kategori:** Boundary
+- **Prioritas:** P0 (Critical)
+- **Komponen Target:** `Rubrik::store()`, `AdminRubrikModel::syncComponents()`
+- **Prasyarat (*Preconditions*):** Login sebagai `admin`; `tahun_akademik_id` valid tersedia.
+- **Data Uji (*Test Data*):**
+  1. `min_nilai = ['60']`, `max_nilai = ['50']` (`min > max`).
+  2. `min_nilai = ['20', '20']`, `max_nilai = ['40', '50']` (`SUM = 90`).
+  3. `komponen_parameter_uji = ['A. Naskah', 'B. Sidang']`, `min_nilai = ['20', '21']`, `max_nilai = ['40', '60']` tanpa input `komponen_bobot`.
+- **Langkah Pengujian (*Test Steps*):**
+  1. Uji masing-masing dari ketiga payload ke `Rubrik::store()`.
+  2. Verifikasi komponen tersimpan untuk payload ke-3.
+- **Hasil yang Diharapkan (*Expected Result*):** Payload ke-1 ditolak (`'Nilai minimum komponen ke-1 tidak boleh melebihi nilai maksimal.'`); payload ke-2 ditolak (`'Total nilai maksimal komponen rubrik skripsi harus tepat 100.'`); payload ke-3 menyimpan `parameter_uji`, `min_nilai`, `max_nilai`, dan mengisi otomatis `bobot = max_nilai` (`40` / `60`).

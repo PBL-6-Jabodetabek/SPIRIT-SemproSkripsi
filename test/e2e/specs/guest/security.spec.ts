@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectGetRejected } from '../../fixtures/test';
 import { USERS } from '../../fixtures/users';
 import { LoginPage } from '../../fixtures/pages';
 
@@ -9,6 +9,7 @@ test.describe('E2E-SEC — Keamanan Sesi, HTTP Method, & Injeksi (OWASP Top 10)'
     browserName,
   }) => {
     const response = await page.goto('/login');
+    await expectNoServerLeak(page);
 
     const cookies = await context.cookies();
     const sessionCookie = cookies.find((c) => c.name === 'PHPSESSID');
@@ -24,11 +25,9 @@ test.describe('E2E-SEC — Keamanan Sesi, HTTP Method, & Injeksi (OWASP Top 10)'
       expect(sessionCookie?.sameSite).toBe('Lax');
     }
 
-    // Pastikan server PHP selalu mengirim atribut SameSite=Lax pada response header
+    // Pastikan server PHP selalu mengirim atribut SameSite=Lax pada response header saat sesi baru dibuat
     const setCookie = response?.headers()['set-cookie'] ?? '';
-    if (setCookie) {
-      expect(setCookie.toLowerCase()).toContain('samesite=lax');
-    }
+    expect(setCookie.toLowerCase(), 'Header Set-Cookie harus menyertakan SameSite=Lax').toContain('samesite=lax');
 
     // Pastikan JavaScript di browser tidak dapat membaca PHPSESSID
     const jsCookie = await page.evaluate(() => document.cookie);
@@ -48,6 +47,7 @@ test.describe('E2E-SEC — Keamanan Sesi, HTTP Method, & Injeksi (OWASP Top 10)'
 
     await login.login(USERS.admin.email, USERS.admin.password);
     await expect(page).toHaveURL(/\/dashboard$/);
+    await expectNoServerLeak(page);
 
     const afterCookies = await context.cookies();
     const postLoginSessionId = afterCookies.find((c) => c.name === 'PHPSESSID')?.value;
@@ -55,15 +55,12 @@ test.describe('E2E-SEC — Keamanan Sesi, HTTP Method, & Injeksi (OWASP Top 10)'
     expect(postLoginSessionId).not.toBe(preLoginSessionId);
   });
 
-  test('E2E-SEC-003: endpoint mutasi data (POST-only) menolak metode HTTP GET (404 atau redirect /login tanpa eksekusi)', async ({
+  test('E2E-SEC-003: endpoint mutasi data (POST-only) menolak metode HTTP GET (404/405 atau redirect /login tanpa eksekusi)', async ({
     page,
   }) => {
     const strict404GetEndpoints = ['/login/authenticate', '/logout', '/profil/update'];
-
     for (const endpoint of strict404GetEndpoints) {
-      const response = await page.goto(endpoint);
-      expect([404, 405], `GET ${endpoint} harus ditolak (404 atau 405)`).toContain(response?.status());
-      await expectNoServerLeak(page);
+      await expectGetRejected(page, endpoint);
     }
 
     const adminStoreEndpoints = [
@@ -72,11 +69,17 @@ test.describe('E2E-SEC — Keamanan Sesi, HTTP Method, & Injeksi (OWASP Top 10)'
       '/admin/prodi/store',
       '/admin/tahun-akademik/store',
       '/admin/dosen/topik/store',
+      '/admin/rubrik/store',
+      '/admin/pengajuan-judul/store',
     ];
 
     for (const endpoint of adminStoreEndpoints) {
       const res = await page.goto(endpoint);
-      expect([200, 404, 405], `GET ${endpoint} harus ditolak (404/405 atau redirect ke /login)`).toContain(res?.status());
+      const status = res?.status();
+      expect([200, 404, 405], `GET ${endpoint} harus ditolak (404/405 atau redirect ke /login)`).toContain(status);
+      if (status === 200) {
+        await expect(page, `GET ${endpoint} tidak boleh merender 200 di luar halaman /login`).toHaveURL(/\/login$/);
+      }
       await expectNoServerLeak(page);
     }
   });
@@ -117,6 +120,24 @@ test.describe('E2E-SEC — Keamanan Sesi, HTTP Method, & Injeksi (OWASP Top 10)'
       '/admin/prodi/store',
       '/admin/tahun-akademik/store',
       '/admin/dosen/topik/store',
+      '/admin/rubrik/store',
+      '/admin/pengajuan-judul/store',
+      '/admin/sempro/bimbingan/store',
+      '/admin/sempro/pendaftaran/store',
+      '/admin/sempro/penilaian/store',
+      '/admin/sempro/revisi/store',
+      '/admin/skripsi/bimbingan/store',
+      '/admin/skripsi/pendaftaran/store',
+      '/admin/skripsi/penilaian/store',
+      '/admin/skripsi/revisi/store',
+      '/admin/verifikasi/store',
+      '/admin/sempro/hasil/store',
+      '/admin/skripsi/hasil/store',
+      '/mahasiswa/skripsi/pendaftaran/ajukan',
+      '/mahasiswa/skripsi/pendaftaran/daftar',
+      '/mahasiswa/skripsi/hasil/konfirmasi',
+      '/mahasiswa/sempro/revisi/ajukan',
+      '/mahasiswa/skripsi/revisi/ajukan',
     ];
 
     for (const target of protectedPostTargets) {
@@ -131,4 +152,3 @@ test.describe('E2E-SEC — Keamanan Sesi, HTTP Method, & Injeksi (OWASP Top 10)'
     }
   });
 });
-

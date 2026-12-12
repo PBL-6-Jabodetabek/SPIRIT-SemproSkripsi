@@ -59,7 +59,7 @@ $draftUrl = $request['draft_proposal_url'] ?? null;
         <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Mahasiswa</p>
         <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800"><?= $escape($request['nama'] ?? null) ?></h1>
         <p class="mt-1 text-sm text-slate-500">
-            NIM <?= $escape($request['nim'] ?? null) ?> · Kelas <?= $escape($request['kelas'] ?? null) ?> · Tahun Akademik <?= $escape($request['tahun_akademik'] ?? null) ?>
+            NIM <?= $escape($request['nim'] ?? null) ?> · Tahun Akademik <?= $escape($request['tahun_akademik'] ?? null) ?>
         </p>
 
         <?php if (count($anggotaKelompok) > 1): ?>

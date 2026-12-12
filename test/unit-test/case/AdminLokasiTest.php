@@ -284,14 +284,23 @@ function getAdminLokasiTestCases(): array
                 $errors = json_decode(Auth::pullFlash('errors'), true);
                 BackendTestCase::assertTrue(in_array('Link rapat online wajib diisi jika jenis pelaksanaan adalah Daring.', $errors, true));
 
-                // Daring dengan link bukan URL valid
+                // Daring dengan link bukan URL valid / domain tak dikenal
                 $_POST['link'] = 'bukan-url-rapat';
                 $res2 = TestRuntime::run(function () {
                     $c = new Lokasi();
                     $c->store();
                 });
+                BackendTestCase::assertEquals('/admin/lokasi/create', $res2->redirectUrl);
                 $errors2 = json_decode(Auth::pullFlash('errors'), true);
-                BackendTestCase::assertTrue(in_array('Format link tidak valid. Pastikan menyertakan URL yang benar (misal: https://meet.google.com/xyz).', $errors2, true));
+                BackendTestCase::assertTrue(in_array('Format link tidak valid. Hanya URL http/https yang diperbolehkan (misal: https://meet.google.com/xyz).', $errors2, true));
+
+                // Daring dengan skema berbahaya javascript:
+                $_POST['link'] = 'javascript:alert(1)';
+                TestRuntime::run(function () {
+                    (new Lokasi())->store();
+                });
+                $errors3 = json_decode(Auth::pullFlash('errors'), true);
+                BackendTestCase::assertTrue(in_array('Format link tidak valid. Hanya URL http/https yang diperbolehkan (misal: https://meet.google.com/xyz).', $errors3, true));
             },
         ],
         [
@@ -418,4 +427,9 @@ function getAdminLokasiTestCases(): array
             },
         ],
     ];
+}
+
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
+    $_SERVER['argv'][] = '--group=admin-lokasi';
+    require dirname(__DIR__) . '/run.php';
 }

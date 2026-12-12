@@ -447,7 +447,7 @@ function getAuthTestCases(): array
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 require_once dirname(__DIR__, 3) . '/core/Router.php';
-                require_once dirname(__DIR__, 3) . '/routes/web.php';
+                require dirname(__DIR__, 3) . '/routes/web.php';
 
                 // 1. Request POST tanpa token CSRF harus ditolak 403 Forbidden
                 $_SERVER['REQUEST_METHOD'] = 'POST';
@@ -461,6 +461,7 @@ function getAuthTestCases(): array
 
                 // 2. Request POST dengan token CSRF valid harus diizinkan
                 BackendTestCase::resetState();
+                require dirname(__DIR__, 3) . '/routes/web.php';
                 $validToken = Auth::generateCsrfToken();
                 $_SERVER['REQUEST_METHOD'] = 'POST';
                 $_POST = [
@@ -474,6 +475,41 @@ function getAuthTestCases(): array
                 });
 
                 BackendTestCase::assertEquals('/dashboard', $res2->redirectUrl, 'POST dengan token CSRF valid harus berhasil lolos validasi router');
+            },
+        ],
+        [
+            'id'       => 'TC-AUTH-021',
+            'group'    => 'auth',
+            'category' => 'Keamanan',
+            'priority' => 'P0',
+            'title'    => 'Auth::check() mencabut sesi otomatis saat akun dinonaktifkan, dihapus (soft-delete), atau password diubah (hash_fp mismatch)',
+            'target'   => 'Auth::check() [core/Auth.php]',
+            'run'      => function (): void {
+                global $conn;
+
+                // 1. Akun dinonaktifkan (is_active = false) saat sesi masih aktif -> auto logout
+                BackendTestCase::resetState();
+                $user = BackendTestCase::loginAs('dosen');
+                BackendTestCase::assertTrue(Auth::check(), 'Sesi dosen aktif harus valid sebelum dinonaktifkan');
+                $conn->tables['users'][$user['id']]['is_active'] = false;
+                BackendTestCase::assertFalse(Auth::check(), 'Auth::check() wajib mengembalikan false setelah akun dinonaktifkan');
+                BackendTestCase::assertNull(Auth::user(), 'Sesi auth harus dibersihkan setelah pencabutan otomatis');
+
+                // 2. Akun di-soft-delete (deleted_at != null) saat sesi masih aktif -> auto logout
+                BackendTestCase::resetState();
+                $user2 = BackendTestCase::loginAs('mahasiswa');
+                BackendTestCase::assertTrue(Auth::check(), 'Sesi mahasiswa aktif harus valid sebelum soft-delete');
+                $conn->tables['users'][$user2['id']]['deleted_at'] = date('Y-m-d H:i:s');
+                BackendTestCase::assertFalse(Auth::check(), 'Auth::check() wajib mengembalikan false setelah akun di-soft-delete');
+                BackendTestCase::assertNull(Auth::user());
+
+                // 3. Password berubah di database (hash_fp mismatch) -> auto logout
+                BackendTestCase::resetState();
+                $user3 = BackendTestCase::loginAs('admin');
+                BackendTestCase::assertTrue(Auth::check(), 'Sesi admin aktif harus valid sebelum perubahan password');
+                $conn->tables['users'][$user3['id']]['password_hash'] = password_hash('NewAdminPass#999', PASSWORD_BCRYPT);
+                BackendTestCase::assertFalse(Auth::check(), 'Auth::check() wajib mencabut sesi saat password_hash berubah');
+                BackendTestCase::assertNull(Auth::user());
             },
         ],
     ];

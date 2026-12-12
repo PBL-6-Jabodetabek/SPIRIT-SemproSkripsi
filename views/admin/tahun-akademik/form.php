@@ -30,10 +30,21 @@ $openSempro = $formatDateTimeInput($readValue('open_sempro', $readValue('tanggal
 $closeSempro = $formatDateTimeInput($readValue('close_sempro', $readValue('tanggal_tutup_regis_sempro')));
 $openSkripsi = $formatDateTimeInput($readValue('open_skripsi', $readValue('tanggal_buka_regis_skripsi')));
 $closeSkripsi = $formatDateTimeInput($readValue('close_skripsi', $readValue('tanggal_tutup_regis_skripsi')));
+$kuotaBimbinganDosen = $readValue('kuota_bimbingan_dosen');
 $minSempro = $readValue('min_sempro', $readValue('nilai_minimum_sempro'));
 $minSkripsi = $readValue('min_skripsi', $readValue('nilai_minimum_skripsi'));
-$rubrikSempro = $readValue('rubrik_sempro_id');
-$rubrikSkripsi = $readValue('rubrik_skripsi_id');
+$rubrikSemproId = (string) $readValue('rubrik_sempro_id', '');
+$rubrikSkripsiId = (string) $readValue('rubrik_skripsi_id', '');
+$rubrikSemproOptions = is_array($rubrikSemproOptions ?? null) ? $rubrikSemproOptions : [];
+$rubrikSkripsiOptions = is_array($rubrikSkripsiOptions ?? null) ? $rubrikSkripsiOptions : [];
+$formatRubrikOptionLabel = static function (array $item): string {
+    $label = (string) ($item['nama'] ?? '-');
+    if (isset($item['tahun'], $item['semester'])) {
+        $tahunItem = (int) $item['tahun'];
+        $label .= ' (' . $tahunItem . '/' . ($tahunItem + 1) . ' ' . ucfirst((string) $item['semester']) . ')';
+    }
+    return $label;
+};
 $action = $isEdit
     ? BASE_URL . '/admin/tahun-akademik/' . urlencode($id) . '/update'
     : BASE_URL . '/admin/tahun-akademik/store';
@@ -64,7 +75,7 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
     </div>
   <?php endif; ?>
 
-  <!-- Struktur form: Data Utama, Pengaturan Registrasi, Ambang Batas Nilai, dan Konfigurasi Rubrik. -->
+  <!-- Struktur form: Data Utama, Pengaturan Registrasi, dan Ambang Batas Nilai. -->
   <form action="<?= $action ?>" method="POST" class="flex flex-col gap-6">
     <?= Auth::csrfField() ?>
 
@@ -85,6 +96,11 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
             <option value="ganjil" <?= $semester === 'ganjil' ? 'selected' : '' ?>>Ganjil</option>
             <option value="genap" <?= $semester === 'genap' ? 'selected' : '' ?>>Genap</option>
           </select>
+        </div>
+        <div class="flex flex-col gap-1.5 md:col-span-2">
+          <label for="kuota_bimbingan_dosen" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Kuota Bimbingan Dosen <span class="text-red-500">*</span></label>
+          <input class="<?= $input ?>" type="number" id="kuota_bimbingan_dosen" name="kuota_bimbingan_dosen" min="1" step="1" placeholder="Contoh: 10" required value="<?= htmlspecialchars((string) $kuotaBimbinganDosen) ?>">
+          <p class="text-xs text-slate-400">Maksimal jumlah mahasiswa bimbingan per dosen pada periode tahun akademik ini.</p>
         </div>
         <label class="flex cursor-pointer items-center gap-3 text-sm font-medium text-slate-700 md:col-span-2">
           <input type="checkbox" name="is_active" value="1" <?= $active ? 'checked' : '' ?> class="h-5 w-5 rounded border-slate-300 text-primary focus:ring-2 focus:ring-primary">
@@ -128,12 +144,12 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
       </div>
       <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
         <div class="flex flex-col gap-1.5">
-          <label for="min_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Sempro</label>
-          <input class="<?= $input ?>" type="number" id="min_sempro" name="min_sempro" placeholder="Contoh: 400" value="<?= htmlspecialchars((string) $minSempro) ?>">
+          <label for="min_sempro" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Sempro <span class="text-red-500">*</span></label>
+          <input class="<?= $input ?>" type="number" id="min_sempro" name="min_sempro" min="0" placeholder="Contoh: 400" required value="<?= htmlspecialchars((string) $minSempro) ?>">
         </div>
         <div class="flex flex-col gap-1.5">
-          <label for="min_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Skripsi</label>
-          <input class="<?= $input ?>" type="number" step="any" id="min_skripsi" name="min_skripsi" placeholder="Maksimal 100" value="<?= htmlspecialchars((string) $minSkripsi) ?>">
+          <label for="min_skripsi" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Nilai Minimum Skripsi <span class="text-red-500">*</span></label>
+          <input class="<?= $input ?>" type="number" step="any" id="min_skripsi" name="min_skripsi" min="0" placeholder="Maksimal 100" required value="<?= htmlspecialchars((string) $minSkripsi) ?>">
         </div>
       </div>
     </section>
@@ -141,21 +157,31 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div class="border-b border-slate-100 px-6 py-4">
         <h3 class="text-sm font-bold text-slate-800">Konfigurasi Rubrik</h3>
-        <p class="mt-0.5 text-xs text-slate-400">Pilih rubrik penilaian untuk masing-masing tahap.</p>
+        <p class="mt-0.5 text-xs text-slate-400">Pilih rubrik penilaian Sempro dan Skripsi yang digunakan pada periode ini.</p>
       </div>
       <div class="grid grid-cols-1 gap-6 p-6 md:grid-cols-2">
         <div class="flex flex-col gap-1.5">
           <label for="rubrik_sempro_id" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Rubrik Penilaian Sempro</label>
           <select class="<?= $input ?>" id="rubrik_sempro_id" name="rubrik_sempro_id">
-            <option value="">-- Pilih Rubrik --</option>
-            <option value="standar-sempro" <?= $rubrikSempro === 'standar-sempro' ? 'selected' : '' ?>>Rubrik Standar Sempro</option>
+            <option value="">-- Pilih Rubrik Sempro --</option>
+            <?php foreach ($rubrikSemproOptions as $rubrikItem): ?>
+              <?php $optId = (string) ($rubrikItem['id'] ?? ''); ?>
+              <option value="<?= htmlspecialchars($optId) ?>" <?= $rubrikSemproId === $optId ? 'selected' : '' ?>>
+                <?= htmlspecialchars($formatRubrikOptionLabel($rubrikItem)) ?>
+              </option>
+            <?php endforeach; ?>
           </select>
         </div>
         <div class="flex flex-col gap-1.5">
           <label for="rubrik_skripsi_id" class="text-xs font-semibold uppercase tracking-wider text-slate-700">Rubrik Penilaian Skripsi</label>
           <select class="<?= $input ?>" id="rubrik_skripsi_id" name="rubrik_skripsi_id">
-            <option value="">-- Pilih Rubrik --</option>
-            <option value="standar-skripsi" <?= $rubrikSkripsi === 'standar-skripsi' ? 'selected' : '' ?>>Rubrik Standar Skripsi</option>
+            <option value="">-- Pilih Rubrik Skripsi --</option>
+            <?php foreach ($rubrikSkripsiOptions as $rubrikItem): ?>
+              <?php $optId = (string) ($rubrikItem['id'] ?? ''); ?>
+              <option value="<?= htmlspecialchars($optId) ?>" <?= $rubrikSkripsiId === $optId ? 'selected' : '' ?>>
+                <?= htmlspecialchars($formatRubrikOptionLabel($rubrikItem)) ?>
+              </option>
+            <?php endforeach; ?>
           </select>
         </div>
       </div>

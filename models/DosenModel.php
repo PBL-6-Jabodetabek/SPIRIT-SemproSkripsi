@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -9,6 +9,9 @@ class DosenModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model data dosen.
+     */
     public function __construct()
     {
         global $conn;
@@ -181,8 +184,8 @@ class DosenModel
                 p.nama_prodi,
                 p.jenjang
             FROM dosen d
-            JOIN users u ON d.user_id = u.id
-            LEFT JOIN prodi p ON d.prodi_id = p.id
+            JOIN users u ON d.user_id = u.id AND u.deleted_at IS NULL
+            LEFT JOIN prodi p ON d.prodi_id = p.id AND p.deleted_at IS NULL
             WHERE d.id = ? 
               AND d.deleted_at IS NULL
             LIMIT 1
@@ -205,6 +208,101 @@ class DosenModel
             ORDER BY nama_prodi ASC
         ');
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Mengambil pemetaan kode program studi (uppercase) ke ID UUID prodi aktif.
+     *
+     * @return array<string, string> Pemetaan `KODE_PRODI => prodi_id`.
+     */
+    public function getProdiMapByKode(): array
+    {
+        $stmt = $this->db->query('
+            SELECT id, kode_prodi
+            FROM prodi
+            WHERE deleted_at IS NULL
+        ');
+        $map = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $kode = strtoupper(trim((string) ($row['kode_prodi'] ?? '')));
+            if ($kode !== '') {
+                $map[$kode] = (string) $row['id'];
+            }
+        }
+        return $map;
+    }
+
+    /**
+     * Mengimpor banyak akun user (`is_active = true`) dan data dosen sekaligus dalam 1 transaksi atomik.
+     *
+     * @param array<int, array<string, mixed>> $rows Daftar baris dosen tervalidasi hasil parsing CSV.
+     * @return int Jumlah data dosen yang berhasil dimasukkan.
+     */
+    public function importBatch(array $rows): int
+    {
+        if (empty($rows)) {
+            return 0;
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $userStmt = $this->db->prepare("
+                INSERT INTO users (id, email, password_hash, role, is_active, created_at)
+                VALUES (?, ?, ?, 'dosen', TRUE, CURRENT_TIMESTAMP)
+            ");
+
+            $dosenStmt = $this->db->prepare('
+                INSERT INTO dosen (
+                    id, nip, nidn, nama_lengkap, gelar_depan, gelar_belakang, peminatan, prodi_id, user_id, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ');
+
+            $inserted = 0;
+            foreach ($rows as $row) {
+                $userId = Uuid::uuid4()->toString();
+                $passwordHash = password_hash((string) $row['password'], PASSWORD_BCRYPT, ['cost' => 10]);
+
+                $userStmt->execute([
+                    $userId,
+                    strtolower(trim((string) $row['email'])),
+                    $passwordHash,
+                ]);
+
+                $dosenId = Uuid::uuid4()->toString();
+                $gelarDepan = isset($row['gelar_depan']) && trim((string) $row['gelar_depan']) !== '' ? trim((string) $row['gelar_depan']) : null;
+                $gelarBelakang = isset($row['gelar_belakang']) && trim((string) $row['gelar_belakang']) !== '' ? trim((string) $row['gelar_belakang']) : null;
+                $peminatan = isset($row['peminatan']) && trim((string) $row['peminatan']) !== '' ? trim((string) $row['peminatan']) : null;
+
+                $dosenStmt->execute([
+                    $dosenId,
+                    trim((string) $row['nip']),
+                    trim((string) $row['nidn']),
+                    trim((string) $row['nama_lengkap']),
+                    $gelarDepan,
+                    $gelarBelakang,
+                    $peminatan,
+                    $row['prodi_id'],
+                    $userId,
+                ]);
+
+                $inserted++;
+            }
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return $inserted;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**
@@ -332,25 +430,6 @@ class DosenModel
                 $userId,
             ]);
 
-            AuditTrailModel::log('INSERT', 'users', [
-                'id'        => $userId,
-                'email'     => strtolower(trim($data['email'])),
-                'role'      => 'dosen',
-                'is_active' => $isActive,
-            ], [], null, $this->db);
-
-            AuditTrailModel::log('INSERT', 'dosen', [
-                'id'             => $dosenId,
-                'nip'            => trim($data['nip']),
-                'nidn'           => trim($data['nidn']),
-                'nama_lengkap'   => trim($data['nama_lengkap']),
-                'gelar_depan'    => isset($data['gelar_depan']) && trim($data['gelar_depan']) !== '' ? trim($data['gelar_depan']) : null,
-                'gelar_belakang' => isset($data['gelar_belakang']) && trim($data['gelar_belakang']) !== '' ? trim($data['gelar_belakang']) : null,
-                'peminatan'      => isset($data['peminatan']) && trim($data['peminatan']) !== '' ? trim($data['peminatan']) : null,
-                'prodi_id'       => $data['prodi_id'],
-                'user_id'        => $userId,
-            ], [], null, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -437,36 +516,6 @@ class DosenModel
                 ]);
             }
 
-            AuditTrailModel::log('UPDATE', 'dosen', [
-                'id'             => $id,
-                'nip'            => trim($data['nip']),
-                'nidn'           => trim($data['nidn']),
-                'nama_lengkap'   => trim($data['nama_lengkap']),
-                'gelar_depan'    => isset($data['gelar_depan']) && trim($data['gelar_depan']) !== '' ? trim($data['gelar_depan']) : null,
-                'gelar_belakang' => isset($data['gelar_belakang']) && trim($data['gelar_belakang']) !== '' ? trim($data['gelar_belakang']) : null,
-                'peminatan'      => isset($data['peminatan']) && trim($data['peminatan']) !== '' ? trim($data['peminatan']) : null,
-                'prodi_id'       => $data['prodi_id'],
-            ], [
-                'id'             => $id,
-                'nip'            => $current['nip'],
-                'nidn'           => $current['nidn'],
-                'nama_lengkap'   => $current['nama_lengkap'],
-                'gelar_depan'    => $current['gelar_depan'],
-                'gelar_belakang' => $current['gelar_belakang'],
-                'peminatan'      => $current['peminatan'],
-                'prodi_id'       => $current['prodi_id'],
-            ], null, $this->db);
-
-            AuditTrailModel::log('UPDATE', 'users', [
-                'id'        => $current['user_id'],
-                'email'     => strtolower(trim($data['email'])),
-                'is_active' => $isActive,
-            ], [
-                'id'        => $current['user_id'],
-                'email'     => $current['email'],
-                'is_active' => !empty($current['is_active']),
-            ], null, $this->db);
-
             if (!$hasOuterTx) {
                 $this->db->commit();
             }
@@ -509,17 +558,6 @@ class DosenModel
                 WHERE id = ?
             ');
             $userStmt->execute([$current['user_id']]);
-
-            AuditTrailModel::log('DELETE', 'dosen', [
-                'deleted_at' => date('Y-m-d H:i:s'),
-            ], $current, null, $this->db);
-
-            AuditTrailModel::log('DELETE', 'users', [
-                'deleted_at' => date('Y-m-d H:i:s'),
-                'is_active'  => false,
-            ], [
-                'id' => $current['user_id'],
-            ], null, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

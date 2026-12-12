@@ -17,15 +17,35 @@ $displayDate = static function (?string $value): string {
 
 $status = (string) ($registration['status'] ?? 'Menunggu Verifikasi');
 $statusClass = match ($status) {
-    'Siap Dijadwalkan'  => 'border-emerald-200 bg-emerald-50 text-emerald-800',
-    'Jadwal Ditentukan' => 'border-primary/20 bg-primary/10 text-primary',
-    default             => 'border-amber-200 bg-amber-50 text-amber-800',
+    'Siap Dijadwalkan'    => 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    'Belum Daftar Sempro' => 'border-sky-200 bg-sky-50 text-sky-800',
+    'Jadwal Ditentukan'   => 'border-primary/20 bg-primary/10 text-primary',
+    default               => 'border-amber-200 bg-amber-50 text-amber-800',
 };
 
 $hasActiveJadwal = !empty($registration['has_active_jadwal']);
 $canDelete = !$hasActiveJadwal && !in_array((string) ($registration['status_ta'] ?? ''), ['revisi_proposal', 'bimbingan_skripsi', 'sidang_skripsi', 'revisi_skripsi', 'lulus'], true);
 $anggotaKelompok = is_array($registration['anggota_kelompok'] ?? null) ? $registration['anggota_kelompok'] : [];
 $logs = is_array($registration['logs'] ?? null) ? $registration['logs'] : [];
+// Hilangkan entri duplikat (log disimpan per-penerima notifikasi) agar riwayat aktivitas tidak tampil ganda.
+$dedupedLogs = [];
+$seenLogKeys = [];
+foreach ($logs as $log) {
+    $key = implode('|', [
+        (string) ($log['aktivitas'] ?? ''),
+        (string) ($log['keterangan'] ?? ''),
+        (string) ($log['status_lama'] ?? ''),
+        (string) ($log['status_baru'] ?? ''),
+        (string) ($log['created_at'] ?? ''),
+        (string) ($log['actor_email'] ?? ''),
+    ]);
+    if (isset($seenLogKeys[$key])) {
+        continue;
+    }
+    $seenLogKeys[$key] = true;
+    $dedupedLogs[] = $log;
+}
+$logs = $dedupedLogs;
 $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : null;
 ?>
 
@@ -81,7 +101,7 @@ $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : 
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Mahasiswa Pendaftar</p>
                 <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800"><?= $escape($registration['nama'] ?? '-') ?></h1>
                 <p class="mt-1 text-sm text-slate-500">
-                    NIM <?= $escape($registration['nim'] ?? '-') ?> · <?= $escape($registration['nama_prodi'] ?? '-') ?> (<?= $escape($registration['kelas'] ?? '-') ?>) · Tahun Akademik <?= $escape($registration['tahun_akademik'] ?? '-') ?>
+                    NIM <?= $escape($registration['nim'] ?? '-') ?> · <?= $escape($registration['nama_prodi'] ?? '-') ?> · Tahun Akademik <?= $escape($registration['tahun_akademik'] ?? '-') ?>
                 </p>
             </div>
             <span class="inline-flex shrink-0 self-start rounded-full border px-3 py-1.5 text-xs font-semibold <?= $statusClass ?>">
@@ -212,7 +232,7 @@ $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : 
                             <?php if (!empty($log['keterangan'])): ?>
                                 <p class="mt-1 text-xs text-slate-600"><?= $escape($log['keterangan']) ?></p>
                             <?php endif; ?>
-                            <p class="mt-1 text-[11px] text-slate-400">
+                            <p class="mt-1 text-xs text-slate-400">
                                 Status: <?= $escape($log['status_lama'] ?? '-') ?> &rarr; <?= $escape($log['status_baru'] ?? '-') ?>
                                 <?php if (!empty($log['actor_email'])): ?>
                                     · Oleh <?= $escape($log['actor_email']) ?>

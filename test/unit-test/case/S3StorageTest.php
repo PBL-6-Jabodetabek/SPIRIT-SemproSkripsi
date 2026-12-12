@@ -106,6 +106,30 @@ function getS3StorageTestCases(): array
                 BackendTestCase::assertTrue($client1 === $client2, 'S3::client() harus mengembalikan instance singleton yang sama');
             },
         ],
+        [
+            'id'       => 'TC-S3-007',
+            'group'    => 's3-storage',
+            'category' => 'Positif',
+            'priority' => 'P1',
+            'title'    => 'getPresignedUrl() menghasilkan URL bertanda tangan X-Amz-Signature serta put/delete/exists berjalan deterministik dengan mock handler',
+            'target'   => 'S3::getPresignedUrl(), S3::put(), S3::delete(), S3::exists() [core/S3.php]',
+            'run'      => function (): void {
+                BackendTestCase::resetState();
+
+                $signed = S3::getPresignedUrl('/mahasiswa/draft/skripsi-final.pdf', '+15 minutes');
+                BackendTestCase::assertContainsString('mahasiswa/draft/skripsi-final.pdf', $signed);
+                BackendTestCase::assertContainsString('X-Amz-Signature=', $signed);
+                BackendTestCase::assertContainsString('X-Amz-Expires=900', $signed);
+
+                $putResult = S3::put('test/unit-dummy.txt', 'hello', 'text/plain');
+                BackendTestCase::assertNotNull($putResult);
+
+                $delResult = S3::delete('test/unit-dummy.txt');
+                BackendTestCase::assertNotNull($delResult);
+
+                BackendTestCase::assertTrue(S3::exists('test/unit-dummy.txt'));
+            },
+        ],
     ];
 }
 

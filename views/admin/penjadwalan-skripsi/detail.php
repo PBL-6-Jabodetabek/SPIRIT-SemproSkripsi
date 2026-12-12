@@ -19,7 +19,7 @@ $lokasiNama = (string) ($schedule['lokasi_nama'] ?? ($schedule['lokasi'] ?? '-')
 $scheduleId = (string) ($schedule['id'] ?? '');
 ?>
 
-<main class="mx-auto max-w-5xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-3">
             <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" aria-label="Kembali">
@@ -72,8 +72,6 @@ $scheduleId = (string) ($schedule['id'] ?? '');
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Email</dt><dd class="mt-1 break-words text-sm font-medium text-slate-800"><?= $escape($schedule['email'] ?? null) ?></dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Nama Lengkap</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['nama'] ?? null) ?></dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">NIM</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['nim'] ?? null) ?></dd></div>
-            <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kelas</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['kelas'] ?? null) ?></dd></div>
-            <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Angkatan</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['angkatan'] ?? null) ?></dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Program Studi</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['prodi'] ?? null) ?></dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Judul Skripsi</dt><dd class="mt-1 text-sm font-medium leading-relaxed text-slate-800"><?= $escape($schedule['judul'] ?? null) ?></dd></div>
             <div><dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Dosen Pembimbing</dt><dd class="mt-1 text-sm font-medium text-slate-800"><?= $escape($schedule['pembimbing'] ?? null) ?></dd></div>
@@ -112,6 +110,6 @@ $scheduleId = (string) ($schedule['id'] ?? '');
             </ul>
         <?php endif; ?>
     </section>
-</main>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

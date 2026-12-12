@@ -8,11 +8,10 @@ $dosen = trim(($request['gelar_depan'] ? $request['gelar_depan'] . ' ' : '') . (
 $status = strtolower((string) ($request['status'] ?? 'pending'));
 $statusClass = match ($status) {
     'diterima' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    'ditolak' => 'border-red-200 bg-red-50 text-red-700',
     default => 'border-amber-200 bg-amber-50 text-amber-700',
 };
 ?>
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
   <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <a href="<?= BASE_URL . $bimbinganRoute ?>" class="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold text-slate-500 transition hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
@@ -48,7 +47,7 @@ $statusClass = match ($status) {
           <p class="mt-1 text-sm text-slate-500">Identitas mahasiswa dan informasi tugas akhirnya.</p>
         </div>
         <dl class="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
-          <?php foreach (['mahasiswa_nama'=>'Nama Mahasiswa','nim'=>'NIM','kelas'=>'Kelas','judul_penelitian'=>'Judul Penelitian'] as $key => $label): ?>
+          <?php foreach (['mahasiswa_nama'=>'Nama Mahasiswa','nim'=>'NIM','judul_penelitian'=>'Judul Penelitian'] as $key => $label): ?>
             <div class="<?= $key === 'judul_penelitian' ? 'sm:col-span-2' : '' ?>">
               <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500"><?= $label ?></dt>
               <dd class="mt-1.5 break-words text-sm font-semibold leading-relaxed text-slate-800"><?= nl2br($escape($request[$key] ?? '-')) ?></dd>
@@ -60,7 +59,7 @@ $statusClass = match ($status) {
       <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="border-b border-slate-100 px-6 py-5">
           <h2 class="text-lg font-bold text-slate-800">Detail Bimbingan</h2>
-          <p class="mt-1 text-sm text-slate-500">Ringkasan sesi bimbingan dan catatan dosen.</p>
+          <p class="mt-1 text-sm text-slate-500">Ringkasan sesi bimbingan, lokasi, tujuan, hasil, dan biaya.</p>
         </div>
         <dl class="grid grid-cols-1 gap-5 p-6 sm:grid-cols-2">
           <div>
@@ -68,16 +67,24 @@ $statusClass = match ($status) {
             <dd class="mt-1.5 text-sm font-semibold text-slate-800"><?= nl2br($escape($request['tanggal_bimbingan'] ?? '-')) ?></dd>
           </div>
           <div>
-            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Topik Bimbingan</dt>
-            <dd class="mt-1.5 break-words text-sm font-semibold leading-relaxed text-slate-800"><?= nl2br($escape($request['topik_bimbingan'] ?? '-')) ?></dd>
-          </div>
-          <div class="sm:col-span-2">
-            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Catatan Dosen Pembimbing</dt>
-            <dd class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-700"><?= nl2br($escape($request['catatan'] ?? '-')) ?></dd>
-          </div>
-          <div>
             <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tahapan</dt>
             <dd class="mt-1.5 text-sm font-semibold text-slate-800"><?= nl2br($escape($request['tahapan'] ?? '-')) ?></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Lokasi Bimbingan</dt>
+            <dd class="mt-1.5 break-words text-sm font-semibold text-slate-800"><?= $escape($request['lokasi'] ?? '-') ?></dd>
+          </div>
+          <div>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Biaya</dt>
+            <dd class="mt-1.5 text-sm font-semibold text-slate-800">Rp <?= number_format((float) ($request['biaya'] ?? 0), 2, ',', '.') ?></dd>
+          </div>
+          <div class="sm:col-span-2">
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Tujuan Bimbingan</dt>
+            <dd class="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-slate-700"><?= $escape($request['tujuan'] ?? '-') ?></dd>
+          </div>
+          <div class="sm:col-span-2">
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Hasil Bimbingan</dt>
+            <dd class="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-slate-700"><?= $escape($request['hasil'] ?? '-') ?></dd>
           </div>
         </dl>
       </section>
@@ -100,5 +107,5 @@ $statusClass = match ($status) {
       </section>
     </aside>
   </div>
-</main>
+</div>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

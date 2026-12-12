@@ -36,7 +36,7 @@ $decodeReferences = static function ($json): array {
     return array_values($decoded);
 };
 ?>
-<main class="mx-auto max-w-5xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="space-y-3">
         <a href="<?= BASE_URL ?>/dosen/pengajuan-judul" class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-primary">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h12"/></svg>
@@ -94,7 +94,6 @@ $decodeReferences = static function ($json): array {
                         <div><dt class="text-xs font-medium text-slate-400">NIM</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($member['nim'] ?? '-') ?></dd></div>
                         <div><dt class="text-xs font-medium text-slate-400">Email</dt><dd class="mt-1 break-all text-sm font-semibold text-slate-800"><?= $escape($member['email'] ?? '-') ?></dd></div>
                         <div><dt class="text-xs font-medium text-slate-400">Program Studi</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($member['nama_prodi'] ?? '-') ?></dd></div>
-                        <div><dt class="text-xs font-medium text-slate-400">Kelas</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($member['kelas'] ?? '-') ?></dd></div>
                         <div><dt class="text-xs font-medium text-slate-400">Sub-Judul</dt><dd class="mt-1 text-sm font-semibold text-slate-800"><?= $escape($member['sub_judul'] ?? '-') ?></dd></div>
                         <div class="sm:col-span-2">
                             <dt class="text-xs font-medium text-slate-400">Abstrak</dt>
@@ -133,6 +132,7 @@ $decodeReferences = static function ($json): array {
                             $referenceTitle = is_array($referenceData)
                                 ? trim((string) ($referenceData['judul'] ?? ''))
                                 : trim(is_scalar($reference) ? (string) $reference : '');
+                            $jenis = is_array($referenceData) ? strtolower(trim((string) ($referenceData['jenis'] ?? ''))) : '';
                             $author = is_array($referenceData) ? trim((string) ($referenceData['penulis'] ?? '')) : '';
                             $year = is_array($referenceData) ? trim((string) ($referenceData['tahun'] ?? '')) : '';
                             $doi = is_array($referenceData) ? trim((string) ($referenceData['doi'] ?? '')) : '';
@@ -141,6 +141,11 @@ $decodeReferences = static function ($json): array {
                             <li class="flex gap-3 rounded-lg border border-slate-100 bg-slate-50 p-3">
                                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs font-semibold text-slate-500 ring-1 ring-slate-200"><?= $referenceIndex + 1 ?></span>
                                 <div class="min-w-0 flex-1">
+                                    <?php if ($jenis === 'nasional' || $jenis === 'internasional'): ?>
+                                        <span class="mb-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold <?= $jenis === 'internasional' ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20' : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20' ?>">
+                                            <?= $jenis === 'internasional' ? 'Jurnal Internasional' : 'Jurnal Nasional' ?>
+                                        </span>
+                                    <?php endif; ?>
                                     <p class="font-bold text-slate-800"><?= $referenceTitle !== '' ? $escape($referenceTitle) : '-' ?></p>
                                     <?php if ($author !== '' || $year !== ''): ?><p class="mt-1 text-xs text-slate-500"><?= $escape($author !== '' ? $author : '-') ?><?= $year !== '' ? ', ' . $escape($year) : '' ?></p><?php endif; ?>
                                     <?php if ($doiUrl !== ''): ?><a href="<?= $escape($doiUrl) ?>" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block break-all text-xs font-medium text-primary hover:underline"><?= $escape($doi) ?></a><?php endif; ?>
@@ -181,16 +186,18 @@ $decodeReferences = static function ($json): array {
         </ol>
     </section>
 
-    <div class="flex flex-col-reverse justify-end gap-3 border-t border-slate-200 pt-5 sm:flex-row">
-        <form action="<?= BASE_URL ?>/dosen/pengajuan-judul/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/tolak" method="post" onsubmit="return confirm('Tolak pengajuan ini<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>? Pengajuan akan diteruskan ke dosen prioritas berikutnya.')">
-            <?= Auth::csrfField() ?>
-            <button type="submit" class="w-full rounded-lg border border-red-200 bg-red-50 px-6 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100 sm:w-auto">Tolak Pengajuan</button>
-        </form>
-        <form action="<?= BASE_URL ?>/dosen/pengajuan-judul/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/terima" method="post" onsubmit="return confirm('Terima pengajuan ini sebagai dosen pembimbing<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>?')">
-            <?= Auth::csrfField() ?>
-            <button type="submit" class="w-full rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 sm:w-auto">Terima Pembimbing</button>
-        </form>
-    </div>
-</main>
+    <?php if (empty($request['dosen_pembimbing_id']) && strtolower($taskStatus) === 'pengajuan_judul'): ?>
+        <div class="flex flex-col-reverse justify-end gap-3 border-t border-slate-200 pt-5 sm:flex-row">
+            <form action="<?= BASE_URL ?>/dosen/pengajuan-judul/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/tolak" method="post" onsubmit="return confirm('Tolak pengajuan ini<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>? Pengajuan akan diteruskan ke dosen prioritas berikutnya.')">
+                <?= Auth::csrfField() ?>
+                <button type="submit" class="w-full rounded-lg border border-red-200 bg-red-50 px-6 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100 sm:w-auto">Tolak Pengajuan</button>
+            </form>
+            <form action="<?= BASE_URL ?>/dosen/pengajuan-judul/<?= rawurlencode((string) ($request['id'] ?? '')) ?>/terima" method="post" onsubmit="return confirm('Terima pengajuan ini sebagai dosen pembimbing<?= $isGroup ? ' untuk seluruh kelompok' : '' ?>?')">
+                <?= Auth::csrfField() ?>
+                <button type="submit" class="w-full rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 sm:w-auto">Terima Pembimbing</button>
+            </form>
+        </div>
+    <?php endif; ?>
+</div>
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
 

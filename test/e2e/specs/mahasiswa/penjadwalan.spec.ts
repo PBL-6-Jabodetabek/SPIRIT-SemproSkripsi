@@ -1,22 +1,19 @@
 import { test, expect, expectNoServerLeak } from '../../fixtures/test';
 
-test.describe('E2E-MHS-JDW — Modul Jadwal Seminar & Sidang Mahasiswa (sesi mahasiswa)', () => {
-  test('E2E-MHS-JDW-001: halaman /mahasiswa/penjadwalan dimuat dengan HTTP 200 dan heading utama', async ({
+test.describe('E2E-MHS-JDW — RBAC Jadwal & Penilaian Penguji Dosen (sesi mahasiswa)', () => {
+  test('E2E-MHS-JDW-001: mahasiswa ditolak (403) mengakses jadwal menguji & penilaian dosen (Sempro & Skripsi)', async ({
     page,
   }) => {
-    const response = await page.goto('/mahasiswa/penjadwalan');
-    expect(response?.status()).toBe(200);
-    await expect(page).toHaveURL(/\/mahasiswa\/penjadwalan\/?$/);
-
-    await expect(page.locator('main').getByRole('heading', { level: 1, name: /jadwal seminar/i })).toBeVisible();
-    await expectNoServerLeak(page);
-  });
-
-  test('E2E-MHS-JDW-002: mahasiswa ditolak (403) mengakses jadwal menguji dosen /dosen/penjadwalan', async ({
-    page,
-  }) => {
-    const response = await page.goto('/dosen/penjadwalan');
-    expect(response?.status()).toBe(403);
-    await expectNoServerLeak(page);
+    for (const path of [
+      '/dosen/penjadwalan',
+      '/dosen/sempro/penjadwalan',
+      '/dosen/skripsi/penjadwalan',
+      '/penilaian-sempro',
+      '/penilaian-skripsi',
+    ]) {
+      const response = await page.goto(path);
+      expect(response?.status(), `GET ${path} harus ditolak 403 untuk mahasiswa`).toBe(403);
+      await expectNoServerLeak(page);
+    }
   });
 });

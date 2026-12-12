@@ -5,8 +5,8 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/dosen/BimbinganSempro.php';
 require_once dirname(__DIR__, 3) . '/controllers/dosen/BimbinganSkripsi.php';
-require_once dirname(__DIR__, 3) . '/models/DosenBimbinganSempro.php';
-require_once dirname(__DIR__, 3) . '/models/DosenBimbinganSkripsi.php';
+require_once dirname(__DIR__, 3) . '/models/DosenBimbinganSemproModel.php';
+require_once dirname(__DIR__, 3) . '/models/DosenBimbinganSkripsiModel.php';
 
 function seedDosenBimbinganState(): array
 {
@@ -41,13 +41,21 @@ function seedDosenBimbinganState(): array
         'created_at' => $now, 'updated_at' => $now, 'deleted_at' => null,
     ];
 
+    $ta1SkripsiId = '77777777-7777-4777-8777-777777777703';
+    $conn->tables['tugas_akhir'][$ta1SkripsiId] = [
+        'id' => $ta1SkripsiId, 'mahasiswa_id' => $mhs1Id, 'topik_dosen_id' => null, 'judul' => 'TA Bimbingan Skripsi Saya',
+        'sub_judul' => '', 'abstrak' => '', 'sumber_referensi' => '[]', 'type' => 'mandiri',
+        'dosen_pembimbing_id' => $dosen1Id, 'tahun_akademik_id' => $tahunId, 'status' => 'bimbingan_skripsi',
+        'created_at' => $now, 'updated_at' => $now, 'deleted_at' => null,
+    ];
+
     $conn->tables['bimbingan'][$bimSemId] = [
         'id' => $bimSemId, 'pembimbing_id' => $pemb1Id, 'tugas_akhir_id' => $ta1Id, 'tahun_akademik_id' => $tahunId,
         'tahapan' => 1, 'status' => 'pending', 'tipe' => 'sempro', 'tanggal_bimbingan' => $now,
         'topik_bimbingan' => 'Review Bab 1 Sempro', 'catatan' => null, 'created_at' => $now, 'updated_at' => null, 'deleted_at' => null,
     ];
     $conn->tables['bimbingan'][$bimSkrId] = [
-        'id' => $bimSkrId, 'pembimbing_id' => $pemb1Id, 'tugas_akhir_id' => $ta1Id, 'tahun_akademik_id' => $tahunId,
+        'id' => $bimSkrId, 'pembimbing_id' => $pemb1Id, 'tugas_akhir_id' => $ta1SkripsiId, 'tahun_akademik_id' => $tahunId,
         'tahapan' => 1, 'status' => 'pending', 'tipe' => 'skripsi', 'tanggal_bimbingan' => $now,
         'topik_bimbingan' => 'Review Implementasi Bab 4', 'catatan' => null, 'created_at' => $now, 'updated_at' => null, 'deleted_at' => null,
     ];
@@ -93,13 +101,13 @@ function getDosenBimbinganTestCases(): array
             'category' => 'Keamanan',
             'priority' => 'P0',
             'title'    => 'getList() & detail() hanya menampilkan bimbingan sempro milik dosen login (Anti-IDOR & SEC-06 non-UUID 404)',
-            'target'   => 'DosenBimbinganSemproController::detail(), DosenBimbinganSempro::getList/getDetail()',
+            'target'   => 'DosenBimbinganSemproController::detail(), DosenBimbinganSemproModel::getList/getDetail()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
                 $ids = seedDosenBimbinganState();
 
-                $model = new DosenBimbinganSempro();
+                $model = new DosenBimbinganSemproModel();
                 $list  = $model->getList($ids['dosen1Id']);
                 BackendTestCase::assertEquals(1, count($list));
                 BackendTestCase::assertEquals($ids['bimSemId'], $list[0]['id']);
@@ -123,7 +131,7 @@ function getDosenBimbinganTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'accept() mengubah status bimbingan sempro pending menjadi diterima dan menolak pemrosesan ulang',
-            'target'   => 'DosenBimbinganSemproController::accept(), DosenBimbinganSempro::decide()',
+            'target'   => 'DosenBimbinganSemproController::accept(), DosenBimbinganSemproModel::decide()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
@@ -149,29 +157,20 @@ function getDosenBimbinganTestCases(): array
             'group'    => 'dosen-bimbingan-sempro',
             'category' => 'Negatif',
             'priority' => 'P0',
-            'title'    => 'reject() wajib mengisi catatan penolakan dan menyimpan status ditolak + catatan',
+            'title'    => 'reject() mengembalikan pesan fitur penolakan bimbingan sudah tidak tersedia dan menjaga status pending',
             'target'   => 'DosenBimbinganSemproController::reject()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('dosen');
                 $ids = seedDosenBimbinganState();
 
-                $_POST = ['catatan' => ''];
-                $resEmpty = TestRuntime::run(function () use ($ids) {
-                    (new DosenBimbinganSemproController())->reject($ids['bimSemId']);
-                });
-                BackendTestCase::assertEquals('/dosen/sempro/bimbingan', $resEmpty->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'Catatan dosen wajib diisi'));
-                BackendTestCase::assertEquals('pending', $GLOBALS['conn']->tables['bimbingan'][$ids['bimSemId']]['status']);
-
                 $_POST = ['catatan' => 'Perbaiki daftar pustaka sesuai IEEE.'];
-                $resOk = TestRuntime::run(function () use ($ids) {
+                $res = TestRuntime::run(function () use ($ids) {
                     (new DosenBimbinganSemproController())->reject($ids['bimSemId']);
                 });
-                BackendTestCase::assertEquals('/dosen/sempro/bimbingan', $resOk->redirectUrl);
-                BackendTestCase::assertEquals('Bimbingan berhasil ditolak.', Auth::pullFlash('success'));
-                BackendTestCase::assertEquals('ditolak', $GLOBALS['conn']->tables['bimbingan'][$ids['bimSemId']]['status']);
-                BackendTestCase::assertEquals('Perbaiki daftar pustaka sesuai IEEE.', $GLOBALS['conn']->tables['bimbingan'][$ids['bimSemId']]['catatan']);
+                BackendTestCase::assertEquals('/dosen/sempro/bimbingan', $res->redirectUrl);
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'Penolakan bimbingan sudah tidak tersedia'));
+                BackendTestCase::assertEquals('pending', $GLOBALS['conn']->tables['bimbingan'][$ids['bimSemId']]['status']);
             },
         ],
         [
@@ -180,7 +179,7 @@ function getDosenBimbinganTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'RBAC dan siklus accept/reject pada modul Dosen Bimbingan Skripsi',
-            'target'   => 'DosenBimbinganSkripsiController, DosenBimbinganSkripsi',
+            'target'   => 'DosenBimbinganSkripsiController, DosenBimbinganSkripsiModel',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('mahasiswa');
@@ -193,7 +192,7 @@ function getDosenBimbinganTestCases(): array
                 BackendTestCase::loginAs('dosen');
                 $ids = seedDosenBimbinganState();
 
-                $list = (new DosenBimbinganSkripsi())->getList($ids['dosen1Id']);
+                $list = (new DosenBimbinganSkripsiModel())->getList($ids['dosen1Id']);
                 BackendTestCase::assertEquals(1, count($list));
                 BackendTestCase::assertEquals($ids['bimSkrId'], $list[0]['id']);
 
@@ -203,12 +202,18 @@ function getDosenBimbinganTestCases(): array
                 BackendTestCase::assertEquals('/dosen/skripsi/bimbingan', $resAccept->redirectUrl);
                 BackendTestCase::assertEquals('Bimbingan berhasil diterima.', Auth::pullFlash('success'));
                 BackendTestCase::assertEquals('diterima', $GLOBALS['conn']->tables['bimbingan'][$ids['bimSkrId']]['status']);
+
+                $resIndex = TestRuntime::run(function () {
+                    (new DosenBimbinganSkripsiController())->index();
+                });
+                BackendTestCase::assertEquals(200, $resIndex->statusCode);
+                BackendTestCase::assertTrue(str_contains($resIndex->body, '/dosen/skripsi/bimbingan'));
             },
         ],
     ];
 }
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
-    $_SERVER['argv'][] = '--group=dosen-bimbingan-sempro';
+    $_SERVER['argv'][] = '--group=dosen-bimbingan-sempro,dosen-bimbingan-skripsi';
     require dirname(__DIR__) . '/run.php';
 }

@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 import { AdminTopikDosenPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-TPK — Modul Topik Dosen Admin (sesi admin)', () => {
@@ -17,11 +17,11 @@ test.describe('E2E-ADM-TPK — Modul Topik Dosen Admin (sesi admin)', () => {
     await expect(topikPage.tahunAkademikFilter).toBeVisible();
 
     await expect(topikPage.table).toBeVisible();
-    await expect(topikPage.table.getByText(/judul topik/i)).toBeVisible();
-    await expect(topikPage.table.getByText(/^dosen$/i)).toBeVisible();
-    await expect(topikPage.table.getByText(/tahun akademik/i)).toBeVisible();
-    await expect(topikPage.table.getByText(/kuota/i)).toBeVisible();
-    await expect(topikPage.table.getByRole('columnheader', { name: 'Aksi' })).toBeVisible();
+    await expect(topikPage.table.getByRole('columnheader', { name: /judul topik/i })).toBeVisible();
+    await expect(topikPage.table.getByRole('columnheader', { name: /^dosen$/i })).toBeVisible();
+    await expect(topikPage.table.getByRole('columnheader', { name: /tahun akademik/i })).toBeVisible();
+    await expect(topikPage.table.getByRole('columnheader', { name: /kuota/i })).toBeVisible();
+    await expect(topikPage.table.getByRole('columnheader', { name: /aksi/i })).toBeVisible();
 
     await expectNoServerLeak(page);
   });
@@ -35,14 +35,7 @@ test.describe('E2E-ADM-TPK — Modul Topik Dosen Admin (sesi admin)', () => {
   });
 
   test('E2E-ADM-TPK-003: parameter pencarian (?q=...) aman dari Reflected XSS', async ({ page }) => {
-    const topikPage = new AdminTopikDosenPage(page);
-    const xssPayload = '<script>window.__xssExecuted = true;</script><img src=x onerror="window.__xssExecuted=true">';
-    const response = await topikPage.goto(`?q=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered, 'Payload XSS tidak boleh dieksekusi pada /admin/dosen/topik').toBeUndefined();
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/admin/dosen/topik');
   });
 
   test('E2E-ADM-TPK-004: halaman tambah topik /admin/dosen/topik/create memuat form dan input konfigurasi kuota', async ({
@@ -67,10 +60,7 @@ test.describe('E2E-ADM-TPK — Modul Topik Dosen Admin (sesi admin)', () => {
   test('E2E-ADM-TPK-005: akses GET langsung ke endpoint mutasi /admin/dosen/topik/store ditolak dengan 404/405', async ({
     page,
   }) => {
-    const topikPage = new AdminTopikDosenPage(page);
-    const response = await topikPage.gotoStoreDirectly();
-    expect([404, 405], 'GET /admin/dosen/topik/store harus menghasilkan 404 atau 405').toContain(response?.status());
-    await expectNoServerLeak(page);
+    await expectGetRejected(page, '/admin/dosen/topik/store');
   });
 
   test('E2E-ADM-TPK-006: detail topik dengan UUID tidak valid menghasilkan HTTP 404 tanpa leak', async ({

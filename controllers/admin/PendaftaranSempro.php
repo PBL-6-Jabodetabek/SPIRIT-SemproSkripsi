@@ -316,8 +316,7 @@ class PendaftaranSempro
         }
 
         $ext = strtolower(pathinfo((string) $file['name'], PATHINFO_EXTENSION));
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = (string) $finfo->file((string) $file['tmp_name']);
+        $mime = $this->detectMimeType((string) $file['tmp_name']);
 
         if ($ext !== 'pdf' || $mime !== 'application/pdf') {
             return [null, 'Format draft proposal tidak valid. Hanya file PDF yang diperbolehkan.'];
@@ -341,14 +340,79 @@ class PendaftaranSempro
     private function cleanupS3Keys(array $keys): void
     {
         foreach ($keys as $key) {
-            if (!is_string($key) || trim($key) === '') {
+            if (!is_string($key)) {
+                continue;
+            }
+            $trimmed = trim($key);
+            if ($trimmed === '' || preg_match('#^https?://#i', $trimmed) === 1) {
                 continue;
             }
             try {
-                S3::delete($key);
+                S3::delete($trimmed);
             } catch (Throwable $e) {
                 error_log('Admin PendaftaranSempro::cleanupS3Keys warning: ' . $e->getMessage());
             }
         }
+    }
+
+    /**
+     * Mendeteksi MIME type file berdasarkan isi file secara aman (fail-closed tanpa fallback ekstensi).
+     *
+     * @param string $filePath Path file fisik (tmp_name)
+     * @return string
+     */
+    private function detectMimeType(string $filePath): string
+    {
+        if ($filePath === '' || !is_file($filePath) || !is_readable($filePath)) {
+            return 'application/octet-stream';
+        }
+
+        // 1. Coba mime_content_type jika fungsi tersedia (ext-fileinfo aktif)
+        if (function_exists('mime_content_type')) {
+            $mime = @mime_content_type($filePath);
+            if (!empty($mime)) {
+                return (string) $mime;
+            }
+        }
+
+        // 2. Coba finfo jika class tersedia
+        if (class_exists('finfo')) {
+            $finfo = @new finfo(FILEINFO_MIME_TYPE);
+            $mime = @$finfo->file($filePath);
+            if (!empty($mime)) {
+                return (string) $mime;
+            }
+        }
+
+        // 3. Coba getimagesize jika file adalah gambar
+        $imgInfo = @getimagesize($filePath);
+        if (!empty($imgInfo['mime'])) {
+            return (string) $imgInfo['mime'];
+        }
+
+        // 4. Inspeksi magic bytes header file
+        $handle = @fopen($filePath, 'rb');
+        if ($handle) {
+            $bytes = fread($handle, 16);
+            fclose($handle);
+
+            if ($bytes !== false) {
+                if (str_starts_with($bytes, '%PDF')) {
+                    return 'application/pdf';
+                }
+                if (str_starts_with($bytes, "\xFF\xD8\xFF")) {
+                    return 'image/jpeg';
+                }
+                if (str_starts_with($bytes, "\x89PNG\r\n\x1a\n")) {
+                    return 'image/png';
+                }
+                if (str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP') {
+                    return 'image/webp';
+                }
+            }
+        }
+
+        // 5. Fail-closed: jangan pernah fallback ke ekstensi nama file jika isi file tidak dikenali
+        return 'application/octet-stream';
     }
 }

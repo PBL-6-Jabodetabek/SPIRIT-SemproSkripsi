@@ -8,7 +8,7 @@ $academicYear = is_array($academicYear ?? null) ? $academicYear : null;
 $hasSubmitted = !empty($hasSubmitted);
 ?>
 
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
             <p class="text-xs font-semibold uppercase tracking-wider text-primary">Tugas Akhir</p>
@@ -34,12 +34,15 @@ $hasSubmitted = !empty($hasSubmitted);
         </section>
     <?php else: ?>
         <section class="space-y-4" aria-label="Daftar topik dosen">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <label class="relative block w-full sm:max-w-sm">
+            <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                <label class="relative block min-w-0 flex-1">
                     <span class="sr-only">Cari judul atau nama dosen</span>
-                    <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                    <input id="student-topic-search" type="search" autocomplete="off" placeholder="Cari judul atau nama dosen..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <input id="student-topic-search" type="search" autocomplete="off" placeholder="Cari judul atau nama dosen..." class="block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
                 </label>
+                <div class="flex shrink-0 gap-2">
+                    <button type="button" onclick="document.getElementById('student-topic-search').dispatchEvent(new Event('input', { bubbles: true }))" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span>Cari</span></button>
+                    <button type="button" onclick="const field = document.getElementById('student-topic-search'); field.value = ''; field.dispatchEvent(new Event('input', { bubbles: true })); field.focus()" class="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</button>
+                </div>
                 <p class="text-xs font-medium text-slate-500"><span id="student-topic-count"><?= count($topics) ?></span> topik tersedia</p>
             </div>
 
@@ -80,7 +83,7 @@ $hasSubmitted = !empty($hasSubmitted);
             </div>
         </section>
     <?php endif; ?>
-</main>
+</div>
 
 <script>
 (() => {

@@ -49,14 +49,14 @@ $statusBadgeClass = static function (string $statusKey): string {
         <p class="mt-1 text-sm leading-relaxed text-slate-600">Persetujuan ini merupakan tahap persetujuan pembimbing. Setelah disetujui dan seluruh verifikasi sistem selesai, mahasiswa dapat melanjutkan ke pendaftaran seminar proposal. Jika ditolak, tindak lanjut proses dilakukan mahasiswa dan pembimbing di luar sistem. Apabila hasil seminar proposal sebelumnya ditolak penguji, mahasiswa wajib mengulang seluruh proses (bimbingan n + 1, unggah draft proposal terbaru, dan pengajuan ulang ke pembimbing).</p>
     </section>
 
-    <form action="<?= BASE_URL . $baseRoute ?>" method="GET" class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
-        <div class="flex-1">
-            <label for="filter-nama" class="sr-only">Cari mahasiswa atau judul</label>
-            <input id="filter-nama" name="nama" type="text" value="<?= $escape($filters['nama'] ?? '') ?>" placeholder="Cari nama mahasiswa, NIM, atau judul proposal..." class="block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-        </div>
-        <div class="sm:w-56">
-            <label for="filter-status" class="sr-only">Filter status</label>
-            <select id="filter-status" name="status" class="block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-800 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+    <!-- Filter dan Pencarian -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <form method="get" action="<?= BASE_URL . $baseRoute ?>" class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
+            <label class="relative block min-w-0 flex-1">
+                <span class="sr-only">Cari mahasiswa atau judul</span>
+                <input id="filter-nama" name="nama" type="search" value="<?= $escape($filters['nama'] ?? '') ?>" placeholder="Cari nama mahasiswa, NIM, atau judul proposal..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-3.5 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            </label>
+            <select id="filter-status" name="status" aria-label="Filter status" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-56 sm:shrink-0">
                 <option value="">Semua Status</option>
                 <option value="menunggu" <?= ($filters['status'] ?? '') === 'menunggu' ? 'selected' : '' ?>>Menunggu Tinjauan</option>
                 <option value="disetujui" <?= ($filters['status'] ?? '') === 'disetujui' ? 'selected' : '' ?>>Disetujui</option>
@@ -64,14 +64,12 @@ $statusBadgeClass = static function (string $statusKey): string {
                 <option value="ditolak" <?= ($filters['status'] ?? '') === 'ditolak' ? 'selected' : '' ?>>Ditolak Pembimbing</option>
                 <option value="ulang" <?= ($filters['status'] ?? '') === 'ulang' ? 'selected' : '' ?>>Perlu Pengajuan Ulang</option>
             </select>
-        </div>
-        <div class="flex items-center gap-2">
-            <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">Filter</button>
-            <?php if (($filters['nama'] ?? '') !== '' || ($filters['status'] ?? '') !== ''): ?>
-                <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50">Reset</a>
-            <?php endif; ?>
-        </div>
-    </form>
+            <div class="flex justify-end gap-2 sm:shrink-0">
+                <button type="submit" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16l-6.5 7.6v5.2l-3 1.8v-7L4 4z"></path></svg><span>Cari</span></button>
+                <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
+            </div>
+        </form>
+    </section>
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Daftar pengajuan mahasiswa">
         <div class="overflow-x-auto">
@@ -105,7 +103,7 @@ $statusBadgeClass = static function (string $statusKey): string {
                                     <p class="font-semibold text-slate-800"><?= $escape($request['nama']) ?></p>
                                     <p class="mt-0.5 text-xs text-slate-500">NIM <?= $escape($request['nim']) ?></p>
                                     <?php if (!empty($request['pernah_ditolak'])): ?>
-                                        <span class="mt-1 inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                                        <span class="mt-1 inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
                                             Pengajuan Ulang (<?= (int) $request['jumlah_penolakan'] ?>x Ditolak)
                                         </span>
                                     <?php endif; ?>
@@ -122,7 +120,8 @@ $statusBadgeClass = static function (string $statusKey): string {
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-4 text-right">
                                     <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode((string) $request['id']) ?>" class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">
-                                        Tinjau
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                        <span>Tinjau</span>
                                     </a>
                                 </td>
                             </tr>

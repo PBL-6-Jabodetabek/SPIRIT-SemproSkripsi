@@ -17,9 +17,57 @@ class BackendTestCase
         $_SESSION = [];
         $_POST    = [];
         $_GET     = [];
+        $_FILES   = [];
         $_SERVER['REQUEST_METHOD'] = 'GET';
+        unset(
+            $_SERVER['HTTP_X_CSRF_TOKEN'],
+            $_SERVER['REQUEST_URI'],
+            $_SERVER['HTTPS'],
+            $_SERVER['HTTP_X_FORWARDED_PROTO']
+        );
+        if (class_exists('Router', false) && method_exists('Router', 'clear')) {
+            Router::clear();
+        }
+        self::installOfflineS3Client();
         TestRuntime::reset();
         return $conn;
+    }
+
+    /**
+     * Memastikan singleton S3Client selalu memakai mock HTTP handler offline selama unit test
+     * agar operasi S3::delete/put/exists tidak pernah menembak DNS/jaringan eksternal.
+     */
+    public static function installOfflineS3Client(): void
+    {
+        if (!class_exists('S3', false) || !class_exists(\Aws\S3\S3Client::class)) {
+            return;
+        }
+
+        $clientProp = new ReflectionProperty('S3', 'client');
+        $clientProp->setAccessible(true);
+        if ($clientProp->getValue() !== null) {
+            return;
+        }
+
+        $config = S3::config();
+        $options = [
+            'version'     => $config['version'] ?? 'latest',
+            'region'      => !empty($config['region']) ? $config['region'] : 'us-east-1',
+            'credentials' => [
+                'key'    => (string)($config['access_key'] ?: 'test-key'),
+                'secret' => (string)($config['secret_key'] ?: 'test-secret'),
+            ],
+            'http_handler' => static function (): \GuzzleHttp\Promise\PromiseInterface {
+                return new \GuzzleHttp\Promise\FulfilledPromise(new \GuzzleHttp\Psr7\Response(200));
+            },
+        ];
+
+        if (!empty($config['endpoint'])) {
+            $options['endpoint'] = $config['endpoint'];
+            $options['use_path_style_endpoint'] = (bool)($config['use_path_style_endpoint'] ?? true);
+        }
+
+        $clientProp->setValue(null, new \Aws\S3\S3Client($options));
     }
 
     public static function loginAs(string $role): array

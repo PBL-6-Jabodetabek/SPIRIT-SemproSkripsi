@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login | SPIRIT Academic</title>
+    <link rel="icon" type="image/png" href="<?= BASE_URL ?>/assets/img/logo.png">
     <link href="<?= BASE_URL ?>/assets/css/style.css" rel="stylesheet">
     <style>
         .dino-stage {
@@ -50,11 +51,11 @@
 <body class="bg-bg min-h-screen flex items-center justify-center p-4 sm:p-6 text-neutral-dark font-sans">
 
     <!-- Card Container -->
-    <main class="bg-surface rounded-[2rem] p-4 sm:p-6 w-full max-w-[1000px] shadow-sm border border-gray-100">
+    <main class="bg-surface rounded-3xl p-4 sm:p-6 w-full max-w-5xl shadow-sm border border-gray-100">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
 
             <!-- Area maskot, tanpa kartu ungu -->
-            <section class="rounded-[1.5rem] p-8 sm:p-10 flex flex-col justify-between text-neutral-dark">
+            <section class="rounded-3xl p-8 sm:p-10 flex flex-col justify-between text-neutral-dark">
                 <div id="dino-head" class="dino-stage">
                     <img
                         src="<?= BASE_URL ?>/assets/img/dino-body.svg"
@@ -99,14 +100,33 @@
 
                     <div>
                         <label for="password" class="block text-sm font-semibold text-neutral-dark mb-2">Password</label>
-                        <input
-                            type="password"
-                            id="password"
-                            name="password"
-                            placeholder="Masukkan password"
-                            required
-                            class="w-full bg-surface text-neutral-dark border border-gray-300 rounded-lg px-4 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary-ring transition placeholder:text-neutral-muted text-sm"
-                        >
+                        <div class="relative">
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                placeholder="Masukkan password"
+                                required
+                                class="w-full bg-surface text-neutral-dark border border-gray-300 rounded-lg px-4 py-3 pr-11 outline-none focus:border-primary focus:ring-2 focus:ring-primary-ring transition placeholder:text-neutral-muted text-sm"
+                            >
+                            <button
+                                type="button"
+                                id="togglePassword"
+                                aria-label="Tampilkan password"
+                                aria-pressed="false"
+                                class="absolute inset-y-0 right-0 flex items-center px-3 text-neutral-muted hover:text-neutral-dark focus:outline-none focus:text-primary transition-colors"
+                            >
+                                <svg id="eyeIconShow" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg id="eyeIconHide" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                                    <path d="m1 1 22 22"></path>
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <button
@@ -143,6 +163,22 @@
                     eye.querySelector('.dino-pupil').style.transform = `translate(${x}px, ${y}px)`;
                 });
             });
+
+            const passwordInput = document.getElementById('password');
+            const togglePassword = document.getElementById('togglePassword');
+            const eyeIconShow = document.getElementById('eyeIconShow');
+            const eyeIconHide = document.getElementById('eyeIconHide');
+
+            if (passwordInput && togglePassword) {
+                togglePassword.addEventListener('click', () => {
+                    const isHidden = passwordInput.type === 'password';
+                    passwordInput.type = isHidden ? 'text' : 'password';
+                    togglePassword.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+                    togglePassword.setAttribute('aria-label', isHidden ? 'Sembunyikan password' : 'Tampilkan password');
+                    if (eyeIconShow) eyeIconShow.classList.toggle('hidden', isHidden);
+                    if (eyeIconHide) eyeIconHide.classList.toggle('hidden', !isHidden);
+                });
+            }
         })();
     </script>
 </body>

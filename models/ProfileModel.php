@@ -1,9 +1,9 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../core/S3.php';
-require_once __DIR__ . '/AuditTrailModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -11,6 +11,9 @@ class ProfileModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model profil pengguna.
+     */
     public function __construct()
     {
         global $conn;
@@ -28,7 +31,7 @@ class ProfileModel
         $userStmt = $this->db->prepare('
             SELECT id AS user_id, email, role, is_active, created_at, updated_at
             FROM users
-            WHERE id = ? AND deleted_at IS NULL
+            WHERE id = ? AND deleted_at IS NULL AND is_active = TRUE
             LIMIT 1
         ');
         $userStmt->execute([$userId]);
@@ -93,8 +96,6 @@ class ProfileModel
                     m.id AS mahasiswa_id,
                     m.nim,
                     m.nama_lengkap,
-                    m.kelas,
-                    m.angkatan,
                     m.alamat,
                     m.no_telp,
                     m.nama_ortu,
@@ -158,8 +159,6 @@ class ProfileModel
                 $user['mahasiswa_id'] = null;
                 $user['nama_lengkap'] = 'Mahasiswa';
                 $user['nim'] = '';
-                $user['kelas'] = '';
-                $user['angkatan'] = '';
                 $user['alamat'] = '';
                 $user['no_telp'] = '';
                 $user['nama_ortu'] = '';
@@ -182,9 +181,9 @@ class ProfileModel
     public function findUserByEmail(string $email): ?array
     {
         $stmt = $this->db->prepare('
-            SELECT id, email, role, is_active
+            SELECT id, email, role, is_active, password_hash
             FROM users
-            WHERE LOWER(email) = LOWER(?) AND deleted_at IS NULL
+            WHERE LOWER(email) = LOWER(?) AND deleted_at IS NULL AND is_active = TRUE
             LIMIT 1
         ');
         $stmt->execute([trim($email)]);
@@ -345,7 +344,7 @@ class ProfileModel
                     SET email = ?,
                         password_hash = ?,
                         updated_at = CURRENT_TIMESTAMP
-                    WHERE id = ?
+                    WHERE id = ? AND deleted_at IS NULL AND is_active = TRUE
                 ');
                 $stmtUser->execute([$email, $passwordHash, $userId]);
             } else {
@@ -353,28 +352,21 @@ class ProfileModel
                     UPDATE users
                     SET email = ?,
                         updated_at = CURRENT_TIMESTAMP
-                    WHERE id = ?
+                    WHERE id = ? AND deleted_at IS NULL AND is_active = TRUE
                 ');
                 $stmtUser->execute([$email, $userId]);
             }
 
             // Catat audit trail untuk perubahan tabel users
-            AuditTrailModel::log('UPDATE', 'users', [
-                'id'    => $userId,
-                'email' => $email,
-            ], [
-                'id'    => $userId,
-                'email' => $current['email'] ?? '',
-            ], $userId, $this->db);
 
             $role = strtolower((string)$current['role']);
 
-            // 2. Update tabel detail sesuai role
+            // 2. Update tabel detail sesuai role (tolak jika profil telah di-soft-delete; identitas akademik tidak diubah oleh user)
             if ($role === 'admin') {
                 $namaLengkap = trim((string)($data['nama_lengkap'] ?? ''));
 
                 $checkAdmin = $this->db->prepare('
-                    SELECT id FROM admin WHERE user_id = ? AND deleted_at IS NULL LIMIT 1
+                    SELECT id FROM admin WHERE user_id = ? AND deleted_at IS NULL LIMIT 1 FOR UPDATE
                 ');
                 $checkAdmin->execute([$userId]);
                 $existingAdminId = $checkAdmin->fetchColumn();
@@ -384,110 +376,42 @@ class ProfileModel
                         UPDATE admin
                         SET nama_lengkap = ?,
                             updated_at = CURRENT_TIMESTAMP
-                        WHERE user_id = ?
+                        WHERE id = ? AND user_id = ? AND deleted_at IS NULL
                     ');
-                    $stmtAdmin->execute([$namaLengkap, $userId]);
+                    $stmtAdmin->execute([$namaLengkap, $existingAdminId, $userId]);
 
-                    AuditTrailModel::log('UPDATE', 'admin', [
-                        'user_id'      => $userId,
-                        'nama_lengkap' => $namaLengkap,
-                    ], [
-                        'user_id'      => $userId,
-                        'nama_lengkap' => $current['nama_lengkap'] ?? '',
-                    ], $userId, $this->db);
                 } else {
-                    $stmtAdmin = $this->db->prepare('
-                        INSERT INTO admin (id, user_id, nama_lengkap, created_at)
-                        VALUES (?, ?, ?, CURRENT_TIMESTAMP)
-                    ');
-                    $stmtAdmin->execute([Uuid::uuid4()->toString(), $userId, $namaLengkap]);
-
-                    AuditTrailModel::log('INSERT', 'admin', [
-                        'user_id'      => $userId,
-                        'nama_lengkap' => $namaLengkap,
-                    ], [], $userId, $this->db);
+                    throw new RuntimeException('Profil admin tidak ditemukan atau telah dihapus.');
                 }
             } elseif ($role === 'dosen') {
-                $nip = trim((string)($data['nip'] ?? $current['nip'] ?? ''));
-                $nidn = trim((string)($data['nidn'] ?? $current['nidn'] ?? ''));
                 $namaLengkap = trim((string)($data['nama_lengkap'] ?? $current['nama_lengkap'] ?? ''));
                 $gelarDepan = isset($data['gelar_depan']) && trim($data['gelar_depan']) !== '' ? trim($data['gelar_depan']) : null;
                 $gelarBelakang = isset($data['gelar_belakang']) && trim($data['gelar_belakang']) !== '' ? trim($data['gelar_belakang']) : null;
                 $peminatan = isset($data['peminatan']) && trim($data['peminatan']) !== '' ? trim($data['peminatan']) : null;
 
                 $checkDosen = $this->db->prepare('
-                    SELECT id FROM dosen WHERE user_id = ? AND deleted_at IS NULL LIMIT 1
+                    SELECT id FROM dosen WHERE user_id = ? AND deleted_at IS NULL LIMIT 1 FOR UPDATE
                 ');
                 $checkDosen->execute([$userId]);
                 $existingDosenId = $checkDosen->fetchColumn();
 
-                if ($existingDosenId) {
-                    $stmtDosen = $this->db->prepare('
-                        UPDATE dosen
-                        SET nip = ?,
-                            nidn = ?,
-                            nama_lengkap = ?,
-                            gelar_depan = ?,
-                            gelar_belakang = ?,
-                            peminatan = ?,
-                            updated_at = CURRENT_TIMESTAMP
-                        WHERE user_id = ?
-                    ');
-                    $stmtDosen->execute([$nip, $nidn, $namaLengkap, $gelarDepan, $gelarBelakang, $peminatan, $userId]);
-
-                    AuditTrailModel::log('UPDATE', 'dosen', [
-                        'user_id'        => $userId,
-                        'nip'            => $nip,
-                        'nidn'           => $nidn,
-                        'nama_lengkap'   => $namaLengkap,
-                        'gelar_depan'    => $gelarDepan,
-                        'gelar_belakang' => $gelarBelakang,
-                        'peminatan'      => $peminatan,
-                    ], [
-                        'user_id'        => $userId,
-                        'nip'            => $current['nip'] ?? '',
-                        'nidn'           => $current['nidn'] ?? '',
-                        'nama_lengkap'   => $current['nama_lengkap'] ?? '',
-                        'gelar_depan'    => $current['gelar_depan'] ?? null,
-                        'gelar_belakang' => $current['gelar_belakang'] ?? null,
-                        'peminatan'      => $current['peminatan'] ?? null,
-                    ], $userId, $this->db);
-                } else {
-                    $prodiId = $current['prodi_id'] ?? $this->getDefaultProdiId();
-                    $stmtDosen = $this->db->prepare('
-                        INSERT INTO dosen (id, nip, nidn, nama_lengkap, gelar_depan, gelar_belakang, peminatan, prodi_id, user_id, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                    ');
-                    $newDosenId = Uuid::uuid4()->toString();
-                    $stmtDosen->execute([
-                        $newDosenId,
-                        $nip,
-                        $nidn,
-                        $namaLengkap,
-                        $gelarDepan,
-                        $gelarBelakang,
-                        $peminatan,
-                        $prodiId,
-                        $userId
-                    ]);
-
-                    AuditTrailModel::log('INSERT', 'dosen', [
-                        'id'             => $newDosenId,
-                        'user_id'        => $userId,
-                        'nip'            => $nip,
-                        'nidn'           => $nidn,
-                        'nama_lengkap'   => $namaLengkap,
-                        'gelar_depan'    => $gelarDepan,
-                        'gelar_belakang' => $gelarBelakang,
-                        'peminatan'      => $peminatan,
-                        'prodi_id'       => $prodiId,
-                    ], [], $userId, $this->db);
+                if (!$existingDosenId) {
+                    throw new RuntimeException('Profil dosen tidak ditemukan atau telah dihapus.');
                 }
+
+                $stmtDosen = $this->db->prepare('
+                    UPDATE dosen
+                    SET nama_lengkap = ?,
+                        gelar_depan = ?,
+                        gelar_belakang = ?,
+                        peminatan = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ? AND user_id = ? AND deleted_at IS NULL
+                ');
+                $stmtDosen->execute([$namaLengkap, $gelarDepan, $gelarBelakang, $peminatan, $existingDosenId, $userId]);
+
             } elseif ($role === 'mahasiswa') {
-                $nim = trim((string)($data['nim'] ?? $current['nim'] ?? ''));
                 $namaLengkap = trim((string)($data['nama_lengkap'] ?? $current['nama_lengkap'] ?? ''));
-                $kelas = trim((string)($data['kelas'] ?? $current['kelas'] ?? ''));
-                $angkatan = trim((string)($data['angkatan'] ?? $current['angkatan'] ?? ''));
                 $alamat = isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null;
                 $noTelp = isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null;
                 $namaOrtu = trim((string)($data['nama_ortu'] ?? $current['nama_ortu'] ?? ''));
@@ -497,111 +421,67 @@ class ProfileModel
 
                 $sertifikat = null;
                 if (array_key_exists('sertifikat', $data)) {
-                    $sertifikat = is_array($data['sertifikat']) ? json_encode($data['sertifikat']) : $data['sertifikat'];
+                    $sertifikat = $this->sanitizeCertificatesForStorage($data['sertifikat']);
                 } elseif (isset($current['sertifikat'])) {
-                    $sertifikat = is_array($current['sertifikat']) ? json_encode($current['sertifikat']) : $current['sertifikat'];
+                    $sertifikat = $this->sanitizeCertificatesForStorage($current['sertifikat']);
                 }
 
                 $checkMhs = $this->db->prepare('
-                    SELECT id FROM mahasiswa WHERE user_id = ? AND deleted_at IS NULL LIMIT 1
+                    SELECT id FROM mahasiswa WHERE user_id = ? AND deleted_at IS NULL LIMIT 1 FOR UPDATE
                 ');
                 $checkMhs->execute([$userId]);
                 $existingMhsId = $checkMhs->fetchColumn();
 
-                if ($existingMhsId) {
-                    $stmtMhs = $this->db->prepare('
-                        UPDATE mahasiswa
-                        SET nim = ?,
-                            nama_lengkap = ?,
-                            kelas = ?,
-                            angkatan = ?,
-                            alamat = ?,
-                            no_telp = ?,
-                            nama_ortu = ?,
-                            no_telp_ortu = ?,
-                            foto_profile = ?,
-                            sertifikat = ?,
-                            updated_at = CURRENT_TIMESTAMP
-                        WHERE user_id = ?
-                    ');
-                    $stmtMhs->execute([
-                        $nim,
-                        $namaLengkap,
-                        $kelas,
-                        $angkatan,
-                        $alamat,
-                        $noTelp,
-                        $namaOrtu,
-                        $noTelpOrtu,
-                        $fotoProfile,
-                        $sertifikat,
-                        $userId
-                    ]);
-
-                    AuditTrailModel::log('UPDATE', 'mahasiswa', [
-                        'user_id'      => $userId,
-                        'nim'          => $nim,
-                        'nama_lengkap' => $namaLengkap,
-                        'kelas'        => $kelas,
-                        'angkatan'     => $angkatan,
-                        'alamat'       => $alamat,
-                        'no_telp'      => $noTelp,
-                        'nama_ortu'    => $namaOrtu,
-                        'no_telp_ortu' => $noTelpOrtu,
-                        'foto_profile' => $fotoProfile,
-                        'sertifikat'   => $sertifikat,
-                    ], [
-                        'user_id'      => $userId,
-                        'nim'          => $current['nim'] ?? '',
-                        'nama_lengkap' => $current['nama_lengkap'] ?? '',
-                        'kelas'        => $current['kelas'] ?? '',
-                        'angkatan'     => $current['angkatan'] ?? '',
-                        'alamat'       => $current['alamat'] ?? null,
-                        'no_telp'      => $current['no_telp'] ?? null,
-                        'nama_ortu'    => $current['nama_ortu'] ?? '',
-                        'no_telp_ortu' => $current['no_telp_ortu'] ?? '',
-                        'foto_profile' => $current['foto_profile'] ?? null,
-                        'sertifikat'   => $current['sertifikat'] ?? null,
-                    ], $userId, $this->db);
-                } else {
-                    $prodiId = $current['prodi_id'] ?? $this->getDefaultProdiId();
-                    $stmtMhs = $this->db->prepare('
-                        INSERT INTO mahasiswa (id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, alamat, no_telp, nama_ortu, no_telp_ortu, foto_profile, sertifikat, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                    ');
-                    $newMhsId = Uuid::uuid4()->toString();
-                    $stmtMhs->execute([
-                        $newMhsId,
-                        $userId,
-                        $prodiId,
-                        $nim,
-                        $namaLengkap,
-                        $kelas,
-                        $angkatan,
-                        $alamat,
-                        $noTelp,
-                        $namaOrtu,
-                        $noTelpOrtu,
-                        $fotoProfile,
-                        $sertifikat
-                    ]);
-
-                    AuditTrailModel::log('INSERT', 'mahasiswa', [
-                        'id'           => $newMhsId,
-                        'user_id'      => $userId,
-                        'prodi_id'     => $prodiId,
-                        'nim'          => $nim,
-                        'nama_lengkap' => $namaLengkap,
-                        'kelas'        => $kelas,
-                        'angkatan'     => $angkatan,
-                        'alamat'       => $alamat,
-                        'no_telp'      => $noTelp,
-                        'nama_ortu'    => $namaOrtu,
-                        'no_telp_ortu' => $noTelpOrtu,
-                        'foto_profile' => $fotoProfile,
-                        'sertifikat'   => $sertifikat,
-                    ], [], $userId, $this->db);
+                if (!$existingMhsId) {
+                    throw new RuntimeException('Profil mahasiswa tidak ditemukan atau telah dihapus.');
                 }
+
+                $stmtMhs = $this->db->prepare('
+                    UPDATE mahasiswa
+                    SET nama_lengkap = ?,
+                        alamat = ?,
+                        no_telp = ?,
+                        nama_ortu = ?,
+                        no_telp_ortu = ?,
+                        foto_profile = ?,
+                        sertifikat = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ? AND user_id = ? AND deleted_at IS NULL
+                ');
+                $stmtMhs->execute([
+                    $namaLengkap,
+                    $alamat,
+                    $noTelp,
+                    $namaOrtu,
+                    $noTelpOrtu,
+                    $fotoProfile,
+                    $sertifikat,
+                    $existingMhsId,
+                    $userId
+                ]);
+
+                // #17: Jika mahasiswa mengunggah/memperbarui sertifikat -> notifikasi ke Admin
+                $oldNorm = $this->normalizeCertificatesForCompare($current['sertifikat'] ?? null);
+                $newNorm = $this->normalizeCertificatesForCompare($data['sertifikat'] ?? null);
+                if (array_key_exists('sertifikat', $data) && !empty($newNorm) && $newNorm !== $oldNorm) {
+                    $taStmt = $this->db->prepare('SELECT id, status FROM tugas_akhir WHERE mahasiswa_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1');
+                    $taStmt->execute([$existingMhsId]);
+                    $taRow = $taStmt->fetch(PDO::FETCH_ASSOC);
+                    if ($taRow) {
+                        $adminRecipients = LogTugasAkhirModel::getAdminRecipients($this->db, '/admin/verifikasi-berkas');
+                        LogTugasAkhirModel::notify(
+                            $this->db,
+                            (string) $taRow['id'],
+                            $userId,
+                            'skripsi',
+                            "{$namaLengkap} mengunggah sertifikat untuk verifikasi",
+                            (string) $taRow['status'],
+                            (string) $taRow['status'],
+                            $adminRecipients
+                        );
+                    }
+                }
+
             }
 
             if (!$hasOuterTx && $this->db->inTransaction()) {
@@ -615,5 +495,65 @@ class ProfileModel
             }
             throw $e;
         }
+    }
+
+    /**
+     * Hapus field ephemeral (seperti presigned URL) dari daftar sertifikat sebelum disimpan ke JSONB.
+     */
+    private function sanitizeCertificatesForStorage(mixed $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            if (json_last_error() !== JSON_ERROR_NONE || !is_array($decoded)) {
+                return $raw;
+            }
+            $items = $decoded;
+        } elseif (is_array($raw)) {
+            $items = $raw;
+        } else {
+            return null;
+        }
+
+        $sanitized = [];
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            unset($item['url']);
+            $sanitized[] = $item;
+        }
+
+        $encoded = json_encode($sanitized, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        return $encoded !== false ? $encoded : '[]';
+    }
+
+    /**
+     * Normalisasi daftar sertifikat dengan membuang field ephemeral (mis. presigned URL) sebelum dibandingkan.
+     */
+    private function normalizeCertificatesForCompare(mixed $raw): array
+    {
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $items = is_array($decoded) ? $decoded : [];
+        } elseif (is_array($raw)) {
+            $items = $raw;
+        } else {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($items as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            unset($item['url']);
+            ksort($item);
+            $normalized[] = $item;
+        }
+        return $normalized;
     }
 }

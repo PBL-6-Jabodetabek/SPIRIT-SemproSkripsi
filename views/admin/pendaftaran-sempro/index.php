@@ -8,6 +8,7 @@ $registrations = is_array($registrations ?? null) ? $registrations : [];
 $summary = is_array($summary ?? null) ? $summary : [
     'total'               => count($registrations),
     'Siap Dijadwalkan'    => count(array_filter($registrations, static fn ($item) => ($item['status'] ?? '') === 'Siap Dijadwalkan')),
+    'Belum Daftar Sempro' => count(array_filter($registrations, static fn ($item) => ($item['status'] ?? '') === 'Belum Daftar Sempro')),
     'Menunggu Verifikasi' => count(array_filter($registrations, static fn ($item) => ($item['status'] ?? '') === 'Menunggu Verifikasi')),
     'Jadwal Ditentukan'   => count(array_filter($registrations, static fn ($item) => ($item['status'] ?? '') === 'Jadwal Ditentukan')),
 ];
@@ -15,6 +16,7 @@ $summary = is_array($summary ?? null) ? $summary : [
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
 $statusStyles = [
     'Siap Dijadwalkan'    => 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    'Belum Daftar Sempro' => 'border-sky-200 bg-sky-50 text-sky-800',
     'Menunggu Verifikasi' => 'border-amber-200 bg-amber-50 text-amber-800',
     'Jadwal Ditentukan'   => 'border-primary/20 bg-primary/10 text-primary',
 ];
@@ -58,11 +60,16 @@ $statusStyles = [
     </header>
 
     <!-- Ringkasan status -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Siap Dijadwalkan</p>
             <p class="mt-2 text-2xl font-bold text-slate-800"><?= (int) ($summary['Siap Dijadwalkan'] ?? 0) ?></p>
-            <p class="mt-1 text-xs text-slate-500">Verifikasi sistem dan persetujuan pembimbing lengkap</p>
+            <p class="mt-1 text-xs text-slate-500">Mahasiswa sudah klik Daftar Sempro</p>
+        </section>
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Belum Daftar Sempro</p>
+            <p class="mt-2 text-2xl font-bold text-slate-800"><?= (int) ($summary['Belum Daftar Sempro'] ?? 0) ?></p>
+            <p class="mt-1 text-xs text-slate-500">Syarat terpenuhi, menunggu mahasiswa klik Daftar</p>
         </section>
         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Menunggu Verifikasi</p>
@@ -77,12 +84,11 @@ $statusStyles = [
     </div>
 
     <!-- Filter dan pencarian -->
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-start sm:justify-between">
         <form method="get" action="<?= BASE_URL . $baseRoute ?>" class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
             <label class="relative block min-w-0 flex-1">
                 <span class="sr-only">Cari mahasiswa atau judul proposal</span>
-                <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input id="q" name="q" type="search" value="<?= $escape($search ?? '') ?>" placeholder="Cari mahasiswa, NIM, pembimbing, atau judul..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <input id="q" name="q" type="search" value="<?= $escape($search ?? '') ?>" placeholder="Cari mahasiswa, NIM, pembimbing, atau judul..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-3.5 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
             </label>
             <select id="status" name="status" aria-label="Filter status proses" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-56 sm:shrink-0">
                 <option value="">Semua Status</option>
@@ -91,10 +97,7 @@ $statusStyles = [
                 <?php endforeach; ?>
             </select>
             <div class="flex justify-end gap-2 sm:shrink-0">
-                <button type="submit" class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 sm:flex-none">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                    Cari
-                </button>
+                <button type="submit" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16l-6.5 7.6v5.2l-3 1.8v-7L4 4z"></path></svg><span>Cari</span></button>
                 <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
             </div>
         </form>
@@ -178,8 +181,13 @@ $statusStyles = [
                                         <?php if ($canDelete): ?>
                                             <form action="<?= BASE_URL . $baseRoute ?>/<?= urlencode($id) ?>/delete" method="POST" class="inline">
                                                 <?= Auth::csrfField() ?>
-                                                <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50">
-                                                    Hapus
+                                                <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-red-200 bg-white p-1.5 text-red-600 transition-colors hover:bg-red-50" title="Batalkan Pendaftaran" aria-label="Batalkan Pendaftaran">
+                                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                        <line x1="10" y1="11" x2="10" y2="17"></line>
+                                                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                                                    </svg>
                                                 </button>
                                             </form>
                                         <?php endif; ?>

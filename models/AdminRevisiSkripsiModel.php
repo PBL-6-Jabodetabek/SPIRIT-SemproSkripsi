@@ -1,0 +1,355 @@
+<?php
+
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../vendor/autoload.php';
+
+use Ramsey\Uuid\Uuid;
+
+class AdminRevisiSkripsiModel
+{
+    private PDO $db;
+
+    /**
+     * Inisialisasi koneksi database pada model revisi skripsi admin.
+     */
+    public function __construct()
+    {
+        global $conn;
+        $this->db = $conn;
+    }
+
+    /**
+     * Ambil seluruh daftar revisi skripsi untuk tabel Admin.
+     */
+    public function getAll(array $filters = []): array
+    {
+        $sql = "
+            SELECT r.id AS revisi_id,
+                   r.tugas_akhir_id,
+                   r.dosen_id,
+                   r.status AS revisi_status,
+                   r.catatan AS catatan_mahasiswa,
+                   r.created_at AS tanggal_pengajuan,
+                   ta.judul AS judul_skripsi,
+                   ta.status AS status_ta,
+                   m.id AS mahasiswa_id,
+                   m.nama_lengkap AS nama_mahasiswa,
+                   m.nim,
+                   p.nama_prodi,
+                   d.nama_lengkap AS nama_dosen,
+                   d.gelar_depan,
+                   d.gelar_belakang,
+                   tak.tahun AS tahun_akademik_tahun,
+                   tak.semester AS tahun_akademik_semester
+            FROM revisi_skripsi r
+            JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            JOIN dosen d ON d.id = r.dosen_id AND d.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN tahun_akademik tak ON tak.id = ta.tahun_akademik_id AND tak.deleted_at IS NULL
+            WHERE 1=1
+        ";
+
+        $params = [];
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $sql .= ' AND (m.nama_lengkap ILIKE ? OR m.nim ILIKE ? OR ta.judul ILIKE ? OR d.nama_lengkap ILIKE ?)';
+            $keyword = '%' . $search . '%';
+            $params[] = $keyword;
+            $params[] = $keyword;
+            $params[] = $keyword;
+            $params[] = $keyword;
+        }
+
+        $statusFilter = trim((string) ($filters['status'] ?? ''));
+        if ($statusFilter === 'disetujui') {
+            $sql .= ' AND r.status = TRUE';
+        } elseif ($statusFilter === 'menunggu') {
+            $sql .= ' AND r.status = FALSE';
+        }
+
+        $prodiFilter = trim((string) ($filters['prodi_id'] ?? ''));
+        if ($prodiFilter !== '' && Uuid::isValid($prodiFilter)) {
+            $sql .= ' AND m.prodi_id = ?';
+            $params[] = $prodiFilter;
+        }
+
+        $sql .= ' ORDER BY r.created_at DESC';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $result = [];
+        foreach ($rows as $row) {
+            $isAccepted = (bool) $row['revisi_status'];
+
+            if ($isAccepted) {
+                $statusLabel = 'Diterima';
+                $statusBadge = 'border-emerald-200 bg-emerald-50 text-emerald-800';
+            } else {
+                $statusLabel = 'Menunggu Review';
+                $statusBadge = 'border-amber-200 bg-amber-50 text-amber-800';
+            }
+
+            $row['status_label'] = $statusLabel;
+            $row['status_badge'] = $statusBadge;
+            $row['dosen_lengkap'] = trim(
+                (!empty($row['gelar_depan']) ? $row['gelar_depan'] . ' ' : '')
+                . (string) $row['nama_dosen']
+                . (!empty($row['gelar_belakang']) ? ', ' . $row['gelar_belakang'] : '')
+            );
+            $row['tanggal_format'] = !empty($row['tanggal_pengajuan']) ? date('d M Y H:i', strtotime((string) $row['tanggal_pengajuan'])) : '-';
+
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Ambil data revisi by ID untuk detail dan edit.
+     */
+    public function getById(string $id): ?array
+    {
+        if (!Uuid::isValid($id)) {
+            return null;
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT r.*,
+                   ta.judul AS judul_skripsi,
+                   ta.status AS status_ta,
+                   m.id AS mahasiswa_id,
+                   m.nama_lengkap AS nama_mahasiswa,
+                   m.nim,
+                   p.nama_prodi,
+                   d.id AS dosen_id,
+                   d.nama_lengkap AS nama_dosen,
+                   d.gelar_depan,
+                   d.gelar_belakang,
+                   tak.tahun AS tahun_akademik_tahun,
+                   tak.semester AS tahun_akademik_semester
+            FROM revisi_skripsi r
+            JOIN tugas_akhir ta ON ta.id = r.tugas_akhir_id AND ta.deleted_at IS NULL
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            JOIN dosen d ON d.id = r.dosen_id AND d.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN tahun_akademik tak ON tak.id = ta.tahun_akademik_id AND tak.deleted_at IS NULL
+            WHERE r.id = ?
+            LIMIT 1
+        ");
+        $stmt->execute([$id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) {
+            return null;
+        }
+
+        $row['is_accepted'] = (bool) $row['status'];
+        $row['dosen_lengkap'] = trim(
+            (!empty($row['gelar_depan']) ? $row['gelar_depan'] . ' ' : '')
+            . (string) $row['nama_dosen']
+            . (!empty($row['gelar_belakang']) ? ', ' . $row['gelar_belakang'] : '')
+        );
+
+        return $row;
+    }
+
+    /**
+     * Ambil opsi tugas akhir yang berstatus revisi_skripsi atau lulus dan daftar dosen untuk form create.
+     */
+    public function getCreatableOptions(): array
+    {
+        $taStmt = $this->db->prepare("
+            SELECT ta.id, ta.judul, ta.status, ta.dosen_pembimbing_id,
+                   kp.dosen_id AS ketua_penguji_id,
+                   m.nama_lengkap AS nama_mahasiswa, m.nim,
+                   d.nama_lengkap AS nama_dosen, d.gelar_depan, d.gelar_belakang
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            LEFT JOIN LATERAL (
+                SELECT pg.dosen_id
+                FROM penguji pg
+                JOIN tugas_akhir ta_pg ON ta_pg.id = pg.tugas_akhir_id AND ta_pg.deleted_at IS NULL
+                JOIN mahasiswa m_pg ON m_pg.id = ta_pg.mahasiswa_id AND m_pg.deleted_at IS NULL
+                WHERE pg.kategori = 'skripsi'
+                  AND pg.deleted_at IS NULL
+                  AND LOWER(pg.peran) LIKE '%ketua%'
+                  AND (
+                      pg.tugas_akhir_id = ta.id
+                      OR (m.kelompok_id IS NOT NULL AND m_pg.kelompok_id = m.kelompok_id)
+                  )
+                ORDER BY CASE WHEN pg.tugas_akhir_id = ta.id THEN 0 ELSE 1 END, pg.created_at ASC
+                LIMIT 1
+            ) kp ON TRUE
+            LEFT JOIN dosen d ON d.id = kp.dosen_id AND d.deleted_at IS NULL
+            WHERE ta.deleted_at IS NULL
+              AND ta.status IN ('revisi_skripsi', 'lulus')
+            ORDER BY m.nama_lengkap ASC
+        ");
+        $taStmt->execute();
+        $taList = $taStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $dosenStmt = $this->db->prepare('
+            SELECT id, nama_lengkap, gelar_depan, gelar_belakang
+            FROM dosen
+            WHERE deleted_at IS NULL
+            ORDER BY nama_lengkap ASC
+        ');
+        $dosenStmt->execute();
+        $dosenList = $dosenStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        return [
+            'tugas_akhir' => $taList,
+            'dosen'       => $dosenList,
+        ];
+    }
+
+    /**
+     * Tambah record revisi skripsi baru oleh Admin.
+     */
+    public function create(array $data, string $adminUserId): string
+    {
+        $tugasAkhirId = trim((string) ($data['tugas_akhir_id'] ?? ''));
+        $dosenId      = trim((string) ($data['dosen_id'] ?? ''));
+        $catatan      = trim((string) ($data['catatan'] ?? ''));
+        $status       = !empty($data['status']) && ($data['status'] === '1' || $data['status'] === true);
+
+        if (!Uuid::isValid($tugasAkhirId) || !Uuid::isValid($dosenId)) {
+            throw new InvalidArgumentException('Tugas akhir dan Dosen Ketua Penguji wajib dipilih.');
+        }
+
+        $newId = Uuid::uuid4()->toString();
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $stmt = $this->db->prepare("
+                INSERT INTO revisi_skripsi (
+                    id, dosen_id, tugas_akhir_id, status, catatan, created_at
+                ) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+            $stmt->execute([
+                $newId,
+                $dosenId,
+                $tugasAkhirId,
+                $status ? 'true' : 'false',
+                $catatan !== '' ? $catatan : null,
+            ]);
+
+            if ($status) {
+                $updTa = $this->db->prepare("UPDATE tugas_akhir SET status = 'lulus', updated_at = CURRENT_TIMESTAMP WHERE id = ?");
+                $updTa->execute([$tugasAkhirId]);
+            }
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return $newId;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Update data revisi skripsi oleh Admin.
+     */
+    public function update(string $id, array $data, string $adminUserId): bool
+    {
+        if (!Uuid::isValid($id)) {
+            throw new InvalidArgumentException('ID revisi tidak valid.');
+        }
+
+        $existing = $this->getById($id);
+        if (!$existing) {
+            throw new RuntimeException('Data revisi tidak ditemukan.');
+        }
+
+        $status      = !empty($data['status']) && ($data['status'] === '1' || $data['status'] === true);
+        $catatan     = trim((string) ($data['catatan'] ?? ''));
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $stmt = $this->db->prepare('
+                UPDATE revisi_skripsi
+                SET status = ?,
+                    catatan = ?
+                WHERE id = ?
+            ');
+            $stmt->execute([
+                $status ? 'true' : 'false',
+                $catatan !== '' ? $catatan : null,
+                $id,
+            ]);
+
+            $taId = (string) $existing['tugas_akhir_id'];
+            if ($status && (string) $existing['status_ta'] === 'revisi_skripsi') {
+                $updTa = $this->db->prepare("UPDATE tugas_akhir SET status = 'lulus', updated_at = CURRENT_TIMESTAMP WHERE id = ?");
+                $updTa->execute([$taId]);
+            } elseif (!$status && (string) $existing['status_ta'] === 'lulus' && (bool) $existing['status']) {
+                $updTa = $this->db->prepare("UPDATE tugas_akhir SET status = 'revisi_skripsi', updated_at = CURRENT_TIMESTAMP WHERE id = ?");
+                $updTa->execute([$taId]);
+            }
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return true;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Hapus record revisi skripsi oleh Admin.
+     */
+    public function delete(string $id, string $adminUserId): bool
+    {
+        if (!Uuid::isValid($id)) {
+            throw new InvalidArgumentException('ID revisi tidak valid.');
+        }
+
+        $existing = $this->getById($id);
+        if (!$existing) {
+            throw new RuntimeException('Data revisi tidak ditemukan.');
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $stmt = $this->db->prepare('DELETE FROM revisi_skripsi WHERE id = ?');
+            $stmt->execute([$id]);
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return true;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+}

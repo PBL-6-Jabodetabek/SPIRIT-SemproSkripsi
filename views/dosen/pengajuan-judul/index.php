@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../layout/header.php';
 $requests = is_array($requests ?? null) ? $requests : [];
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 ?>
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <header>
         <h1 class="text-xl font-bold tracking-tight text-slate-800">Daftar Pengajuan Judul</h1>
         <p class="mt-1 text-sm text-slate-500">Tinjau pengajuan judul mahasiswa yang menunggu keputusan Anda sebagai dosen pembimbing.</p>
@@ -25,18 +25,21 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
         </div>
     <?php endif; ?>
 
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <label class="relative block w-full sm:max-w-sm">
+    <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <label class="relative block min-w-0 flex-1">
             <span class="sr-only">Cari pengajuan</span>
-            <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-            <input id="request-search" type="search" placeholder="Cari nama mahasiswa atau judul..." class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            <input id="request-search" type="search" placeholder="Cari nama mahasiswa atau judul..." class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
         </label>
+        <div class="flex shrink-0 gap-2">
+            <button type="button" onclick="document.getElementById('request-search').dispatchEvent(new Event('input', { bubbles: true }))" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span>Cari</span></button>
+            <button type="button" onclick="const field = document.getElementById('request-search'); field.value = ''; field.dispatchEvent(new Event('input', { bubbles: true })); field.focus()" class="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</button>
+        </div>
         <p class="text-sm text-slate-500"><span id="request-count" class="font-semibold text-slate-700"><?= count($requests) ?></span> pengajuan</p>
     </div>
 
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Tabel pengajuan judul">
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[850px] border-collapse text-left text-sm">
+            <table class="w-full min-w-full border-collapse text-left text-sm">
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
                     <tr>
                         <th scope="col" class="w-16 px-4 py-3.5 text-center">No</th>
@@ -85,10 +88,10 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
                                     <?php foreach ($members as $member): ?>
                                         <div>
                                             <p class="font-semibold text-slate-800"><?= $escape($member['mahasiswa_nama'] ?? '-') ?></p>
-                                            <p class="mt-0.5 text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?><?php if (!empty($member['nama_prodi'])): ?> <span class="text-slate-300">·</span> <?= $escape($member['nama_prodi']) ?><?php endif; ?><?php if (!empty($member['kelas'])): ?> <span class="text-slate-300">·</span> <?= $escape($member['kelas']) ?><?php endif; ?></p>
+                                            <p class="mt-0.5 text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?><?php if (!empty($member['nama_prodi'])): ?> <span class="text-slate-300">·</span> <?= $escape($member['nama_prodi']) ?><?php endif; ?></p>
                                         </div>
                                     <?php endforeach; ?>
-                                    <?php if ($isGroup): ?><span class="inline-flex rounded-md bg-violet-50 px-2 py-1 text-[11px] font-semibold text-violet-700">Kelompok · <?= count($members) ?> mahasiswa</span><?php endif; ?>
+                                    <?php if ($isGroup): ?><span class="inline-flex rounded-md bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-700">Kelompok · <?= count($members) ?> mahasiswa</span><?php endif; ?>
                                 </div>
                             </td>
                             <td class="max-w-sm px-5 py-4">
@@ -139,7 +142,7 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
             </nav>
         </footer>
     </section>
-</main>
+</div>
 
 <script>
 (() => {

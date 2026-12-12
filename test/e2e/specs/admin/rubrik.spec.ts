@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 import { AdminRubrikPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-RBK — Modul Rubrik Penilaian Admin (sesi admin)', () => {
@@ -15,9 +15,9 @@ test.describe('E2E-ADM-RBK — Modul Rubrik Penilaian Admin (sesi admin)', () =>
     await expect(rubrikPage.searchInput).toBeVisible();
 
     await expect(rubrikPage.table).toBeVisible();
-    await expect(rubrikPage.table.getByText(/nama rubrik/i)).toBeVisible();
-    await expect(rubrikPage.table.getByText(/tipe/i)).toBeVisible();
-    await expect(rubrikPage.table.getByText(/tahun akademik/i)).toBeVisible();
+    await expect(rubrikPage.table.getByRole('columnheader', { name: /nama rubrik/i })).toBeVisible();
+    await expect(rubrikPage.table.getByRole('columnheader', { name: /tipe/i })).toBeVisible();
+    await expect(rubrikPage.table.getByRole('columnheader', { name: /tahun akademik/i })).toBeVisible();
 
     await expectNoServerLeak(page);
   });
@@ -31,14 +31,7 @@ test.describe('E2E-ADM-RBK — Modul Rubrik Penilaian Admin (sesi admin)', () =>
   });
 
   test('E2E-ADM-RBK-003: parameter pencarian (?q=...) aman dari Reflected XSS', async ({ page }) => {
-    const rubrikPage = new AdminRubrikPage(page);
-    const xssPayload = '<script>window.__xssExecuted = true;</script><img src=x onerror="window.__xssExecuted=true">';
-    const response = await rubrikPage.goto(`?q=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered, 'Payload XSS tidak boleh dieksekusi pada /admin/rubrik').toBeUndefined();
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/admin/rubrik');
   });
 
   test('E2E-ADM-RBK-004: halaman tambah rubrik /admin/rubrik/create memuat form dan komponen kalkulasi', async ({
@@ -51,7 +44,7 @@ test.describe('E2E-ADM-RBK — Modul Rubrik Penilaian Admin (sesi admin)', () =>
 
     await expect(rubrikPage.namaInput).toBeVisible();
     await expect(rubrikPage.tipeSelect).toBeVisible();
-    await expect(rubrikPage.tahunAkademikDisplay).toBeVisible();
+    await expect(rubrikPage.tahunAkademikSelect).toBeVisible();
 
     await rubrikPage.tipeSelect.selectOption('skripsi');
     await expect(rubrikPage.totalBobotWrap).toBeVisible();
@@ -60,13 +53,14 @@ test.describe('E2E-ADM-RBK — Modul Rubrik Penilaian Admin (sesi admin)', () =>
     await expectNoServerLeak(page);
   });
 
-  test('E2E-ADM-RBK-005: akses GET langsung ke endpoint mutasi /admin/rubrik/store ditolak dengan 404/405', async ({
+  test('E2E-ADM-RBK-005: akses GET langsung ke endpoint mutasi rubrik & komponen ditolak dengan 404/405', async ({
     page,
   }) => {
-    const rubrikPage = new AdminRubrikPage(page);
-    const response = await rubrikPage.gotoStoreDirectly();
-    expect([404, 405], 'GET /admin/rubrik/store harus menghasilkan 404 atau 405').toContain(response?.status());
-    await expectNoServerLeak(page);
+    const fakeId = '00000000-0000-0000-0000-000000000000';
+    await expectGetRejected(page, '/admin/rubrik/store');
+    await expectGetRejected(page, `/admin/rubrik/${fakeId}/komponen/store`);
+    await expectGetRejected(page, `/admin/rubrik/${fakeId}/komponen/${fakeId}/update`);
+    await expectGetRejected(page, `/admin/rubrik/${fakeId}/komponen/${fakeId}/delete`);
   });
 
   test('E2E-ADM-RBK-006: detail rubrik dengan UUID tidak terdaftar menghasilkan HTTP 404 tanpa leak', async ({

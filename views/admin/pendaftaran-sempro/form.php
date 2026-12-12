@@ -25,7 +25,7 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
 ?>
 
-<div class="mx-auto max-w-4xl space-y-6 font-sans">
+<div class="mx-auto max-w-5xl space-y-6 font-sans">
     <!-- Header halaman -->
     <div class="flex items-center gap-3">
         <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300" aria-label="Kembali ke daftar pendaftaran sempro">

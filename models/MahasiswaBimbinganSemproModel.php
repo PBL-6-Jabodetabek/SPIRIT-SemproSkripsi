@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -8,6 +9,9 @@ class MahasiswaBimbinganSemproModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model bimbingan seminar proposal mahasiswa.
+     */
     public function __construct()
     {
         global $conn;
@@ -181,37 +185,128 @@ class MahasiswaBimbinganSemproModel
      */
     public function create(array $data): string
     {
-        $id = Uuid::uuid4()->toString();
-        $stmt = $this->db->prepare("
-            INSERT INTO bimbingan (
-                id,
-                pembimbing_id,
-                tugas_akhir_id,
-                tahun_akademik_id,
-                tahapan,
-                status,
-                tipe,
-                tanggal_bimbingan,
-                topik_bimbingan,
-                created_at
-            ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, CURRENT_TIMESTAMP)
-        ");
-        $stmt->execute([
-            $id,
-            $data['pembimbing_id'],
-            $data['tugas_akhir_id'],
-            $data['tahun_akademik_id'],
-            $data['tahapan'],
-            $data['tipe'],
-            $data['tanggal_bimbingan'],
-            $data['topik_bimbingan'],
-        ]);
-        return $id;
+        $taId = (string) ($data['tugas_akhir_id'] ?? '');
+        $tipe = (string) ($data['tipe'] ?? 'sempro');
+        if (!Uuid::isValid($taId)) {
+            throw new \InvalidArgumentException('Tugas akhir tidak valid.');
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $lockStmt = $this->db->prepare('SELECT id, status, sempro_approval_status, sempro_registered_at FROM tugas_akhir WHERE id = ? AND deleted_at IS NULL FOR UPDATE');
+            $lockStmt->execute([$taId]);
+            $lockedTa = $lockStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$lockedTa) {
+                throw new \RuntimeException('Tugas akhir tidak ditemukan.');
+            }
+
+            $pendingStmt = $this->db->prepare("
+                SELECT id FROM bimbingan
+                WHERE tugas_akhir_id = ? AND tipe = ? AND status != 'diterima' AND deleted_at IS NULL
+                LIMIT 1
+            ");
+            $pendingStmt->execute([$taId, $tipe]);
+            if ($pendingStmt->fetch(PDO::FETCH_ASSOC)) {
+                throw new \RuntimeException('Masih terdapat pengajuan bimbingan yang belum diterima.');
+            }
+
+            $tahapan = $this->getNextTahapan($taId, $tipe);
+            $id = Uuid::uuid4()->toString();
+            $stmt = $this->db->prepare("
+                INSERT INTO bimbingan (
+                    id,
+                    pembimbing_id,
+                    tugas_akhir_id,
+                    tahun_akademik_id,
+                    tahapan,
+                    status,
+                    tipe,
+                    tanggal_bimbingan,
+                    lokasi,
+                    tujuan,
+                    hasil,
+                    biaya,
+                    created_at
+                ) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ");
+            $stmt->execute([
+                $id,
+                $data['pembimbing_id'],
+                $taId,
+                $data['tahun_akademik_id'],
+                $tahapan,
+                $tipe,
+                $data['tanggal_bimbingan'],
+                $data['lokasi'],
+                $data['tujuan'],
+                $data['hasil'],
+                $data['biaya'],
+            ]);
+
+            // Jika mahasiswa menambah bimbingan sempro saat sudah di-ACC pembimbing (siap daftar, belum daftar),
+            // reset persetujuan sempro agar mahasiswa wajib unggah ulang draft lalu ajukan ulang ke pembimbing.
+            if (
+                $tipe === 'sempro'
+                && (string) ($lockedTa['status'] ?? '') === 'pengajuan_seminar'
+                && (string) ($lockedTa['sempro_approval_status'] ?? '') === 'disetujui'
+                && empty($lockedTa['sempro_registered_at'])
+            ) {
+                $resetStmt = $this->db->prepare("
+                    UPDATE tugas_akhir
+                    SET status = 'bimbingan_proposal',
+                        sempro_approval_status = 'belum_diajukan',
+                        sempro_approval_note = NULL,
+                        sempro_registered_at = NULL,
+                        draft_proposal_updated_at = COALESCE(draft_proposal_updated_at, created_at),
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                ");
+                $resetStmt->execute([$taId]);
+            }
+
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $taId);
+            if ($taCtx !== null && !empty($taCtx['mahasiswa_user_id'])) {
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $taStatus = (string) ($taCtx['status'] ?? 'bimbingan_proposal');
+                $recipients = [];
+                if (!empty($taCtx['pembimbing_user_id'])) {
+                    $recipients[] = [
+                        'user_id' => (string) $taCtx['pembimbing_user_id'],
+                        'role'    => 'dosen',
+                        'url'     => '/dosen/sempro/bimbingan',
+                    ];
+                }
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    $taId,
+                    (string) $taCtx['mahasiswa_user_id'],
+                    'sempro',
+                    "{$mhsNama} mengajukan log bimbingan proposal tahap {$tahapan}",
+                    $taStatus,
+                    $taStatus,
+                    $recipients
+                );
+            }
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return $id;
+        } catch (\Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**
-     * Update data bimbingan.
-     * Aturan: Jika status saat ini adalah 'ditolak', setelah update otomatis kembali menjadi 'pending'.
+     * Update data bimbingan (hanya jika status masih 'pending').
      */
     public function update(string $id, array $data, string $currentStatus): bool
     {
@@ -219,25 +314,29 @@ class MahasiswaBimbinganSemproModel
             return false;
         }
 
-        $newStatus = ($currentStatus === 'ditolak') ? 'pending' : $currentStatus;
-
         $fields = [
-            'topik_bimbingan = ?',
+            'lokasi = ?',
+            'tujuan = ?',
+            'hasil = ?',
+            'biaya = ?',
             'tanggal_bimbingan = ?',
             'status = ?',
             'updated_at = CURRENT_TIMESTAMP',
         ];
         $params = [
-            $data['topik_bimbingan'],
+            $data['lokasi'],
+            $data['tujuan'],
+            $data['hasil'],
+            $data['biaya'],
             $data['tanggal_bimbingan'],
-            $newStatus,
+            $currentStatus,
         ];
 
         $params[] = $id;
 
-        $sql = 'UPDATE bimbingan SET ' . implode(', ', $fields) . ' WHERE id = ? AND deleted_at IS NULL';
+        $sql = "UPDATE bimbingan SET " . implode(', ', $fields) . " WHERE id = ? AND status <> 'diterima' AND deleted_at IS NULL";
         $stmt = $this->db->prepare($sql);
-        return $stmt->execute($params);
+        return $stmt->execute($params) && $stmt->rowCount() === 1;
     }
 
     /**
@@ -249,16 +348,49 @@ class MahasiswaBimbinganSemproModel
             return false;
         }
 
-        $stmt = $this->db->prepare("UPDATE bimbingan SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL");
-        return $stmt->execute([$id]);
+        $stmt = $this->db->prepare("UPDATE bimbingan SET deleted_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending' AND deleted_at IS NULL");
+        return $stmt->execute([$id]) && $stmt->rowCount() === 1;
     }
 
     /**
-     * Cek apakah status bimbingan dapat diubah / dihapus (hanya jika belum 'diterima')
+     * Cek apakah ada bimbingan yang belum diterima (status pending atau ditolak).
+     * Mahasiswa tidak dapat menambah bimbingan baru sampai seluruh bimbingan sebelumnya berstatus 'diterima'.
+     *
+     * @param string $tugasAkhirId
+     * @param string $tipe
+     * @return array|null Mengembalikan data bimbingan yang belum diterima jika ada, atau null jika tidak ada.
+     */
+    public function getUnacceptedBimbingan(string $tugasAkhirId, string $tipe): ?array
+    {
+        $stmt = $this->db->prepare("
+            SELECT id, tahapan, status, lokasi, tujuan, hasil, biaya, tanggal_bimbingan
+            FROM bimbingan
+            WHERE tugas_akhir_id = ?
+              AND tipe = ?
+              AND deleted_at IS NULL
+              AND status != 'diterima'
+            ORDER BY tahapan DESC, created_at DESC
+            LIMIT 1
+        ");
+        $stmt->execute([$tugasAkhirId, $tipe]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    /**
+     * Cek apakah status bimbingan dapat diubah / diedit (hanya jika belum 'diterima')
      */
     public static function canModify(string $status): bool
     {
         return $status !== 'diterima';
+    }
+
+    /**
+     * Cek apakah bimbingan dapat dihapus (hanya jika masih 'pending', bimbingan 'ditolak' harus diedit)
+     */
+    public static function canDelete(string $status): bool
+    {
+        return $status === 'pending';
     }
 }
 

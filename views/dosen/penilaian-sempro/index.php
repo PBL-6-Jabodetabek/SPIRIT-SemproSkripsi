@@ -1,33 +1,75 @@
 <?php
 $page = 'penilaian-sempro';
-$title = 'Penilaian Seminar Proposal - SPIRIT Academic';
+$title = 'Form Penilaian Seminar Proposal - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+$formatNumber = static function ($value): string {
+    $num = (float) $value;
+    if (abs($num - round($num)) < 0.0001) {
+        return (string) (int) round($num);
+    }
+    return rtrim(rtrim(number_format($num, 2, '.', ''), '0'), '.');
+};
+
 $session = is_array($session ?? null) ? $session : [];
 $members = is_array($session['members'] ?? null) ? $session['members'] : [];
+$examiners = is_array($session['examiners'] ?? null) ? $session['examiners'] : [];
 $components = is_array($components ?? null) ? $components : [];
 $isChair = (bool) ($isChair ?? false);
+$examinerRoleLabel = (string) ($examinerRoleLabel ?? ($isChair ? 'Ketua Penguji' : 'Anggota Penguji'));
 $isStarted = (bool) ($isStarted ?? false);
 $isClosed = (bool) ($isClosed ?? false);
 $canStart = (bool) ($canStart ?? false);
-$viewDelaySeconds = max(0, (int) ($viewDelaySeconds ?? 10));
-$previewRole = (string) ($previewRole ?? ($isChair ? 'ketua' : 'penguji'));
-$isStudentPreview = $previewRole === 'mahasiswa';
-$inputClass = 'block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400';
-$initialStatus = $isClosed ? 'Sesi Ditutup' : ($isStarted ? 'Sesi Sedang Berjalan' : 'Sesi Belum Dimulai');
-$initialStatusClass = $isClosed || $isStarted
-    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-    : 'border-amber-200 bg-amber-50 text-amber-800';
-$startLabel = $escape(($session['date'] ?? '') . ' ' . ($session['start'] ?? ''));
+$viewDelaySeconds = max(0, (int) ($viewDelaySeconds ?? 0));
+$delayPending = (bool) ($delayPending ?? false);
+$delayRemainingSeconds = max(0, (int) ($delayRemainingSeconds ?? 0));
+$baseActionUrl = (string) ($baseActionUrl ?? (BASE_URL . '/dosen/sempro/penjadwalan/' . rawurlencode((string) ($session['id'] ?? '')) . '/nilai'));
+
+$canEdit = $isChair && $isStarted && !$isClosed && !empty($components);
+$maxScore = (float) ($session['max_score'] ?? 0);
+$minimumScore = (float) ($session['minimum_score'] ?? 0);
+$minimumConfigured = (bool) ($session['minimum_configured'] ?? true);
+
+$inputClass = 'block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500';
+$statusLabel = $isClosed ? 'Sesi Ditutup' : ($isStarted ? 'Sesi Sedang Berjalan' : 'Sesi Belum Dimulai');
+$statusClass = $isClosed
+    ? 'border-slate-300 bg-slate-100 text-slate-700'
+    : ($isStarted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800');
+$startLabel = $escape(trim((string) ($session['date'] ?? '') . ' ' . (string) ($session['start'] ?? '')));
+$sessionLink = trim((string) ($session['link'] ?? ''));
+$sessionLinkScheme = strtolower((string) parse_url($sessionLink, PHP_URL_SCHEME));
+$validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($sessionLinkScheme, ['http', 'https'], true);
 ?>
 
-<!-- Struktur: informasi sesi, navigasi peserta kelompok, rubrik per mahasiswa, dan ringkasan sticky. -->
-<main class="mx-auto max-w-7xl space-y-6 font-sans">
+<div class="mx-auto max-w-7xl space-y-6 font-sans">
     <a href="<?= BASE_URL ?>/dosen/sempro/penjadwalan" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path></svg>
-        Kembali ke Jadwal Menguji Seminar Proposal
+        Kembali ke Jadwal Menguji
     </a>
+
+    <?php if (!empty($success)): ?>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800" role="status">
+            <?= $escape($success) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if (!empty($error)): ?>
+        <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800" role="alert">
+            <?= $escape($error) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if (empty($components)): ?>
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+            Rubrik penilaian Seminar Proposal belum memiliki komponen penilaian. Hubungi admin untuk melengkapi rubrik terlebih dahulu.
+        </div>
+    <?php elseif (!$minimumConfigured): ?>
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+            Nilai minimum kelulusan Seminar Proposal belum diatur pada Tahun Akademik. Sistem menggunakan batas default <?= $escape($formatNumber($minimumScore)) ?> dari <?= $escape($formatNumber($maxScore)) ?>.
+        </div>
+    <?php endif; ?>
+
     <header class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div class="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
             <div class="min-w-0">
@@ -35,94 +77,220 @@ $startLabel = $escape(($session['date'] ?? '') . ' ' . ($session['start'] ?? '')
                 <h1 class="mt-2 text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Penilaian Seminar Proposal</h1>
                 <p class="mt-1 text-sm font-semibold text-slate-700"><?= $escape($session['title'] ?? '-') ?></p>
                 <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
-                    <span>ID Jadwal <strong class="font-semibold text-slate-700"><?= $escape($session['id'] ?? '-') ?></strong></span>
-                    <span><?= count($members) ?> mahasiswa dalam sesi kelompok</span>
+                    <span>Pembimbing: <strong class="font-semibold text-slate-700"><?= $escape($session['pembimbing'] ?? '-') ?></strong></span>
+                    <span><?= count($members) ?> mahasiswa <?= count($members) > 1 ? 'dalam sesi kelompok' : '(individu)' ?></span>
+                    <?php if (!empty($session['rubrik_nama'])): ?>
+                        <span>Rubrik: <strong class="font-semibold text-slate-700"><?= $escape($session['rubrik_nama']) ?></strong></span>
+                    <?php endif; ?>
                 </div>
+                <?php if (!empty($examiners)): ?>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <?php foreach ($examiners as $examiner): ?>
+                            <span class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium <?= !empty($examiner['is_chair']) ? 'border-primary/30 bg-primary/5 text-primary' : 'border-slate-200 bg-slate-50 text-slate-600' ?>">
+                                <strong><?= $escape($examiner['peran'] ?? 'Penguji') ?>:</strong>
+                                <?= $escape($examiner['nama'] ?? '-') ?>
+                            </span>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center xl:flex-col xl:items-end">
-                <span id="session-status" class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-semibold <?= $initialStatusClass ?>" role="status" aria-live="polite"><?= $initialStatus ?></span>
+                <span id="sessionStatusBadge" class="inline-flex items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-semibold <?= $statusClass ?>" role="status"><?= $escape($statusLabel) ?></span>
                 <div class="text-sm text-slate-600 sm:text-right">
                     <p><span class="font-semibold text-slate-700">Jadwal:</span> <?= $escape($session['date'] ?? '-') ?> · <?= $escape($session['start'] ?? '-') ?>–<?= $escape($session['end'] ?? '-') ?> WIB</p>
-                    <p><span class="font-semibold text-slate-700">Lokasi:</span> <?= $escape($session['room'] ?? '-') ?></p>
-                    <p class="mt-1 text-xs text-slate-500">Peran preview: <?= $isChair ? 'Penguji 1 · Ketua' : ($isStudentPreview ? 'Mahasiswa' : 'Anggota Penguji') ?></p>
+                    <p>
+                        <span class="font-semibold text-slate-700">Lokasi:</span>
+                        <?php if (($session['jenis_pelaksanaan'] ?? '') === 'daring' && $validSessionLink): ?>
+                            <a href="<?= $escape($sessionLink) ?>" target="_blank" rel="noopener noreferrer" class="font-semibold text-primary underline underline-offset-2 hover:text-primaryhover"><?= $escape($sessionLink) ?></a>
+                        <?php else: ?>
+                            <?= $escape($session['room'] ?? '-') ?>
+                        <?php endif; ?>
+                    </p>
+                    <p class="mt-1 text-xs text-slate-500">Peran Anda: <strong class="font-semibold text-slate-700"><?= $escape($examinerRoleLabel) ?></strong></p>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                    <a href="<?= BASE_URL ?>/penilaian-sempro?preview_role=ketua" class="inline-flex items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 <?= $isChair ? 'border-primary bg-primary/5 text-primary' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50' ?>" <?= $isChair ? 'aria-current="page"' : '' ?>>Preview Ketua</a>
-                    <a href="<?= BASE_URL ?>/penilaian-sempro?preview_role=penguji" class="inline-flex items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 <?= $previewRole === 'penguji' ? 'border-primary bg-primary/5 text-primary' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50' ?>" <?= $previewRole === 'penguji' ? 'aria-current="page"' : '' ?>>Preview Penguji</a>
-                    <a href="<?= BASE_URL ?>/penilaian-sempro?preview_role=mahasiswa" class="inline-flex items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 <?= $isStudentPreview ? 'border-primary bg-primary/5 text-primary' : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50' ?>" <?= $isStudentPreview ? 'aria-current="page"' : '' ?>>Preview Mahasiswa</a>
-                    <button type="button" id="reset-preview" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/40">Reset Preview</button>
-                </div>
+
                 <?php if ($isChair && !$isStarted && !$isClosed): ?>
-                    <button id="start-session" type="button" <?= $canStart ? '' : 'disabled' ?> class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none disabled:hover:bg-slate-300">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
-                        Mulai Sesi Penilaian
-                    </button>
-                    <p id="start-help" class="text-xs text-slate-500" <?= $canStart ? 'hidden' : '' ?>>Sesi dapat dimulai pada <?= $startLabel ?> WIB.</p>
+                    <form method="POST" action="<?= $escape($baseActionUrl . '/mulai') ?>">
+                        <?= Auth::csrfField() ?>
+                        <button type="submit" <?= $canStart ? '' : 'disabled' ?> class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+                            Mulai Sesi Penilaian
+                        </button>
+                    </form>
+                    <?php if (!$canStart): ?>
+                        <p class="text-xs text-slate-500">Sesi baru dapat dimulai pada <?= $startLabel ?> WIB.</p>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>
     </header>
 
     <?php if (!$isChair): ?>
-        <div class="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900" role="status">
-            <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10A8 8 0 112 10a8 8 0 0116 0zm-8-4a1 1 0 100 2 1 1 0 000-2zm-1 4a1 1 0 000 2h.5v2a1 1 0 002 0v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
-            <p><?= $isStudentPreview ? 'Hasil seminar hanya tersedia setelah Ketua Penguji menutup sesi.' : 'Hanya Ketua Penguji yang dapat memulai dan menutup sesi, mengisi nilai, serta menulis catatan revisi. Dalam preview ini, nilai ditampilkan kepada penguji lain ' . $viewDelaySeconds . ' detik setelah sesi ditutup.' ?></p>
+        <div class="flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 sm:flex-row sm:items-center sm:justify-between" role="status">
+            <div class="flex items-start gap-3">
+                <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10A8 8 0 112 10a8 8 0 0116 0zm-8-4a1 1 0 100 2 1 1 0 000-2zm-1 4a1 1 0 000 2h.5v2a1 1 0 002 0v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
+                <div>
+                    <p class="font-semibold">Mode Pengamatan (Anggota Penguji)</p>
+                    <p class="mt-0.5 text-xs leading-relaxed text-blue-800">
+                        Hanya Ketua Penguji yang dapat memulai sesi, mengisi nilai, menulis catatan revisi, serta menutup sesi.
+                        <span id="semproDelayNote">
+                            <?php if ($viewDelaySeconds > 0 && $delayPending): ?>
+                                Pembaruan nilai dari Ketua Penguji sedang menunggu jeda sinkronisasi sistem (±<?= $delayRemainingSeconds ?> detik).
+                            <?php elseif ($viewDelaySeconds > 0): ?>
+                                Penilaian yang disimpan Ketua Penguji akan tampil di sini dengan jeda sinkronisasi sistem <?= $viewDelaySeconds ?> detik.
+                            <?php else: ?>
+                                Klik Segarkan Data untuk melihat pembaruan nilai dan catatan revisi terbaru yang disimpan Ketua Penguji tanpa memuat ulang halaman.
+                            <?php endif; ?>
+                        </span>
+                    </p>
+                    <p id="semproRefreshMeta" class="mt-1 text-xs font-medium text-blue-700" aria-live="polite">Terakhir diperbarui: <?= $escape(date('H:i:s')) ?></p>
+                </div>
+            </div>
+            <button
+                type="button"
+                id="btnRefreshSemproStatus"
+                class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-blue-300 bg-white px-3 py-2 text-xs font-semibold text-blue-800 transition-colors hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+            >
+                <svg id="iconRefreshSempro" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                    <path d="M16 16h5v5"></path>
+                </svg>
+                <span id="labelRefreshSempro">Segarkan Data</span>
+            </button>
         </div>
     <?php endif; ?>
 
     <?php if (count($members) > 1): ?>
-        <nav class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-label="Pilih mahasiswa yang dinilai">
+        <nav class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-label="Navigasi mahasiswa yang dinilai">
             <div class="mb-3">
                 <h2 class="text-sm font-bold text-slate-800">Penilaian Per Mahasiswa</h2>
-                <p class="mt-1 text-xs text-slate-500">Seminar dilakukan bersama, tetapi nilai dan catatan disimpan terpisah untuk setiap mahasiswa.</p>
+                <p class="mt-1 text-xs text-slate-500">Seminar dilakukan berkelompok, tetapi nilai, catatan revisi, dan status kelulusan dinilai terpisah untuk setiap mahasiswa pada halaman ini.</p>
             </div>
-            <div class="flex flex-wrap gap-2" role="tablist">
+            <div class="flex flex-wrap gap-2">
                 <?php foreach ($members as $index => $member): ?>
-                    <button id="member-tab-<?= $index ?>" type="button" role="tab" aria-controls="member-panel-<?= $index ?>" aria-selected="<?= $index === 0 ? 'true' : 'false' ?>" data-member-tab="<?= $index ?>" class="rounded-lg border px-4 py-2 text-left text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 <?= $index === 0 ? 'border-primary bg-primary/5 text-primary' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' ?>">
-                        <?= $escape($member['name'] ?? '-') ?><span class="mt-0.5 block text-xs font-normal text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?></span>
-                    </button>
+                    <?php $navMemberTaId = (string) ($member['tugas_akhir_id'] ?? $index); ?>
+                    <a href="#member-panel-<?= $index ?>" class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-left text-sm font-semibold text-slate-700 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary">
+                        <span><?= $escape($member['name'] ?? '-') ?></span>
+                        <span class="mt-0.5 block text-xs font-normal text-slate-500">
+                            NIM <?= $escape($member['nim'] ?? '-') ?>
+                            <span data-member-nav-status="<?= $escape($navMemberTaId) ?>"><?php if (!empty($member['status_hasil'])): ?> · <strong><?= $escape($member['status_hasil']) ?></strong><?php endif; ?></span>
+                        </span>
+                    </a>
                 <?php endforeach; ?>
             </div>
         </nav>
     <?php endif; ?>
 
-    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-        <section class="space-y-6 lg:col-span-2" aria-labelledby="rubric-heading">
+    <?php if ($isChair && !$isClosed): ?>
+        <form method="POST" action="<?= $escape($baseActionUrl . '/tutup') ?>" class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+            <?= Auth::csrfField() ?>
+    <?php else: ?>
+        <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+    <?php endif; ?>
+
+        <section class="space-y-8 lg:col-span-2" aria-label="Form penilaian setiap mahasiswa">
             <?php foreach ($members as $memberIndex => $member): ?>
-                <div id="member-panel-<?= $memberIndex ?>" role="tabpanel" aria-labelledby="member-tab-<?= $memberIndex ?>" data-member-panel="<?= $memberIndex ?>" data-prior-guidance="<?= (int) ($member['bimbingan_sebelum'] ?? 5) ?>" class="space-y-6 <?= $memberIndex === 0 ? '' : 'hidden' ?>">
+                <?php
+                $memberTaId = (string) ($member['tugas_akhir_id'] ?? $memberIndex);
+                $memberScores = is_array($member['scores'] ?? null) ? $member['scores'] : [];
+                $hiddenComponents = is_array($member['hidden_score_components'] ?? null) ? $member['hidden_score_components'] : [];
+                $memberStatus = $member['status_hasil'] ?? null;
+                $memberAccepted = $memberStatus === 'Diterima';
+                ?>
+                <div id="member-panel-<?= $memberIndex ?>" class="space-y-4">
                     <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-label="Informasi mahasiswa">
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div>
-                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Mahasiswa <?= count($members) > 1 ? '· ' . ($memberIndex + 1) . ' dari ' . count($members) : '' ?></p>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    Mahasiswa<?= count($members) > 1 ? ' · ' . ($memberIndex + 1) . ' dari ' . count($members) : '' ?>
+                                </p>
                                 <h2 class="mt-1 text-lg font-bold text-slate-800"><?= $escape($member['name'] ?? '-') ?></h2>
-                                <p class="mt-1 text-sm text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?> <span class="px-1">·</span> <?= $escape($member['class'] ?? '-') ?></p>
+                                <p class="mt-1 text-sm text-slate-500">
+                                    NIM <?= $escape($member['nim'] ?? '-') ?>
+                                    <span class="px-1">·</span>
+                                    <?= $escape($member['class'] ?? '-') ?>
+                                    <span class="px-1">·</span>
+                                    <?= $escape($member['prodi'] ?? '-') ?>
+                                </p>
                             </div>
-                            <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
-                                Bimbingan sebelum seminar: <strong class="text-slate-800"><?= (int) ($member['bimbingan_sebelum'] ?? 5) ?> kali</strong>
+                            <div class="flex flex-col items-start gap-2 sm:items-end">
+                                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                                    Bimbingan sebelum seminar: <strong class="text-slate-800"><?= (int) ($member['bimbingan_sebelum'] ?? 0) ?> kali</strong>
+                                </div>
+                                <span
+                                    data-member-header-status="<?= $escape($memberTaId) ?>"
+                                    class="<?= $memberStatus !== null ? 'inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold ' . ($memberAccepted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800') : 'hidden' ?>"
+                                >
+                                    <?php if ($memberStatus !== null): ?>
+                                        <?= $escape($memberStatus) ?> (<?= $escape($formatNumber($member['total_score'] ?? 0)) ?> / <?= $escape($formatNumber($maxScore)) ?>)
+                                    <?php endif; ?>
+                                </span>
                             </div>
                         </div>
                     </section>
 
                     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="rubric-heading-<?= $memberIndex ?>">
                         <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
-                            <h2 id="rubric-heading-<?= $memberIndex ?>" class="text-base font-bold text-slate-800">Form Penilaian & Rubrik</h2>
-                            <p class="mt-1 text-sm text-slate-500">Nilai akhir adalah total dari <?= count($components) ?> komponen, masing-masing bernilai 0–100. Maksimum <?= (int) ($session['max_score'] ?? 500) ?>.</p>
+                            <h3 id="rubric-heading-<?= $memberIndex ?>" class="text-base font-bold text-slate-800">Form Penilaian &amp; Rubrik</h3>
+                            <p class="mt-1 text-sm text-slate-500">
+                                Rumus: <strong>Nilai = Skor &times; Bobot</strong>; <strong>Total Nilai = <?= implode(' + ', array_map(static fn ($i): string => 'N' . ($i + 1), array_keys($components))) ?></strong> (Total Bobot <?= $escape($formatNumber(array_sum(array_map(static fn($c) => (float) ($c['bobot'] ?? 0), $components)))) ?>, Maksimum <?= $escape($formatNumber($maxScore)) ?>).
+                            </p>
+                            <p class="mt-1 text-xs text-slate-500">
+                                Panduan Skor: <strong>1</strong> = Terendah &middot; <strong>5</strong> = Tertinggi.
+                            </p>
                         </div>
                         <div class="divide-y divide-slate-100">
                             <?php foreach ($components as $componentIndex => $component): ?>
-                                <?php $componentId = preg_replace('/[^a-zA-Z0-9_-]/', '-', (string) ($component['id'] ?? $componentIndex)); ?>
+                                <?php
+                                $componentId = (string) ($component['id'] ?? $componentIndex);
+                                $componentBobot = (float) ($component['effective_bobot'] ?? ($component['bobot'] ?? 0));
+                                $isHiddenByDelay = !empty($hiddenComponents[$componentId]);
+                                $scoreVal = $isHiddenByDelay ? '' : (string) ($memberScores[$componentId] ?? '');
+                                $selectedScale = $scoreVal !== '' ? (int) round((float) $scoreVal) : 0;
+                                $selectedNilai = ($selectedScale >= 1 && $selectedScale <= 5) ? round($selectedScale * $componentBobot, 2) : null;
+                                ?>
                                 <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                                     <div class="min-w-0 flex-1">
                                         <div class="flex items-center gap-2">
-                                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600"><?= $componentIndex + 1 ?></span>
-                                            <h3 class="text-sm font-semibold text-slate-800"><?= $escape($component['name'] ?? '-') ?></h3>
+                                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">N<?= $componentIndex + 1 ?></span>
+                                            <h4 class="text-sm font-semibold text-slate-800"><?= $escape($component['nama'] ?? $component['name'] ?? '-') ?></h4>
                                         </div>
-                                        <p class="mt-1.5 pl-9 text-xs leading-relaxed text-slate-500"><?= $escape($component['description'] ?? '') ?></p>
+                                        <p class="mt-1 pl-9 text-xs text-slate-500">Bobot: <?= $escape($formatNumber($componentBobot)) ?> · Skala Skor 1–5 (Maks: <?= $escape($formatNumber(5 * $componentBobot)) ?>)</p>
                                     </div>
-                                    <div class="w-full sm:w-36">
-                                        <label for="score-<?= $memberIndex ?>-<?= $componentId ?>" class="mb-1 block text-xs font-semibold text-slate-600">Nilai (0–100)</label>
-                                        <input id="score-<?= $memberIndex ?>-<?= $componentId ?>" name="scores[<?= $escape($member['id'] ?? $memberIndex) ?>][<?= $componentId ?>]" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0–100" value="<?= $escape($member['scores'][$component['id'] ?? ''] ?? '') ?>" data-score-input class="<?= $inputClass ?>" <?= (!$isChair || !$isStarted || $isClosed) ? 'disabled' : '' ?>>
+                                    <div class="w-full sm:w-auto sm:shrink-0">
+                                        <div class="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                                            <span class="font-semibold text-slate-600">Skor (1–5)</span>
+                                            <span class="font-bold tabular-nums text-primary" data-component-nilai="<?= $escape($memberTaId) ?>:<?= $escape($componentId) ?>">
+                                                Nilai: <?= $selectedNilai !== null ? $escape($formatNumber($selectedNilai)) : '—' ?>
+                                            </span>
+                                        </div>
+                                        <input
+                                            type="hidden"
+                                            id="score-<?= $memberIndex ?>-<?= $escape($componentId) ?>"
+                                            name="scores[<?= $escape($memberTaId) ?>][<?= $escape($componentId) ?>]"
+                                            value="<?= $selectedScale >= 1 && $selectedScale <= 5 ? $selectedScale : '' ?>"
+                                            data-score-input
+                                            data-member-ta="<?= $escape($memberTaId) ?>"
+                                            data-component-id="<?= $escape($componentId) ?>"
+                                            data-bobot="<?= $escape((string) $componentBobot) ?>"
+                                        >
+                                        <div class="flex items-center gap-1.5" role="group" aria-label="Skor <?= $escape($component['nama'] ?? $component['name'] ?? '') ?>">
+                                            <?php for ($scale = 1; $scale <= 5; $scale++): ?>
+                                                <?php $isActive = $selectedScale === $scale; ?>
+                                                <button
+                                                    type="button"
+                                                    data-score-btn="<?= $scale ?>"
+                                                    title="Skor <?= $scale ?> (Nilai: <?= $escape($formatNumber($scale * $componentBobot)) ?>)"
+                                                    <?= $canEdit ? '' : 'disabled' ?>
+                                                    class="inline-flex h-10 w-10 items-center justify-center rounded-lg border text-sm font-bold transition focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50 <?= $isActive ? 'border-primary bg-primary text-white shadow-sm' : 'border-slate-300 bg-white text-slate-700 hover:border-primary/50 hover:bg-primary/5' ?>"
+                                                >
+                                                    <?= $scale ?>
+                                                </button>
+                                            <?php endfor; ?>
+                                        </div>
                                     </div>
                                 </div>
                             <?php endforeach; ?>
@@ -133,16 +301,26 @@ $startLabel = $escape(($session['date'] ?? '') . ' ' . ($session['start'] ?? '')
                         <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
                             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                    <h2 id="revision-heading-<?= $memberIndex ?>" class="text-base font-bold text-slate-800">Catatan Revisi</h2>
-                                    <p class="mt-1 text-sm text-slate-500">Catatan disimpan terpisah untuk mahasiswa ini.</p>
+                                    <h3 id="revision-heading-<?= $memberIndex ?>" class="text-base font-bold text-slate-800">Catatan Revisi</h3>
+                                    <p class="mt-1 text-sm text-slate-500">Catatan disimpan terpisah untuk mahasiswa <?= $escape($member['name'] ?? '-') ?>.</p>
                                 </div>
                                 <span class="inline-flex self-start rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary">Khusus Ketua Penguji</span>
                             </div>
                         </div>
                         <div class="p-5 sm:p-6">
                             <label for="revision-<?= $memberIndex ?>" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-600">Arahan revisi</label>
-                            <textarea id="revision-<?= $memberIndex ?>" name="revision[<?= $escape($member['id'] ?? $memberIndex) ?>]" rows="4" placeholder="Tuliskan catatan revisi untuk mahasiswa ini..." data-chair-note class="<?= $inputClass ?> resize-y" <?= (!$isChair || !$isStarted || $isClosed) ? 'disabled' : '' ?>><?= $escape($member['revision'] ?? '') ?></textarea>
-                            <p class="mt-2 text-xs text-slate-500"><?= $isChair ? 'Dapat diisi Ketua Penguji setelah sesi dimulai.' : 'Hanya dapat diisi oleh Ketua Penguji.' ?></p>
+                            <textarea
+                                id="revision-<?= $memberIndex ?>"
+                                name="revision[<?= $escape($memberTaId) ?>]"
+                                data-member-revision="<?= $escape($memberTaId) ?>"
+                                rows="4"
+                                placeholder="<?= !empty($member['revision_hidden_by_delay']) ? 'Catatan revisi sedang menunggu jeda sinkronisasi...' : 'Tuliskan catatan revisi untuk mahasiswa ini...' ?>"
+                                class="<?= $inputClass ?> resize-y"
+                                <?= $canEdit ? '' : 'disabled' ?>
+                            ><?= !empty($member['revision_hidden_by_delay']) ? '' : $escape($member['revision'] ?? '') ?></textarea>
+                            <p class="mt-2 text-xs text-slate-500">
+                                <?= $isChair ? ($isClosed ? 'Sesi sudah ditutup; catatan revisi telah dikirim ke mahasiswa.' : ($isStarted ? 'Dapat diisi dan disimpan oleh Ketua Penguji sebelum sesi ditutup.' : 'Mulai sesi terlebih dahulu untuk mengisi catatan revisi.')) : 'Hanya dapat diisi oleh Ketua Penguji.' ?>
+                            </p>
                         </div>
                     </section>
                 </div>
@@ -152,328 +330,457 @@ $startLabel = $escape(($session['date'] ?? '') . ' ' . ($session['start'] ?? '')
         <aside class="lg:sticky lg:top-6" aria-labelledby="summary-heading">
             <section class="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <div class="border-b border-slate-100 pb-4">
-                    <h2 id="summary-heading" class="text-base font-bold text-slate-800">Ringkasan Nilai</h2>
-                    <p id="summary-member" class="mt-1 text-sm text-slate-500"><?= $escape($members[0]['name'] ?? 'Mahasiswa') ?></p>
+                    <h2 id="summary-heading" class="text-base font-bold text-slate-800">Ringkasan Penilaian</h2>
+                    <p class="mt-1 text-xs text-slate-500">Ringkasan nilai per mahasiswa.</p>
                 </div>
-
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 text-center">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Nilai</p>
-                    <p class="mt-2 text-4xl font-bold tracking-tight text-slate-800"><span id="total-score" aria-live="polite">0</span><span class="ml-1 text-base font-semibold text-slate-400">/ <?= (int) ($session['max_score'] ?? 500) ?></span></p>
-                    <p id="score-progress" class="mt-2 text-xs text-slate-500">0 dari <?= count($components) ?> komponen sudah dinilai.</p>
-                    <p id="pass-preview" class="mt-2 text-xs font-semibold text-slate-600" role="status">Nilai sementara akan ditampilkan setelah semua komponen dinilai.</p>
-                </div>
-
                 <div class="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
                     <svg class="mt-0.5 h-5 w-5 shrink-0 text-blue-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10A8 8 0 112 10a8 8 0 0116 0zm-8-4a1 1 0 100 2 1 1 0 000-2zm-1 4a1 1 0 000 2h.5v2a1 1 0 002 0v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
-                    <p class="text-sm leading-relaxed text-blue-900">Nilai minimum kelulusan: <strong><?= (int) ($session['minimum_score'] ?? 400) ?> dari <?= (int) ($session['max_score'] ?? 500) ?></strong></p>
+                    <p class="text-sm leading-relaxed text-blue-900">
+                        Total Nilai &ge; <strong><?= $escape($formatNumber($minimumScore)) ?></strong> (Diterima) ; Nilai Total &lt; <strong><?= $escape($formatNumber($minimumScore)) ?></strong> (Ditolak). Maksimum <?= $escape($formatNumber($maxScore)) ?>.
+                    </p>
                 </div>
 
-                <div id="session-notice" class="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-500" role="status">
-                    <?= $isClosed ? 'Sesi telah ditutup. Hasil akhir tersedia untuk mahasiswa.' : ($isStarted ? 'Sesi aktif. Penilaian dilakukan per mahasiswa.' : 'Sesi penilaian hanya dapat dimulai oleh Ketua Penguji pada waktu jadwal dimulai.') ?>
+                <div class="space-y-3">
+                    <?php foreach ($members as $member): ?>
+                        <?php
+                        $summaryTaId = (string) ($member['tugas_akhir_id'] ?? '');
+                        $filled = (int) ($member['filled_count'] ?? 0);
+                        $compCount = (int) ($member['component_count'] ?? count($components));
+                        $total = (float) ($member['total_score'] ?? 0);
+                        $statusHasil = $member['status_hasil'] ?? null;
+                        $priorGuidance = (int) ($member['bimbingan_sebelum'] ?? 0);
+                        $targetGuidance = (int) ($member['min_bimbingan_baru'] ?? ($priorGuidance + 1));
+                        ?>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4" data-summary-card="<?= $escape($summaryTaId) ?>">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-bold text-slate-800"><?= $escape($member['name'] ?? '-') ?></p>
+                                    <p class="text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?></p>
+                                </div>
+                                <p class="shrink-0 text-base font-bold tabular-nums text-slate-800">
+                                    <span data-summary-total="<?= $escape($summaryTaId) ?>"><?= $escape($formatNumber($total)) ?></span><span class="text-xs font-semibold text-slate-400"> / <?= $escape($formatNumber($maxScore)) ?></span>
+                                </p>
+                            </div>
+                            <p class="mt-2 text-xs text-slate-500">
+                                <span data-summary-filled="<?= $escape($summaryTaId) ?>"><?= $filled ?> dari <?= $compCount ?> komponen tersimpan.</span>
+                                <?php if ($isChair && !$isClosed): ?>
+                                    <span data-summary-dirty="<?= $escape($summaryTaId) ?>" class="ml-1 hidden font-semibold text-amber-700">(belum disimpan)</span>
+                                <?php endif; ?>
+                            </p>
+
+                            <div data-summary-status="<?= $escape($summaryTaId) ?>">
+                                <?php if ($isClosed && $statusHasil !== null): ?>
+                                    <?php if ($statusHasil === 'Diterima'): ?>
+                                        <p class="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800">
+                                            Diterima · Lanjut ke Revisi Proposal
+                                        </p>
+                                    <?php else: ?>
+                                        <p class="mt-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-800">
+                                            Tidak Diterima · Kembali ke Bimbingan Proposal (target <?= $targetGuidance ?> kali total; riwayat <?= $priorGuidance ?> kali tetap dihitung, cukup +1 bimbingan)
+                                        </p>
+                                    <?php endif; ?>
+                                <?php elseif (!empty($member['all_filled']) && !$delayPending): ?>
+                                    <p class="mt-2 text-xs font-semibold <?= !empty($member['meets_minimum']) ? 'text-emerald-700' : 'text-red-700' ?>">
+                                        Pratinjau: <?= !empty($member['meets_minimum']) ? 'Total Nilai ≥ ' . $escape($formatNumber($minimumScore)) . ' (Diterima)' : 'Nilai Total < ' . $escape($formatNumber($minimumScore)) . ' (Ditolak)' ?>
+                                    </p>
+                                <?php elseif ($delayPending && !$isChair): ?>
+                                    <p class="mt-2 text-xs font-medium text-blue-700">Menunggu jeda sinkronisasi nilai (±<?= $delayRemainingSeconds ?> detik).</p>
+                                <?php else: ?>
+                                    <p class="mt-2 text-xs text-slate-500">Status kelulusan ditentukan otomatis saat sesi ditutup.</p>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
 
-                <div id="final-results" class="hidden space-y-2" aria-live="polite"></div>
+                <div id="sessionStatusNote" class="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-600" role="status">
+                    <?php if ($isClosed): ?>
+                        Sesi telah ditutup oleh Ketua Penguji. Hasil akhir sudah dikirimkan kepada mahasiswa.
+                    <?php elseif ($isStarted): ?>
+                        Sesi sedang berjalan. Simpan draft agar perkembangan nilai tersimpan, lalu tutup sesi untuk mengirimkan hasil akhir ke mahasiswa.
+                    <?php else: ?>
+                        Sesi penilaian hanya dapat dimulai oleh Ketua Penguji setelah menyentuh waktu mulai jadwal (<?= $startLabel ?> WIB).
+                    <?php endif; ?>
+                </div>
+
                 <?php if ($isChair && !$isClosed): ?>
-                    <button id="submit-session" type="button" <?= $isStarted ? '' : 'disabled' ?> class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none disabled:hover:bg-slate-300">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
-                        Tutup Sesi & Kirim Hasil
-                    </button>
+                    <div class="space-y-2.5">
+                        <button
+                            type="submit"
+                            formaction="<?= $escape($baseActionUrl . '/simpan') ?>"
+                            <?= $canEdit ? '' : 'disabled' ?>
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                        >
+                            Simpan Draft Penilaian
+                        </button>
+                        <button
+                            type="submit"
+                            formaction="<?= $escape($baseActionUrl . '/tutup') ?>"
+                            <?= $canEdit ? '' : 'disabled' ?>
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 disabled:shadow-none"
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+                            Tutup Sesi &amp; Kirim Hasil
+                        </button>
+                    </div>
                 <?php endif; ?>
-                <p id="submit-feedback" class="hidden text-xs font-medium text-emerald-700" role="status">Mockup: hasil dikirim setelah sesi ditutup.</p>
             </section>
         </aside>
-    </div>
-</main>
 
-<script>
-  (function () {
-    var isChair = <?= $isChair ? 'true' : 'false' ?>;
-    var canStart = <?= $canStart ? 'true' : 'false' ?>;
-    var sessionStarted = <?= $isStarted ? 'true' : 'false' ?>;
-    var sessionClosed = <?= $isClosed ? 'true' : 'false' ?>;
-    var minimumScore = <?= (int) ($session['minimum_score'] ?? 400) ?>;
-    var maxScore = <?= (int) ($session['max_score'] ?? 500) ?>;
-    var viewDelaySeconds = <?= $viewDelaySeconds ?>;
-    var previewRole = <?= json_encode($previewRole, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
-    var isStudentPreview = <?= $isStudentPreview ? 'true' : 'false' ?>;
-    var storageKey = 'spirit-sempro-preview-' + <?= json_encode((string) ($session['id'] ?? 'session'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
-    var memberPanels = Array.from(document.querySelectorAll('[data-member-panel]'));
-    var memberTabs = Array.from(document.querySelectorAll('[data-member-tab]'));
-    var scoreOutput = document.getElementById('total-score');
-    var progressOutput = document.getElementById('score-progress');
-    var summaryMember = document.getElementById('summary-member');
-    var statusBadge = document.getElementById('session-status');
-    var startButton = document.getElementById('start-session');
-    var submitButton = document.getElementById('submit-session');
-    var notice = document.getElementById('session-notice');
-    var finalResults = document.getElementById('final-results');
-    var passPreview = document.getElementById('pass-preview');
-    var resetPreviewButton = document.getElementById('reset-preview');
-    var resultsTimer = null;
-
-    function readSavedState() {
-      try {
-        var saved = JSON.parse(window.localStorage.getItem(storageKey) || 'null');
-        return saved && typeof saved === 'object' ? saved : null;
-      } catch (error) {
-        return null;
-      }
-    }
-
-    if (resetPreviewButton) {
-      resetPreviewButton.addEventListener('click', function () {
-        try { window.localStorage.removeItem(storageKey); } catch (error) { /* Tidak ada state server yang diubah. */ }
-        window.location.href = window.location.pathname + '?preview_role=' + encodeURIComponent(previewRole);
-      });
-    }
-
-    function saveDraft() {
-      if (!isChair || sessionClosed) return;
-      var previousState = readSavedState() || {};
-      var state = { scores: {}, revisions: {}, started: sessionStarted, closedAt: previousState.closedAt || null };
-      memberPanels.forEach(function (panel) {
-        var memberId = panel.getAttribute('data-member-panel');
-        state.scores[memberId] = Array.from(panel.querySelectorAll('[data-score-input]')).map(function (input) { return input.value; });
-        var note = panel.querySelector('[data-chair-note]');
-        state.revisions[memberId] = note ? note.value : '';
-      });
-      try {
-        window.localStorage.setItem(storageKey, JSON.stringify(state));
-      } catch (error) {
-        notice.textContent = 'Browser tidak mengizinkan penyimpanan draft lokal. Nilai tetap tersedia selama halaman ini terbuka.';
-      }
-    }
-
-    function restoreDraft() {
-      var state = readSavedState();
-      if (!state) return;
-      sessionStarted = Boolean(state.started || state.closedAt);
-      sessionClosed = Boolean(state.closedAt);
-      if (!isChair) {
-        statusBadge.textContent = sessionClosed ? 'Sesi Ditutup' : (sessionStarted ? 'Sesi Sedang Berjalan' : 'Sesi Belum Dimulai');
-        if (sessionStarted) statusBadge.classList.remove('border-amber-200', 'bg-amber-50', 'text-amber-800');
-        if (sessionStarted) statusBadge.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-800');
-        if (sessionClosed && state.scores) {
-          memberPanels.forEach(function (panel) {
-            var values = state.scores[panel.getAttribute('data-member-panel')];
-            if (Array.isArray(values)) {
-              Array.from(panel.querySelectorAll('[data-score-input]')).forEach(function (input, index) {
-                if (typeof values[index] === 'string') input.value = values[index];
-              });
-            }
-            if (isStudentPreview) {
-              var revision = panel.querySelector('[data-chair-note]');
-              var note = state.revisions && state.revisions[panel.getAttribute('data-member-panel')];
-              if (revision && typeof note === 'string') revision.value = note;
-            }
-          });
-        }
-        return;
-      }
-      memberPanels.forEach(function (panel) {
-        var memberId = panel.getAttribute('data-member-panel');
-        var values = state.scores && state.scores[memberId];
-        if (Array.isArray(values)) {
-          Array.from(panel.querySelectorAll('[data-score-input]')).forEach(function (input, index) {
-            if (typeof values[index] === 'string') input.value = values[index];
-          });
-        }
-        var note = panel.querySelector('[data-chair-note]');
-        if (note && state.revisions && typeof state.revisions[memberId] === 'string') note.value = state.revisions[memberId];
-      });
-      if (sessionStarted) {
-        statusBadge.textContent = sessionClosed ? 'Sesi Ditutup' : 'Sesi Sedang Berjalan';
-        statusBadge.classList.remove('border-amber-200', 'bg-amber-50', 'text-amber-800');
-        statusBadge.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-800');
-        if (startButton) startButton.remove();
-        var startHelp = document.getElementById('start-help');
-        if (startHelp) startHelp.remove();
-      }
-      if (sessionClosed) {
-        document.querySelectorAll('[data-score-input], [data-chair-note]').forEach(function (input) { input.disabled = true; });
-        if (submitButton) submitButton.remove();
-          notice.textContent = isStudentPreview
-            ? 'Hasil akhir seminar telah tersedia setelah sesi ditutup.'
-            : 'Sesi ditutup. Hasil akhir preview tersedia.';
-      }
-    }
-
-    function showResults() {
-      if (!sessionClosed || !finalResults) return;
-      var state = readSavedState();
-      var elapsed = state && state.closedAt ? Math.floor((Date.now() - state.closedAt) / 1000) : 0;
-      if (previewRole === 'penguji' && elapsed < viewDelaySeconds) {
-        var remaining = viewDelaySeconds - elapsed;
-        notice.textContent = 'Hasil belum tersedia untuk penguji lain. Nilai akan terbuka dalam ' + remaining + ' detik.';
-        finalResults.classList.remove('hidden');
-        finalResults.innerHTML = '';
-        var waitCard = document.createElement('div');
-        waitCard.className = 'rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600';
-        waitCard.textContent = 'Penilaian Ketua Penguji sedang menunggu jeda publikasi.';
-        finalResults.appendChild(waitCard);
-        if (resultsTimer) window.clearTimeout(resultsTimer);
-        resultsTimer = window.setTimeout(showResults, 1000);
-        return;
-      }
-
-      finalResults.classList.remove('hidden');
-      finalResults.innerHTML = '';
-      memberPanels.forEach(function (panel) {
-        var memberName = panel.querySelector('h2') ? panel.querySelector('h2').textContent : 'Mahasiswa';
-        var result = calculatePanel(panel);
-        var accepted = result.count === result.max && result.total >= minimumScore;
-        var row = document.createElement('div');
-        row.className = 'rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm';
-        var label = document.createElement('p');
-        label.className = 'font-semibold text-slate-800';
-        label.textContent = memberName + ': ' + result.total + ' / ' + maxScore;
-        var outcome = document.createElement('p');
-        outcome.className = 'mt-1 text-xs font-semibold ' + (accepted ? 'text-emerald-700' : 'text-red-700');
-        if (accepted) {
-          outcome.textContent = 'Diterima · lanjut ke Revisi Proposal';
-        } else {
-          var priorGuidance = Number(panel.getAttribute('data-prior-guidance') || 0);
-          outcome.textContent = 'Tidak Diterima · lanjutkan bimbingan sampai ' + (priorGuidance + 1) + ' kali total; riwayat ' + priorGuidance + ' kali sebelumnya tetap dihitung.';
-        }
-        row.appendChild(label);
-        row.appendChild(outcome);
-        if (isChair || isStudentPreview) {
-          var note = panel.querySelector('[data-chair-note]');
-          if (note && note.value.trim()) {
-            var revision = document.createElement('p');
-            revision.className = 'mt-2 border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-600';
-            revision.textContent = 'Catatan revisi: ' + note.value.trim();
-            row.appendChild(revision);
-          }
-        }
-        finalResults.appendChild(row);
-      });
-    }
-
-    function activePanel() {
-      return memberPanels.find(function (panel) { return !panel.classList.contains('hidden'); }) || memberPanels[0];
-    }
-
-    function calculatePanel(panel) {
-      var inputs = Array.from(panel.querySelectorAll('[data-score-input]'));
-      var values = inputs.map(function (input) {
-        if (input.value.trim() === '') return null;
-        var value = Number(input.value);
-        return Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
-      });
-      var total = values.reduce(function (sum, value) { return sum + (value === null ? 0 : value); }, 0);
-      var count = values.filter(function (value) { return value !== null; }).length;
-      return { total: total, count: count, max: inputs.length };
-    }
-
-    function updateSummary() {
-      var panel = activePanel();
-      if (!panel) return;
-      var result = calculatePanel(panel);
-      scoreOutput.textContent = String(result.total);
-      progressOutput.textContent = result.count + ' dari ' + result.max + ' komponen sudah dinilai.';
-      if (passPreview) {
-        passPreview.textContent = result.count === result.max
-          ? (result.total >= minimumScore ? 'Memenuhi nilai minimum kelulusan.' : 'Belum memenuhi nilai minimum kelulusan.')
-          : 'Nilai sementara akan ditampilkan setelah semua komponen dinilai.';
-      }
-      var heading = panel.querySelector('h2');
-      if (heading) summaryMember.textContent = heading.textContent;
-    }
-
-    function enableChairInputs() {
-      if (!isChair || !sessionStarted || sessionClosed) return;
-      document.querySelectorAll('[data-score-input], [data-chair-note]').forEach(function (input) {
-        input.disabled = false;
-      });
-      if (submitButton) submitButton.disabled = false;
-    }
-
-    memberTabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        var selected = tab.getAttribute('data-member-tab');
-        memberPanels.forEach(function (panel) {
-          var active = panel.getAttribute('data-member-panel') === selected;
-          panel.classList.toggle('hidden', !active);
-        });
-        memberTabs.forEach(function (item) {
-          var active = item === tab;
-          item.setAttribute('aria-selected', active ? 'true' : 'false');
-          item.classList.toggle('border-primary', active);
-          item.classList.toggle('bg-primary/5', active);
-          item.classList.toggle('text-primary', active);
-          item.classList.toggle('border-slate-200', !active);
-          item.classList.toggle('bg-white', !active);
-          item.classList.toggle('text-slate-600', !active);
-        });
-        updateSummary();
-      });
-    });
-
-    document.querySelectorAll('[data-score-input]').forEach(function (input) {
-      input.addEventListener('input', function () { updateSummary(); saveDraft(); });
-      input.addEventListener('change', function () { updateSummary(); saveDraft(); });
-    });
-    document.querySelectorAll('[data-chair-note]').forEach(function (input) {
-      input.addEventListener('input', saveDraft);
-      input.addEventListener('change', saveDraft);
-    });
-
-    if (startButton) {
-      startButton.addEventListener('click', function () {
-        if (!isChair || !canStart || sessionStarted || sessionClosed) return;
-        sessionStarted = true;
-        statusBadge.textContent = 'Sesi Sedang Berjalan';
-        statusBadge.classList.remove('border-amber-200', 'bg-amber-50', 'text-amber-800');
-        statusBadge.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-800');
-        startButton.remove();
-        var startHelp = document.getElementById('start-help');
-        if (startHelp) startHelp.remove();
-        notice.textContent = 'Sesi aktif. Isi nilai dan catatan revisi untuk setiap mahasiswa secara terpisah.';
-        enableChairInputs();
-        saveDraft();
-      });
-    }
-
-    if (submitButton) {
-      submitButton.addEventListener('click', function () {
-        if (!isChair || !sessionStarted || sessionClosed) return;
-        var invalidMember = memberPanels.find(function (panel) {
-          var result = calculatePanel(panel);
-          var inputsValid = Array.from(panel.querySelectorAll('[data-score-input]')).every(function (input) {
-            var value = Number(input.value);
-            return input.value.trim() !== '' && Number.isFinite(value) && value >= 0 && value <= 100;
-          });
-          return result.count !== result.max || !inputsValid;
-        });
-        if (invalidMember) {
-          notice.textContent = 'Lengkapi seluruh komponen penilaian untuk setiap mahasiswa sebelum menutup sesi.';
-          notice.classList.add('border-amber-200', 'bg-amber-50', 'text-amber-900');
-          invalidMember.querySelector('[data-score-input]:invalid, [data-score-input][value=""]')?.focus();
-          return;
-        }
-
-        sessionClosed = true;
-        statusBadge.textContent = 'Sesi Ditutup';
-        submitButton.remove();
-        notice.classList.remove('border-amber-200', 'bg-amber-50', 'text-amber-900');
-          notice.textContent = isStudentPreview
-            ? 'Hasil seminar sudah tersedia setelah sesi ditutup oleh Ketua Penguji (simulasi preview).'
-            : 'Sesi ditutup oleh Ketua Penguji. Hasil akhir setiap mahasiswa telah dikirim (simulasi preview).';
-        document.querySelectorAll('[data-score-input], [data-chair-note]').forEach(function (input) { input.disabled = true; });
-        var saved = readSavedState() || { scores: {}, revisions: {} };
-        saved.closedAt = Date.now();
-        saved.started = true;
-        try { window.localStorage.setItem(storageKey, JSON.stringify(saved)); } catch (error) { /* Preview masih dapat menampilkan hasil pada halaman aktif. */ }
-        if (previewRole === 'ketua') showResults();
-      });
-    }
-
-    restoreDraft();
-    enableChairInputs();
-    updateSummary();
-    if (sessionClosed) showResults();
-  })();
-</script>
+    <?php if ($isChair && !$isClosed): ?>
+        </form>
+    <?php else: ?>
+        </div>
+    <?php endif; ?>
+</div>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+<script>
+(function () {
+    const statusEndpointUrl = <?= json_encode($baseActionUrl . '/status', JSON_UNESCAPED_SLASHES) ?>;
+    const isChairRole = <?= $isChair ? 'true' : 'false' ?>;
+    const canEditScores = <?= $canEdit ? 'true' : 'false' ?>;
+    const minScore = <?= json_encode($minimumScore) ?>;
+    const maxScoreVal = <?= json_encode($maxScore) ?>;
+    const startLabelText = <?= json_encode(trim((string) ($session['date'] ?? '') . ' ' . (string) ($session['start'] ?? ''))) ?>;
+
+    function formatScoreNumber(val) {
+        const num = parseFloat(val);
+        if (isNaN(num)) return '0';
+        if (Math.abs(num - Math.round(num)) < 0.0001) {
+            return String(Math.round(num));
+        }
+        return num.toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    function applyButtonGroupState(group, selectedVal) {
+        if (!group) return;
+        const normalized = selectedVal ? String(selectedVal) : '';
+        group.querySelectorAll('[data-score-btn]').forEach(function (b) {
+            const active = normalized !== '' && b.getAttribute('data-score-btn') === normalized;
+            b.classList.toggle('border-primary', active);
+            b.classList.toggle('bg-primary', active);
+            b.classList.toggle('text-white', active);
+            b.classList.toggle('shadow-sm', active);
+            b.classList.toggle('border-slate-300', !active);
+            b.classList.toggle('bg-white', !active);
+            b.classList.toggle('text-slate-700', !active);
+            b.classList.toggle('hover:border-primary/50', !active);
+            b.classList.toggle('hover:bg-primary/5', !active);
+        });
+    }
+
+    function setSummaryStatusText(container, className, text) {
+        if (!container) return;
+        while (container.firstChild) {
+            container.removeChild(container.firstChild);
+        }
+        const p = document.createElement('p');
+        p.className = className;
+        p.textContent = text;
+        container.appendChild(p);
+    }
+
+    function recalculateMember(taId, markDirty) {
+        if (!taId) return;
+        const inputs = document.querySelectorAll('[data-score-input][data-member-ta="' + taId + '"]');
+        let total = 0;
+        let filled = 0;
+        const compCount = inputs.length;
+
+        inputs.forEach(function (input) {
+            const compId = input.getAttribute('data-component-id') || '';
+            const bobot = parseFloat(input.getAttribute('data-bobot') || '0');
+            const scale = parseFloat(input.value || '');
+            const nilaiEl = document.querySelector('[data-component-nilai="' + taId + ':' + compId + '"]');
+
+            if (!isNaN(scale) && scale >= 1 && scale <= 5) {
+                const weighted = Math.round(scale * (isNaN(bobot) ? 0 : bobot) * 100) / 100;
+                total += weighted;
+                filled++;
+                if (nilaiEl) {
+                    nilaiEl.textContent = 'Nilai: ' + formatScoreNumber(weighted);
+                }
+            } else if (nilaiEl) {
+                nilaiEl.textContent = 'Nilai: —';
+            }
+        });
+
+        total = Math.round(total * 100) / 100;
+
+        const totalEl = document.querySelector('[data-summary-total="' + taId + '"]');
+        if (totalEl) {
+            totalEl.textContent = formatScoreNumber(total);
+        }
+
+        const filledEl = document.querySelector('[data-summary-filled="' + taId + '"]');
+        if (filledEl) {
+            filledEl.textContent = filled + ' dari ' + compCount + ' komponen ' + (markDirty ? 'terisi.' : 'tersimpan.');
+        }
+
+        if (markDirty) {
+            const dirtyEl = document.querySelector('[data-summary-dirty="' + taId + '"]');
+            if (dirtyEl) {
+                dirtyEl.classList.remove('hidden');
+            }
+        }
+
+        const statusContainer = document.querySelector('[data-summary-status="' + taId + '"]');
+        if (statusContainer) {
+            if (compCount > 0 && filled === compCount) {
+                const meetsMin = total >= Number(minScore);
+                setSummaryStatusText(
+                    statusContainer,
+                    'mt-2 text-xs font-semibold ' + (meetsMin ? 'text-emerald-700' : 'text-red-700'),
+                    meetsMin
+                        ? 'Pratinjau: Total Nilai ≥ ' + formatScoreNumber(minScore) + ' (Diterima)'
+                        : 'Pratinjau: Nilai Total < ' + formatScoreNumber(minScore) + ' (Ditolak)'
+                );
+            } else {
+                setSummaryStatusText(
+                    statusContainer,
+                    'mt-2 text-xs text-slate-500',
+                    'Status kelulusan ditentukan otomatis saat sesi ditutup.'
+                );
+            }
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-score-btn]');
+        if (!btn || btn.disabled) return;
+        const group = btn.closest('[role="group"]');
+        const wrap = group ? group.parentElement : null;
+        const input = wrap ? wrap.querySelector('[data-score-input]') : null;
+        if (!input) return;
+
+        const val = btn.getAttribute('data-score-btn') || '';
+        input.value = val;
+        applyButtonGroupState(group, val);
+        recalculateMember(input.getAttribute('data-member-ta') || '', true);
+    });
+
+    if (canEditScores) {
+        const seenTaIds = new Set();
+        document.querySelectorAll('[data-score-input][data-member-ta]').forEach(function (input) {
+            const taId = input.getAttribute('data-member-ta') || '';
+            if (taId && !seenTaIds.has(taId)) {
+                seenTaIds.add(taId);
+                recalculateMember(taId, false);
+            }
+        });
+    }
+
+    const btnRefresh = document.getElementById('btnRefreshSemproStatus');
+    const iconRefresh = document.getElementById('iconRefreshSempro');
+    const labelRefresh = document.getElementById('labelRefreshSempro');
+    const refreshMeta = document.getElementById('semproRefreshMeta');
+    const delayNote = document.getElementById('semproDelayNote');
+    const sessionStatusBadge = document.getElementById('sessionStatusBadge');
+    const sessionStatusNote = document.getElementById('sessionStatusNote');
+
+    if (btnRefresh) {
+        btnRefresh.addEventListener('click', async function () {
+            btnRefresh.disabled = true;
+            if (iconRefresh) iconRefresh.classList.add('animate-spin');
+            if (labelRefresh) labelRefresh.textContent = 'Menyegarkan...';
+
+            try {
+                const response = await fetch(statusEndpointUrl, {
+                    headers: { Accept: 'application/json' },
+                    cache: 'no-store'
+                });
+                const data = await response.json();
+                if (!response.ok || !data || !data.ok) {
+                    throw new Error((data && data.message) ? data.message : 'Gagal menyegarkan data penilaian.');
+                }
+
+                const isClosedState = Boolean(data.is_closed);
+                const isStartedState = Boolean(data.is_started);
+                const delayPendingState = Boolean(data.delay_pending);
+                const delayRemaining = Number(data.delay_remaining_seconds || 0);
+                const viewDelay = Number(data.view_delay_seconds || 0);
+                const activeMinScore = data.minimum_score !== undefined ? Number(data.minimum_score) : Number(minScore);
+                const activeMaxScore = data.max_score !== undefined ? Number(data.max_score) : Number(maxScoreVal);
+
+                if (sessionStatusBadge) {
+                    sessionStatusBadge.className = 'inline-flex items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-semibold ' + (
+                        isClosedState
+                            ? 'border-slate-300 bg-slate-100 text-slate-700'
+                            : (isStartedState ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800')
+                    );
+                    sessionStatusBadge.textContent = isClosedState
+                        ? 'Sesi Ditutup'
+                        : (isStartedState ? 'Sesi Sedang Berjalan' : 'Sesi Belum Dimulai');
+                }
+
+                if (sessionStatusNote) {
+                    if (isClosedState) {
+                        sessionStatusNote.textContent = 'Sesi telah ditutup oleh Ketua Penguji. Hasil akhir sudah dikirimkan kepada mahasiswa.';
+                    } else if (isStartedState) {
+                        sessionStatusNote.textContent = 'Sesi sedang berjalan. Simpan draft agar perkembangan nilai tersimpan, lalu tutup sesi untuk mengirimkan hasil akhir ke mahasiswa.';
+                    } else {
+                        sessionStatusNote.textContent = 'Sesi penilaian hanya dapat dimulai oleh Ketua Penguji setelah menyentuh waktu mulai jadwal (' + startLabelText + ' WIB).';
+                    }
+                }
+
+                if (delayNote) {
+                    if (viewDelay > 0 && delayPendingState) {
+                        delayNote.textContent = 'Pembaruan nilai dari Ketua Penguji sedang menunggu jeda sinkronisasi sistem (±' + delayRemaining + ' detik).';
+                    } else if (viewDelay > 0) {
+                        delayNote.textContent = 'Penilaian yang disimpan Ketua Penguji akan tampil di sini dengan jeda sinkronisasi sistem ' + viewDelay + ' detik.';
+                    } else {
+                        delayNote.textContent = 'Klik Segarkan Data untuk melihat pembaruan nilai dan catatan revisi terbaru yang disimpan Ketua Penguji tanpa memuat ulang halaman.';
+                    }
+                }
+
+                const membersList = Array.isArray(data.members) ? data.members : [];
+                membersList.forEach(function (member) {
+                    const taId = String(member.tugas_akhir_id || '');
+                    if (!taId) return;
+
+                    const scoresMap = (member.scores && typeof member.scores === 'object') ? member.scores : {};
+                    const hiddenMap = (member.hidden_score_components && typeof member.hidden_score_components === 'object') ? member.hidden_score_components : {};
+
+                    document.querySelectorAll('[data-score-input][data-member-ta="' + taId + '"]').forEach(function (input) {
+                        const compId = input.getAttribute('data-component-id') || '';
+                        const bobot = parseFloat(input.getAttribute('data-bobot') || '0');
+                        const isHidden = Boolean(hiddenMap[compId]);
+                        if (isHidden) {
+                            return;
+                        }
+                        const rawVal = scoresMap[compId] !== undefined ? String(scoresMap[compId]) : '';
+                        const parsedScale = rawVal !== '' ? Math.round(parseFloat(rawVal)) : 0;
+                        const validScale = parsedScale >= 1 && parsedScale <= 5 ? String(parsedScale) : '';
+
+                        input.value = validScale;
+                        const wrap = input.parentElement;
+                        const group = wrap ? wrap.querySelector('[role="group"]') : null;
+                        applyButtonGroupState(group, validScale);
+
+                        const nilaiEl = document.querySelector('[data-component-nilai="' + taId + ':' + compId + '"]');
+                        if (nilaiEl) {
+                            if (validScale !== '') {
+                                const weighted = Math.round(parsedScale * (isNaN(bobot) ? 0 : bobot) * 100) / 100;
+                                nilaiEl.textContent = 'Nilai: ' + formatScoreNumber(weighted);
+                            } else {
+                                nilaiEl.textContent = 'Nilai: —';
+                            }
+                        }
+                    });
+
+                    const revTextarea = document.querySelector('[data-member-revision="' + taId + '"]');
+                    if (revTextarea) {
+                        const revHidden = Boolean(member.revision_hidden_by_delay);
+                        if (!revHidden) {
+                            revTextarea.value = String(member.revision || '');
+                            revTextarea.placeholder = 'Tuliskan catatan revisi untuk mahasiswa ini...';
+                        }
+                    }
+
+                    const hasHiddenComponents = Object.keys(hiddenMap).length > 0;
+                    if (!hasHiddenComponents) {
+                        const totalEl = document.querySelector('[data-summary-total="' + taId + '"]');
+                        if (totalEl) {
+                            totalEl.textContent = formatScoreNumber(member.total_score || 0);
+                        }
+
+                        const filledEl = document.querySelector('[data-summary-filled="' + taId + '"]');
+                        if (filledEl) {
+                            filledEl.textContent = Number(member.filled_count || 0) + ' dari ' + Number(member.component_count || 0) + ' komponen tersimpan.';
+                        }
+                    }
+
+                    const statusContainer = document.querySelector('[data-summary-status="' + taId + '"]');
+                    if (statusContainer) {
+                        const statusHasil = member.status_hasil ? String(member.status_hasil) : '';
+                        if (isClosedState && statusHasil !== '') {
+                            if (statusHasil === 'Diterima') {
+                                setSummaryStatusText(
+                                    statusContainer,
+                                    'mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800',
+                                    'Diterima · Lanjut ke Revisi Proposal'
+                                );
+                            } else {
+                                const priorGuidance = Number(member.bimbingan_sebelum || 0);
+                                const targetGuidance = Number(member.min_bimbingan_baru || (priorGuidance + 1));
+                                setSummaryStatusText(
+                                    statusContainer,
+                                    'mt-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-800',
+                                    'Tidak Diterima · Kembali ke Bimbingan Proposal (target ' + targetGuidance + ' kali total; riwayat ' + priorGuidance + ' kali tetap dihitung, cukup +1 bimbingan)'
+                                );
+                            }
+                        } else if (Boolean(member.all_filled) && !delayPendingState) {
+                            const meetsMin = Boolean(member.meets_minimum);
+                            setSummaryStatusText(
+                                statusContainer,
+                                'mt-2 text-xs font-semibold ' + (meetsMin ? 'text-emerald-700' : 'text-red-700'),
+                                meetsMin
+                                    ? 'Pratinjau: Total Nilai ≥ ' + formatScoreNumber(activeMinScore) + ' (Diterima)'
+                                    : 'Pratinjau: Nilai Total < ' + formatScoreNumber(activeMinScore) + ' (Ditolak)'
+                            );
+                        } else if (delayPendingState && !isChairRole) {
+                            setSummaryStatusText(
+                                statusContainer,
+                                'mt-2 text-xs font-medium text-blue-700',
+                                'Menunggu jeda sinkronisasi nilai (±' + delayRemaining + ' detik).'
+                            );
+                        } else {
+                            setSummaryStatusText(
+                                statusContainer,
+                                'mt-2 text-xs text-slate-500',
+                                'Status kelulusan ditentukan otomatis saat sesi ditutup.'
+                            );
+                        }
+                    }
+
+                    const headerStatusEl = document.querySelector('[data-member-header-status="' + taId + '"]');
+                    if (headerStatusEl) {
+                        const statusHasil = member.status_hasil ? String(member.status_hasil) : '';
+                        if (statusHasil !== '') {
+                            const accepted = statusHasil === 'Diterima';
+                            headerStatusEl.className = 'inline-flex rounded-lg border px-2.5 py-1 text-xs font-semibold ' + (
+                                accepted ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'
+                            );
+                            headerStatusEl.textContent = statusHasil + ' (' + formatScoreNumber(member.total_score || 0) + ' / ' + formatScoreNumber(activeMaxScore) + ')';
+                        } else {
+                            headerStatusEl.className = 'hidden';
+                            headerStatusEl.textContent = '';
+                        }
+                    }
+
+                    const navStatusEl = document.querySelector('[data-member-nav-status="' + taId + '"]');
+                    if (navStatusEl) {
+                        while (navStatusEl.firstChild) {
+                            navStatusEl.removeChild(navStatusEl.firstChild);
+                        }
+                        const statusHasil = member.status_hasil ? String(member.status_hasil) : '';
+                        if (statusHasil !== '') {
+                            navStatusEl.appendChild(document.createTextNode(' · '));
+                            const strongEl = document.createElement('strong');
+                            strongEl.textContent = statusHasil;
+                            navStatusEl.appendChild(strongEl);
+                        }
+                    }
+                });
+
+                if (refreshMeta) {
+                    refreshMeta.classList.remove('text-red-700');
+                    refreshMeta.classList.add('text-blue-700');
+                    refreshMeta.textContent = 'Terakhir diperbarui: ' + (data.refreshed_at || '');
+                }
+            } catch (err) {
+                if (refreshMeta) {
+                    refreshMeta.classList.remove('text-blue-700');
+                    refreshMeta.classList.add('text-red-700');
+                    refreshMeta.textContent = err && err.message ? err.message : 'Gagal menyegarkan data.';
+                }
+            } finally {
+                btnRefresh.disabled = false;
+                if (iconRefresh) iconRefresh.classList.remove('animate-spin');
+                if (labelRefresh) labelRefresh.textContent = 'Segarkan Data';
+            }
+        });
+    }
+})();
+</script>

@@ -115,7 +115,7 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
                         <option value="">Tidak memilih topik dosen</option>
                         <?php $topicFound = false; foreach ($topikOptions as $topic): ?>
                             <?php $topicId = (string) ($topic['id'] ?? ''); if ($topicId === $selectedTopik) $topicFound = true; ?>
-                            <option value="<?= htmlspecialchars($topicId) ?>" <?= $topicId === $selectedTopik ? 'selected' : '' ?>><?= htmlspecialchars(($topic['judul'] ?? 'Topik') . ' — ' . ($topic['dosen_nama'] ?? 'Dosen') . ' (' . ($topic['tahun'] ?? '-') . '/' . ($topic['semester'] ?? '-') . ')') ?></option>
+                            <option value="<?= htmlspecialchars($topicId) ?>" <?= $topicId === $selectedTopik ? 'selected' : '' ?>><?= htmlspecialchars(($topic['judul'] ?? 'Topik') . ' - ' . ($topic['dosen_nama'] ?? 'Dosen') . ' (' . ($topic['tahun'] ?? '-') . '/' . ($topic['semester'] ?? '-') . ')') ?></option>
                         <?php endforeach; ?>
                         <?php if ($selectedTopik !== '' && !$topicFound): ?><option value="<?= htmlspecialchars($selectedTopik) ?>" selected><?= htmlspecialchars($current['topik_dosen_judul'] ?? 'Topik tersimpan') ?></option><?php endif; ?>
                     </select>
@@ -148,8 +148,16 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
                     <select id="dosen_pembimbing_id" name="dosen_pembimbing_id" class="<?= $selectClass ?>">
                         <option value="">Belum ditentukan</option>
                         <?php $advisorFound = false; foreach ($dosenOptions as $advisor): ?>
-                            <?php $advisorId = (string) ($advisor['id'] ?? ''); if ($advisorId === $selectedDosen) $advisorFound = true; ?>
-                            <option value="<?= htmlspecialchars($advisorId) ?>" <?= $advisorId === $selectedDosen ? 'selected' : '' ?>><?= htmlspecialchars(($advisor['nama_lengkap'] ?? 'Dosen') . (!empty($advisor['nip']) ? ' (' . $advisor['nip'] . ')' : '')) ?></option>
+                            <?php
+                            $advisorId = (string) ($advisor['id'] ?? '');
+                            if ($advisorId === $selectedDosen) $advisorFound = true;
+                            $terpakai = (int) ($advisor['bimbingan_terpakai'] ?? 0);
+                            $kuota = (int) ($advisor['kuota_bimbingan'] ?? 0);
+                            $quotaText = $kuota > 0 ? "Kuota: {$terpakai}/{$kuota}" : "Bimbingan: {$terpakai}";
+                            $isFull = $kuota > 0 && $terpakai >= $kuota;
+                            $sublabel = !empty($advisor['nidn']) ? 'NIDN: ' . $advisor['nidn'] : (!empty($advisor['nip']) ? 'NIP: ' . $advisor['nip'] : '');
+                            ?>
+                            <option value="<?= htmlspecialchars($advisorId) ?>" data-quota="<?= htmlspecialchars($quotaText) ?>" <?= $sublabel !== '' ? 'data-sublabel="' . htmlspecialchars($sublabel) . '"' : '' ?> <?= $isFull ? 'data-quota-full="1"' : '' ?> <?= $advisorId === $selectedDosen ? 'selected' : '' ?>><?= htmlspecialchars($advisor['nama_lengkap'] ?? 'Dosen') ?></option>
                         <?php endforeach; ?>
                         <?php if ($selectedDosen !== '' && !$advisorFound): ?><option value="<?= htmlspecialchars($selectedDosen) ?>" selected><?= htmlspecialchars($current['pembimbing_nama'] ?? 'Dosen tersimpan') ?></option><?php endif; ?>
                     </select>
@@ -160,7 +168,7 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
                     $selectedStatus = $val('status', $current['status'] ?? 'pengajuan_judul');
                     $statusOptions = [
                         'pengajuan_judul' => 'Pengajuan Judul', 'bimbingan_proposal' => 'Bimbingan Proposal',
-                        'seminar_proposal' => 'Seminar Proposal', 'revisi_proposal' => 'Revisi Proposal',
+                        'pengajuan_seminar' => 'Pengajuan Sempro', 'seminar_proposal' => 'Seminar Proposal', 'revisi_proposal' => 'Revisi Proposal',
                         'bimbingan_skripsi' => 'Bimbingan Skripsi', 'sidang_skripsi' => 'Sidang Skripsi',
                         'revisi_skripsi' => 'Revisi Skripsi', 'lulus' => 'Lulus', 'tidak_lulus' => 'Tidak Lulus',
                     ];
@@ -176,8 +184,8 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
             <div class="px-6 py-4 border-b border-slate-100"><h2 class="text-sm font-bold text-slate-800">Rincian Penelitian</h2></div>
             <div class="p-6 grid grid-cols-1 gap-6">
                 <div class="flex flex-col gap-1.5">
-                    <label for="sub_judul" class="<?= $labelClass ?>">Subjudul <span class="text-red-500">*</span></label>
-                    <input id="sub_judul" name="sub_judul" type="text" maxlength="255" required value="<?= htmlspecialchars($val('sub_judul', $current['sub_judul'] ?? '')) ?>" placeholder="Masukkan subjudul penelitian" class="<?= $inputClass ?>">
+                    <label for="sub_judul" class="<?= $labelClass ?>">Subjudul <span class="text-xs font-normal text-slate-400">(Opsional)</span></label>
+                    <input id="sub_judul" name="sub_judul" type="text" maxlength="255" value="<?= htmlspecialchars($val('sub_judul', $current['sub_judul'] ?? '')) ?>" placeholder="Masukkan subjudul penelitian (opsional)" class="<?= $inputClass ?>">
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="abstrak" class="<?= $labelClass ?>">Abstrak <span class="text-red-500">*</span></label>

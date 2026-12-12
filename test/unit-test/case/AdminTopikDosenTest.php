@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/admin/TopikDosen.php';
-require_once dirname(__DIR__, 3) . '/models/TopikDosenModel.php';
+require_once dirname(__DIR__, 3) . '/models/AdminTopikDosenModel.php';
 
 function getAdminTopikDosenTestCases(): array
 {
@@ -79,11 +79,11 @@ function getAdminTopikDosenTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Mengambil detail topik berdasarkan UUID tidak valid menghasilkan null / 404',
-            'target'   => 'TopikDosenModel::getById(), AdminTopikDosen::detail()',
+            'target'   => 'AdminTopikDosenModel::getById(), AdminTopikDosen::detail()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
-                $model = new TopikDosenModel();
+                $model = new AdminTopikDosenModel();
                 BackendTestCase::assertEquals(null, $model->getById('uuid-tidak-valid'));
 
                 $res = TestRuntime::run(function () {
@@ -99,10 +99,10 @@ function getAdminTopikDosenTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Mengambil daftar master dosen dan tahun akademik untuk dropdown tidak boleh kosong',
-            'target'   => 'TopikDosenModel::getAllDosen(), TopikDosenModel::getAllTahunAkademik()',
+            'target'   => 'AdminTopikDosenModel::getAllDosen(), AdminTopikDosenModel::getAllTahunAkademik()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new TopikDosenModel();
+                $model = new AdminTopikDosenModel();
                 $dosen = $model->getAllDosen();
                 $ta    = $model->getAllTahunAkademik();
 
@@ -122,7 +122,7 @@ function getAdminTopikDosenTestCases(): array
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
-                $model = new TopikDosenModel();
+                $model = new AdminTopikDosenModel();
 
                 // 1. Store valid
                 $_POST = [
@@ -186,7 +186,7 @@ function getAdminTopikDosenTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P1',
             'title'    => 'Admin Topik Dosen menolak penghapusan topik yang masih direferensikan oleh kuota_topik / tugas_akhir',
-            'target'   => 'AdminTopikDosen::delete(), TopikDosenModel::isReferencedInTugasAkhir()',
+            'target'   => 'AdminTopikDosen::delete(), AdminTopikDosenModel::isReferencedInTugasAkhir()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');

@@ -1,7 +1,7 @@
 <?php
 $currentTipe = str_contains((string) ($basePath ?? ''), 'skripsi') ? 'skripsi' : 'sempro';
 $page = 'bimbingan';
-$jenisLabel = $currentTipe === 'skripsi' ? 'Skripsi' : 'Sempro';
+$jenisLabel = $currentTipe === 'skripsi' ? 'Skripsi' : 'Proposal';
 $title = 'Manajemen Bimbingan ' . $jenisLabel . ' - SPIRIT Academic';
 $bimbinganRoute = rtrim((string) ($basePath ?? ($currentTipe === 'skripsi' ? '/admin/skripsi/bimbingan' : '/admin/sempro/bimbingan')), '/');
 require_once __DIR__ . '/../../layout/header.php';
@@ -12,10 +12,8 @@ $rows = is_array($requests ?? null) ? $requests : [];
 
 $statusBadge = static function (string $status): string {
     return match (strtolower($status)) {
-        'diterima'   => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        'ditolak'    => 'bg-red-50 text-red-700 border-red-200',
-        'dibatalkan' => 'bg-slate-100 text-slate-500 border-slate-200',
-        default      => 'bg-amber-50 text-amber-700 border-amber-200',
+        'diterima' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        default    => 'bg-amber-50 text-amber-700 border-amber-200',
     };
 };
 $statusLabel = static fn (string $status): string => ucfirst(strtolower($status ?: 'pending'));
@@ -37,12 +35,7 @@ $dosenName = static function (array $row): string {
   <!-- 1. Page Header -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-        </svg>
-      </div>
-      <div>
+<div>
         <h1 class="text-xl font-bold text-slate-800 tracking-tight">Bimbingan <?= $escape($jenisLabel) ?></h1>
         <p class="text-sm text-slate-500 mt-0.5">Kelola data bimbingan mahasiswa untuk tahap <?= $escape(strtolower($jenisLabel)) ?>.</p>
       </div>
@@ -67,19 +60,37 @@ $dosenName = static function (array $row): string {
     </div>
   <?php endif; ?>
 
-  <!-- 3. Search & Summary -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div class="relative w-full sm:w-80">
-      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-      </span>
-      <input id="bimbingan-search" type="search" placeholder="Cari mahasiswa atau dosen..."
-             class="block w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
+  <!-- 3. Filter Card -->
+  <form method="get" action="<?= BASE_URL . $bimbinganRoute ?>" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="lg:col-span-2">
+        <label for="filter-nama" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mahasiswa / Dosen</label>
+        <div class="relative">
+          <input id="filter-nama" type="search" name="nama" value="<?= $escape($filters['nama'] ?? '') ?>" placeholder="Cari nama mahasiswa, NIM, atau dosen..."
+                 class="block w-full pl-3.5 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
+        </div>
+      </div>
+      <div>
+        <label for="filter-tanggal" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tanggal</label>
+        <input id="filter-tanggal" type="date" name="tanggal" value="<?= $escape($filters['tanggal'] ?? '') ?>"
+               class="block w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-700 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
+      </div>
+      <div>
+        <label for="filter-tahapan" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tahapan</label>
+        <input id="filter-tahapan" type="number" min="1" name="tahapan" value="<?= $escape($filters['tahapan'] ?? '') ?>" placeholder="Semua"
+               class="block w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
+      </div>
     </div>
-    <span class="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs font-semibold text-slate-500 bg-white px-3 py-2 rounded-lg border border-slate-200 shadow-sm">
-      Total Data: <b class="text-slate-800"><?= count($rows) ?></b> bimbingan
-    </span>
-  </div>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4 pt-4 border-t border-slate-100">
+      <span class="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs font-semibold text-slate-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+        Total Data: <b class="text-slate-800"><?= count($rows) ?></b> bimbingan
+      </span>
+      <div class="flex items-center justify-end gap-2">
+        <a href="<?= BASE_URL . $bimbinganRoute ?>" class="inline-flex items-center justify-center px-4 py-2.5 bg-white border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 transition">Reset</a>
+        <button type="submit" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span>Cari</span></button>
+      </div>
+    </div>
+  </form>
 
   <!-- 4. Table Card -->
   <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
@@ -115,7 +126,9 @@ $dosenName = static function (array $row): string {
                   (string) ($row['mahasiswa_nama'] ?? ''),
                   (string) ($row['nim'] ?? ''),
                   (string) ($row['dosen_nama'] ?? ''),
-                  (string) ($row['topik_bimbingan'] ?? ''),
+                  (string) ($row['lokasi'] ?? ''),
+                  (string) ($row['tujuan'] ?? ''),
+                  (string) ($row['hasil'] ?? ''),
                   (string) ($row['judul_penelitian'] ?? ''),
               ]);
             ?>
@@ -123,7 +136,7 @@ $dosenName = static function (array $row): string {
               <td class="py-4 px-4 text-center text-slate-500 font-medium" data-row-number><?= $index + 1 ?></td>
               <td class="py-4 px-6">
                 <div class="font-semibold text-slate-800"><?= $escape($row['mahasiswa_nama'] ?? '-') ?></div>
-                <div class="text-xs text-slate-400 mt-0.5">NIM <?= $escape($row['nim'] ?? '-') ?><?= !empty($row['kelas']) ? ' · ' . $escape($row['kelas']) : '' ?></div>
+                <div class="text-xs text-slate-400 mt-0.5">NIM <?= $escape($row['nim'] ?? '-') ?></div>
               </td>
               <td class="py-4 px-6">
                 <div class="text-slate-700 font-medium"><?= $escape($dosenName($row)) ?></div>
@@ -133,7 +146,7 @@ $dosenName = static function (array $row): string {
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
                   Tahap <?= $escape($row['tahapan'] ?? '-') ?>
                 </span>
-                <div class="text-[11px] text-slate-400 mt-1"><?= $escape($formatDate($row['tanggal_bimbingan'] ?? null)) ?></div>
+                <div class="text-xs text-slate-400 mt-1"><?= $escape($formatDate($row['tanggal_bimbingan'] ?? null)) ?></div>
               </td>
               <td class="py-4 px-6 whitespace-nowrap">
                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border <?= $statusBadge($status) ?>">
@@ -143,16 +156,16 @@ $dosenName = static function (array $row): string {
               <td class="py-4 px-6 text-right whitespace-nowrap">
                 <div class="inline-flex items-center justify-end gap-1">
                   <?php if ($id !== ''): ?>
-                    <a href="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($id) ?>" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" title="Lihat Detail">
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    <a href="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($id) ?>" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30" title="Lihat Detail" aria-label="Lihat detail bimbingan">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                     </a>
-                    <a href="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($id) ?>/edit" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" title="Edit Bimbingan">
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                    <a href="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($id) ?>/edit" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30" title="Edit Bimbingan" aria-label="Edit bimbingan">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                     </a>
                     <form action="<?= BASE_URL . $bimbinganRoute . '/' . rawurlencode($id) ?>/delete" method="POST" class="inline" onsubmit="return confirm('Hapus bimbingan ini?')">
                       <?= Auth::csrfField() ?>
-                      <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Bimbingan">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                      <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-300" title="Hapus Bimbingan" aria-label="Hapus bimbingan">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                       </button>
                     </form>
                   <?php else: ?>
@@ -179,35 +192,5 @@ $dosenName = static function (array $row): string {
   </div>
 
 </div>
-
-<script>
-(() => {
-  const search = document.getElementById('bimbingan-search');
-  const rows = Array.from(document.querySelectorAll('[data-bimbingan-row]'));
-  const empty = document.getElementById('empty-row');
-  const info = document.getElementById('pagination-info');
-  if (!search || !rows.length) return;
-
-  const render = () => {
-    const query = search.value.trim().toLowerCase();
-    let visible = 0;
-    rows.forEach((row) => {
-      const match = (row.dataset.search || '').toLowerCase().includes(query);
-      row.classList.toggle('hidden', !match);
-      if (match) {
-        visible++;
-        const number = row.querySelector('[data-row-number]');
-        if (number) number.textContent = String(visible);
-      }
-    });
-    empty.classList.toggle('hidden', visible > 0);
-    info.textContent = visible
-      ? `Menampilkan ${visible} data bimbingan.`
-      : 'Menampilkan 0 data bimbingan.';
-  };
-
-  search.addEventListener('input', render);
-})();
-</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

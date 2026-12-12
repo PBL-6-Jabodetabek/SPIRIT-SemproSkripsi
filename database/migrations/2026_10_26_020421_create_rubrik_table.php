@@ -15,10 +15,15 @@ return new class {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,
-                
+
                 PRIMARY KEY (id),
-                FOREIGN KEY (tahun_akademik_id) REFERENCES tahun_akademik (id)
+                CONSTRAINT fk_rubrik_tahun_akademik FOREIGN KEY (tahun_akademik_id) REFERENCES tahun_akademik (id)
+                    ON UPDATE CASCADE ON DELETE RESTRICT
             );
+
+            CREATE INDEX idx_rubrik_tahun_tipe
+                ON rubrik (tahun_akademik_id, tipe)
+                WHERE deleted_at IS NULL;
         ");
     }
 

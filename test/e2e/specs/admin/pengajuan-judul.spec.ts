@@ -1,4 +1,4 @@
-import { test, expect, expectNoServerLeak } from '../../fixtures/test';
+import { test, expect, expectNoServerLeak, expectNoReflectedXss, expectGetRejected } from '../../fixtures/test';
 import { AdminCrudListPage } from '../../fixtures/pages';
 
 test.describe('E2E-ADM-JUD — Modul Pengajuan Judul Admin (sesi admin)', () => {
@@ -17,20 +17,19 @@ test.describe('E2E-ADM-JUD — Modul Pengajuan Judul Admin (sesi admin)', () => 
   });
 
   test('E2E-ADM-JUD-002: parameter pencarian (?q=...) aman dari Reflected XSS', async ({ page }) => {
-    const judPage = new AdminCrudListPage(page, '/admin/pengajuan-judul', /pengajuan judul/i, 'input[name="q"]');
-    const xssPayload = '<script>window.__xssExecuted = true;</script>';
-    const response = await judPage.goto(`?q=${encodeURIComponent(xssPayload)}`);
-    expect(response?.status()).toBe(200);
-
-    const xssTriggered = await page.evaluate(() => (window as unknown as Record<string, unknown>).__xssExecuted);
-    expect(xssTriggered).toBeUndefined();
-    await expectNoServerLeak(page);
+    await expectNoReflectedXss(page, '/admin/pengajuan-judul');
   });
 
-  test('E2E-ADM-JUD-003: akses GET ke /admin/pengajuan-judul/store ditolak dengan 404/405', async ({ page }) => {
+  test('E2E-ADM-JUD-003: akses GET ke /store ditolak 404/405 serta /create & UUID invalid 404 tertangani', async ({
+    page,
+  }) => {
+    await expectGetRejected(page, '/admin/pengajuan-judul/store');
+
     const judPage = new AdminCrudListPage(page, '/admin/pengajuan-judul', /pengajuan judul/i);
-    const response = await judPage.gotoStoreDirectly();
-    expect([404, 405]).toContain(response?.status());
+    expect((await judPage.gotoCreate())?.status()).toBe(200);
+    await expectNoServerLeak(page);
+
+    expect((await judPage.gotoDetail('00000000-0000-0000-0000-000000000000'))?.status()).toBe(404);
     await expectNoServerLeak(page);
   });
 });

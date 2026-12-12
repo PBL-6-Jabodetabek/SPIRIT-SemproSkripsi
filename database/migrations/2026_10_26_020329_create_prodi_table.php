@@ -8,16 +8,24 @@ return new class {
 
             CREATE TABLE prodi (
                 id UUID NOT NULL,
-                kode_prodi VARCHAR(10) NOT NULL UNIQUE,
+                kode_prodi VARCHAR(10) NOT NULL,
                 nama_prodi VARCHAR(100) NOT NULL,
                 jenjang enum_jenjang NOT NULL DEFAULT 'D4',
-                
+
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
                 updated_at TIMESTAMP DEFAULT NULL,
                 deleted_at TIMESTAMP DEFAULT NULL,
-                
+
                 PRIMARY KEY (id)
             );
+
+            CREATE UNIQUE INDEX uq_prodi_kode_active
+                ON prodi (kode_prodi)
+                WHERE deleted_at IS NULL;
+
+            CREATE INDEX idx_prodi_nama_active
+                ON prodi (nama_prodi)
+                WHERE deleted_at IS NULL;
         ");
     }
 

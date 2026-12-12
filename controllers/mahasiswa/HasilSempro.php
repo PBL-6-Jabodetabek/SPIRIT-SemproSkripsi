@@ -2,9 +2,11 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../models/DosenPenilaianSemproModel.php';
 
 class HasilSempro
 {
+    private DosenPenilaianSemproModel $model;
     private Loader $load;
 
     public function __construct()
@@ -23,67 +25,61 @@ class HasilSempro
             exit;
         }
 
+        $this->model = new DosenPenilaianSemproModel();
         $this->load = new Loader();
     }
 
-    /** Halaman hasil Sempro statis untuk pratinjau sebelum integrasi BE. */
+    /**
+     * Halaman hasil Seminar Proposal mahasiswa.
+     * Hasil baru tampil setelah Ketua Penguji menutup sesi seminar.
+     */
     public function index(): void
     {
-        $minimumScore = 400;
-        $sessionClosed = (($_GET['preview_status'] ?? 'ditutup') === 'ditutup');
-        $members = [
-            [
-                'id' => 'MHS-001', 'storage_index' => '0', 'student' => 'Muhammad Islami Kaffah', 'nim' => '2507411004',
-                'class' => 'TI - 3A', 'guidance_before' => 5,
-                'scores' => [
-                    ['name' => 'Presentasi', 'score' => 85], ['name' => 'Penguasaan Materi', 'score' => 85],
-                    ['name' => 'Metodologi', 'score' => 75], ['name' => 'Tanya Jawab', 'score' => 80],
-                    ['name' => 'Kontribusi & Kebaruan', 'score' => 85],
-                ],
-                'revision' => 'Perbaiki latar belakang masalah pada Bab I dan tambahkan data kuantitatif tentang dampak anomali jaringan dari sumber primer.',
-            ],
-            [
-                'id' => 'MHS-002', 'storage_index' => '1', 'student' => 'Nadia Putri', 'nim' => '2507411019',
-                'class' => 'TI - 3A', 'guidance_before' => 4,
-                'scores' => [
-                    ['name' => 'Presentasi', 'score' => 70], ['name' => 'Penguasaan Materi', 'score' => 75],
-                    ['name' => 'Metodologi', 'score' => 75], ['name' => 'Tanya Jawab', 'score' => 80],
-                    ['name' => 'Kontribusi & Kebaruan', 'score' => 75],
-                ],
-                'revision' => '',
-            ],
-        ];
+        $user = Auth::user();
+        $mahasiswaId = $this->model->mahasiswaIdForUser((string) ($user['id'] ?? ''));
+        $selectedMemberId = trim((string) ($_GET['mahasiswa'] ?? ''));
 
-        $members = array_map(static function (array $member) use ($minimumScore): array {
-            $member['total'] = array_sum(array_column($member['scores'], 'score'));
-            $member['minimum_score'] = $minimumScore;
-            $member['status'] = $member['total'] >= $minimumScore ? 'Diterima' : 'Tidak Diterima';
-            $member['reviewer'] = 'Bambang Warsuta, M.T.I.';
-            $member['reviewer_role'] = 'Ketua Penguji';
-            return $member;
-        }, $members);
+        $data = $mahasiswaId !== null
+            ? $this->model->getStudentSemproResult($mahasiswaId, $selectedMemberId !== '' ? $selectedMemberId : null)
+            : null;
 
-        $selectedId = trim((string) ($_GET['mahasiswa'] ?? 'MHS-001'));
-        $result = $members[0];
-        foreach ($members as $member) {
-            if ($member['id'] === $selectedId) {
-                $result = $member;
-                break;
-            }
+        if ($data === null) {
+            $data = [
+                'result' => [
+                    'id'              => $mahasiswaId ?? '',
+                    'storage_index'   => '0',
+                    'student'         => (string) ($user['nama_lengkap'] ?? 'Mahasiswa'),
+                    'nim'             => '-',
+                    'class'           => '-',
+                    'guidance_before' => 0,
+                    'scores'          => [],
+                    'total'           => 0,
+                    'minimum_score'   => 0,
+                    'max_score'       => 0,
+                    'status'          => 'Menunggu',
+                    'revision'        => '',
+                    'reviewer'        => '-',
+                    'reviewer_role'   => 'Ketua Penguji',
+                    'academic_year'   => '-',
+                    'topic'           => 'Belum ada jadwal Seminar Proposal',
+                    'date'            => '-',
+                    'time'            => '-',
+                    'location'        => '-',
+                ],
+                'members'          => [],
+                'selectedMemberId' => $mahasiswaId ?? '',
+                'sessionId'        => '',
+                'sessionClosed'    => false,
+            ];
         }
-        $result['academic_year'] = '2025/2026';
-        $result['topic'] = 'Implementasi Machine Learning untuk Deteksi Anomali Jaringan pada Infrastruktur Enterprise';
-        $result['date'] = '2 November 2026';
-        $result['time'] = '09.00 WIB';
-        $result['location'] = 'Ruang A-303';
 
-        $this->load->view('views/mahasiswa/sempro/hasil.php', [
-            'result' => $result,
-            'members' => $members,
-            'selectedMemberId' => $result['id'],
-            'sessionId' => 'JDL-SEM-2026-1102',
-            'sessionClosed' => $sessionClosed,
-            'currentUser' => Auth::user(),
+        $this->load->view('views/mahasiswa/hasil-sempro/index.php', [
+            'result'           => $data['result'],
+            'members'          => $data['members'],
+            'selectedMemberId' => $data['selectedMemberId'],
+            'sessionId'        => $data['sessionId'],
+            'sessionClosed'    => $data['sessionClosed'],
+            'currentUser'      => $user,
         ]);
     }
 }

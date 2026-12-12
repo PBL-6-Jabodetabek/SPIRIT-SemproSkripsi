@@ -2,13 +2,13 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
-require_once __DIR__ . '/../../models/TahunAkademikModel.php';
+require_once __DIR__ . '/../../models/AdminTahunAkademikModel.php';
 
 use Ramsey\Uuid\Uuid;
 
 class TahunAkademik
 {
-    private TahunAkademikModel $model;
+    private AdminTahunAkademikModel $model;
     private Loader $load;
 
     public function __construct()
@@ -28,7 +28,7 @@ class TahunAkademik
             exit;
         }
 
-        $this->model = new TahunAkademikModel();
+        $this->model = new AdminTahunAkademikModel();
         $this->load  = new Loader();
     }
 
@@ -100,10 +100,12 @@ class TahunAkademik
         $old     = $oldJson ? json_decode($oldJson, true) : [];
 
         $this->load->view('views/admin/tahun-akademik/form.php', [
-            'isEdit'      => false,
-            'errors'      => $errors,
-            'old'         => $old,
-            'currentUser' => Auth::user(),
+            'isEdit'               => false,
+            'errors'               => $errors,
+            'old'                  => $old,
+            'rubrikSemproOptions'  => $this->model->getRubrikOptions('sempro'),
+            'rubrikSkripsiOptions' => $this->model->getRubrikOptions('skripsi'),
+            'currentUser'          => Auth::user(),
         ]);
     }
 
@@ -122,8 +124,11 @@ class TahunAkademik
         $closeSemproRaw  = trim((string)($_POST['close_sempro'] ?? $_POST['tanggal_tutup_regis_sempro'] ?? ''));
         $openSkripsiRaw  = trim((string)($_POST['open_skripsi'] ?? $_POST['tanggal_buka_regis_skripsi'] ?? ''));
         $closeSkripsiRaw = trim((string)($_POST['close_skripsi'] ?? $_POST['tanggal_tutup_regis_skripsi'] ?? ''));
+        $kuotaBimbinganRaw = trim((string)($_POST['kuota_bimbingan_dosen'] ?? ''));
         $minSemproRaw    = trim((string)($_POST['min_sempro'] ?? $_POST['nilai_minimum_sempro'] ?? ''));
         $minSkripsiRaw   = trim((string)($_POST['min_skripsi'] ?? $_POST['nilai_minimum_skripsi'] ?? ''));
+        $rubrikSemproId  = trim((string)($_POST['rubrik_sempro_id'] ?? ''));
+        $rubrikSkripsiId = trim((string)($_POST['rubrik_skripsi_id'] ?? ''));
 
         $errors = [];
         $tahun  = null;
@@ -180,42 +185,66 @@ class TahunAkademik
             $errors[] = 'Tanggal tutup pendaftaran skripsi tidak boleh lebih awal dari tanggal buka.';
         }
 
-        // Validasi min_sempro (integer)
-        $minSempro = null;
-        if ($minSemproRaw !== '') {
-            if (!filter_var($minSemproRaw, FILTER_VALIDATE_INT) && $minSemproRaw !== '0') {
-                $errors[] = 'Nilai minimum sempro harus berupa bilangan bulat.';
-            } else {
-                $minSempro = (int)$minSemproRaw;
-                if ($minSempro < 0) {
-                    $errors[] = 'Nilai minimum sempro tidak boleh bernilai negatif.';
-                }
+        // Validasi kuota_bimbingan_dosen (wajib integer >= 1)
+        $kuotaBimbingan = null;
+        if ($kuotaBimbinganRaw === '' || filter_var($kuotaBimbinganRaw, FILTER_VALIDATE_INT) === false) {
+            $errors[] = 'Kuota bimbingan dosen wajib diisi berupa bilangan bulat.';
+        } else {
+            $kuotaBimbingan = (int)$kuotaBimbinganRaw;
+            if ($kuotaBimbingan < 1) {
+                $errors[] = 'Kuota bimbingan dosen minimal 1.';
             }
         }
 
-        // Validasi min_skripsi (float)
-        $minSkripsi = null;
-        if ($minSkripsiRaw !== '') {
-            if (!is_numeric($minSkripsiRaw)) {
-                $errors[] = 'Nilai minimum skripsi harus berupa angka numerik.';
-            } else {
-                $minSkripsi = (float)$minSkripsiRaw;
-                if ($minSkripsi < 0) {
-                    $errors[] = 'Nilai minimum skripsi tidak boleh bernilai negatif.';
-                }
+        // Validasi min_sempro (wajib integer >= 0)
+        $minSempro = null;
+        if ($minSemproRaw === '') {
+            $errors[] = 'Nilai minimum sempro wajib diisi.';
+        } elseif (!filter_var($minSemproRaw, FILTER_VALIDATE_INT) && $minSemproRaw !== '0') {
+            $errors[] = 'Nilai minimum sempro harus berupa bilangan bulat.';
+        } else {
+            $minSempro = (int)$minSemproRaw;
+            if ($minSempro < 0) {
+                $errors[] = 'Nilai minimum sempro tidak boleh bernilai negatif.';
             }
+        }
+
+        // Validasi min_skripsi (wajib float 0 - 100)
+        $minSkripsi = null;
+        if ($minSkripsiRaw === '') {
+            $errors[] = 'Nilai minimum skripsi wajib diisi.';
+        } elseif (!is_numeric($minSkripsiRaw) || !is_finite((float) $minSkripsiRaw)) {
+            $errors[] = 'Nilai minimum skripsi harus berupa angka numerik.';
+        } else {
+            $minSkripsi = (float)$minSkripsiRaw;
+            if ($minSkripsi < 0) {
+                $errors[] = 'Nilai minimum skripsi tidak boleh bernilai negatif.';
+            } elseif ($minSkripsi > 100) {
+                $errors[] = 'Nilai minimum skripsi maksimal bernilai 100.';
+            }
+        }
+
+        if ($rubrikSemproId !== '' && (!Uuid::isValid($rubrikSemproId) || !$this->model->rubrikExistsWithType($rubrikSemproId, 'sempro'))) {
+            $errors[] = 'Rubrik penilaian sempro yang dipilih tidak valid.';
+        }
+
+        if ($rubrikSkripsiId !== '' && (!Uuid::isValid($rubrikSkripsiId) || !$this->model->rubrikExistsWithType($rubrikSkripsiId, 'skripsi'))) {
+            $errors[] = 'Rubrik penilaian skripsi yang dipilih tidak valid.';
         }
 
         $data = [
-            'tahun'         => $tahun,
-            'semester'      => strtolower($semester),
-            'is_active'     => $isActive,
-            'open_sempro'   => $openSempro,
-            'close_sempro'  => $closeSempro,
-            'open_skripsi'  => $openSkripsi,
-            'close_skripsi' => $closeSkripsi,
-            'min_sempro'    => $minSempro,
-            'min_skripsi'   => $minSkripsi,
+            'tahun'                 => $tahun,
+            'semester'              => strtolower($semester),
+            'is_active'             => $isActive,
+            'open_sempro'           => $openSempro,
+            'close_sempro'          => $closeSempro,
+            'open_skripsi'          => $openSkripsi,
+            'close_skripsi'         => $closeSkripsi,
+            'kuota_bimbingan_dosen' => $kuotaBimbingan,
+            'min_sempro'            => $minSempro,
+            'min_skripsi'           => $minSkripsi,
+            'rubrik_sempro_id'      => $rubrikSemproId !== '' ? $rubrikSemproId : null,
+            'rubrik_skripsi_id'     => $rubrikSkripsiId !== '' ? $rubrikSkripsiId : null,
         ];
 
         return [$data, $errors];
@@ -270,12 +299,14 @@ class TahunAkademik
         $old     = $oldJson ? json_decode($oldJson, true) : [];
 
         $this->load->view('views/admin/tahun-akademik/form.php', [
-            'isEdit'        => true,
-            'id'            => $id,
-            'tahunAkademik' => $ta,
-            'errors'        => $errors,
-            'old'           => $old,
-            'currentUser'   => Auth::user(),
+            'isEdit'               => true,
+            'id'                   => $id,
+            'tahunAkademik'        => $ta,
+            'errors'               => $errors,
+            'old'                  => $old,
+            'rubrikSemproOptions'  => $this->model->getRubrikOptions('sempro'),
+            'rubrikSkripsiOptions' => $this->model->getRubrikOptions('skripsi'),
+            'currentUser'          => Auth::user(),
         ]);
     }
 

@@ -64,18 +64,13 @@ $statusClasses = [
         </div>
     <?php endif; ?>
 
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <form action="<?= BASE_URL ?>/admin/pengajuan-judul" method="GET" class="relative w-full sm:w-96">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <form action="<?= BASE_URL ?>/admin/pengajuan-judul" method="GET" class="flex w-full min-w-0 flex-1 items-center gap-2">
             <?php if ($perPageValue !== 10): ?><input type="hidden" name="per_page" value="<?= $perPageValue ?>"><?php endif; ?>
-            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            </div>
-            <input type="search" name="q" value="<?= htmlspecialchars($search) ?>" placeholder="Cari judul, mahasiswa, NIM, atau topik..." class="block w-full pl-10 pr-9 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
-            <?php if ($search !== ''): ?>
-                <a href="<?= BASE_URL ?>/admin/pengajuan-judul" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600" title="Hapus pencarian" aria-label="Hapus pencarian">
-                    <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 00 1.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
-                </a>
-            <?php endif; ?>
+            <input type="search" name="q" value="<?= htmlspecialchars($search) ?>" placeholder="Cari judul, mahasiswa, NIM, atau topik..." class="block w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm">
+
+        <button type="submit" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span>Cari</span></button>
+            <a href="<?= BASE_URL ?>/admin/pengajuan-judul" class="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
         </form>
         <a href="<?= BASE_URL ?>/admin/pengajuan-judul/create" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold rounded-lg px-4 py-2.5 shadow-sm transition-colors shrink-0">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -111,29 +106,48 @@ $statusClasses = [
                             $status = (string) ($item['status'] ?? '');
                             $statusLabel = $statusLabels[$status] ?? ucwords(str_replace('_', ' ', $status ?: 'Belum ditentukan'));
                             $statusClass = $statusClasses[$status] ?? 'bg-slate-100 text-slate-600 ring-slate-500/10';
+                            $members = !empty($item['anggota_kelompok']) && is_array($item['anggota_kelompok'])
+                                ? $item['anggota_kelompok']
+                                : [[
+                                    'mahasiswa_nama' => $item['mahasiswa_nama'] ?? 'Mahasiswa tidak tersedia',
+                                    'nim' => $item['nim'] ?? '-',
+                                ]];
+                            $isGroup = !empty($item['kelompok_id']) && count($members) > 1;
                             ?>
                             <tr class="hover:bg-slate-50/50 transition-colors">
                                 <td class="py-4 px-4 text-center text-slate-500 font-medium"><?= $startIndex + $index + 1 ?></td>
                                 <td class="py-4 px-5"><div class="font-semibold text-slate-800 min-w-52"><?= htmlspecialchars($item['judul'] ?? '-') ?></div></td>
-                                <td class="py-4 px-5"><div class="font-medium text-slate-700"><?= htmlspecialchars($item['mahasiswa_nama'] ?? 'Mahasiswa tidak tersedia') ?></div><div class="text-xs text-slate-400 mt-0.5"><?= htmlspecialchars($item['nim'] ?? '-') ?></div></td>
+                                <td class="py-4 px-5">
+                                    <div class="space-y-2">
+                                        <?php foreach ($members as $member): ?>
+                                            <div>
+                                                <div class="font-medium text-slate-700"><?= htmlspecialchars($member['mahasiswa_nama'] ?? 'Mahasiswa tidak tersedia') ?></div>
+                                                <div class="text-xs text-slate-400 mt-0.5"><?= htmlspecialchars($member['nim'] ?? '-') ?></div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                        <?php if ($isGroup): ?><span class="inline-flex rounded-md bg-violet-50 px-2 py-1 text-xs font-semibold text-violet-700">Kelompok · <?= count($members) ?> mahasiswa</span><?php endif; ?>
+                                    </div>
+                                </td>
                                 <td class="py-4 px-5 text-slate-600"><span class="line-clamp-2 min-w-40"><?= htmlspecialchars($item['topik_dosen_judul'] ?? 'Topik tidak tersedia') ?></span></td>
                                 <td class="py-4 px-5 text-slate-600 whitespace-nowrap"><?= htmlspecialchars(ucwords(str_replace('_', ' ', (string) ($item['type'] ?? '-')))) ?></td>
                                 <td class="py-4 px-5"><span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset <?= $statusClass ?>"><?= htmlspecialchars($statusLabel) ?></span></td>
-                                <td class="py-4 px-5 text-slate-600 whitespace-nowrap"><?= htmlspecialchars(isset($item['tahun']) ? $item['tahun'] . ' / ' . ($item['semester'] ?? '-') : '-') ?></td>
+                                <td class="py-4 px-5 text-slate-600 whitespace-nowrap"><?= htmlspecialchars(isset($item['tahun']) ? $item['tahun'] . ' / ' . ucfirst((string) ($item['semester'] ?? '-')) : '-') ?></td>
                                 <td class="py-4 px-5 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center justify-end gap-2">
-                                        <a href="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" title="Lihat Detail" aria-label="Lihat Detail">
+                                        <a href="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30" title="Lihat Detail" aria-label="Lihat Detail">
                                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                         </a>
-                                        <a href="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>/edit" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors" title="Edit Pengajuan" aria-label="Edit Pengajuan">
-                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                                        </a>
-                                        <form action="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>/delete" method="POST" class="inline" data-confirm="Yakin ingin menghapus pengajuan ini?">
-                                            <?= Auth::csrfField() ?>
-                                            <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Hapus Pengajuan" aria-label="Hapus Pengajuan">
-                                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                                            </button>
-                                        </form>
+                                        <?php if (!$isGroup): ?>
+                                            <a href="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>/edit" class="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30" title="Edit Pengajuan" aria-label="Edit Pengajuan">
+                                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                            </a>
+                                            <form action="<?= BASE_URL ?>/admin/pengajuan-judul/<?= $id ?>/delete" method="POST" class="inline" data-confirm="Yakin ingin menghapus pengajuan ini?">
+                                                <?= Auth::csrfField() ?>
+                                                <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-red-300" title="Hapus Pengajuan" aria-label="Hapus Pengajuan">
+                                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
                                     </div>
                                 </td>
                             </tr>

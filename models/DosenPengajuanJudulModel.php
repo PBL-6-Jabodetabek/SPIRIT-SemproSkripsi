@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -10,12 +10,21 @@ class DosenPengajuanJudulModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model pengajuan judul dosen.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID dosen berdasarkan ID akun pengguna yang valid dan aktif.
+     *
+     * @param string $userId UUID akun pengguna.
+     * @return string|null UUID dosen jika ditemukan, atau null jika tidak valid atau tidak ada.
+     */
     public function dosenIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) return null;
@@ -25,16 +34,66 @@ class DosenPengajuanJudulModel
         return $id === false ? null : (string) $id;
     }
 
+    /**
+     * Mengambil daftar pengajuan judul yang sudah diterima oleh dosen atau sedang berada pada giliran tinjauan dosen.
+     *
+     * @param string $dosenId UUID dosen.
+     * @return array Daftar pengajuan judul unik per kelompok atau individu beserta anggota kelompoknya.
+     */
     public function getAvailableForDosen(string $dosenId): array
     {
-        $sql = $this->availableBaseSql() . '
-            ORDER BY CASE WHEN ta.type = \'topik_dosen\' AND td.dosen_id = ? THEN 0 ELSE 1 END,
+        $sql = '
+            SELECT ta.id, ta.judul, ta.sub_judul, ta.abstrak, ta.sumber_referensi::TEXT AS sumber_referensi_json,
+                   ta.type,
+                   CASE WHEN ta.dosen_pembimbing_id = ? THEN \'diterima\' ELSE \'pending\' END AS status,
+                   ta.created_at,
+                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelompok_id,
+                   u.email, p.nama_prodi,
+                   td.judul AS topik_dosen_judul, td.dosen_id AS topik_owner_id
+            FROM tugas_akhir ta
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
+            JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id AND td.deleted_at IS NULL
+            LEFT JOIN pembimbing_diajukan current_pd ON current_pd.tugas_akhir_id = ta.id
+                AND current_pd.dosen_id = ? AND current_pd.status = \'pending\' AND current_pd.deleted_at IS NULL
+            WHERE ta.deleted_at IS NULL
+              AND (
+                  ta.dosen_pembimbing_id = ?
+                  OR (
+                      ta.dosen_pembimbing_id IS NULL
+                      AND current_pd.id IS NOT NULL
+                      AND (
+                          m.kelompok_id IS NULL
+                          OR NOT EXISTS (
+                              SELECT 1
+                              FROM mahasiswa member_m
+                              WHERE member_m.kelompok_id = m.kelompok_id
+                                AND member_m.deleted_at IS NULL
+                                AND NOT EXISTS (
+                                    SELECT 1
+                                    FROM tugas_akhir member_ta
+                                    WHERE member_ta.mahasiswa_id = member_m.id
+                                      AND member_ta.deleted_at IS NULL
+                                )
+                          )
+                      )
+                      AND current_pd.urutan = (
+                            SELECT MIN(candidate.urutan)
+                            FROM pembimbing_diajukan candidate
+                            WHERE candidate.tugas_akhir_id = ta.id AND candidate.status = \'pending\'
+                              AND candidate.deleted_at IS NULL
+                      )
+                  )
+              )
+            ORDER BY CASE WHEN ta.dosen_pembimbing_id IS NULL THEN 0 ELSE 1 END,
+                     CASE WHEN ta.type = \'topik_dosen\' AND td.dosen_id = ? THEN 0 ELSE 1 END,
                      ta.created_at DESC, ta.judul ASC';
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([$dosenId, $dosenId]);
+        $stmt->execute([$dosenId, $dosenId, $dosenId, $dosenId]);
         $requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $shownGroups = [];
-        $members = $this->db->prepare('SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, p.nama_prodi FROM mahasiswa m LEFT JOIN prodi p ON p.id = m.prodi_id WHERE m.kelompok_id = ? AND m.deleted_at IS NULL ORDER BY m.nama_lengkap');
+        $members = $this->db->prepare('SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, p.nama_prodi FROM mahasiswa m LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL WHERE m.kelompok_id = ? AND m.deleted_at IS NULL ORDER BY m.nama_lengkap');
         $uniqueRequests = [];
         foreach ($requests as &$request) {
             if (!empty($request['kelompok_id'])) {
@@ -46,7 +105,6 @@ class DosenPengajuanJudulModel
                 $request['anggota_kelompok'] = [[
                     'mahasiswa_nama' => $request['mahasiswa_nama'],
                     'nim' => $request['nim'],
-                    'kelas' => $request['kelas'],
                     'nama_prodi' => $request['nama_prodi'],
                 ]];
             }
@@ -56,12 +114,53 @@ class DosenPengajuanJudulModel
         return $uniqueRequests;
     }
 
-    public function getDetailForDosen(string $taskId, string $dosenId): ?array
+    /**
+     * Mengambil detail satu pengajuan judul beserta daftar calon pembimbing dan anggota kelompoknya untuk dosen.
+     *
+     * @param string $taskId UUID tugas akhir.
+     * @param string $dosenId UUID dosen.
+     * @param bool $onlyPending Jika true hanya mengambil pengajuan yang masih berstatus pending pada giliran dosen.
+     * @return array|null Data detail pengajuan judul jika ditemukan dan dapat diakses, atau null jika tidak.
+     */
+    public function getDetailForDosen(string $taskId, string $dosenId, bool $onlyPending = true): ?array
     {
         if (!Uuid::isValid($taskId)) return null;
-        $sql = $this->availableBaseSql() . ' AND ta.id = ? LIMIT 1';
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([$dosenId, $taskId]);
+        if ($onlyPending) {
+            $sql = $this->availableBaseSql() . ' AND ta.id = ? LIMIT 1';
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([$dosenId, $taskId]);
+        } else {
+            $sql = '
+                SELECT ta.id, ta.judul, ta.sub_judul, ta.abstrak, ta.sumber_referensi::TEXT AS sumber_referensi_json,
+                       ta.type, ta.status, ta.dosen_pembimbing_id, ta.created_at,
+                       m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelompok_id,
+                       u.email, p.nama_prodi,
+                       td.judul AS topik_dosen_judul, td.dosen_id AS topik_owner_id
+                FROM tugas_akhir ta
+                JOIN mahasiswa m ON m.id = ta.mahasiswa_id
+                JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
+                LEFT JOIN prodi p ON p.id = m.prodi_id
+                LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
+                LEFT JOIN pembimbing_diajukan current_pd ON current_pd.tugas_akhir_id = ta.id
+                    AND current_pd.dosen_id = ? AND current_pd.status = \'pending\' AND current_pd.deleted_at IS NULL
+                WHERE ta.id = ? AND ta.deleted_at IS NULL
+                  AND (
+                      ta.dosen_pembimbing_id = ?
+                      OR (
+                          ta.dosen_pembimbing_id IS NULL
+                          AND current_pd.id IS NOT NULL
+                          AND current_pd.urutan = (
+                                SELECT MIN(candidate.urutan)
+                                FROM pembimbing_diajukan candidate
+                                WHERE candidate.tugas_akhir_id = ta.id AND candidate.status = \'pending\'
+                                  AND candidate.deleted_at IS NULL
+                          )
+                      )
+                  )
+                LIMIT 1';
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([$dosenId, $taskId, $dosenId]);
+        }
         $task = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($task === false) return null;
 
@@ -74,7 +173,7 @@ class DosenPengajuanJudulModel
         $task['pembimbing_diajukan'] = $advisorStmt->fetchAll(PDO::FETCH_ASSOC);
         if (!empty($task['kelompok_id'])) {
             $memberStmt = $this->db->prepare('
-                SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, p.nama_prodi, u.email,
+                SELECT m.nama_lengkap AS mahasiswa_nama, m.nim, p.nama_prodi, u.email,
                        ta.id AS pengajuan_id, ta.sub_judul, ta.abstrak,
                        ta.sumber_referensi::TEXT AS sumber_referensi_json, ta.created_at,
                        ta.status AS status_tugas_akhir
@@ -90,7 +189,7 @@ class DosenPengajuanJudulModel
         } else {
             $task['anggota_pengajuan'] = [[
                 'mahasiswa_nama' => $task['mahasiswa_nama'], 'nim' => $task['nim'],
-                'kelas' => $task['kelas'], 'nama_prodi' => $task['nama_prodi'], 'email' => $task['email'],
+                'nama_prodi' => $task['nama_prodi'], 'email' => $task['email'],
                 'pengajuan_id' => $task['id'], 'sub_judul' => $task['sub_judul'],
                 'abstrak' => $task['abstrak'], 'sumber_referensi_json' => $task['sumber_referensi_json'],
                 'created_at' => $task['created_at'], 'status_tugas_akhir' => $task['status'],
@@ -104,17 +203,32 @@ class DosenPengajuanJudulModel
         return '
             SELECT ta.id, ta.judul, ta.sub_judul, ta.abstrak, ta.sumber_referensi::TEXT AS sumber_referensi_json,
                    ta.type, ta.status, ta.created_at,
-                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelas, m.kelompok_id,
+                   m.nama_lengkap AS mahasiswa_nama, m.nim, m.kelompok_id,
                    u.email, p.nama_prodi,
                    td.judul AS topik_dosen_judul, td.dosen_id AS topik_owner_id
             FROM tugas_akhir ta
-            JOIN mahasiswa m ON m.id = ta.mahasiswa_id
+            JOIN mahasiswa m ON m.id = ta.mahasiswa_id AND m.deleted_at IS NULL
             JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL
-            LEFT JOIN prodi p ON p.id = m.prodi_id
-            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
+            LEFT JOIN prodi p ON p.id = m.prodi_id AND p.deleted_at IS NULL
+            LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id AND td.deleted_at IS NULL
             JOIN pembimbing_diajukan current_pd ON current_pd.tugas_akhir_id = ta.id
                 AND current_pd.dosen_id = ? AND current_pd.status = \'pending\' AND current_pd.deleted_at IS NULL
             WHERE ta.deleted_at IS NULL AND ta.dosen_pembimbing_id IS NULL
+              AND (
+                  m.kelompok_id IS NULL
+                  OR NOT EXISTS (
+                      SELECT 1
+                      FROM mahasiswa member_m
+                      WHERE member_m.kelompok_id = m.kelompok_id
+                        AND member_m.deleted_at IS NULL
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM tugas_akhir member_ta
+                            WHERE member_ta.mahasiswa_id = member_m.id
+                              AND member_ta.deleted_at IS NULL
+                        )
+                  )
+              )
               AND current_pd.urutan = (
                     SELECT MIN(candidate.urutan)
                     FROM pembimbing_diajukan candidate
@@ -123,11 +237,27 @@ class DosenPengajuanJudulModel
               )';
     }
 
+    /**
+     * Menerima pengajuan judul mahasiswa (beserta seluruh anggota kelompoknya jika berkelompok) sebagai dosen pembimbing.
+     *
+     * @param string $taskId UUID tugas akhir.
+     * @param string $dosenId UUID dosen pembimbing.
+     * @param string $userId UUID akun pengguna dosen yang melakukan tindakan.
+     * @return bool True jika pengajuan berhasil diterima, false jika gagal atau tidak memenuhi syarat.
+     */
     public function accept(string $taskId, string $dosenId, string $userId): bool
     {
         return $this->decide($taskId, $dosenId, $userId, true);
     }
 
+    /**
+     * Menolak pengajuan judul mahasiswa (beserta seluruh anggota kelompoknya jika berkelompok) sebagai calon dosen pembimbing.
+     *
+     * @param string $taskId UUID tugas akhir.
+     * @param string $dosenId UUID dosen pembimbing.
+     * @param string $userId UUID akun pengguna dosen yang melakukan tindakan.
+     * @return bool True jika pengajuan berhasil ditolak, false jika gagal atau tidak memenuhi syarat.
+     */
     public function reject(string $taskId, string $dosenId, string $userId): bool
     {
         return $this->decide($taskId, $dosenId, $userId, false);
@@ -176,16 +306,9 @@ class DosenPengajuanJudulModel
                 ? $this->db->prepare("UPDATE pembimbing_diajukan SET status = CASE WHEN dosen_id = ? THEN 'diterima'::status_pembimbing_diajukan ELSE 'ditolak'::status_pembimbing_diajukan END, updated_at = CURRENT_TIMESTAMP WHERE tugas_akhir_id = ? AND status = 'pending' AND deleted_at IS NULL")
                 : $this->db->prepare("UPDATE pembimbing_diajukan SET status = 'ditolak', updated_at = CURRENT_TIMESTAMP WHERE tugas_akhir_id = ? AND dosen_id = ? AND status = 'pending' AND deleted_at IS NULL");
 
-            $isGroup = $selectedTask['kelompok_id'] !== null;
-            $activity = $accept ? 'Pengajuan pembimbing diterima' : 'Pengajuan pembimbing ditolak';
-            $note = $accept
-                ? ($isGroup ? 'Dosen menerima diri sebagai pembimbing tugas akhir untuk kelompok.' : 'Dosen menerima diri sebagai pembimbing tugas akhir.')
-                : ($isGroup ? 'Dosen menolak permohonan pembimbing; pengajuan kelompok diteruskan ke prioritas berikutnya.' : 'Dosen menolak permohonan pembimbing; pengajuan diteruskan ke prioritas berikutnya.');
-
-            $log = $this->db->prepare('
-                INSERT INTO log_tugas_akhir (id, tugas_akhir_id, user_id, tipe, aktivitas, status_lama, status_baru, keterangan, created_at)
-                VALUES (?, ?, ?, \'lainnya\', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ');
+            $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, $dosenId);
+            $dosenNama = (string) ($dosenInfo['nama_lengkap'] ?? 'Dosen Pembimbing');
+            $pendingLeftStmt = $this->db->prepare("SELECT COUNT(*) FROM pembimbing_diajukan WHERE tugas_akhir_id = ? AND status = 'pending' AND deleted_at IS NULL");
 
             foreach ($tasks as $task) {
                 if ($accept) {
@@ -196,10 +319,47 @@ class DosenPengajuanJudulModel
                 $decision->execute($accept ? [$dosenId, $task['id']] : [$task['id'], $dosenId]);
                 if ($decision->rowCount() < 1) { $this->db->rollBack(); return false; }
 
-                $log->execute([
-                    Uuid::uuid4()->toString(), $task['id'], $userId, $activity,
-                    (string) $task['status'], $accept ? 'bimbingan_proposal' : (string) $task['status'], $note,
-                ]);
+                $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, (string) $task['id']);
+                $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+                $mhsUserId = (string) ($taCtx['mahasiswa_user_id'] ?? '');
+                $newStatus = $accept ? 'bimbingan_proposal' : (string) $task['status'];
+
+                $msgMhs = $accept
+                    ? "{$dosenNama} menerima pengajuan judul {$mhsNama}"
+                    : "{$dosenNama} menolak pengajuan judul {$mhsNama}";
+
+                $mhsRecipients = $mhsUserId !== ''
+                    ? [['user_id' => $mhsUserId, 'role' => 'mahasiswa', 'url' => '/mahasiswa/pengajuan-judul']]
+                    : [];
+
+                LogTugasAkhirModel::notify(
+                    $this->db,
+                    (string) $task['id'],
+                    $userId,
+                    'lainnya',
+                    $msgMhs,
+                    (string) $task['status'],
+                    $newStatus,
+                    $mhsRecipients
+                );
+
+                // #3: Jika ditolak oleh semua calon dosen pembimbing -> kirim notifikasi ke Admin
+                if (!$accept) {
+                    $pendingLeftStmt->execute([(string) $task['id']]);
+                    if ((int) $pendingLeftStmt->fetchColumn() === 0) {
+                        $adminRecipients = LogTugasAkhirModel::getAdminRecipients($this->db, '/admin/pengajuan-judul');
+                        LogTugasAkhirModel::notify(
+                            $this->db,
+                            (string) $task['id'],
+                            $userId,
+                            'lainnya',
+                            "Pengajuan judul {$mhsNama} ditolak oleh semua calon dosen pembimbing",
+                            (string) $task['status'],
+                            $newStatus,
+                            $adminRecipients
+                        );
+                    }
+                }
             }
             $this->db->commit();
             return true;

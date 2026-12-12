@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../core/Auth.php';
+require_once __DIR__ . '/../models/AuditTrailModel.php';
 
 class Logout
 {
@@ -16,6 +17,17 @@ class Logout
 
     private function handle(): void
     {
+        $user = Auth::user();
+        if (!empty($user['id'])) {
+            AuditTrailModel::logAuthEvent(
+                'LOGOUT',
+                (string) $user['id'],
+                ['email' => $user['email'] ?? null, 'role' => $user['role'] ?? null],
+                'User logout dari sistem.',
+                'success'
+            );
+        }
+
         Auth::logout();
 
         header('Location: ' . BASE_URL . '/login');

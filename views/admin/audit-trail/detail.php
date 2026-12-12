@@ -86,7 +86,7 @@ if (!is_array($oldData)) $oldData = [];
             </tr>
             <tr>
                 <th align="left">User ID (Foreign Key)</th>
-                <td><code><?= htmlspecialchars($audit['user_id']) ?></code></td>
+                <td><code><?= htmlspecialchars((string) ($audit['user_id'] ?? '-')) ?></code></td>
             </tr>
         </tbody>
     </table>
@@ -138,7 +138,7 @@ if (!is_array($oldData)) $oldData = [];
                     <?php
                     $oldVal = $oldData[$key] ?? null;
                     $newVal = $newData[$key] ?? null;
-                    $isChanged = $oldVal !== newVal;
+                    $isChanged = $oldVal !== $newVal;
                     ?>
                     <tr>
                         <td><strong><?= htmlspecialchars((string)$key) ?></strong></td>

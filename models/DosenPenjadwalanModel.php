@@ -6,12 +6,21 @@ class DosenPenjadwalanModel
 {
     private PDO $db;
 
+    /**
+     * Menginisialisasi koneksi database untuk model penjadwalan dosen penguji.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID dosen berdasarkan ID akun pengguna yang aktif.
+     *
+     * @param string $userId ID pengguna.
+     * @return string|null ID dosen jika ditemukan, atau null jika tidak ditemukan.
+     */
     public function dosenIdForUser(string $userId): ?string
     {
         $stmt = $this->db->prepare('SELECT id FROM dosen WHERE user_id = ? AND deleted_at IS NULL LIMIT 1');
@@ -21,6 +30,13 @@ class DosenPenjadwalanModel
         return $id ? (string) $id : null;
     }
 
+    /**
+     * Mengambil seluruh jadwal menguji aktif (seminar proposal dan sidang skripsi) untuk dosen penguji,
+     * lengkap dengan informasi pembimbing, lokasi, mahasiswa, dan label tipe jadwal.
+     *
+     * @param string $dosenId ID dosen penguji.
+     * @return array Daftar jadwal menguji yang terurut berdasarkan tanggal dan waktu mulai.
+     */
     public function getSchedulesForExaminer(string $dosenId): array
     {
         if ($dosenId === '') {
@@ -39,7 +55,6 @@ class DosenPenjadwalanModel
                    ta.mahasiswa_id,
                    m.nama_lengkap,
                    m.nim,
-                   m.kelas,
                    m.kelompok_id,
                    p.nama_prodi,
                    dp.nama_lengkap AS pembimbing_nama,
@@ -83,6 +98,13 @@ class DosenPenjadwalanModel
         return $schedules;
     }
 
+    /**
+     * Mengambil daftar jadwal menguji aktif untuk dosen penguji berdasarkan tipe jadwal tertentu.
+     *
+     * @param string $dosenId ID dosen penguji.
+     * @param string $type Tipe jadwal (misalnya 'sempro' atau 'skripsi').
+     * @return array Daftar jadwal menguji sesuai tipe yang diminta.
+     */
     public function getSchedulesForExaminerByType(string $dosenId, string $type): array
     {
         if ($dosenId === '') {
@@ -101,7 +123,6 @@ class DosenPenjadwalanModel
                    ta.mahasiswa_id,
                    m.nama_lengkap,
                    m.nim,
-                   m.kelas,
                    m.kelompok_id,
                    p.nama_prodi,
                    dp.nama_lengkap AS pembimbing_nama,
@@ -149,7 +170,7 @@ class DosenPenjadwalanModel
     protected function getScheduledStudents(array $schedule): array
     {
         $studentSql = "
-            SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, m.kelas, u.email,
+            SELECT m.id AS mahasiswa_id, m.nama_lengkap, m.nim, u.email,
                    p.nama_prodi, ta.id AS tugas_akhir_id, ta.status
             FROM mahasiswa m
             JOIN tugas_akhir ta ON ta.mahasiswa_id = m.id AND ta.deleted_at IS NULL
@@ -193,7 +214,6 @@ class DosenPenjadwalanModel
             return [
                 'nama' => (string) $member['nama_lengkap'],
                 'nim' => (string) $member['nim'],
-                'kelas' => (string) $member['kelas'],
                 'email' => (string) ($member['email'] ?? ''),
                 'prodi' => (string) ($member['nama_prodi'] ?? '-'),
             ];
@@ -207,24 +227,21 @@ class DosenPenjadwalanModel
             return [];
         }
 
-        $status = $type === 'skripsi' ? 'sidang_skripsi' : 'seminar_proposal';
+        $regCol = $type === 'skripsi' ? 'ta.skripsi_registered_at' : 'ta.sempro_registered_at';
         $placeholders = implode(', ', array_fill(0, count($taskIds), '?'));
         $stmt = $this->db->prepare("
             SELECT ta.id
             FROM tugas_akhir ta
             WHERE ta.id IN ({$placeholders})
               AND (
-                ta.status IN (?, ?, ?, ?)
-                OR EXISTS (
-                    SELECT 1 FROM log_tugas_akhir lt
-                    WHERE lt.tugas_akhir_id = ta.id AND lt.status_baru = ?
-                )
+                CAST(ta.status AS TEXT) IN (?, ?, ?, ?)
+                OR {$regCol} IS NOT NULL
               )
         ");
         $statuses = $type === 'skripsi'
             ? ['sidang_skripsi', 'revisi_skripsi', 'lulus', 'tidak_lulus']
             : ['seminar_proposal', 'revisi_proposal', 'seminar_ditolak', 'seminar_proposal'];
-        $stmt->execute(array_merge($taskIds, $statuses, [$status]));
+        $stmt->execute(array_merge($taskIds, $statuses));
 
         return array_fill_keys(array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []), true);
     }

@@ -10,6 +10,29 @@ class Profile
     private ProfileModel $model;
     private Loader $load;
 
+    /** Redirect legacy profile URLs to the canonical Indonesian route. */
+    private function redirectLegacyProfileRoute(): void
+    {
+        $requestUri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+        $requestPath = parse_url($requestUri, PHP_URL_PATH);
+        $basePath = parse_url((string) BASE_URL, PHP_URL_PATH) ?: '';
+        $legacyBase = rtrim($basePath, '/') . '/profile';
+
+        if (!is_string($requestPath) || ($requestPath !== $legacyBase && !str_starts_with($requestPath, $legacyBase . '/'))) {
+            return;
+        }
+
+        $suffix = substr($requestPath, strlen($legacyBase));
+        $query = parse_url($requestUri, PHP_URL_QUERY);
+        $location = rtrim((string) BASE_URL, '/') . '/profil' . $suffix;
+        if (is_string($query) && $query !== '') {
+            $location .= '?' . $query;
+        }
+
+        header('Location: ' . $location, true, 302);
+        exit;
+    }
+
     public function __construct()
     {
         Auth::startSession();
@@ -29,17 +52,11 @@ class Profile
      */
     public function index(): void
     {
+        $this->redirectLegacyProfileRoute();
+
         $currentUser = Auth::user();
         $userId = $currentUser['id'] ?? '';
         $profile = $this->model->getProfile($userId);
-
-        if ($profile === null && !empty($currentUser['email'])) {
-            $userByEmail = $this->model->findUserByEmail($currentUser['email']);
-            if ($userByEmail) {
-                $_SESSION['auth']['id'] = $userByEmail['id'];
-                $profile = $this->model->getProfile($userByEmail['id']);
-            }
-        }
 
         if ($profile === null) {
             Auth::logout();
@@ -68,17 +85,11 @@ class Profile
      */
     public function edit(?string $id = null): void
     {
+        $this->redirectLegacyProfileRoute();
+
         $currentUser = Auth::user();
         $userId = $currentUser['id'] ?? '';
         $profile = $this->model->getProfile($userId);
-
-        if ($profile === null && !empty($currentUser['email'])) {
-            $userByEmail = $this->model->findUserByEmail($currentUser['email']);
-            if ($userByEmail) {
-                $_SESSION['auth']['id'] = $userByEmail['id'];
-                $profile = $this->model->getProfile($userByEmail['id']);
-            }
-        }
 
         if ($profile === null) {
             Auth::logout();
@@ -189,29 +200,15 @@ class Profile
             'nama_lengkap'     => $namaLengkap,
         ];
 
-        // Validasi khusus Role Dosen
+        // Validasi khusus Role Dosen (NIP dan NIDN bersifat read-only dan tidak boleh diubah pengguna)
         if ($role === 'dosen') {
-            $nip           = trim((string)($_POST['nip'] ?? ''));
-            $nidn          = trim((string)($_POST['nidn'] ?? ''));
+            if (empty($profile['dosen_id'])) {
+                $errors[] = 'Profil dosen tidak ditemukan atau telah dinonaktifkan.';
+            }
+
             $gelarDepan    = trim((string)($_POST['gelar_depan'] ?? ''));
             $gelarBelakang = trim((string)($_POST['gelar_belakang'] ?? ''));
             $peminatan     = trim((string)($_POST['peminatan'] ?? ''));
-
-            if ($nip === '') {
-                $errors[] = 'NIP wajib diisi.';
-            } elseif (strlen($nip) > 20) {
-                $errors[] = 'NIP maksimal 20 karakter.';
-            } elseif ($this->model->isNipExists($nip, $profile['dosen_id'] ?? null)) {
-                $errors[] = 'NIP sudah digunakan oleh dosen lain.';
-            }
-
-            if ($nidn === '') {
-                $errors[] = 'NIDN wajib diisi.';
-            } elseif (strlen($nidn) > 20) {
-                $errors[] = 'NIDN maksimal 20 karakter.';
-            } elseif ($this->model->isNidnExists($nidn, $profile['dosen_id'] ?? null)) {
-                $errors[] = 'NIDN sudah digunakan oleh dosen lain.';
-            }
 
             if (strlen($gelarDepan) > 50) {
                 $errors[] = 'Gelar depan maksimal 50 karakter.';
@@ -225,8 +222,6 @@ class Profile
                 $errors[] = 'Peminatan maksimal 100 karakter.';
             }
 
-            $updateData['nip']            = $nip;
-            $updateData['nidn']           = $nidn;
             $updateData['gelar_depan']    = $gelarDepan;
             $updateData['gelar_belakang'] = $gelarBelakang;
             $updateData['peminatan']      = $peminatan;
@@ -236,38 +231,19 @@ class Profile
         $newCertObjects = [];
         $deletedCertKeys = [];
 
-        // Validasi khusus Role Mahasiswa
+        // Validasi khusus Role Mahasiswa (NIM bersifat read-only dan tidak boleh diubah pengguna)
         if ($role === 'mahasiswa') {
-            $nim        = trim((string)($_POST['nim'] ?? ''));
-            $kelas      = trim((string)($_POST['kelas'] ?? ''));
-            $angkatan   = trim((string)($_POST['angkatan'] ?? ''));
+            if (empty($profile['mahasiswa_id'])) {
+                $errors[] = 'Profil mahasiswa tidak ditemukan atau telah dinonaktifkan.';
+            }
+
             $alamat     = trim((string)($_POST['alamat'] ?? ''));
             $noTelp     = trim((string)($_POST['no_telp'] ?? ''));
             $namaOrtu   = trim((string)($_POST['nama_ortu'] ?? ''));
             $noTelpOrtu = trim((string)($_POST['no_telp_ortu'] ?? ''));
 
-            if ($nim === '') {
-                $errors[] = 'NIM wajib diisi.';
-            } elseif (strlen($nim) > 20) {
-                $errors[] = 'NIM maksimal 20 karakter.';
-            } elseif ($this->model->isNimExists($nim, $profile['mahasiswa_id'] ?? null)) {
-                $errors[] = 'NIM sudah digunakan oleh mahasiswa lain.';
-            }
-
-            if ($kelas === '') {
-                $errors[] = 'Kelas wajib diisi.';
-            } elseif (strlen($kelas) > 20) {
-                $errors[] = 'Kelas maksimal 20 karakter.';
-            }
-
-            if ($angkatan === '') {
-                $errors[] = 'Angkatan wajib diisi.';
-            } elseif (strlen($angkatan) > 20) {
-                $errors[] = 'Angkatan maksimal 20 karakter.';
-            }
-
-            if ($noTelp !== '' && strlen($noTelp) > 20) {
-                $errors[] = 'Nomor telepon mahasiswa maksimal 20 karakter.';
+            if ($noTelp !== '' && !preg_match('/^[0-9]{12,13}$/', $noTelp)) {
+                $errors[] = 'Nomor telepon mahasiswa harus terdiri dari 12 hingga 13 digit angka.';
             }
 
             if ($namaOrtu === '') {
@@ -282,15 +258,12 @@ class Profile
                 $errors[] = 'Nomor telepon orang tua maksimal 20 karakter.';
             }
 
-            $updateData['nim']          = $nim;
-            $updateData['kelas']        = $kelas;
-            $updateData['angkatan']     = $angkatan;
             $updateData['alamat']       = $alamat;
             $updateData['no_telp']      = $noTelp;
             $updateData['nama_ortu']    = $namaOrtu;
             $updateData['no_telp_ortu'] = $noTelpOrtu;
 
-            $mahasiswaId = $profile['mahasiswa_id'] ?: $userId;
+            $mahasiswaId = (string) ($profile['mahasiswa_id'] ?? '');
 
             // 1. Upload Foto Profile ke S3
             if (isset($_FILES['foto_profile']) && $_FILES['foto_profile']['error'] !== UPLOAD_ERR_NO_FILE) {
@@ -302,8 +275,7 @@ class Profile
                     $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
 
                     $fotoExt = strtolower(pathinfo($fotoFile['name'], PATHINFO_EXTENSION));
-                    $finfo = new finfo(FILEINFO_MIME_TYPE);
-                    $fotoMime = $finfo->file($fotoFile['tmp_name']);
+                    $fotoMime = $this->detectMimeType($fotoFile['tmp_name']);
 
                     if (!in_array($fotoExt, $allowedExts, true) || !in_array($fotoMime, $allowedMimes, true)) {
                         $errors[] = 'Format foto profil tidak valid. Hanya JPG, PNG, dan WEBP yang diperbolehkan.';
@@ -327,12 +299,27 @@ class Profile
             $existingCerts = $profile['sertifikat_list'] ?? [];
             $hapusKeys = isset($_POST['hapus_sertifikat']) && is_array($_POST['hapus_sertifikat']) ? $_POST['hapus_sertifikat'] : [];
 
+            $allowedCertFields = array_flip([
+                'key',
+                'name',
+                'size',
+                'mime',
+                'status',
+                'uploaded_at',
+                'verified_at',
+                'verified_by',
+                'catatan',
+            ]);
+
             $remainingCerts = [];
             foreach ($existingCerts as $cert) {
+                if (!is_array($cert)) {
+                    continue;
+                }
                 if (in_array($cert['key'] ?? '', $hapusKeys, true)) {
                     $deletedCertKeys[] = $cert['key'];
                 } else {
-                    $remainingCerts[] = $cert;
+                    $remainingCerts[] = array_intersect_key($cert, $allowedCertFields);
                 }
             }
 
@@ -345,39 +332,39 @@ class Profile
 
                 $allowedCertExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
                 $allowedCertMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
-                $finfo = new finfo(FILEINFO_MIME_TYPE);
 
                 for ($i = 0; $i < count($names); $i++) {
                     if ($errorCodes[$i] === UPLOAD_ERR_NO_FILE) {
                         continue;
                     }
 
+                    $certFileName = (string) ($names[$i] ?? 'Sertifikat');
                     if ($errorCodes[$i] !== UPLOAD_ERR_OK) {
-                        $errors[] = 'Gagal mengunggah sertifikat ' . htmlspecialchars($names[$i]) . ' (kode error: ' . $errorCodes[$i] . ').';
+                        $errors[] = 'Gagal mengunggah sertifikat ' . $certFileName . ' (kode error: ' . $errorCodes[$i] . ').';
                         continue;
                     }
 
-                    $ext = strtolower(pathinfo($names[$i], PATHINFO_EXTENSION));
-                    $mime = $finfo->file($tmpNames[$i]);
+                    $ext = strtolower(pathinfo($certFileName, PATHINFO_EXTENSION));
+                    $mime = $this->detectMimeType($tmpNames[$i]);
 
                     if (!in_array($ext, $allowedCertExts, true) || !in_array($mime, $allowedCertMimes, true)) {
-                        $errors[] = 'Format file sertifikat "' . htmlspecialchars($names[$i]) . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';
+                        $errors[] = 'Format file sertifikat "' . $certFileName . '" tidak valid. Hanya PDF, JPG, PNG, atau WEBP yang diperbolehkan.';
                     } elseif ($sizes[$i] > 10 * 1024 * 1024) {
-                        $errors[] = 'Ukuran sertifikat "' . htmlspecialchars($names[$i]) . '" melebihi 10MB.';
+                        $errors[] = 'Ukuran sertifikat "' . $certFileName . '" melebihi 10MB.';
                     } else {
                         $s3CertKey = 'mahasiswa/sertifikat/' . $mahasiswaId . '_' . time() . '_' . $i . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
                         try {
                             S3::uploadFile($s3CertKey, $tmpNames[$i], $mime);
                             $newCertObjects[] = [
                                 'key'         => $s3CertKey,
-                                'name'        => $names[$i],
+                                'name'        => $certFileName,
                                 'size'        => $sizes[$i],
                                 'mime'        => $mime,
                                 'uploaded_at' => date('Y-m-d H:i:s'),
                             ];
                         } catch (Throwable $e) {
                             error_log('Profile::update sertifikat S3 upload error: ' . $e->getMessage());
-                            $errors[] = 'Gagal mengunggah sertifikat "' . htmlspecialchars($names[$i]) . '" ke penyimpanan cloud. Silakan coba kembali.';
+                            $errors[] = 'Gagal mengunggah sertifikat "' . $certFileName . '" ke penyimpanan cloud. Silakan coba kembali.';
                         }
                     }
                 }
@@ -408,14 +395,19 @@ class Profile
                 }
             }
 
+            $oldSafe = $_POST;
+            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn'], $oldSafe['current_password'], $oldSafe['password'], $oldSafe['password_confirmation'], $oldSafe['_csrf_token']);
             Auth::flash('errors', json_encode($errors));
-            Auth::flash('old', json_encode($_POST));
+            Auth::flash('old', json_encode($oldSafe));
             header('Location: ' . $redirectBack);
             exit;
         }
 
         try {
-            $this->model->updateProfile($userId, $updateData);
+            $updated = $this->model->updateProfile($userId, $updateData);
+            if (!$updated) {
+                throw new RuntimeException('Profil akun tidak aktif atau telah dihapus.');
+            }
 
             // Perbarui email pada session agar tetap sinkron
             $_SESSION['auth']['email'] = $email;
@@ -463,11 +455,74 @@ class Profile
                 }
             }
 
+            $oldSafe = $_POST;
+            unset($oldSafe['nim'], $oldSafe['nip'], $oldSafe['nidn'], $oldSafe['current_password'], $oldSafe['password'], $oldSafe['password_confirmation'], $oldSafe['_csrf_token']);
             error_log('Profile::update database error: ' . $e->getMessage());
             Auth::flash('errors', json_encode(['Gagal memperbarui profil. Silakan coba kembali.']));
-            Auth::flash('old', json_encode($_POST));
+            Auth::flash('old', json_encode($oldSafe));
             header('Location: ' . $redirectBack);
             exit;
         }
+    }
+
+    /**
+     * Mendeteksi MIME type file berdasarkan isi file secara aman (fail-closed tanpa fallback ekstensi).
+     *
+     * @param string $filePath Path file fisik (tmp_name)
+     * @return string
+     */
+    private function detectMimeType(string $filePath): string
+    {
+        if ($filePath === '' || !is_file($filePath) || !is_readable($filePath)) {
+            return 'application/octet-stream';
+        }
+
+        // 1. Coba mime_content_type jika fungsi tersedia (ext-fileinfo aktif)
+        if (function_exists('mime_content_type')) {
+            $mime = @mime_content_type($filePath);
+            if (!empty($mime)) {
+                return (string) $mime;
+            }
+        }
+
+        // 2. Coba finfo jika class tersedia
+        if (class_exists('finfo')) {
+            $finfo = @new finfo(FILEINFO_MIME_TYPE);
+            $mime = @$finfo->file($filePath);
+            if (!empty($mime)) {
+                return (string) $mime;
+            }
+        }
+
+        // 3. Coba getimagesize jika file adalah gambar
+        $imgInfo = @getimagesize($filePath);
+        if (!empty($imgInfo['mime'])) {
+            return (string) $imgInfo['mime'];
+        }
+
+        // 4. Inspeksi magic bytes header file
+        $handle = @fopen($filePath, 'rb');
+        if ($handle) {
+            $bytes = fread($handle, 16);
+            fclose($handle);
+
+            if ($bytes !== false) {
+                if (str_starts_with($bytes, '%PDF')) {
+                    return 'application/pdf';
+                }
+                if (str_starts_with($bytes, "\xFF\xD8\xFF")) {
+                    return 'image/jpeg';
+                }
+                if (str_starts_with($bytes, "\x89PNG\r\n\x1a\n")) {
+                    return 'image/png';
+                }
+                if (str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP') {
+                    return 'image/webp';
+                }
+            }
+        }
+
+        // 5. Fail-closed: jangan pernah fallback ke ekstensi nama file jika isi file tidak dikenali
+        return 'application/octet-stream';
     }
 }

@@ -1,20 +1,32 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/LogTugasAkhirModel.php';
 
 use Ramsey\Uuid\Uuid;
 
 class MahasiswaPengajuanJudulModel
 {
+    public const MAX_GROUP_MEMBERS = 3;
+
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model pengajuan judul mahasiswa.
+     */
     public function __construct()
     {
         global $conn;
         $this->db = $conn;
     }
 
+    /**
+     * Mengambil ID mahasiswa aktif berdasarkan user_id akun yang login.
+     *
+     * @param string $userId UUID pengguna pada tabel users.
+     * @return string|null UUID mahasiswa atau null jika tidak valid/tidak ditemukan.
+     */
     public function mahasiswaIdForUser(string $userId): ?string
     {
         if (!Uuid::isValid($userId)) return null;
@@ -24,13 +36,24 @@ class MahasiswaPengajuanJudulModel
         return $id === false ? null : (string) $id;
     }
 
+    /**
+     * Mengambil data tahun akademik yang sedang aktif.
+     *
+     * @return array|null Data tahun akademik aktif (id, tahun, semester, kuota_bimbingan_dosen) atau null jika tidak ada.
+     */
     public function getCurrentAcademicYear(): ?array
     {
-        $stmt = $this->db->query('SELECT id, tahun, semester FROM tahun_akademik WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY tahun DESC LIMIT 1');
+        $stmt = $this->db->query('SELECT id, tahun, semester, kuota_bimbingan_dosen FROM tahun_akademik WHERE is_active = TRUE AND deleted_at IS NULL ORDER BY tahun DESC LIMIT 1');
         $year = $stmt->fetch(PDO::FETCH_ASSOC);
         return $year === false ? null : $year;
     }
 
+    /**
+     * Mengambil daftar topik dosen yang tersedia pada tahun akademik tertentu beserta jumlah kuota terpakai.
+     *
+     * @param string $academicYearId UUID tahun akademik.
+     * @return array Daftar topik dosen.
+     */
     public function getTopics(string $academicYearId): array
     {
         $stmt = $this->db->prepare('
@@ -48,6 +71,13 @@ class MahasiswaPengajuanJudulModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Mengambil detail lengkap satu topik dosen pada tahun akademik aktif.
+     *
+     * @param string $topicId UUID topik dosen.
+     * @param string $academicYearId UUID tahun akademik.
+     * @return array|null Detail topik dosen beserta informasi dosen dan kuota terisi, atau null jika tidak ditemukan.
+     */
     public function getTopicDetail(string $topicId, string $academicYearId): ?array
     {
         if (!Uuid::isValid($topicId) || !Uuid::isValid($academicYearId)) return null;
@@ -57,31 +87,169 @@ class MahasiswaPengajuanJudulModel
         return $row === false ? null : $row;
     }
 
-    public function getDosen(): array
+    /**
+     * Mengambil daftar dosen aktif beserta jumlah bimbingan terpakai dan status keterpenuhan kuota.
+     *
+     * @param string|null $academicYearId UUID tahun akademik opsional untuk menghitung bimbingan terpakai.
+     * @param int $kuotaBimbingan Batas kuota bimbingan dosen pada tahun akademik tersebut.
+     * @return array Daftar dosen lengkap dengan nama bergelar dan informasi kuota.
+     */
+    public function getDosen(?string $academicYearId = null, int $kuotaBimbingan = 0): array
     {
-        return $this->db->query('
-            SELECT d.id, d.nama_lengkap, d.nip, d.nidn
-            FROM dosen d
-            JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL
-            WHERE d.deleted_at IS NULL
-            ORDER BY d.nama_lengkap
-        ')->fetchAll(PDO::FETCH_ASSOC);
+        if ($academicYearId !== null && Uuid::isValid($academicYearId)) {
+            $stmt = $this->db->prepare("
+                SELECT d.id,
+                       d.nama_lengkap,
+                       d.gelar_depan,
+                       d.gelar_belakang,
+                       d.nip,
+                       d.nidn,
+                       (
+                           SELECT COUNT(DISTINCT ta.mahasiswa_id)
+                           FROM tugas_akhir ta
+                           WHERE ta.dosen_pembimbing_id = d.id
+                             AND ta.tahun_akademik_id = ?
+                             AND ta.deleted_at IS NULL
+                             AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                       ) AS bimbingan_terpakai
+                FROM dosen d
+                JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL
+                WHERE d.deleted_at IS NULL
+                ORDER BY d.nama_lengkap
+            ");
+            $stmt->execute([$academicYearId]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } else {
+            $rows = $this->db->query('
+                SELECT d.id, d.nama_lengkap, d.gelar_depan, d.gelar_belakang, d.nip, d.nidn, 0 AS bimbingan_terpakai
+                FROM dosen d
+                JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL
+                WHERE d.deleted_at IS NULL
+                ORDER BY d.nama_lengkap
+            ')->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        foreach ($rows as &$row) {
+            $terpakai = (int) ($row['bimbingan_terpakai'] ?? 0);
+            $row['bimbingan_terpakai'] = $terpakai;
+            $row['kuota_bimbingan'] = $kuotaBimbingan;
+            $row['is_full'] = $kuotaBimbingan > 0 && $terpakai >= $kuotaBimbingan;
+            $row['nama_gelar'] = trim(
+                (!empty($row['gelar_depan']) ? trim((string) $row['gelar_depan']) . ' ' : '')
+                . trim((string) ($row['nama_lengkap'] ?? ''))
+                . (!empty($row['gelar_belakang']) ? ', ' . trim((string) $row['gelar_belakang']) : '')
+            );
+        }
+        unset($row);
+
+        return $rows;
     }
 
+    /**
+     * Memeriksa apakah kuota bimbingan seorang dosen sudah penuh pada tahun akademik tertentu.
+     *
+     * @param string $dosenId UUID dosen.
+     * @param string $academicYearId UUID tahun akademik.
+     * @return bool True jika jumlah bimbingan aktif dosen sudah mencapai atau melebihi kuota, false selainnya.
+     */
+    public function isDosenQuotaFull(string $dosenId, string $academicYearId): bool
+    {
+        if (!Uuid::isValid($dosenId) || !Uuid::isValid($academicYearId)) {
+            return false;
+        }
+
+        $quotaStmt = $this->db->prepare('SELECT kuota_bimbingan_dosen FROM tahun_akademik WHERE id = ? AND deleted_at IS NULL LIMIT 1');
+        $quotaStmt->execute([$academicYearId]);
+        $kuota = (int) ($quotaStmt->fetchColumn() ?: 0);
+        if ($kuota <= 0) {
+            return false;
+        }
+
+        $countStmt = $this->db->prepare("
+            SELECT COUNT(DISTINCT ta.mahasiswa_id)
+            FROM tugas_akhir ta
+            WHERE ta.dosen_pembimbing_id = ?
+              AND ta.tahun_akademik_id = ?
+              AND ta.deleted_at IS NULL
+              AND ta.status NOT IN ('lulus', 'tidak_lulus')
+        ");
+        $countStmt->execute([$dosenId, $academicYearId]);
+
+        return (int) $countStmt->fetchColumn() >= $kuota;
+    }
+
+    /**
+     * Mengambil daftar mahasiswa aktif yang tersedia untuk diajak bergabung dalam kelompok pengajuan judul.
+     *
+     * @param string $currentId UUID mahasiswa yang sedang login (dikecualikan dari hasil).
+     * @return array Daftar opsi mahasiswa yang belum memiliki kelompok maupun tugas akhir.
+     */
     public function getMahasiswaOptions(string $currentId): array
     {
-        $stmt = $this->db->prepare("SELECT m.id, m.nim, m.nama_lengkap FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL WHERE m.id <> ? AND m.deleted_at IS NULL AND m.kelompok_id IS NULL AND NOT EXISTS (SELECT 1 FROM tugas_akhir ta WHERE ta.mahasiswa_id = m.id AND ta.deleted_at IS NULL) ORDER BY m.nama_lengkap");
+        $stmt = $this->db->prepare("SELECT m.id, m.nim, m.nama_lengkap FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.id <> ? AND m.deleted_at IS NULL AND m.kelompok_id IS NULL AND NOT EXISTS (SELECT 1 FROM tugas_akhir ta WHERE ta.mahasiswa_id = m.id AND ta.deleted_at IS NULL) ORDER BY m.nama_lengkap");
         $stmt->execute([$currentId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getGroupMembers(string $mahasiswaId): array
+    /**
+     * Mengambil batas kuota minimum dan maksimum untuk suatu topik dosen pada tahun akademik tertentu.
+     *
+     * @param string $topicId UUID topik dosen.
+     * @param string $academicYearId UUID tahun akademik.
+     * @return array|null Array berisi kunci kuota_min dan kuota_max, atau null jika tidak ditemukan.
+     */
+    public function getTopicQuota(string $topicId, string $academicYearId): ?array
     {
-        $stmt = $this->db->prepare('SELECT m.nama_lengkap, m.nim FROM mahasiswa m WHERE m.kelompok_id = (SELECT kelompok_id FROM mahasiswa WHERE id = ?) AND m.kelompok_id IS NOT NULL AND m.deleted_at IS NULL ORDER BY m.nama_lengkap');
-        $stmt->execute([$mahasiswaId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!Uuid::isValid($topicId) || !Uuid::isValid($academicYearId)) return null;
+        $stmt = $this->db->prepare('SELECT kuota_min, kuota_max FROM topik_dosen WHERE id = ? AND tahun_akademik_id = ? AND deleted_at IS NULL');
+        $stmt->execute([$topicId, $academicYearId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) return null;
+        return [
+            'kuota_min' => (int) $row['kuota_min'],
+            'kuota_max' => (int) $row['kuota_max'],
+        ];
     }
 
+    /**
+     * Mengambil daftar seluruh anggota kelompok dari mahasiswa tertentu beserta status pengisian judulnya.
+     *
+     * @param string $mahasiswaId UUID mahasiswa.
+     * @return array Daftar anggota kelompok dengan flag boolean sudah_mengisi.
+     */
+    public function getGroupMembers(string $mahasiswaId): array
+    {
+        $stmt = $this->db->prepare('
+            SELECT m.id,
+                   m.nama_lengkap,
+                   m.nim,
+                   CASE WHEN EXISTS (
+                       SELECT 1
+                       FROM tugas_akhir ta
+                       WHERE ta.mahasiswa_id = m.id
+                         AND ta.deleted_at IS NULL
+                   ) THEN 1 ELSE 0 END AS sudah_mengisi
+            FROM mahasiswa m
+            WHERE m.kelompok_id = (SELECT kelompok_id FROM mahasiswa WHERE id = ?)
+              AND m.kelompok_id IS NOT NULL
+              AND m.deleted_at IS NULL
+            ORDER BY m.nama_lengkap
+        ');
+        $stmt->execute([$mahasiswaId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+            $row['sudah_mengisi'] = (int) ($row['sudah_mengisi'] ?? 0) === 1;
+        }
+        unset($row);
+        return $rows;
+    }
+
+    /**
+     * Mengambil konteks pengajuan judul kelompok (topik, judul, pembimbing diajukan, dan anggota) milik mahasiswa.
+     *
+     * @param string $mahasiswaId UUID mahasiswa.
+     * @return array|null Data konteks kelompok atau null jika mahasiswa tidak tergabung dalam kelompok.
+     */
     public function getGroupContext(string $mahasiswaId): ?array
     {
         $stmt = $this->db->prepare('SELECT k.id AS kelompok_id, ta.id AS tugas_akhir_id, ta.judul, ta.topik_dosen_id, ta.type, ta.tahun_akademik_id, td.judul AS topik_dosen_judul, th.tahun, th.semester FROM mahasiswa m JOIN kelompok k ON k.id = m.kelompok_id AND k.deleted_at IS NULL JOIN tugas_akhir ta ON ta.id = k.tugas_akhir_id AND ta.deleted_at IS NULL LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id WHERE m.id = ? AND m.deleted_at IS NULL LIMIT 1');
@@ -95,6 +263,13 @@ class MahasiswaPengajuanJudulModel
         return $context;
     }
 
+    /**
+     * Mengambil ID dosen pemilik suatu topik pada tahun akademik tertentu.
+     *
+     * @param string $topicId UUID topik dosen.
+     * @param string $academicYearId UUID tahun akademik.
+     * @return string|null UUID dosen pemilik topik atau null jika tidak ditemukan.
+     */
     public function getTopicOwner(string $topicId, string $academicYearId): ?string
     {
         if (!Uuid::isValid($topicId)) return null;
@@ -104,6 +279,12 @@ class MahasiswaPengajuanJudulModel
         return $id === false ? null : (string) $id;
     }
 
+    /**
+     * Memeriksa apakah dosen dengan ID tertentu ada dan akunnya masih aktif.
+     *
+     * @param string $id UUID dosen.
+     * @return bool True jika dosen valid dan aktif, false selainnya.
+     */
     public function dosenExists(string $id): bool
     {
         if (!Uuid::isValid($id)) return false;
@@ -115,6 +296,12 @@ class MahasiswaPengajuanJudulModel
         return (bool) $stmt->fetchColumn();
     }
 
+    /**
+     * Memeriksa apakah mahasiswa sudah pernah mengajukan judul tugas akhir aktif.
+     *
+     * @param string $mahasiswaId UUID mahasiswa.
+     * @return bool True jika sudah memiliki pengajuan tugas akhir, false selainnya.
+     */
     public function hasSubmitted(string $mahasiswaId): bool
     {
         $stmt = $this->db->prepare('SELECT 1 FROM tugas_akhir WHERE mahasiswa_id = ? AND deleted_at IS NULL LIMIT 1');
@@ -122,15 +309,23 @@ class MahasiswaPengajuanJudulModel
         return (bool) $stmt->fetchColumn();
     }
 
+    /**
+     * Mengambil detail pengajuan judul tugas akhir milik mahasiswa beserta daftar pembimbing yang diajukan.
+     *
+     * @param string $mahasiswaId UUID mahasiswa.
+     * @return array|null Data pengajuan tugas akhir atau null jika belum mengajukan.
+     */
     public function getSubmissionForMahasiswa(string $mahasiswaId): ?array
     {
         $stmt = $this->db->prepare('
             SELECT ta.id, ta.judul, ta.sub_judul, ta.abstrak, ta.sumber_referensi::TEXT AS sumber_referensi_json,
-                   ta.type, ta.status, ta.created_at, ta.deleted_at,
-                   td.judul AS topik_dosen_judul, th.tahun, th.semester
+                   ta.type, ta.status, ta.created_at, ta.deleted_at, ta.dosen_pembimbing_id,
+                   td.judul AS topik_dosen_judul, th.tahun, th.semester,
+                   dp.nama_lengkap AS pembimbing_terpilih_nama
             FROM tugas_akhir ta
             LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
             LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id
+            LEFT JOIN dosen dp ON dp.id = ta.dosen_pembimbing_id AND dp.deleted_at IS NULL
             WHERE ta.mahasiswa_id = ? AND ta.deleted_at IS NULL
             ORDER BY ta.created_at ASC
             LIMIT 1
@@ -151,6 +346,12 @@ class MahasiswaPengajuanJudulModel
         return $submission;
     }
 
+    /**
+     * Menyimpan pengajuan judul tugas akhir baru (individu maupun kelompok) beserta pilihan pembimbing, reservasi kuota topik, dan notifikasi.
+     *
+     * @param array $data Data pengajuan judul (mahasiswa_id, user_id, judul, sub_judul, abstrak, sumber_referensi, type, tahun_akademik_id, pembimbing_ids, serta opsional topik_dosen_id, group_id, member_ids).
+     * @return string|null UUID tugas akhir yang berhasil dibuat, atau null jika mahasiswa tidak memenuhi syarat atau sudah mengajukan.
+     */
     public function create(array $data): ?string
     {
         $id = Uuid::uuid4()->toString();
@@ -158,7 +359,13 @@ class MahasiswaPengajuanJudulModel
         if (!$hasOuterTx) $this->db->beginTransaction();
         try {
             $members = array_values(array_unique(array_merge([$data['mahasiswa_id']], $data['member_ids'] ?? [])));
-            $lockStudent = $this->db->prepare($data['group_id'] ? 'SELECT id FROM mahasiswa WHERE id = ? AND kelompok_id = ? AND deleted_at IS NULL FOR UPDATE' : 'SELECT id FROM mahasiswa WHERE id = ? AND kelompok_id IS NULL AND deleted_at IS NULL FOR UPDATE');
+            if (empty($data['group_id']) && empty($data['topik_dosen_id']) && count($members) > self::MAX_GROUP_MEMBERS) {
+                if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
+                throw new DomainException('Jumlah anggota kelompok untuk topik sendiri maksimal ' . self::MAX_GROUP_MEMBERS . ' mahasiswa.');
+            }
+            $lockStudent = $this->db->prepare($data['group_id']
+                ? 'SELECT m.id FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.id = ? AND m.kelompok_id = ? AND m.deleted_at IS NULL FOR UPDATE OF m'
+                : 'SELECT m.id FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.id = ? AND m.kelompok_id IS NULL AND m.deleted_at IS NULL FOR UPDATE OF m');
             $lockStudent->execute($data['group_id'] ? [$data['mahasiswa_id'], $data['group_id']] : [$data['mahasiswa_id']]);
             if (!$lockStudent->fetchColumn() || $this->hasSubmitted($data['mahasiswa_id'])) {
                 if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
@@ -169,7 +376,7 @@ class MahasiswaPengajuanJudulModel
                 $lockStudent->execute([$memberId]);
                 if (!$lockStudent->fetchColumn() || $this->hasSubmitted($memberId)) {
                     if (!$hasOuterTx && $this->db->inTransaction()) $this->db->rollBack();
-                    return null;
+                    throw new DomainException('Anggota kelompok tidak tersedia, tidak aktif, atau sudah memiliki pengajuan.');
                 }
             }
             $inheritedAdvisorStatuses = [];
@@ -193,7 +400,7 @@ class MahasiswaPengajuanJudulModel
             }
             $quotaMembers = $members;
             if ($data['group_id']) {
-                $groupStudents = $this->db->prepare('SELECT id FROM mahasiswa WHERE kelompok_id = ? AND deleted_at IS NULL ORDER BY id');
+                $groupStudents = $this->db->prepare('SELECT m.id FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.kelompok_id = ? AND m.deleted_at IS NULL ORDER BY m.id');
                 $groupStudents->execute([$data['group_id']]);
                 $quotaMembers = $groupStudents->fetchAll(PDO::FETCH_COLUMN);
             }
@@ -211,35 +418,39 @@ class MahasiswaPengajuanJudulModel
                 INSERT INTO pembimbing_diajukan (id, dosen_id, mahasiswa_id, tugas_akhir_id, urutan, status, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
-            $logStmt = $this->db->prepare('
-                INSERT INTO log_tugas_akhir (
-                    id, tugas_akhir_id, user_id, tipe, aktivitas,
-                    status_lama, status_baru, keterangan, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            ');
             $memberId = $data['mahasiswa_id'];
             $stmt->execute([$id, $memberId, $data['topik_dosen_id'] ?: null, $data['judul'], $data['type'], $assignedAdvisorId, $data['tahun_akademik_id'], $taskStatus, $data['sub_judul'], $data['abstrak'], $data['sumber_referensi']]);
+            $recipients = [];
             foreach ($data['pembimbing_ids'] as $advisorIndex => $advisorId) {
                 $advisorStatus = $inheritedAdvisorStatuses[$advisorId] ?? 'pending';
                 $advisorStmt->execute([Uuid::uuid4()->toString(), $advisorId, $memberId, $id, $advisorIndex + 1, $advisorStatus]);
+                $dosenInfo = LogTugasAkhirModel::getDosenById($this->db, (string) $advisorId);
+                if ($dosenInfo !== null && !empty($dosenInfo['user_id'])) {
+                    $recipients[] = [
+                        'user_id' => (string) $dosenInfo['user_id'],
+                        'role'    => 'dosen',
+                        'url'     => '/dosen/pengajuan-judul',
+                    ];
+                }
             }
             if ($assignedAdvisorId !== null) {
                 $insertAssignedAdvisor = $this->db->prepare('INSERT INTO pembimbing (id, dosen_id, mahasiswa_id, created_at) SELECT ?, ?, ?, CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM pembimbing WHERE dosen_id = ? AND mahasiswa_id = ? AND deleted_at IS NULL)');
                 $insertAssignedAdvisor->execute([Uuid::uuid4()->toString(), $assignedAdvisorId, $memberId, $assignedAdvisorId, $memberId]);
             }
-            $logStmt->execute([
-                Uuid::uuid4()->toString(),
+            $taCtx = LogTugasAkhirModel::getTugasAkhirContext($this->db, $id);
+            $mhsNama = (string) ($taCtx['mahasiswa_nama'] ?? 'Mahasiswa');
+            $judul = trim((string) ($data['judul'] ?? ''));
+            $message = "{$mhsNama} mengajukan pengajuan judul \"{$judul}\"";
+            LogTugasAkhirModel::notify(
+                $this->db,
                 $id,
-                $data['user_id'],
+                (string) $data['user_id'],
                 'lainnya',
-                $taskStatus === 'bimbingan_proposal' ? 'Pengajuan judul dibuat (disetujui otomatis)' : 'Pengajuan judul dibuat',
+                $message,
                 'belum_ada',
                 $taskStatus,
-                $taskStatus === 'bimbingan_proposal'
-                    ? 'Mahasiswa mengirim pengajuan judul tugas akhir (mengikuti dosen pembimbing kelompok yang telah disetujui).'
-                    : 'Mahasiswa mengirim pengajuan judul tugas akhir.'
-            ]);
-            AuditTrailModel::log('INSERT', 'tugas_akhir', ['id' => $id, 'mahasiswa_id' => $memberId, 'status' => $taskStatus] + $data, [], null, $this->db);
+                $recipients
+            );
             if (!$data['group_id'] && count($members) > 1) {
                 $groupId = Uuid::uuid4()->toString();
                 $groupStmt = $this->db->prepare('INSERT INTO kelompok (id, tugas_akhir_id, created_at) VALUES (?, ?, CURRENT_TIMESTAMP)');
@@ -280,6 +491,13 @@ class MahasiswaPengajuanJudulModel
         if ($studentIds === []) return;
 
         $placeholders = implode(',', array_fill(0, count($studentIds), '?'));
+        $activeCheckStmt = $this->db->prepare("SELECT m.id FROM mahasiswa m JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE WHERE m.id IN ({$placeholders}) AND m.deleted_at IS NULL");
+        $activeCheckStmt->execute($studentIds);
+        $activeCount = count($activeCheckStmt->fetchAll(PDO::FETCH_COLUMN));
+        if ($activeCount !== $count) {
+            throw new DomainException('Terdapat anggota kelompok yang tidak aktif atau tidak valid.');
+        }
+
         $existingStmt = $this->db->prepare("SELECT mahasiswa_id, topik_dosen_id FROM kuota_topik WHERE mahasiswa_id IN ({$placeholders})");
         $existingStmt->execute($studentIds);
         $existingByStudent = [];

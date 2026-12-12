@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once dirname(__DIR__, 3) . '/controllers/admin/PengajuanJudul.php';
-require_once dirname(__DIR__, 3) . '/models/PengajuanJudulModel.php';
+require_once dirname(__DIR__, 3) . '/models/AdminPengajuanJudulModel.php';
 
 function seedAdminJudulState(): void
 {
@@ -76,11 +76,11 @@ function getAdminPengajuanJudulTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Mengambil total count dan daftar paginasi pengajuan judul',
-            'target'   => 'PengajuanJudulModel::countAll(), PengajuanJudulModel::getPaginated()',
+            'target'   => 'AdminPengajuanJudulModel::countAll(), AdminPengajuanJudulModel::getPaginated()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 seedAdminJudulState();
-                $model = new PengajuanJudulModel();
+                $model = new AdminPengajuanJudulModel();
 
                 $count = $model->countAll();
                 BackendTestCase::assertTrue($count >= 1);
@@ -97,11 +97,11 @@ function getAdminPengajuanJudulTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Mengambil detail pengajuan judul lengkap berdasarkan UUID valid',
-            'target'   => 'PengajuanJudulModel::getById()',
+            'target'   => 'AdminPengajuanJudulModel::getById()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 seedAdminJudulState();
-                $model = new PengajuanJudulModel();
+                $model = new AdminPengajuanJudulModel();
                 $taId = '77777777-7777-4777-8777-777777777701';
 
                 $detail = $model->getById($taId);
@@ -117,10 +117,10 @@ function getAdminPengajuanJudulTestCases(): array
             'category' => 'Negatif',
             'priority' => 'P1',
             'title'    => 'Mengambil detail pengajuan judul dengan UUID tidak valid menghasilkan null / 404',
-            'target'   => 'PengajuanJudulModel::getById(), AdminPengajuanJudul::detail()',
+            'target'   => 'AdminPengajuanJudulModel::getById(), AdminPengajuanJudul::detail()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
-                $model = new PengajuanJudulModel();
+                $model = new AdminPengajuanJudulModel();
                 BackendTestCase::assertEquals(null, $model->getById('uuid-tidak-valid'));
 
                 BackendTestCase::loginAs('admin');
@@ -137,11 +137,11 @@ function getAdminPengajuanJudulTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Admin menambahkan pengajuan judul baru ke database',
-            'target'   => 'PengajuanJudulModel::create(), AdminPengajuanJudul::store()',
+            'target'   => 'AdminPengajuanJudulModel::create(), AdminPengajuanJudul::store()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 BackendTestCase::loginAs('admin');
-                $model = new PengajuanJudulModel();
+                $model = new AdminPengajuanJudulModel();
 
                 $newId = $model->create([
                     'mahasiswa_id'         => '55555555-5555-4555-8555-555555555502',
@@ -197,11 +197,11 @@ function getAdminPengajuanJudulTestCases(): array
             'category' => 'Positif',
             'priority' => 'P0',
             'title'    => 'Admin memperbarui data pengajuan judul',
-            'target'   => 'PengajuanJudulModel::update()',
+            'target'   => 'AdminPengajuanJudulModel::update()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 seedAdminJudulState();
-                $model = new PengajuanJudulModel();
+                $model = new AdminPengajuanJudulModel();
                 $taId = '77777777-7777-4777-8777-777777777701';
 
                 $ok = $model->update($taId, [
@@ -228,11 +228,11 @@ function getAdminPengajuanJudulTestCases(): array
             'category' => 'Positif',
             'priority' => 'P1',
             'title'    => 'Admin melakukan soft delete pengajuan judul',
-            'target'   => 'PengajuanJudulModel::delete()',
+            'target'   => 'AdminPengajuanJudulModel::delete()',
             'run'      => function (): void {
                 BackendTestCase::resetState();
                 seedAdminJudulState();
-                $model = new PengajuanJudulModel();
+                $model = new AdminPengajuanJudulModel();
                 $taId = '77777777-7777-4777-8777-777777777701';
 
                 $ok = $model->delete($taId);

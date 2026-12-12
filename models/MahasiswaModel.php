@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/AuditTrailModel.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -9,6 +9,9 @@ class MahasiswaModel
 {
     private PDO $db;
 
+    /**
+     * Inisialisasi koneksi database untuk model data mahasiswa.
+     */
     public function __construct()
     {
         global $conn;
@@ -25,8 +28,6 @@ class MahasiswaModel
                 m.id,
                 m.nim,
                 m.nama_lengkap,
-                m.kelas,
-                m.angkatan,
                 m.alamat,
                 m.no_telp,
                 m.nama_ortu,
@@ -56,14 +57,12 @@ class MahasiswaModel
             $sql .= ' AND (
                 m.nama_lengkap ILIKE ? OR
                 m.nim ILIKE ? OR
-                m.kelas ILIKE ? OR
-                m.angkatan ILIKE ? OR
                 m.nama_ortu ILIKE ? OR
                 m.no_telp_ortu ILIKE ? OR
                 u.email ILIKE ? OR
                 p.nama_prodi ILIKE ?
             )';
-            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
+            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
         }
 
         $sql .= ' ORDER BY m.nama_lengkap ASC';
@@ -93,14 +92,12 @@ class MahasiswaModel
             $sql .= ' AND (
                 m.nama_lengkap ILIKE ? OR
                 m.nim ILIKE ? OR
-                m.kelas ILIKE ? OR
-                m.angkatan ILIKE ? OR
                 m.nama_ortu ILIKE ? OR
                 m.no_telp_ortu ILIKE ? OR
                 u.email ILIKE ? OR
                 p.nama_prodi ILIKE ?
             )';
-            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
+            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
         }
 
         $stmt = $this->db->prepare($sql);
@@ -120,8 +117,6 @@ class MahasiswaModel
                 m.id,
                 m.nim,
                 m.nama_lengkap,
-                m.kelas,
-                m.angkatan,
                 m.alamat,
                 m.no_telp,
                 m.nama_ortu,
@@ -151,14 +146,12 @@ class MahasiswaModel
             $sql .= ' AND (
                 m.nama_lengkap ILIKE ? OR
                 m.nim ILIKE ? OR
-                m.kelas ILIKE ? OR
-                m.angkatan ILIKE ? OR
                 m.nama_ortu ILIKE ? OR
                 m.no_telp_ortu ILIKE ? OR
                 u.email ILIKE ? OR
                 p.nama_prodi ILIKE ?
             )';
-            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
+            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
         }
 
         $sql .= ' ORDER BY m.nama_lengkap ASC LIMIT ' . (int)$perPage . ' OFFSET ' . (int)$offset;
@@ -181,8 +174,6 @@ class MahasiswaModel
                 m.id,
                 m.nim,
                 m.nama_lengkap,
-                m.kelas,
-                m.angkatan,
                 m.alamat,
                 m.no_telp,
                 m.nama_ortu,
@@ -200,8 +191,8 @@ class MahasiswaModel
                 p.nama_prodi,
                 p.jenjang
             FROM mahasiswa m
-            JOIN users u ON m.user_id = u.id
-            LEFT JOIN prodi p ON m.prodi_id = p.id
+            JOIN users u ON m.user_id = u.id AND u.deleted_at IS NULL
+            LEFT JOIN prodi p ON m.prodi_id = p.id AND p.deleted_at IS NULL
             WHERE m.id = ? 
               AND m.deleted_at IS NULL
             LIMIT 1
@@ -224,6 +215,100 @@ class MahasiswaModel
             ORDER BY nama_prodi ASC
         ');
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Mengambil pemetaan kode program studi (uppercase) ke ID UUID prodi aktif.
+     *
+     * @return array<string, string> Pemetaan `KODE_PRODI => prodi_id`.
+     */
+    public function getProdiMapByKode(): array
+    {
+        $stmt = $this->db->query('
+            SELECT id, kode_prodi
+            FROM prodi
+            WHERE deleted_at IS NULL
+        ');
+        $map = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $kode = strtoupper(trim((string) ($row['kode_prodi'] ?? '')));
+            if ($kode !== '') {
+                $map[$kode] = (string) $row['id'];
+            }
+        }
+        return $map;
+    }
+
+    /**
+     * Mengimpor banyak akun user (`is_active = true`) dan data mahasiswa sekaligus dalam 1 transaksi atomik.
+     *
+     * @param array<int, array<string, mixed>> $rows Daftar baris mahasiswa tervalidasi hasil parsing CSV.
+     * @return int Jumlah data mahasiswa yang berhasil dimasukkan.
+     */
+    public function importBatch(array $rows): int
+    {
+        if (empty($rows)) {
+            return 0;
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $userStmt = $this->db->prepare("
+                INSERT INTO users (id, email, password_hash, role, is_active, created_at)
+                VALUES (?, ?, ?, 'mahasiswa', TRUE, CURRENT_TIMESTAMP)
+            ");
+
+            $mahasiswaStmt = $this->db->prepare('
+                INSERT INTO mahasiswa (
+                    id, user_id, prodi_id, nim, nama_lengkap, alamat, no_telp, nama_ortu, no_telp_ortu, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ');
+
+            $inserted = 0;
+            foreach ($rows as $row) {
+                $userId = Uuid::uuid4()->toString();
+                $passwordHash = password_hash((string) $row['password'], PASSWORD_BCRYPT, ['cost' => 10]);
+
+                $userStmt->execute([
+                    $userId,
+                    strtolower(trim((string) $row['email'])),
+                    $passwordHash,
+                ]);
+
+                $mahasiswaId = Uuid::uuid4()->toString();
+                $alamat = isset($row['alamat']) && trim((string) $row['alamat']) !== '' ? trim((string) $row['alamat']) : null;
+                $noTelp = isset($row['no_telp']) && trim((string) $row['no_telp']) !== '' ? trim((string) $row['no_telp']) : null;
+
+                $mahasiswaStmt->execute([
+                    $mahasiswaId,
+                    $userId,
+                    $row['prodi_id'],
+                    trim((string) $row['nim']),
+                    trim((string) $row['nama_lengkap']),
+                    $alamat,
+                    $noTelp,
+                    trim((string) $row['nama_ortu']),
+                    trim((string) $row['no_telp_ortu']),
+                ]);
+
+                $inserted++;
+            }
+
+            if (!$hasOuterTx) {
+                $this->db->commit();
+            }
+
+            return $inserted;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**
@@ -311,8 +396,8 @@ class MahasiswaModel
             $mahasiswaId = Uuid::uuid4()->toString();
             $mahasiswaStmt = $this->db->prepare('
                 INSERT INTO mahasiswa (
-                    id, user_id, prodi_id, nim, nama_lengkap, kelas, angkatan, alamat, no_telp, nama_ortu, no_telp_ortu, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    id, user_id, prodi_id, nim, nama_lengkap, alamat, no_telp, nama_ortu, no_telp_ortu, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             ');
             $mahasiswaStmt->execute([
                 $mahasiswaId,
@@ -320,34 +405,11 @@ class MahasiswaModel
                 $data['prodi_id'],
                 trim($data['nim']),
                 trim($data['nama_lengkap']),
-                trim($data['kelas']),
-                trim($data['angkatan']),
                 isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
                 isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
                 trim($data['nama_ortu']),
                 trim($data['no_telp_ortu']),
             ]);
-
-            AuditTrailModel::log('INSERT', 'users', [
-                'id'        => $userId,
-                'email'     => strtolower(trim($data['email'])),
-                'role'      => 'mahasiswa',
-                'is_active' => $isActive,
-            ], [], null, $this->db);
-
-            AuditTrailModel::log('INSERT', 'mahasiswa', [
-                'id'           => $mahasiswaId,
-                'user_id'      => $userId,
-                'prodi_id'     => $data['prodi_id'],
-                'nim'          => trim($data['nim']),
-                'nama_lengkap' => trim($data['nama_lengkap']),
-                'kelas'        => trim($data['kelas']),
-                'angkatan'     => trim($data['angkatan']),
-                'alamat'       => isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
-                'no_telp'      => isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
-                'nama_ortu'    => trim($data['nama_ortu']),
-                'no_telp_ortu' => trim($data['no_telp_ortu']),
-            ], [], null, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -383,8 +445,6 @@ class MahasiswaModel
                 SET prodi_id = ?,
                     nim = ?,
                     nama_lengkap = ?,
-                    kelas = ?,
-                    angkatan = ?,
                     alamat = ?,
                     no_telp = ?,
                     nama_ortu = ?,
@@ -396,8 +456,6 @@ class MahasiswaModel
                 $data['prodi_id'],
                 trim($data['nim']),
                 trim($data['nama_lengkap']),
-                trim($data['kelas']),
-                trim($data['angkatan']),
                 isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
                 isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
                 trim($data['nama_ortu']),
@@ -438,40 +496,6 @@ class MahasiswaModel
                     $current['user_id'],
                 ]);
             }
-
-            AuditTrailModel::log('UPDATE', 'mahasiswa', [
-                'id'           => $id,
-                'prodi_id'     => $data['prodi_id'],
-                'nim'          => trim($data['nim']),
-                'nama_lengkap' => trim($data['nama_lengkap']),
-                'kelas'        => trim($data['kelas']),
-                'angkatan'     => trim($data['angkatan']),
-                'alamat'       => isset($data['alamat']) && trim($data['alamat']) !== '' ? trim($data['alamat']) : null,
-                'no_telp'      => isset($data['no_telp']) && trim($data['no_telp']) !== '' ? trim($data['no_telp']) : null,
-                'nama_ortu'    => trim($data['nama_ortu']),
-                'no_telp_ortu' => trim($data['no_telp_ortu']),
-            ], [
-                'id'           => $id,
-                'prodi_id'     => $current['prodi_id'],
-                'nim'          => $current['nim'],
-                'nama_lengkap' => $current['nama_lengkap'],
-                'kelas'        => $current['kelas'],
-                'angkatan'     => $current['angkatan'],
-                'alamat'       => $current['alamat'],
-                'no_telp'      => $current['no_telp'],
-                'nama_ortu'    => $current['nama_ortu'],
-                'no_telp_ortu' => $current['no_telp_ortu'],
-            ], null, $this->db);
-
-            AuditTrailModel::log('UPDATE', 'users', [
-                'id'        => $current['user_id'],
-                'email'     => strtolower(trim($data['email'])),
-                'is_active' => $isActive,
-            ], [
-                'id'        => $current['user_id'],
-                'email'     => $current['email'],
-                'is_active' => !empty($current['is_active']),
-            ], null, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();
@@ -515,17 +539,6 @@ class MahasiswaModel
                 WHERE id = ?
             ');
             $userStmt->execute([$current['user_id']]);
-
-            AuditTrailModel::log('DELETE', 'mahasiswa', [
-                'deleted_at' => date('Y-m-d H:i:s'),
-            ], $current, null, $this->db);
-
-            AuditTrailModel::log('DELETE', 'users', [
-                'deleted_at' => date('Y-m-d H:i:s'),
-                'is_active'  => false,
-            ], [
-                'id' => $current['user_id'],
-            ], null, $this->db);
 
             if (!$hasOuterTx) {
                 $this->db->commit();

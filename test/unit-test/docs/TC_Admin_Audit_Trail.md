@@ -40,43 +40,38 @@
   3. Tangkap HTTP status code dan output halaman error.
 - **Hasil yang Diharapkan (*Expected Result*):** Kedua percobaan mengembalikan HTTP status `403` Forbidden dan merender `views/errors/403.php`.
 
-### `TC-ADM-ADT-003` — Pencatatan log aktivitas sistem (INSERT, UPDATE, DELETE)
+### `TC-ADM-ADT-003` — Pencatatan event autentikasi (`LOGIN`, `LOGOUT`, `LOGIN_FAILED`) lewat `AuditTrailModel::logAuthEvent()`
 - **Kategori:** Positif
 - **Prioritas:** P0 (Critical)
-- **Komponen Target:** `AuditTrailModel::log()` (`models/AuditTrailModel.php`)
+- **Komponen Target:** `AuditTrailModel::logAuthEvent()` (`models/AuditTrailModel.php`)
 - **Prasyarat (*Preconditions*):** Tabel `audit_trail` tersedia pada koneksi PDO.
-- **Data Uji (*Test Data*):**
-  - Aksi `'INSERT'`, tabel `'prodi'`, `dataBaru = ['kode_prodi' => 'TI', 'nama_prodi' => 'Teknik Informatika']`, `dataLama = null`
-  - Aksi `'DELETE'`, tabel `'prodi'`, `dataBaru = null`, `dataLama = ['id' => 'uuid-prodi']`
+- **Data Uji (*Test Data*):** Aksi `'LOGIN'`, `$userId` valid, payload `['email' => 'admin@spirit.ac.id', 'role' => 'admin']`.
 - **Langkah Pengujian (*Test Steps*):**
-  1. Panggil `AuditTrailModel::log('INSERT', 'prodi', $dataBaru, null)`.
-  2. Panggil `AuditTrailModel::log('DELETE', 'prodi', null, $dataLama)`.
-  3. Verifikasi return UUID dan jumlah record yang tersimpan di `$GLOBALS['conn']->tables['audit_trail']`.
-- **Hasil yang Diharapkan (*Expected Result*):** Mengembalikan UUID v4 log baru dan row tersimpan pada tabel `audit_trail` dengan kolom `aksi` dan `tabel` yang sesuai.
+  1. Panggil `AuditTrailModel::logAuthEvent('LOGIN', $userId, $newData, 'Login berhasil')`.
+  2. Verifikasi return UUID dan row tersimpan pada `$GLOBALS['conn']->tables['audit_trail']`.
+- **Hasil yang Diharapkan (*Expected Result*):** Mengembalikan UUID v4 log baru dan row tersimpan dengan `action = 'LOGIN'` serta `table_name = 'users'`.
 
-### `TC-ADM-ADT-004` — Penyensoran data sensitif (`password`, `password_hash`) pada payload log
+### `TC-ADM-ADT-004` — Penyensoran data sensitif (`password`, `password_hash`, `api_key`) pada `AuditTrailModel::logAuthEvent()`
 - **Kategori:** Keamanan / Security
 - **Prioritas:** P0 (Critical)
-- **Komponen Target:** `AuditTrailModel::sanitizeData()` melalui `AuditTrailModel::log()` (`models/AuditTrailModel.php#L147`)
-- **Prasyarat (*Preconditions*):** User admin sedang login atau payload mengandung field kredensial sensitif.
-- **Data Uji (*Test Data*):** `dataBaru = ['email' => 'user@spirit.ac.id', 'password' => 'Rahasia123!', 'password_hash' => '$2y$10$secrethash']`.
+- **Komponen Target:** `AuditTrailModel::logAuthEvent()` (`models/AuditTrailModel.php`)
+- **Prasyarat (*Preconditions*):** Payload autentikasi mengandung field kredensial sensitif.
+- **Data Uji (*Test Data*):** `$newData = ['email' => 'user.test@spirit.ac.id', 'password' => 'rahasia123', 'password_hash' => '$2y$10$abcdefghijklmnopqrstuvwxyz', 'api_key' => 'sk-secret-key']`.
 - **Langkah Pengujian (*Test Steps*):**
-  1. Panggil `AuditTrailModel::log('INSERT', 'users', $dataBaru, null)`.
-  2. Ambil row terakhir pada `$GLOBALS['conn']->tables['audit_trail']`.
-  3. Decode JSON kolom `data_baru` dan periksa isi field `password` dan `password_hash`.
-- **Hasil yang Diharapkan (*Expected Result*):** Field `password` dan `password_hash` di payload JSON tersensor menjadi `'********'`; string plaintext `'Rahasia123!'` dan `'$2y$10$secrethash'` tidak muncul di payload log.
+  1. Panggil `AuditTrailModel::logAuthEvent('LOGIN_FAILED', $userId, $newData, 'Percobaan gagal', 'failed')`.
+  2. Decode JSON `new_data` dan periksa nilai field sensitif.
+- **Hasil yang Diharapkan (*Expected Result*):** Seluruh field sensitif tersensor menjadi `'********'`; string plaintext tidak muncul di payload log.
 
-### `TC-ADM-ADT-005` — Normalisasi nilai aksi tidak valid menjadi `UPDATE`
-- **Kategori:** Positif
-- **Prioritas:** P1 (High)
-- **Komponen Target:** `AuditTrailModel::log()` (`models/AuditTrailModel.php`)
-- **Prasyarat (*Preconditions*):** Koneksi mock PDO terinisialisasi.
-- **Data Uji (*Test Data*):** Aksi `'UNKNOWN_ACTION'` (dan `'upsert'`), tabel `'prodi'`, `dataBaru = ['kode_prodi' => 'TI']`.
+### `TC-ADM-ADT-005` — Validasi `TRUSTED_PROXIES` (IP & CIDR) dan penolakan *spoofing* `X-Forwarded-For` pada `AuditTrailModel::extractClientIp()`
+- **Kategori:** Keamanan / Security
+- **Prioritas:** P0 (Critical)
+- **Komponen Target:** `AuditTrailModel::extractClientIp()` (`models/AuditTrailModel.php`)
+- **Prasyarat (*Preconditions*):** Variabel environment `TRUSTED_PROXIES` serta header `REMOTE_ADDR` / `HTTP_X_FORWARDED_FOR` disimulasikan.
+- **Data Uji (*Test Data*):** 1) `TRUSTED_PROXIES=''`, `REMOTE_ADDR='198.51.100.42'`, `XFF='10.0.0.1'`; 2) `TRUSTED_PROXIES='10.0.0.0/8,172.16.0.1'`, `REMOTE_ADDR='10.12.34.56'`, `XFF='203.0.113.9, 172.16.0.1'`.
 - **Langkah Pengujian (*Test Steps*):**
-  1. Panggil `AuditTrailModel::log('UNKNOWN_ACTION', 'prodi', $dataBaru, null)`.
-  2. Ambil record log yang baru ditambahkan dari `$GLOBALS['conn']->tables['audit_trail']`.
-  3. Periksa kolom `aksi` pada record tersebut.
-- **Hasil yang Diharapkan (*Expected Result*):** Aksi di luar whitelist (`INSERT`, `UPDATE`, `DELETE`) dinormalisasi otomatis menjadi `'UPDATE'`.
+  1. Uji kondisi tanpa trusted proxy dan verifikasi `extractClientIp()` mengabaikan `X-Forwarded-For`.
+  2. Uji kondisi dengan CIDR trusted proxy dan verifikasi ekstraksi IP klien paling kanan yang bukan trusted proxy.
+- **Hasil yang Diharapkan (*Expected Result*):** Tanpa trusted proxy mengembalikan `'198.51.100.42'`; dengan trusted proxy mengembalikan `'203.0.113.9'`.
 
 ### `TC-ADM-ADT-006` — Detail jejak audit dengan ID tidak valid mengembalikan `null` / 404
 - **Kategori:** Negatif
