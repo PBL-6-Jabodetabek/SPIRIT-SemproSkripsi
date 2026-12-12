@@ -158,14 +158,14 @@ function getMahasiswaPendaftaranSemproTestCases(): array
                     (new MahasiswaPendaftaranSempro())->ajukan();
                 });
                 BackendTestCase::assertEquals('/mahasiswa/sempro/pendaftaran', $resUnsetAjukan->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'belum diatur'));
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'belum dibuka'));
 
                 $_POST = ['anggota_kelompok' => [$idsUnset['mhs1Id']]];
                 $resUnsetDaftar = TestRuntime::run(function () {
                     (new MahasiswaPendaftaranSempro())->daftar();
                 });
                 BackendTestCase::assertEquals('/mahasiswa/sempro/pendaftaran', $resUnsetDaftar->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'belum diatur'));
+                BackendTestCase::assertTrue(str_contains((string) Auth::pullFlash('error'), 'belum dibuka'));
             },
         ],
         [

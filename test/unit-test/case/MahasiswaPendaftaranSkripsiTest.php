@@ -218,12 +218,12 @@ function getMahasiswaPendaftaranSkripsiTestCases(): array
 
                 $rUnsetAjukan = TestRuntime::run(fn() => (new MahasiswaPendaftaranSkripsiController())->ajukan());
                 BackendTestCase::assertEquals('/mahasiswa/skripsi/pendaftaran', $rUnsetAjukan->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'belum diatur'));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'belum dibuka'));
 
                 $_POST = ['anggota_kelompok' => [$seedUnset['mhs1Id']]];
                 $rUnsetDaftar = TestRuntime::run(fn() => (new MahasiswaPendaftaranSkripsiController())->daftar());
                 BackendTestCase::assertEquals('/mahasiswa/skripsi/pendaftaran', $rUnsetDaftar->redirectUrl);
-                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'belum diatur'));
+                BackendTestCase::assertTrue(str_contains((string)Auth::pullFlash('error'), 'belum dibuka'));
             },
         ],
         [

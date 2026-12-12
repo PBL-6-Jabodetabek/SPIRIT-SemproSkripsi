@@ -53,6 +53,12 @@ $conn = new TestMockPDO();
 TestFileInterceptor::install();
 
 $projectRoot = dirname(__DIR__, 2);
+
+// Nonaktifkan pengiriman SMTP nyata selama unit test meskipun .env mengaktifkan MAIL_ENABLED=true
+putenv('MAIL_ENABLED=false');
+$_ENV['MAIL_ENABLED'] = 'false';
+$_SERVER['MAIL_ENABLED'] = 'false';
+
 require_once $projectRoot . '/config/database.php';
 require_once $projectRoot . '/core/Env.php';
 require_once $projectRoot . '/core/Loader.php';
