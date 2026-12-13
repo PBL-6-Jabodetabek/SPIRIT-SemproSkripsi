@@ -194,38 +194,21 @@ class DosenPenilaianSemproModel
 
                 $latestNote = '';
                 $latestNoteAge = null;
-                $compIdByName = $this->buildComponentNameMap($components);
 
                 foreach ($scoreRows as $scoreRow) {
                     $rowAge = isset($scoreRow['age_seconds']) ? (int) floor((float) $scoreRow['age_seconds']) : self::NON_CHAIR_VIEW_DELAY_SECONDS;
                     $rowDelayed = self::NON_CHAIR_VIEW_DELAY_SECONDS > 0 && !$isChair && $rowAge < self::NON_CHAIR_VIEW_DELAY_SECONDS;
-                    $parsedJson = $this->decodeComponentJsonRow($scoreRow, $compIdByName);
 
-                    if (!empty($parsedJson)) {
-                        foreach ($parsedJson as $compId => $val) {
-                            if ($rowDelayed) {
-                                $delayPending = true;
-                                $remaining = max(1, self::NON_CHAIR_VIEW_DELAY_SECONDS - max(0, $rowAge));
-                                if ($remaining > $delayRemainingSeconds) {
-                                    $delayRemainingSeconds = $remaining;
-                                }
-                                $hiddenScoreComponents[$compId] = true;
-                            } elseif (!isset($scores[$compId])) {
-                                $scores[$compId] = $this->formatScoreNumber((float) $val);
-                            }
+                    $compId = (string) $scoreRow['komponen_penilaian_id'];
+                    if ($rowDelayed) {
+                        $delayPending = true;
+                        $remaining = max(1, self::NON_CHAIR_VIEW_DELAY_SECONDS - max(0, $rowAge));
+                        if ($remaining > $delayRemainingSeconds) {
+                            $delayRemainingSeconds = $remaining;
                         }
-                    } else {
-                        $compId = (string) $scoreRow['komponen_penilaian_id'];
-                        if ($rowDelayed) {
-                            $delayPending = true;
-                            $remaining = max(1, self::NON_CHAIR_VIEW_DELAY_SECONDS - max(0, $rowAge));
-                            if ($remaining > $delayRemainingSeconds) {
-                                $delayRemainingSeconds = $remaining;
-                            }
-                            $hiddenScoreComponents[$compId] = true;
-                        } elseif (!isset($scores[$compId])) {
-                            $scores[$compId] = $this->formatScoreNumber((float) $scoreRow['skor']);
-                        }
+                        $hiddenScoreComponents[$compId] = true;
+                    } elseif (!isset($scores[$compId])) {
+                        $scores[$compId] = $this->formatScoreNumber((float) $scoreRow['skor']);
                     }
 
                     // Baris sudah terurut dari yang paling baru, jadi catatan non-null pertama adalah yang terbaru
@@ -1662,7 +1645,6 @@ class DosenPenilaianSemproModel
         $sql = '
             SELECT id,
                    komponen_penilaian_id,
-                   komponen_nilai_sempro,
                    skor,
                    skor_rata,
                    catatan,
@@ -1924,43 +1906,29 @@ class DosenPenilaianSemproModel
 
     private function saveSingleScoreRow(string $pengujiId, array $components, array $scoresByCompId, string $catatan): void
     {
-        $items = [];
-        $primaryKomponenId = null;
-        $sumSkor = 0.0;
-
+        $entries = [];
         foreach ($components as $comp) {
             $compId = (string) ($comp['id'] ?? '');
             if ($compId === '' || !isset($scoresByCompId[$compId]) || $scoresByCompId[$compId] === '') {
                 continue;
             }
             $val = round((float) $scoresByCompId[$compId], 2);
-            $effBobot = $this->resolveEffectiveBobot($comp);
             $weightedVal = $this->computeWeightedComponentScore($val, $comp);
-            if ($primaryKomponenId === null) {
-                $primaryKomponenId = $compId;
-            }
-            $items[] = [
-                'nama'  => (string) ($comp['nama'] ?? 'Komponen'),
-                'skor'  => $val,
-                'bobot' => $effBobot,
-                'nilai' => $weightedVal,
+            $entries[$compId] = [
+                'skor'      => $val,
+                'skor_rata' => $weightedVal,
             ];
-            $sumSkor += $weightedVal;
         }
 
-        if ($primaryKomponenId === null || empty($items)) {
+        if (empty($entries)) {
             $this->softDeleteStaleScores($pengujiId);
             return;
         }
 
-        $skor = round($sumSkor, 2);
-        $divisor = max(1, count($components));
-        $skorRata = round($skor / $divisor, 2);
-        $jsonPayload = json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
         $normalizedNote = $catatan !== '' ? $catatan : null;
 
         $findStmt = $this->db->prepare('
-            SELECT id, komponen_penilaian_id, komponen_nilai_sempro AS komponen_json, skor, skor_rata, catatan
+            SELECT id, komponen_penilaian_id, skor, skor_rata, catatan
             FROM nilai_sempro
             WHERE penguji_id = ?
               AND deleted_at IS NULL
@@ -1969,106 +1937,70 @@ class DosenPenilaianSemproModel
         $findStmt->execute([$pengujiId]);
         $existingRows = $findStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-        if (!empty($existingRows)) {
-            $keepRow = $existingRows[0];
-            $keepId = (string) $keepRow['id'];
-
-            if (count($existingRows) > 1) {
-                $cleanupStmt = $this->db->prepare('
-                    UPDATE nilai_sempro
-                    SET deleted_at = CURRENT_TIMESTAMP,
-                        updated_at = CURRENT_TIMESTAMP
-                    WHERE penguji_id = ?
-                      AND id <> ?
-                      AND deleted_at IS NULL
-                ');
-                $cleanupStmt->execute([$pengujiId, $keepId]);
+        $existingByComp = [];
+        $obsoleteIds = [];
+        foreach ($existingRows as $row) {
+            $cid = (string) ($row['komponen_penilaian_id'] ?? '');
+            if ($cid !== '' && isset($entries[$cid]) && !isset($existingByComp[$cid])) {
+                $existingByComp[$cid] = $row;
+            } else {
+                $obsoleteIds[] = (string) $row['id'];
             }
-
-            $existingJsonDecoded = json_decode((string) ($keepRow['komponen_json'] ?? '[]'), true);
-            $sameJson = is_array($existingJsonDecoded)
-                && $this->normalizeScoreItems($existingJsonDecoded) === $this->normalizeScoreItems($items);
-            $samePrimary = (string) ($keepRow['komponen_penilaian_id'] ?? '') === $primaryKomponenId;
-            $sameSkor = abs((float) ($keepRow['skor'] ?? -1) - $skor) < 0.005;
-            $sameRata = abs((float) ($keepRow['skor_rata'] ?? -1) - $skorRata) < 0.005;
-            $sameNote = ($keepRow['catatan'] ?? null) === $normalizedNote;
-
-            if ($sameJson && $samePrimary && $sameSkor && $sameRata && $sameNote) {
-                return;
-            }
-
-            $updStmt = $this->db->prepare('
-                UPDATE nilai_sempro
-                SET komponen_penilaian_id = ?,
-                    komponen_nilai_sempro = ?,
-                    skor = ?,
-                    skor_rata = ?,
-                    catatan = ?,
-                    updated_at = CURRENT_TIMESTAMP
-                WHERE id = ?
-            ');
-            $updStmt->execute([
-                $primaryKomponenId,
-                $jsonPayload,
-                $skor,
-                $skorRata,
-                $normalizedNote,
-                $keepId,
-            ]);
-            return;
         }
+
+        if (!empty($obsoleteIds)) {
+            $ph = implode(',', array_fill(0, count($obsoleteIds), '?'));
+            $cleanupStmt = $this->db->prepare("
+                UPDATE nilai_sempro
+                SET deleted_at = CURRENT_TIMESTAMP,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id IN ($ph)
+                  AND deleted_at IS NULL
+            ");
+            $cleanupStmt->execute($obsoleteIds);
+        }
+
+        $updStmt = $this->db->prepare('
+            UPDATE nilai_sempro
+            SET skor = ?,
+                skor_rata = ?,
+                catatan = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+        ');
 
         $insStmt = $this->db->prepare('
             INSERT INTO nilai_sempro (
-                id, penguji_id, komponen_penilaian_id, catatan, komponen_nilai_sempro, skor, skor_rata, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                id, penguji_id, komponen_penilaian_id, catatan, skor, skor_rata, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
         ');
-        $insStmt->execute([
-            Uuid::uuid4()->toString(),
-            $pengujiId,
-            $primaryKomponenId,
-            $normalizedNote,
-            $jsonPayload,
-            $skor,
-            $skorRata,
-        ]);
-    }
 
-    private function decodeComponentJsonRow(array $row, array $compIdByName): array
-    {
-        $rawJson = $row['komponen_nilai_sempro'] ?? null;
-        if (is_string($rawJson)) {
-            $decoded = json_decode($rawJson, true);
-        } elseif (is_array($rawJson)) {
-            $decoded = $rawJson;
-        } else {
-            $decoded = null;
-        }
-
-        if (!is_array($decoded) || empty($decoded)) {
-            return [];
-        }
-
-        $mapped = [];
-        foreach ($decoded as $entry) {
-            if (!is_array($entry)) {
-                continue;
-            }
-            $compId = '';
-            if (!empty($entry['komponen_penilaian_id'])) {
-                $compId = (string) $entry['komponen_penilaian_id'];
-            } else {
-                $nameKey = strtolower(trim((string) ($entry['nama'] ?? '')));
-                if ($nameKey !== '' && isset($compIdByName[$nameKey])) {
-                    $compId = $compIdByName[$nameKey];
+        foreach ($entries as $compId => $entry) {
+            if (isset($existingByComp[$compId])) {
+                $keepRow = $existingByComp[$compId];
+                $sameSkor = abs((float) ($keepRow['skor'] ?? -1) - $entry['skor']) < 0.005;
+                $sameRata = abs((float) ($keepRow['skor_rata'] ?? -1) - $entry['skor_rata']) < 0.005;
+                $sameNote = ($keepRow['catatan'] ?? null) === $normalizedNote;
+                if ($sameSkor && $sameRata && $sameNote) {
+                    continue;
                 }
-            }
-            if ($compId !== '' && array_key_exists('skor', $entry)) {
-                $mapped[$compId] = (float) $entry['skor'];
+                $updStmt->execute([
+                    $entry['skor'],
+                    $entry['skor_rata'],
+                    $normalizedNote,
+                    (string) $keepRow['id'],
+                ]);
+            } else {
+                $insStmt->execute([
+                    Uuid::uuid4()->toString(),
+                    $pengujiId,
+                    $compId,
+                    $normalizedNote,
+                    $entry['skor'],
+                    $entry['skor_rata'],
+                ]);
             }
         }
-
-        return $mapped;
     }
 
     private function buildComponentNameMap(array $components): array

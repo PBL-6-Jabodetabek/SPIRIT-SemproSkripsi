@@ -131,7 +131,7 @@ class DosenHasilPenilaianSkripsi
                 LIMIT 1
             ) j ON TRUE
             LEFT JOIN LATERAL (
-                SELECT SUM(ns.skor) AS total_nilai, COUNT(ns.id) AS jumlah_nilai
+                SELECT ROUND(AVG(ns.skor)::numeric, 2) AS total_nilai, COUNT(ns.id) AS jumlah_nilai
                 FROM penguji pg
                 JOIN nilai_skripsi ns ON ns.penguji_id = pg.id AND ns.deleted_at IS NULL
                 WHERE pg.tugas_akhir_id = ta.id AND pg.kategori = 'skripsi' AND pg.deleted_at IS NULL
