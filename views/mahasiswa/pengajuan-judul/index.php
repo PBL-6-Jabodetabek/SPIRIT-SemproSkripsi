@@ -283,35 +283,61 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
           <?php endforeach; ?>
         </section>
       <?php else: ?>
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div class="border-b border-slate-100 pb-4">
-            <h2 class="text-base font-bold text-slate-800">Anggota Kelompok</h2>
-            <p class="mt-1 text-xs text-slate-500">Anda otomatis menjadi anggota utama. Tambahkan anggota lain jika pengajuan dilakukan secara berkelompok (opsional).</p>
+        <?php $initialMode = !empty(array_filter($oldMembers)) ? 'kelompok' : 'individu'; ?>
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Mode pengajuan judul">
+          <!-- Folder Tabs Header -->
+          <div class="border-b border-slate-200 bg-slate-50/60 px-5 pt-4 sm:px-6">
+            <nav class="flex gap-2" role="tablist" aria-label="Mode pengajuan judul">
+              <button type="button" role="tab" id="tab-btn-individu" data-mode-tab="individu"
+                      aria-selected="<?= $initialMode === 'individu' ? 'true' : 'false' ?>"
+                      class="inline-flex items-center gap-2 rounded-t-xl border border-b-0 px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-primary/30 <?= $initialMode === 'individu' ? 'border-slate-200 bg-white text-primary -mb-px pb-3' : 'border-transparent bg-transparent text-slate-500 hover:text-slate-700' ?>">
+                <span>Individu</span>
+              </button>
+              <button type="button" role="tab" id="tab-btn-kelompok" data-mode-tab="kelompok"
+                      aria-selected="<?= $initialMode === 'kelompok' ? 'true' : 'false' ?>"
+                      class="inline-flex items-center gap-2 rounded-t-xl border border-b-0 px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-primary/30 <?= $initialMode === 'kelompok' ? 'border-slate-200 bg-white text-primary -mb-px pb-3' : 'border-transparent bg-transparent text-slate-500 hover:text-slate-700' ?>">
+                <span>Kelompok</span>
+              </button>
+            </nav>
           </div>
-          <div class="mt-4">
-            <div id="group-members" class="space-y-3">
-              <?php foreach ($oldMembers ?: [''] as $memberId): ?>
-                <div class="group-member-row flex items-center gap-3">
-                  <select name="anggota_ids[]" data-member-select class="<?= $inputClass ?>">
-                    <option value="">Pilih anggota mahasiswa (opsional)</option>
-                    <?php foreach ($mahasiswaOptions as $option): ?>
-                      <option value="<?= htmlspecialchars($option['id']) ?>" <?= $memberId === $option['id'] ? 'selected' : '' ?>><?= htmlspecialchars($option['nama_lengkap'] . ' (' . $option['nim'] . ')') ?></option>
-                    <?php endforeach; ?>
-                  </select>
-                  <button type="button" data-remove-member class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200" title="Hapus anggota" aria-label="Hapus anggota">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <polyline points="3 6 5 6 21 6" />
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      <line x1="10" y1="11" x2="10" y2="17" />
-                      <line x1="14" y1="11" x2="14" y2="17" />
-                    </svg>
-                  </button>
-                </div>
-              <?php endforeach; ?>
+
+          <!-- Panel 1: Individu -->
+          <div id="tab-panel-individu" role="tabpanel" aria-labelledby="tab-btn-individu" class="p-6 <?= $initialMode === 'individu' ? '' : 'hidden' ?>">
+            <h2 class="text-base font-bold text-slate-800">Pengajuan Individu</h2>
+            <p class="mt-1 text-xs text-slate-500">Pengajuan dilakukan secara mandiri (1 mahasiswa). Pilih tab <strong>Kelompok</strong> di atas jika ingin mengajukan judul bersama rekan mahasiswa lain.</p>
+          </div>
+
+          <!-- Panel 2: Kelompok -->
+          <div id="tab-panel-kelompok" role="tabpanel" aria-labelledby="tab-btn-kelompok" class="p-6 <?= $initialMode === 'kelompok' ? '' : 'hidden' ?>">
+            <div class="border-b border-slate-100 pb-4">
+              <h2 class="text-base font-bold text-slate-800">Anggota Kelompok</h2>
+              <p class="mt-1 text-xs text-slate-500">Anda otomatis menjadi anggota utama. Tambahkan anggota mahasiswa lain untuk pengajuan berkelompok.</p>
             </div>
-            <button id="add-member" type="button" class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-primary hover:bg-primary/5 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-              <span class="text-sm font-bold leading-none">+</span> Tambah Anggota
-            </button>
+            <div class="mt-4">
+              <div id="group-members" class="space-y-3">
+                <?php foreach ($oldMembers ?: [''] as $memberId): ?>
+                  <div class="group-member-row flex items-center gap-3">
+                    <select name="anggota_ids[]" data-member-select <?= $initialMode === 'individu' ? 'disabled' : '' ?> class="<?= $inputClass ?>">
+                      <option value="">Pilih anggota mahasiswa</option>
+                      <?php foreach ($mahasiswaOptions as $option): ?>
+                        <option value="<?= htmlspecialchars($option['id']) ?>" <?= $memberId === $option['id'] ? 'selected' : '' ?>><?= htmlspecialchars($option['nama_lengkap'] . ' (' . $option['nim'] . ')') ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                    <button type="button" data-remove-member class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200" title="Hapus anggota" aria-label="Hapus anggota">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        <line x1="10" y1="11" x2="10" y2="17" />
+                        <line x1="14" y1="11" x2="14" y2="17" />
+                      </svg>
+                    </button>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+              <button id="add-member" type="button" class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-primary hover:bg-primary/5 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <span class="text-sm font-bold leading-none">+</span> Tambah Anggota
+              </button>
+            </div>
           </div>
         </section>
       <?php endif; ?>
@@ -552,6 +578,40 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
       updateReferenceCards(group);
     });
 
+    const modeTabButtons = [...document.querySelectorAll('[data-mode-tab]')];
+    const modePanels = {
+      individu: document.getElementById('tab-panel-individu'),
+      kelompok: document.getElementById('tab-panel-kelompok'),
+    };
+    const syncMemberSelectState = (isGroupMode) => {
+      if (!members) return;
+      members.querySelectorAll('select[name="anggota_ids[]"]').forEach((select) => {
+        select.disabled = !isGroupMode;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    };
+    modeTabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.modeTab;
+        const isGroupMode = target === 'kelompok';
+        modeTabButtons.forEach((b) => {
+          const isActive = b.dataset.modeTab === target;
+          b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          if (isActive) {
+            b.classList.add('border-slate-200', 'bg-white', 'text-primary', '-mb-px', 'pb-3');
+            b.classList.remove('border-transparent', 'bg-transparent', 'text-slate-500');
+          } else {
+            b.classList.remove('border-slate-200', 'bg-white', 'text-primary', '-mb-px', 'pb-3');
+            b.classList.add('border-transparent', 'bg-transparent', 'text-slate-500');
+          }
+        });
+        Object.keys(modePanels).forEach((key) => {
+          modePanels[key]?.classList.toggle('hidden', key !== target);
+        });
+        syncMemberSelectState(isGroupMode);
+      });
+    });
+
     if (addMember && members) {
       addMember.addEventListener('click', () => {
         const rows = members.querySelectorAll('.group-member-row');
@@ -563,6 +623,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
             select.classList.remove('sr-only');
             delete select.dataset.searchableEnhanced;
             select.tabIndex = 0;
+            select.disabled = false;
             select.value = '';
           }
           members.appendChild(row);
