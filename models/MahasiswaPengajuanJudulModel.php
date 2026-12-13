@@ -59,7 +59,28 @@ class MahasiswaPengajuanJudulModel
         $stmt = $this->db->prepare('
             SELECT td.id, td.judul, td.dosen_id, td.kuota_min, td.kuota_max,
                    d.gelar_depan, d.gelar_belakang,
-                   (SELECT COUNT(DISTINCT kt.mahasiswa_id) FROM kuota_topik kt WHERE kt.topik_dosen_id = td.id) AS kuota_terpakai,
+                   (
+                       SELECT COUNT(DISTINCT u_kt.mahasiswa_id)
+                       FROM (
+                           SELECT kt.mahasiswa_id
+                           FROM kuota_topik kt
+                           JOIN mahasiswa m_kt ON m_kt.id = kt.mahasiswa_id AND m_kt.deleted_at IS NULL
+                           WHERE kt.topik_dosen_id = td.id
+                           UNION
+                           SELECT ta.mahasiswa_id
+                           FROM tugas_akhir ta
+                           JOIN mahasiswa m_ta ON m_ta.id = ta.mahasiswa_id AND m_ta.deleted_at IS NULL
+                           WHERE ta.topik_dosen_id = td.id
+                             AND ta.deleted_at IS NULL
+                           UNION
+                           SELECT m_grp.id AS mahasiswa_id
+                           FROM tugas_akhir ta
+                           JOIN kelompok k ON k.tugas_akhir_id = ta.id AND k.deleted_at IS NULL
+                           JOIN mahasiswa m_grp ON m_grp.kelompok_id = k.id AND m_grp.deleted_at IS NULL
+                           WHERE ta.topik_dosen_id = td.id
+                             AND ta.deleted_at IS NULL
+                       ) AS u_kt
+                   ) AS kuota_terpakai,
                    d.nama_lengkap AS dosen_nama
             FROM topik_dosen td
             JOIN dosen d ON d.id = td.dosen_id AND d.deleted_at IS NULL
@@ -81,7 +102,7 @@ class MahasiswaPengajuanJudulModel
     public function getTopicDetail(string $topicId, string $academicYearId): ?array
     {
         if (!Uuid::isValid($topicId) || !Uuid::isValid($academicYearId)) return null;
-        $stmt = $this->db->prepare('SELECT td.id, td.judul, td.uraian, td.kuota_min, td.kuota_max, d.nama_lengkap, d.gelar_depan, d.gelar_belakang, d.nip, d.nidn, p.nama_prodi, ta.tahun, ta.semester, (SELECT COUNT(DISTINCT kt.mahasiswa_id) FROM kuota_topik kt WHERE kt.topik_dosen_id = td.id) AS kuota_terisi FROM topik_dosen td JOIN dosen d ON d.id = td.dosen_id JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL LEFT JOIN prodi p ON p.id = d.prodi_id JOIN tahun_akademik ta ON ta.id = td.tahun_akademik_id WHERE td.id = ? AND td.tahun_akademik_id = ? AND td.deleted_at IS NULL AND d.deleted_at IS NULL AND ta.is_active = TRUE AND ta.deleted_at IS NULL LIMIT 1');
+        $stmt = $this->db->prepare('SELECT td.id, td.judul, td.uraian, td.kuota_min, td.kuota_max, d.nama_lengkap, d.gelar_depan, d.gelar_belakang, d.nip, d.nidn, p.nama_prodi, ta.tahun, ta.semester, (SELECT COUNT(DISTINCT u_kt.mahasiswa_id) FROM (SELECT kt.mahasiswa_id FROM kuota_topik kt JOIN mahasiswa m_kt ON m_kt.id = kt.mahasiswa_id AND m_kt.deleted_at IS NULL WHERE kt.topik_dosen_id = td.id UNION SELECT ta.mahasiswa_id FROM tugas_akhir ta JOIN mahasiswa m_ta ON m_ta.id = ta.mahasiswa_id AND m_ta.deleted_at IS NULL WHERE ta.topik_dosen_id = td.id AND ta.deleted_at IS NULL UNION SELECT m_grp.id AS mahasiswa_id FROM tugas_akhir ta JOIN kelompok k ON k.tugas_akhir_id = ta.id AND k.deleted_at IS NULL JOIN mahasiswa m_grp ON m_grp.kelompok_id = k.id AND m_grp.deleted_at IS NULL WHERE ta.topik_dosen_id = td.id AND ta.deleted_at IS NULL) AS u_kt) AS kuota_terisi FROM topik_dosen td JOIN dosen d ON d.id = td.dosen_id JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL LEFT JOIN prodi p ON p.id = d.prodi_id JOIN tahun_akademik ta ON ta.id = td.tahun_akademik_id WHERE td.id = ? AND td.tahun_akademik_id = ? AND td.deleted_at IS NULL AND d.deleted_at IS NULL AND ta.is_active = TRUE AND ta.deleted_at IS NULL LIMIT 1');
         $stmt->execute([$topicId, $academicYearId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row === false ? null : $row;
@@ -105,19 +126,56 @@ class MahasiswaPengajuanJudulModel
                        d.nip,
                        d.nidn,
                        (
-                           SELECT COUNT(DISTINCT ta.mahasiswa_id)
-                           FROM tugas_akhir ta
-                           WHERE ta.dosen_pembimbing_id = d.id
-                             AND ta.tahun_akademik_id = ?
-                             AND ta.deleted_at IS NULL
-                             AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                           SELECT COUNT(DISTINCT b_used.mahasiswa_id)
+                           FROM (
+                               SELECT ta.mahasiswa_id
+                               FROM tugas_akhir ta
+                               WHERE ta.dosen_pembimbing_id = d.id
+                                 AND ta.tahun_akademik_id = ?
+                                 AND ta.deleted_at IS NULL
+                                 AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                               UNION
+                               SELECT m_grp.id AS mahasiswa_id
+                               FROM tugas_akhir ta
+                               JOIN kelompok k ON k.tugas_akhir_id = ta.id AND k.deleted_at IS NULL
+                               JOIN mahasiswa m_grp ON m_grp.kelompok_id = k.id AND m_grp.deleted_at IS NULL
+                               WHERE ta.dosen_pembimbing_id = d.id
+                                 AND ta.tahun_akademik_id = ?
+                                 AND ta.deleted_at IS NULL
+                                 AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                               UNION
+                               SELECT p.mahasiswa_id
+                               FROM pembimbing p
+                               JOIN mahasiswa m_p ON m_p.id = p.mahasiswa_id AND m_p.deleted_at IS NULL
+                               WHERE p.dosen_id = d.id
+                                 AND p.deleted_at IS NULL
+                                 AND NOT EXISTS (
+                                     SELECT 1 FROM tugas_akhir ta_done
+                                     WHERE ta_done.mahasiswa_id = p.mahasiswa_id
+                                       AND ta_done.deleted_at IS NULL
+                                       AND ta_done.status IN ('lulus', 'tidak_lulus')
+                                 )
+                                 AND (
+                                     EXISTS (
+                                         SELECT 1 FROM tugas_akhir ta_yr
+                                         WHERE ta_yr.mahasiswa_id = p.mahasiswa_id
+                                           AND ta_yr.tahun_akademik_id = ?
+                                           AND ta_yr.deleted_at IS NULL
+                                     )
+                                     OR NOT EXISTS (
+                                         SELECT 1 FROM tugas_akhir ta_any
+                                         WHERE ta_any.mahasiswa_id = p.mahasiswa_id
+                                           AND ta_any.deleted_at IS NULL
+                                     )
+                                 )
+                           ) AS b_used
                        ) AS bimbingan_terpakai
                 FROM dosen d
                 JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL
                 WHERE d.deleted_at IS NULL
                 ORDER BY d.nama_lengkap
             ");
-            $stmt->execute([$academicYearId]);
+            $stmt->execute([$academicYearId, $academicYearId, $academicYearId]);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         } else {
             $rows = $this->db->query('
@@ -166,14 +224,51 @@ class MahasiswaPengajuanJudulModel
         }
 
         $countStmt = $this->db->prepare("
-            SELECT COUNT(DISTINCT ta.mahasiswa_id)
-            FROM tugas_akhir ta
-            WHERE ta.dosen_pembimbing_id = ?
-              AND ta.tahun_akademik_id = ?
-              AND ta.deleted_at IS NULL
-              AND ta.status NOT IN ('lulus', 'tidak_lulus')
+            SELECT COUNT(DISTINCT b_used.mahasiswa_id)
+            FROM (
+                SELECT ta.mahasiswa_id
+                FROM tugas_akhir ta
+                WHERE ta.dosen_pembimbing_id = ?
+                  AND ta.tahun_akademik_id = ?
+                  AND ta.deleted_at IS NULL
+                  AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                UNION
+                SELECT m_grp.id AS mahasiswa_id
+                FROM tugas_akhir ta
+                JOIN kelompok k ON k.tugas_akhir_id = ta.id AND k.deleted_at IS NULL
+                JOIN mahasiswa m_grp ON m_grp.kelompok_id = k.id AND m_grp.deleted_at IS NULL
+                WHERE ta.dosen_pembimbing_id = ?
+                  AND ta.tahun_akademik_id = ?
+                  AND ta.deleted_at IS NULL
+                  AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                UNION
+                SELECT p.mahasiswa_id
+                FROM pembimbing p
+                JOIN mahasiswa m_p ON m_p.id = p.mahasiswa_id AND m_p.deleted_at IS NULL
+                WHERE p.dosen_id = ?
+                  AND p.deleted_at IS NULL
+                  AND NOT EXISTS (
+                      SELECT 1 FROM tugas_akhir ta_done
+                      WHERE ta_done.mahasiswa_id = p.mahasiswa_id
+                        AND ta_done.deleted_at IS NULL
+                        AND ta_done.status IN ('lulus', 'tidak_lulus')
+                  )
+                  AND (
+                      EXISTS (
+                          SELECT 1 FROM tugas_akhir ta_yr
+                          WHERE ta_yr.mahasiswa_id = p.mahasiswa_id
+                            AND ta_yr.tahun_akademik_id = ?
+                            AND ta_yr.deleted_at IS NULL
+                      )
+                      OR NOT EXISTS (
+                          SELECT 1 FROM tugas_akhir ta_any
+                          WHERE ta_any.mahasiswa_id = p.mahasiswa_id
+                            AND ta_any.deleted_at IS NULL
+                      )
+                  )
+            ) AS b_used
         ");
-        $countStmt->execute([$dosenId, $academicYearId]);
+        $countStmt->execute([$dosenId, $academicYearId, $dosenId, $academicYearId, $dosenId, $academicYearId]);
 
         return (int) $countStmt->fetchColumn() >= $kuota;
     }
