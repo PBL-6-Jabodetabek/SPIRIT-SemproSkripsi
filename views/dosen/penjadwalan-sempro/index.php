@@ -159,9 +159,15 @@ $now = new DateTimeImmutable('now', $timezone);
                                     <button type="button" disabled class="inline-flex min-h-10 cursor-not-allowed items-center justify-center rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-400" title="Sesi penilaian belum dimulai">
                                         Buka Penilaian
                                     </button>
+                                <?php elseif ($sessionStatus === 'ditutup'): ?>
+                                    <a href="<?= $escape($nilaiUrl) ?>" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2">
+                                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                                        Lihat Hasil Penilaian
+                                    </a>
                                 <?php else: ?>
-                                    <a href="<?= $escape($nilaiUrl) ?>" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2">
-                                        <?= $sessionStatus === 'ditutup' ? 'Lihat Hasil Penilaian' : 'Lanjutkan Penilaian' ?>
+                                    <a href="<?= $escape($nilaiUrl) ?>" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2">
+                                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path></svg>
+                                        Lanjutkan Penilaian
                                     </a>
                                 <?php endif; ?>
                             </div>
