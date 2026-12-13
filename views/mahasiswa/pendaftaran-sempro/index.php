@@ -381,17 +381,39 @@ if ($sudahAdaJadwal) {
 
                 <?php if ($bisaUploadDiriSendiri): ?>
                 <!-- Form Upload Draft Proposal ke S3 -->
-                <form action="<?= BASE_URL . $baseRoute ?>/upload-draft" method="POST" enctype="multipart/form-data" class="space-y-3 border-t border-slate-100 pt-5">
+                <form id="form-upload-draft-proposal" action="<?= BASE_URL . $baseRoute ?>/upload-draft" method="POST" enctype="multipart/form-data" class="space-y-3 border-t border-slate-100 pt-5">
                     <?= Auth::csrfField() ?>
-                    <label for="draft-proposal" class="block text-sm font-semibold text-slate-800">Unggah Draft Proposal Anda (PDF)</label>
-                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                        <div class="relative inline-flex shrink-0">
-                            <button type="button" id="upload-draft-button" tabindex="-1" aria-hidden="true" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30">
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                                Upload Draft Proposal
-                            </button>
-                            <input id="draft-proposal" name="draft_proposal" type="file" accept=".pdf,application/pdf" class="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+                    <span class="block text-sm font-semibold text-slate-800">Unggah Draft Proposal Anda (PDF)</span>
+                    <label id="draft-proposal-dropzone" for="draft-proposal"
+                           class="group relative flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-slate-200 bg-slate-50/70 px-6 py-7 text-center transition-all hover:border-primary/50 hover:bg-white focus-within:border-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/30">
+                        <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
+                            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                        </span>
+                        <div class="space-y-1">
+                            <p id="draft-dropzone-title" class="text-sm font-semibold text-slate-800">
+                                Tarik &amp; letakkan file PDF di sini
+                            </p>
+                            <p class="text-xs text-slate-500">
+                                atau klik area ini untuk memilih file dari perangkat Anda
+                            </p>
                         </div>
+                        <span id="upload-draft-button" class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors group-hover:border-primary/40 group-hover:text-primary">
+                            Pilih File PDF
+                        </span>
+                        <p id="draft-dropzone-status" class="text-xs font-medium text-slate-500" aria-live="polite">
+                            Format PDF · Maksimal 10 MB
+                        </p>
+                        <input id="draft-proposal" name="draft_proposal" type="file" accept=".pdf,application/pdf" class="sr-only">
+                    </label>
+                    <div id="draft-dropzone-error" class="hidden flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700" role="alert">
+                        <svg class="mt-0.5 h-4 w-4 shrink-0 text-red-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                        </svg>
+                        <span id="draft-dropzone-error-text"></span>
                     </div>
                     <p class="text-xs text-slate-500">
                         <?= $isKelompok ? 'Setiap anggota tim mengunggah draft proposal masing-masing dalam format PDF (maksimal 10 MB).' : 'Gunakan draft proposal terbaru dalam format PDF (maksimal 10 MB).' ?>
@@ -399,21 +421,110 @@ if ($sudahAdaJadwal) {
                 </form>
                 <script>
                     (() => {
-                        const form = document.querySelector('form[action$="/upload-draft"]');
+                        const form = document.getElementById('form-upload-draft-proposal');
+                        const dropzone = document.getElementById('draft-proposal-dropzone');
                         const fileInput = document.getElementById('draft-proposal');
                         const uploadButton = document.getElementById('upload-draft-button');
+                        const statusText = document.getElementById('draft-dropzone-status');
+                        const errorBox = document.getElementById('draft-dropzone-error');
+                        const errorText = document.getElementById('draft-dropzone-error-text');
 
-                        if (!form || !fileInput || !uploadButton) return;
+                        if (!form || !dropzone || !fileInput || !uploadButton || !statusText || !errorBox || !errorText) return;
 
+                        const maxBytes = 10 * 1024 * 1024;
                         let isSubmitting = false;
-                        fileInput.addEventListener('change', () => {
-                            if (isSubmitting) return;
-                            if (fileInput.files && fileInput.files.length > 0) {
-                                isSubmitting = true;
-                                uploadButton.disabled = true;
-                                uploadButton.classList.add('opacity-50', 'cursor-not-allowed');
-                                form.requestSubmit();
+                        let dragDepth = 0;
+
+                        const showError = (msg) => {
+                            errorText.textContent = msg;
+                            errorBox.classList.remove('hidden');
+                        };
+
+                        const clearError = () => {
+                            errorText.textContent = '';
+                            errorBox.classList.add('hidden');
+                        };
+
+                        const setDragActive = (active) => {
+                            dropzone.classList.toggle('border-primary', active);
+                            dropzone.classList.toggle('bg-primary/5', active);
+                            dropzone.classList.toggle('ring-2', active);
+                            dropzone.classList.toggle('ring-primary/20', active);
+                            dropzone.classList.toggle('border-slate-200', !active);
+                            dropzone.classList.toggle('bg-slate-50/70', !active);
+                            if (!isSubmitting) {
+                                statusText.textContent = active
+                                    ? 'Lepaskan file PDF di sini untuk mengunggah'
+                                    : 'Format PDF · Maksimal 10 MB';
                             }
+                        };
+
+                        const validateAndSubmit = (file) => {
+                            if (isSubmitting || !file) return;
+                            clearError();
+
+                            const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+                            if (!isPdf) {
+                                fileInput.value = '';
+                                showError('Format file harus PDF (.pdf).');
+                                return;
+                            }
+
+                            if (file.size > maxBytes) {
+                                fileInput.value = '';
+                                showError('Ukuran file melebihi batas maksimal 10 MB.');
+                                return;
+                            }
+
+                            isSubmitting = true;
+                            statusText.textContent = 'Mengunggah ' + file.name + '...';
+                            dropzone.classList.add('opacity-60', 'pointer-events-none');
+                            uploadButton.textContent = 'Mengunggah...';
+                            form.requestSubmit();
+                        };
+
+                        fileInput.addEventListener('change', () => {
+                            if (fileInput.files && fileInput.files.length > 0) {
+                                validateAndSubmit(fileInput.files[0]);
+                            }
+                        });
+
+                        ['dragenter', 'dragover'].forEach((evt) => {
+                            dropzone.addEventListener(evt, (e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                if (isSubmitting) return;
+                                if (evt === 'dragenter') dragDepth++;
+                                setDragActive(true);
+                            });
+                        });
+
+                        dropzone.addEventListener('dragleave', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            dragDepth = Math.max(0, dragDepth - 1);
+                            if (dragDepth === 0) {
+                                setDragActive(false);
+                            }
+                        });
+
+                        dropzone.addEventListener('drop', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            dragDepth = 0;
+                            setDragActive(false);
+                            if (isSubmitting) return;
+
+                            const files = e.dataTransfer?.files;
+                            if (!files || files.length === 0) return;
+
+                            const file = files[0];
+                            if (typeof DataTransfer !== 'undefined') {
+                                const dt = new DataTransfer();
+                                dt.items.add(file);
+                                fileInput.files = dt.files;
+                            }
+                            validateAndSubmit(file);
                         });
                     })();
                 </script>
