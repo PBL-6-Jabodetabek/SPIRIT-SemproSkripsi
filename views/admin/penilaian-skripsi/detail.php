@@ -31,16 +31,17 @@ $badgeClass = match ($assessmentKey) {
 
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path></svg>
-            Kembali ke Daftar Penilaian Skripsi
-        </a>
+        <?php
+        $backHref = BASE_URL . $baseRoute;
+        $backLabel = 'Kembali ke Daftar Penilaian Skripsi';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
         <div class="flex flex-wrap items-center gap-2">
             <a href="<?= BASE_URL . $baseRoute ?>/<?= rawurlencode($id) ?>/edit" class="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover">
                 <?= !empty($assessment['has_assessment_data']) ? 'Edit Penilaian' : 'Input Penilaian' ?>
             </a>
             <?php if (!empty($assessment['can_delete'])): ?>
-                <form method="POST" action="<?= BASE_URL . $baseRoute ?>/<?= rawurlencode($id) ?>/delete" class="inline">
+                <form method="POST" action="<?= BASE_URL . $baseRoute ?>/<?= rawurlencode($id) ?>/delete" class="inline" data-confirm="Apakah Anda yakin ingin menghapus data penilaian sidang skripsi ini? Tindakan ini tidak dapat dibatalkan.">
                     <?= Auth::csrfField() ?>
                     <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50">
                         Hapus Penilaian
@@ -119,6 +120,11 @@ $badgeClass = match ($assessmentKey) {
                 $statusColor = $passed
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                     : ($statusHasil === 'Tidak Diterima' ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-slate-100 text-slate-600');
+                $nsVal = isset($member['ns']) && $member['ns'] !== null ? (float) $member['ns'] : (float) ($member['total_score'] ?? 0);
+                $nrpVal = isset($member['nrp']) && $member['nrp'] !== null ? (float) $member['nrp'] : null;
+                $nrbVal = isset($member['nrb']) && $member['nrb'] !== null ? (float) $member['nrb'] : null;
+                $hurufMutu = trim((string) ($member['huruf_mutu'] ?? ''));
+                $angkaMutu = isset($member['angka_mutu']) && $member['angka_mutu'] !== null ? (float) $member['angka_mutu'] : null;
                 ?>
                 <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <header class="border-b border-slate-100 bg-slate-50/70 p-5 sm:p-6">
@@ -127,7 +133,7 @@ $badgeClass = match ($assessmentKey) {
                                 <h2 class="text-base font-bold text-slate-800"><?= $escape($member['name'] ?? '-') ?></h2>
                                 <p class="text-xs text-slate-500">NIM <?= $escape($member['nim'] ?? '-') ?> · <?= $escape($member['prodi'] ?? '-') ?></p>
                             </div>
-                            <div class="flex items-center gap-3">
+                            <div class="flex flex-wrap items-center gap-3">
                                 <?php if ($statusHasil !== null): ?>
                                     <span class="inline-flex rounded-lg border px-3 py-1 text-xs font-semibold <?= $statusColor ?>">
                                         <?= $escape($keputusanFinal) ?>
@@ -137,8 +143,13 @@ $badgeClass = match ($assessmentKey) {
                                         Draft / Belum Final
                                     </span>
                                 <?php endif; ?>
+                                <?php if ($hurufMutu !== '' && $statusHasil !== null): ?>
+                                    <span class="inline-flex rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary">
+                                        Mutu: <?= $escape($hurufMutu) ?><?= $angkaMutu !== null ? ' (' . $escape($formatNumber($angkaMutu)) . ')' : '' ?>
+                                    </span>
+                                <?php endif; ?>
                                 <span class="text-lg font-bold tabular-nums text-slate-800">
-                                    <?= $escape($formatNumber($member['total_score'] ?? 0)) ?> <span class="text-xs font-normal text-slate-400">/ <?= $escape($formatNumber($maxScore)) ?></span>
+                                    <?= $escape($formatNumber($nsVal)) ?> <span class="text-xs font-normal text-slate-400">/ <?= $escape($formatNumber($maxScore)) ?></span>
                                 </span>
                             </div>
                         </div>
@@ -200,7 +211,7 @@ $badgeClass = match ($assessmentKey) {
 
                         <?php if (!empty($member['assessors']) && is_array($member['assessors'])): ?>
                             <div>
-                                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Rekap Nilai 4 Dosen Penilai (Jumlah ÷ 4)</h3>
+                                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Rekap Nilai 4 Dosen Penilai</h3>
                                 <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200">
                                     <table class="w-full border-collapse text-left text-sm">
                                         <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -227,19 +238,45 @@ $badgeClass = match ($assessmentKey) {
                                             <?php endforeach; ?>
                                         </tbody>
                                         <tfoot class="border-t border-slate-200 bg-slate-50/70">
-                                            <tr>
-                                                <td colspan="2" class="px-5 py-2.5 text-xs font-semibold text-slate-600">Jumlah Nilai 4 Penilai</td>
-                                                <td class="px-5 py-2.5 text-right text-sm font-bold tabular-nums text-slate-800">
-                                                    <?= $escape($formatNumber($member['total_sum_4_assessors'] ?? 0)) ?>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td colspan="2" class="px-5 py-2.5 text-xs font-bold text-slate-800">Nilai Akhir Sidang (Jumlah ÷ 4)</td>
-                                                <td class="px-5 py-2.5 text-right text-base font-extrabold tabular-nums text-primary">
-                                                    <?= $escape($formatNumber($member['assessors_average'] ?? $member['total_score'] ?? 0)) ?>
-                                                    <span class="text-xs font-normal text-slate-400">/ 100</span>
-                                                </td>
-                                            </tr>
+                                            <?php if ($nrpVal !== null && $nrbVal !== null): ?>
+                                                <tr>
+                                                    <td colspan="2" class="px-5 py-2.5 text-xs font-semibold text-slate-600">Nilai Rata-rata Penguji (NRP)</td>
+                                                    <td class="px-5 py-2.5 text-right text-sm font-bold tabular-nums text-slate-800">
+                                                        <?= $escape($formatNumber($nrpVal)) ?>
+                                                        <span class="text-xs font-normal text-slate-400">/ 100</span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td colspan="2" class="px-5 py-2.5 text-xs font-semibold text-slate-600">Nilai Rata-rata Pembimbing (NRB)</td>
+                                                    <td class="px-5 py-2.5 text-right text-sm font-bold tabular-nums text-slate-800">
+                                                        <?= $escape($formatNumber($nrbVal)) ?>
+                                                        <span class="text-xs font-normal text-slate-400">/ 100</span>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td colspan="2" class="px-5 py-2.5 text-xs font-bold text-slate-800">Nilai Sidang (NS = (NRB + 2 × NRP) / 3)</td>
+                                                    <td class="px-5 py-2.5 text-right text-base font-extrabold tabular-nums text-primary">
+                                                        <?= $escape($formatNumber($nsVal)) ?>
+                                                        <span class="text-xs font-normal text-slate-400">/ 100</span>
+                                                    </td>
+                                                </tr>
+                                            <?php else: ?>
+                                                <tr>
+                                                    <td colspan="2" class="px-5 py-2.5 text-xs font-bold text-slate-800">Nilai Akhir Sidang (NS)</td>
+                                                    <td class="px-5 py-2.5 text-right text-base font-extrabold tabular-nums text-primary">
+                                                        <?= $escape($formatNumber($nsVal)) ?>
+                                                        <span class="text-xs font-normal text-slate-400">/ 100</span>
+                                                    </td>
+                                                </tr>
+                                            <?php endif; ?>
+                                            <?php if ($hurufMutu !== ''): ?>
+                                                <tr>
+                                                    <td colspan="2" class="px-5 py-2.5 text-xs font-semibold text-slate-600">Huruf &amp; Angka Mutu</td>
+                                                    <td class="px-5 py-2.5 text-right text-sm font-bold tabular-nums text-slate-800">
+                                                        <?= $escape($hurufMutu) ?><?= $angkaMutu !== null ? ' (' . $escape($formatNumber($angkaMutu)) . ')' : '' ?>
+                                                    </td>
+                                                </tr>
+                                            <?php endif; ?>
                                         </tfoot>
                                     </table>
                                 </div>

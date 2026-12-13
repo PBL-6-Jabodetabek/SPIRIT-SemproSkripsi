@@ -37,13 +37,11 @@ $dosenGelar = trim(($bimbingan['gelar_depan'] ? $bimbingan['gelar_depan'] . ' ' 
 
   <!-- Header & Back Button -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <a href="<?= BASE_URL ?>/mahasiswa/sempro/bimbingan" class="inline-flex items-center gap-2 self-start text-sm font-semibold text-slate-500 hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 rounded-md px-1 py-0.5">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="19" y1="12" x2="5" y2="12"></line>
-        <polyline points="12 19 5 12 12 5"></polyline>
-      </svg>
-      <span>Kembali ke Daftar Bimbingan</span>
-    </a>
+    <?php
+    $backHref = BASE_URL . '/mahasiswa/sempro/bimbingan';
+    $backLabel = 'Kembali ke Daftar Bimbingan';
+    require __DIR__ . '/../../components/back-button.php';
+    ?>
     <span class="inline-flex items-center gap-2 self-start sm:self-auto px-2.5 py-1 rounded-full text-xs font-semibold border <?= $st === 'diterima' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200' ?>">
       <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
       <?= htmlspecialchars($badgeLabel) ?>

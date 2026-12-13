@@ -50,7 +50,7 @@ $hasSubmitted = !empty($hasSubmitted);
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-left text-sm">
                         <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
-                            <tr><th scope="col" class="w-16 px-4 py-3.5 text-center">No</th><th scope="col" class="px-6 py-3.5">Judul Topik</th><th scope="col" class="px-6 py-3.5">Dosen</th><th scope="col" class="px-6 py-3.5">Kuota</th><th scope="col" class="w-44 px-6 py-3.5 text-right">Aksi</th></tr>
+                            <tr><th scope="col" class="w-16 px-4 py-3.5 text-left">No</th><th scope="col" class="px-6 py-3.5">Judul Topik</th><th scope="col" class="px-6 py-3.5">Dosen</th><th scope="col" class="px-6 py-3.5">Kuota</th><th scope="col" class="w-44 px-6 py-3.5 text-left">Aksi</th></tr>
                         </thead>
                         <tbody id="student-topic-body" class="divide-y divide-slate-100">
                             <?php foreach ($topics as $index => $topic): ?>

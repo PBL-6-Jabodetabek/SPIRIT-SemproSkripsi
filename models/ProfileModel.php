@@ -498,6 +498,92 @@ class ProfileModel
     }
 
     /**
+     * Memperbarui daftar sertifikat mahasiswa secara atomik dan mengirim notifikasi verifikasi ke Admin.
+     *
+     * Technical Sketch:
+     * - Tables: `mahasiswa` (id, user_id, nama_lengkap, sertifikat, updated_at) & `tugas_akhir` / `log_tugas_akhir` (via `LogTugasAkhirModel::notify`)
+     * - Transaction Strategy:
+     *     Starts `$this->db->beginTransaction()` if no outer transaction is active;
+     *     fetches active `mahasiswa` row by `user_id` (`deleted_at IS NULL`), sanitizes ephemeral `url` keys via
+     *     `sanitizeCertificatesForStorage()`, updates `mahasiswa.sertifikat`, and notifies Admin recipients when
+     *     new certificates are added or replaced; rolls back on any `Throwable`.
+     * - Invariant: Never stores ephemeral S3 presigned URLs in `mahasiswa.sertifikat`.
+     *
+     * @param string $userId UUID pengguna akun mahasiswa
+     * @param array<int, array<string, mixed>> $certificates Daftar metadata sertifikat kanonis (kosong jika seluruh berkas dihapus)
+     * @return bool True jika baris `mahasiswa` ditemukan dan diperbarui, false jika UUID tidak valid atau profil tidak ditemukan
+     * @throws Throwable Melempar ulang exception PDO/database setelah rollback transaksi
+     */
+    public function updateStudentCertificates(string $userId, array $certificates): bool
+    {
+        if (!Uuid::isValid($userId)) {
+            return false;
+        }
+
+        $current = $this->getProfile($userId);
+        if (!$current || strtolower((string) ($current['role'] ?? '')) !== 'mahasiswa') {
+            return false;
+        }
+
+        $hasOuterTx = $this->db->inTransaction();
+        if (!$hasOuterTx) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $curStmt = $this->db->prepare('SELECT id FROM mahasiswa WHERE user_id = ? AND deleted_at IS NULL LIMIT 1 FOR UPDATE');
+            $curStmt->execute([$userId]);
+            $mahasiswaId = $curStmt->fetchColumn();
+
+            if (!$mahasiswaId) {
+                if (!$hasOuterTx && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return false;
+            }
+
+            $mahasiswaId = (string) $mahasiswaId;
+            $namaLengkap = (string) ($current['nama_lengkap'] ?? 'Mahasiswa');
+            $sanitizedJson = empty($certificates) ? null : $this->sanitizeCertificatesForStorage($certificates);
+
+            $updStmt = $this->db->prepare('UPDATE mahasiswa SET sertifikat = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL');
+            $updStmt->execute([$sanitizedJson, $mahasiswaId]);
+
+            $oldNorm = $this->normalizeCertificatesForCompare($current['sertifikat'] ?? null);
+            $newNorm = $this->normalizeCertificatesForCompare($certificates);
+            if (!empty($newNorm) && count($newNorm) >= count($oldNorm) && $newNorm !== $oldNorm) {
+                $taStmt = $this->db->prepare('SELECT id, status FROM tugas_akhir WHERE mahasiswa_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1');
+                $taStmt->execute([$mahasiswaId]);
+                $taRow = $taStmt->fetch(PDO::FETCH_ASSOC);
+                if ($taRow) {
+                    $adminRecipients = LogTugasAkhirModel::getAdminRecipients($this->db, '/admin/verifikasi-berkas');
+                    LogTugasAkhirModel::notify(
+                        $this->db,
+                        (string) $taRow['id'],
+                        $userId,
+                        'skripsi',
+                        "{$namaLengkap} mengunggah sertifikat untuk verifikasi",
+                        (string) $taRow['status'],
+                        (string) $taRow['status'],
+                        $adminRecipients
+                    );
+                }
+            }
+
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->commit();
+            }
+
+            return true;
+        } catch (Throwable $e) {
+            if (!$hasOuterTx && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
      * Hapus field ephemeral (seperti presigned URL) dari daftar sertifikat sebelum disimpan ke JSONB.
      */
     private function sanitizeCertificatesForStorage(mixed $raw): ?string

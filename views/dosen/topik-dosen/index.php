@@ -55,11 +55,11 @@ $rowsPerPage = max(1, (int) ($rowsPerPage ?? 10));
                 <table class="w-full border-collapse text-left text-sm">
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
                         <tr>
-                            <th scope="col" class="w-16 px-4 py-3.5 text-center">No</th>
+                            <th scope="col" class="w-16 px-4 py-3.5 text-left">No</th>
                             <th scope="col" class="px-6 py-3.5">Judul Topik</th>
                             <th scope="col" class="whitespace-nowrap px-6 py-3.5">Tahun Akademik</th>
                             <th scope="col" class="px-6 py-3.5">Kuota</th>
-                            <th scope="col" class="w-36 px-6 py-3.5 text-right">Aksi</th>
+                            <th scope="col" class="w-36 px-6 py-3.5 text-left">Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="topic-table-body" class="divide-y divide-slate-100">

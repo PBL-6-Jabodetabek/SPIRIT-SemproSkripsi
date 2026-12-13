@@ -52,16 +52,14 @@ $input = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-2.5 t
 ?>
 
 <div class="mx-auto max-w-4xl space-y-6">
-  <header class="flex items-center gap-3">
-    <a href="<?= BASE_URL ?>/admin/tahun-akademik"
-       class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300"
-       aria-label="Kembali ke daftar tahun akademik">
-      <span aria-hidden="true">←</span>
-    </a>
-    <div>
-      <h2 class="text-xl font-bold leading-tight text-slate-800"><?= $isEdit ? 'Edit Tahun Akademik' : 'Tambah Tahun Akademik' ?></h2>
-      <p class="mt-0.5 text-sm text-slate-400">Kelola periode dan konfigurasi pendaftaran akademik.</p>
-    </div>
+  <header>
+    <?php
+    $backHref = BASE_URL . '/admin/tahun-akademik';
+    $backLabel = 'Kembali ke Daftar Tahun Akademik';
+    require __DIR__ . '/../../components/back-button.php';
+    ?>
+    <h2 class="mt-2 text-2xl font-bold leading-tight text-slate-800"><?= $isEdit ? 'Edit Tahun Akademik' : 'Tambah Tahun Akademik' ?></h2>
+    <p class="mt-0.5 text-sm text-slate-400">Kelola periode dan konfigurasi pendaftaran akademik.</p>
   </header>
 
   <?php if (!empty($errors)): ?>

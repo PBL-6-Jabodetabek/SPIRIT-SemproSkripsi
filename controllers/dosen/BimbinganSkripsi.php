@@ -13,8 +13,15 @@ class BimbinganSkripsi
     public function __construct()
     {
         Auth::startSession();
-        if (!Auth::check()) { header('Location: ' . BASE_URL . '/login'); exit; }
-        if (!Auth::hasRole('dosen')) { http_response_code(403); require __DIR__ . '/../../views/errors/403.php'; exit; }
+        if (!Auth::check()) {
+            header('Location: ' . BASE_URL . '/login');
+            exit;
+        }
+        if (!Auth::hasRole('dosen')) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            exit;
+        }
         $this->model = new DosenBimbinganSkripsiModel();
         $this->load = new Loader();
         $this->dosenId = $this->model->dosenIdForUser((string) (Auth::user()['id'] ?? '')) ?? '';
@@ -93,7 +100,7 @@ class BimbinganSkripsi
 
         try {
             $id = $this->model->create($this->dosenId, $data);
-            Auth::flash('success', 'Bimbingan berhasil ditambahkan dengan status diterima.');
+            Auth::flash('success', 'Bimbingan berhasil ditambahkan.');
             header('Location: ' . BASE_URL . '/dosen/skripsi/bimbingan/' . rawurlencode($id));
             exit;
         } catch (Throwable $e) {
@@ -108,14 +115,22 @@ class BimbinganSkripsi
     public function detail(string $id): void
     {
         $request = $this->model->getDetail($id, $this->dosenId);
-        if (!$request) { http_response_code(404); require __DIR__ . '/../../views/errors/404.php'; return; }
+        if (!$request) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
         $this->load->view('views/dosen/bimbingan-skripsi/detail.php', ['title' => 'Detail Bimbingan Skripsi', 'basePath' => $this->basePath, 'request' => $request, 'success' => Auth::pullFlash('success'), 'error' => Auth::pullFlash('error'), 'currentUser' => Auth::user()]);
     }
 
     public function edit(string $id): void
     {
         $request = $this->model->getDetail($id, $this->dosenId);
-        if (!$request) { http_response_code(404); require __DIR__ . '/../../views/errors/404.php'; return; }
+        if (!$request) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
         $oldJson = Auth::pullFlash('old');
         $errorsJson = Auth::pullFlash('errors');
         $this->load->view('views/dosen/bimbingan-skripsi/form.php', [
@@ -131,7 +146,11 @@ class BimbinganSkripsi
     public function update(string $id): void
     {
         $request = $this->model->getDetail($id, $this->dosenId);
-        if (!$request) { http_response_code(404); require __DIR__ . '/../../views/errors/404.php'; return; }
+        if (!$request) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
 
         $date = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
         $parsed = DateTime::createFromFormat('Y-m-d\TH:i', $date);
@@ -186,7 +205,10 @@ class BimbinganSkripsi
         exit;
     }
 
-    public function accept(string $id): void { $this->decide($id, 'diterima'); }
+    public function accept(string $id): void
+    {
+        $this->decide($id, 'diterima');
+    }
     public function reject(string $id): void
     {
         Auth::flash('error', 'Penolakan bimbingan sudah tidak tersedia.');

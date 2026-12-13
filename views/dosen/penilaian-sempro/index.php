@@ -43,10 +43,11 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
 ?>
 
 <div class="mx-auto max-w-7xl space-y-6 font-sans">
-    <a href="<?= BASE_URL ?>/dosen/sempro/penjadwalan" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path></svg>
-        Kembali ke Jadwal Menguji
-    </a>
+    <?php
+    $backHref = BASE_URL . '/dosen/sempro/penjadwalan';
+    $backLabel = 'Kembali ke Jadwal Menguji';
+    require __DIR__ . '/../../components/back-button.php';
+    ?>
 
     <?php if (!empty($success)): ?>
         <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800" role="status">

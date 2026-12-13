@@ -25,13 +25,11 @@ if (!empty($old['tanggal_bimbingan'])) {
 
   <!-- Header & Back Button -->
   <div class="flex flex-col gap-4">
-    <a href="<?= BASE_URL ?>/mahasiswa/sempro/bimbingan" class="inline-flex items-center gap-2 self-start text-sm font-semibold text-slate-500 hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 rounded-md px-1 py-0.5">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="19" y1="12" x2="5" y2="12"></line>
-        <polyline points="12 19 5 12 12 5"></polyline>
-      </svg>
-      <span>Kembali ke Daftar Bimbingan</span>
-    </a>
+    <?php
+    $backHref = BASE_URL . '/mahasiswa/sempro/bimbingan';
+    $backLabel = 'Kembali ke Daftar Bimbingan';
+    require __DIR__ . '/../../components/back-button.php';
+    ?>
     <div class="flex items-center gap-3">
       <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

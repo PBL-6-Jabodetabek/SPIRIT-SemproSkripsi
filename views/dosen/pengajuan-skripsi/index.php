@@ -82,7 +82,7 @@ $formatDate = static function (?string $date): string {
                         <th scope="col" class="px-6 py-4">Bimbingan Skripsi</th>
                         <th scope="col" class="px-6 py-4">Sertifikat</th>
                         <th scope="col" class="px-6 py-4">Status Pengajuan</th>
-                        <th scope="col" class="px-6 py-4 text-center">Aksi</th>
+                        <th scope="col" class="px-6 py-4 text-left">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">

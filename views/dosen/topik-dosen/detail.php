@@ -18,14 +18,14 @@ $statusClass = $isActive ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' 
 
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-3">
-            <a href="<?= BASE_URL ?>/dosen/topik" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20" aria-label="Kembali ke daftar topik">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-            </a>
-            <div>
-                <h1 class="text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Detail Topik</h1>
-                <p class="mt-1 text-sm text-slate-500">Informasi topik penelitian dan kapasitas mahasiswa.</p>
-            </div>
+        <div>
+            <?php
+            $backHref = BASE_URL . '/dosen/topik';
+            $backLabel = 'Kembali ke Daftar Topik';
+            require __DIR__ . '/../../components/back-button.php';
+            ?>
+            <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800">Detail Topik</h1>
+            <p class="mt-1 text-sm text-slate-500">Informasi topik penelitian dan kapasitas mahasiswa.</p>
         </div>
         <a href="<?= BASE_URL ?>/dosen/topik/<?= rawurlencode($topicId) ?>/edit" class="inline-flex items-center justify-center gap-2 self-start rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 sm:self-auto">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L8 18l-4 1 1-4Z"/></svg>

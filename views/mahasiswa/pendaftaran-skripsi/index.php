@@ -362,16 +362,179 @@ if ($sudahAdaJadwal) {
                                 <?php else: ?>
                                     <div class="mt-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
                                         <p class="font-semibold">Belum ada sertifikat yang diunggah.</p>
-                                        <p class="mt-0.5">Silakan masuk ke halaman profil untuk mengunggah minimal 1 sertifikat sebelum mendaftar sidang skripsi.</p>
+                                        <p class="mt-0.5">Unggah minimal 1 berkas sertifikat akademik/kompetensi langsung pada kolom unggah di bawah sebelum mendaftar sidang skripsi.</p>
                                     </div>
                                 <?php endif; ?>
 
-                                <div class="mt-3 flex flex-wrap items-center gap-3">
-                                    <a href="<?= BASE_URL ?>/profil/edit" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50">
-                                        <svg class="h-3.5 w-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                                        Unggah / Kelola Sertifikat di Profil
-                                    </a>
-                                </div>
+                                <?php if (!$sudahAdaJadwal && !$sudahDaftar): ?>
+                                    <form id="form-skripsi-sertifikat" action="<?= BASE_URL ?>/profil/sertifikat/upload" method="POST" enctype="multipart/form-data" class="mt-4 space-y-2.5 border-t border-slate-100 pt-4">
+                                        <?= Auth::csrfField() ?>
+                                        <input type="hidden" name="return_to" value="pendaftaran_skripsi">
+                                        <span class="block text-xs font-semibold text-slate-700">Unggah Sertifikat Baru</span>
+                                        <label id="skripsi-sertifikat-dropzone" for="skripsi-sertifikat-input"
+                                               class="group relative flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-slate-200 bg-slate-50/70 px-5 py-5 text-center transition-all hover:border-primary/50 hover:bg-white focus-within:border-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/30">
+                                            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
+                                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                                </svg>
+                                            </span>
+                                            <div class="space-y-0.5">
+                                                <p class="text-xs font-semibold text-slate-800">Tarik &amp; letakkan berkas sertifikat di sini</p>
+                                                <p class="text-xs text-slate-500">atau klik area ini untuk memilih file (bisa lebih dari 1 berkas)</p>
+                                            </div>
+                                            <span id="skripsi-sertifikat-btn" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors group-hover:border-primary/40 group-hover:text-primary">
+                                                Pilih Berkas Sertifikat
+                                            </span>
+                                            <p id="skripsi-sertifikat-status" class="text-xs font-medium text-slate-500" aria-live="polite">
+                                                Format: PDF, JPG, PNG, atau WEBP · Maksimal 10 MB per berkas
+                                            </p>
+                                            <input id="skripsi-sertifikat-input" name="sertifikat[]" type="file" multiple accept=".pdf,image/jpeg,image/png,image/webp" class="sr-only">
+                                        </label>
+                                        <div id="skripsi-sertifikat-error" class="hidden flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700" role="alert">
+                                            <svg class="mt-0.5 h-4 w-4 shrink-0 text-red-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                                            </svg>
+                                            <span id="skripsi-sertifikat-error-text"></span>
+                                        </div>
+                                        <p class="text-xs text-slate-500">
+                                            Ingin menghapus sertifikat? <a href="<?= BASE_URL ?>/profil" class="font-semibold text-primary hover:underline">Kelola di halaman Profil</a>.
+                                        </p>
+                                    </form>
+                                    <script>
+                                        (() => {
+                                            const form = document.getElementById('form-skripsi-sertifikat');
+                                            const dropzone = document.getElementById('skripsi-sertifikat-dropzone');
+                                            const fileInput = document.getElementById('skripsi-sertifikat-input');
+                                            const uploadBtn = document.getElementById('skripsi-sertifikat-btn');
+                                            const statusText = document.getElementById('skripsi-sertifikat-status');
+                                            const errorBox = document.getElementById('skripsi-sertifikat-error');
+                                            const errorText = document.getElementById('skripsi-sertifikat-error-text');
+
+                                            if (!form || !dropzone || !fileInput || !uploadBtn || !statusText || !errorBox || !errorText) return;
+
+                                            const maxBytes = 10 * 1024 * 1024;
+                                            const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+                                            const allowedExtRegex = /\.(pdf|jpe?g|png|webp)$/i;
+                                            let isSubmitting = false;
+                                            let dragDepth = 0;
+
+                                            const showError = (msg) => {
+                                                errorText.textContent = msg;
+                                                errorBox.classList.remove('hidden');
+                                            };
+
+                                            const clearError = () => {
+                                                errorText.textContent = '';
+                                                errorBox.classList.add('hidden');
+                                            };
+
+                                            const setDragActive = (active) => {
+                                                dropzone.classList.toggle('border-primary', active);
+                                                dropzone.classList.toggle('bg-primary/5', active);
+                                                dropzone.classList.toggle('ring-2', active);
+                                                dropzone.classList.toggle('ring-primary/20', active);
+                                                dropzone.classList.toggle('border-slate-200', !active);
+                                                dropzone.classList.toggle('bg-slate-50/70', !active);
+                                                if (!isSubmitting) {
+                                                    statusText.textContent = active
+                                                        ? 'Lepaskan berkas sertifikat di sini untuk mengunggah'
+                                                        : 'Format: PDF, JPG, PNG, atau WEBP · Maksimal 10 MB per berkas';
+                                                }
+                                            };
+
+                                            const validateAndConfirm = (fileList) => {
+                                                if (isSubmitting || !fileList || fileList.length === 0) return;
+                                                clearError();
+
+                                                const files = Array.from(fileList);
+                                                for (const file of files) {
+                                                    const validType = allowedTypes.has(file.type) || allowedExtRegex.test(file.name || '');
+                                                    if (!validType) {
+                                                        fileInput.value = '';
+                                                        showError('Format berkas "' + (file.name || 'Sertifikat') + '" tidak valid. Gunakan PDF, JPG, PNG, atau WEBP.');
+                                                        return;
+                                                    }
+                                                    if (file.size > maxBytes) {
+                                                        fileInput.value = '';
+                                                        showError('Ukuran berkas "' + (file.name || 'Sertifikat') + '" melebihi batas maksimal 10 MB.');
+                                                        return;
+                                                    }
+                                                }
+
+                                                const label = files.length === 1
+                                                    ? files[0].name
+                                                    : files.length + ' berkas sertifikat (' + files.map((f) => f.name).join(', ') + ')';
+                                                const confirmMessage = 'Apakah Anda yakin ingin mengunggah ' + label + ' ke daftar sertifikat Anda?';
+
+                                                const proceedSubmit = () => {
+                                                    isSubmitting = true;
+                                                    statusText.textContent = 'Mengunggah ' + (files.length === 1 ? files[0].name : files.length + ' berkas') + '...';
+                                                    dropzone.classList.add('opacity-60', 'pointer-events-none');
+                                                    uploadBtn.textContent = 'Mengunggah...';
+                                                    form.requestSubmit();
+                                                };
+
+                                                if (typeof window.showGlobalConfirm === 'function') {
+                                                    window.showGlobalConfirm({ message: confirmMessage }, proceedSubmit);
+                                                    const modalCancel = document.getElementById('btnGlobalConfirmCancel');
+                                                    const modalBackdrop = document.getElementById('modalGlobalConfirmBackdrop');
+                                                    const resetOnCancel = () => {
+                                                        if (!isSubmitting) fileInput.value = '';
+                                                    };
+                                                    modalCancel?.addEventListener('click', resetOnCancel, { once: true });
+                                                    modalBackdrop?.addEventListener('click', resetOnCancel, { once: true });
+                                                } else if (window.confirm(confirmMessage)) {
+                                                    proceedSubmit();
+                                                } else {
+                                                    fileInput.value = '';
+                                                }
+                                            };
+
+                                            fileInput.addEventListener('change', () => {
+                                                if (fileInput.files && fileInput.files.length > 0) {
+                                                    validateAndConfirm(fileInput.files);
+                                                }
+                                            });
+
+                                            ['dragenter', 'dragover'].forEach((evt) => {
+                                                dropzone.addEventListener(evt, (e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    if (isSubmitting) return;
+                                                    if (evt === 'dragenter') dragDepth++;
+                                                    setDragActive(true);
+                                                });
+                                            });
+
+                                            dropzone.addEventListener('dragleave', (e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                dragDepth = Math.max(0, dragDepth - 1);
+                                                if (dragDepth === 0) setDragActive(false);
+                                            });
+
+                                            dropzone.addEventListener('drop', (e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                dragDepth = 0;
+                                                setDragActive(false);
+                                                if (isSubmitting) return;
+
+                                                const files = e.dataTransfer?.files;
+                                                if (!files || files.length === 0) return;
+
+                                                if (typeof DataTransfer !== 'undefined') {
+                                                    const dt = new DataTransfer();
+                                                    Array.from(files).forEach((f) => dt.items.add(f));
+                                                    fileInput.files = dt.files;
+                                                }
+                                                validateAndConfirm(files);
+                                            });
+                                        })();
+                                    </script>
+                                <?php endif; ?>
                             </div>
                         </li>
 
@@ -467,43 +630,31 @@ if ($sudahAdaJadwal) {
                         <?php else: ?>
                             <!-- Aksi 1: Ajukan ke Dosen Pembimbing -->
                             <?php
-                            $bisaAjukan = $isWindowOpen
-                                && $statusBimbinganCukup
+                            $bisaAjukanSendiri = $statusBimbinganCukup
                                 && !empty($certSummary['is_valid'])
                                 && in_array($statusPersetujuanDosen, ['belum_diajukan', 'ditolak'], true);
                             ?>
 
-                            <?php if ($statusPersetujuanDosen === 'menunggu'): ?>
-                                <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 text-xs text-blue-800">
-                                    <p class="font-bold">Menunggu Persetujuan Pembimbing</p>
-                                    <p class="mt-1">Notice "Pengajuan Mau Sidang Skripsi" telah dikirimkan. Dosen pembimbing sedang meninjau kelayakan berkas Anda.</p>
-                                </div>
-                            <?php else: ?>
-                                <form action="<?= BASE_URL . $baseRoute ?>/ajukan" method="POST" class="space-y-3">
-                                    <?= Auth::csrfField() ?>
-                                    <button type="submit" <?= $bisaAjukan ? '' : 'disabled' ?> class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400">
-                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                                        Ajukan ke Pembimbing
+                            <form action="<?= BASE_URL . $baseRoute ?>/ajukan" method="POST" class="space-y-2">
+                                <?= Auth::csrfField() ?>
+                                <?php if ($bisaAjukanSendiri): ?>
+                                    <button type="submit" <?= $isWindowOpen ? '' : 'disabled' ?> class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">
+                                        Kirim Notice "Pengajuan Maju Sidang Skripsi"
                                     </button>
-                                    <?php if (!$bisaAjukan): ?>
-                                        <p class="text-xs text-slate-400 text-center">
-                                            <?php
-                                            if (!$isWindowOpen) {
-                                                echo 'Periode registrasi belum aktif.';
-                                            } elseif (!$statusBimbinganCukup) {
-                                                echo 'Bimbingan belum mencukupi.';
-                                            } elseif (empty($certSummary['has_minimum'])) {
-                                                echo 'Minimal 1 sertifikat wajib diunggah di profil.';
-                                            } elseif (empty($certSummary['is_valid'])) {
-                                                echo !empty($certSummary['pending_count'])
-                                                    ? 'Menunggu validasi sertifikat oleh admin.'
-                                                    : 'Sertifikat belum valid / ditolak admin.';
-                                            }
-                                            ?>
-                                        </p>
-                                    <?php endif; ?>
-                                </form>
-                            <?php endif; ?>
+                                <?php elseif ($statusPersetujuanDosen === 'menunggu'): ?>
+                                    <button type="button" disabled class="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-500">
+                                        Menunggu Persetujuan Pembimbing
+                                    </button>
+                                <?php elseif ($statusPersetujuanDosen !== 'disetujui'): ?>
+                                    <button type="button" disabled class="inline-flex w-full cursor-not-allowed items-center justify-center rounded-lg bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-500">
+                                        Kirim Notice "Pengajuan Maju Sidang Skripsi"
+                                    </button>
+                                    <p class="flex items-start gap-2 text-xs font-medium text-amber-800" role="status">
+                                        <svg class="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.72-1.36 3.486 0l6.518 11.59C19.02 16.04 18.045 18 16.518 18H3.482c-1.527 0-2.502-1.96-1.743-3.311l6.518-11.59zM11 14a1 1 0 11-2 0 1 1 0 012 0zm-1-2a1 1 0 01-1-1V8a1 1 0 112 0v3a1 1 0 01-1 1z" clip-rule="evenodd"/></svg>
+                                        <span>Pastikan bimbingan minimum Anda (<?= $minBimbingan ?>x) terpenuhi dan minimal 1 sertifikat Anda telah divalidasi admin sebelum mengirim pengajuan ke pembimbing.</span>
+                                    </p>
+                                <?php endif; ?>
+                            </form>
 
                             <!-- Aksi 2: Finalisasi Pendaftaran Sidang Skripsi -->
                             <?php

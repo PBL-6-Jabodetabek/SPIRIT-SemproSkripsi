@@ -33,13 +33,11 @@ $rubrikSkripsi = $ta['rubrik_skripsi'] ?? ($ta['rubrik_skripsi_id'] ?? null);
 
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
   <header class="flex flex-col gap-4 pb-2 sm:flex-row sm:items-center sm:justify-between">
-    <a href="<?= BASE_URL ?>/admin/tahun-akademik" class="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold text-slate-500 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="19" y1="12" x2="5" y2="12"></line>
-        <polyline points="12 19 5 12 12 5"></polyline>
-      </svg>
-      <span>Kembali ke Daftar Tahun Akademik</span>
-    </a>
+    <?php
+    $backHref = BASE_URL . '/admin/tahun-akademik';
+    $backLabel = 'Kembali ke Daftar Tahun Akademik';
+    require __DIR__ . '/../../components/back-button.php';
+    ?>
 
     <div class="flex items-center gap-3">
       <a href="<?= BASE_URL ?>/admin/tahun-akademik/<?= urlencode($id) ?>/edit" class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30">

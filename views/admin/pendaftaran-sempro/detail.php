@@ -52,10 +52,11 @@ $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : 
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
     <!-- Navigasi & aksi -->
     <header class="flex flex-col gap-4 pb-2 sm:flex-row sm:items-center sm:justify-between">
-        <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold text-slate-500 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-            <span>Kembali ke Daftar Pendaftaran</span>
-        </a>
+        <?php
+        $backHref = BASE_URL . $baseRoute;
+        $backLabel = 'Kembali ke Daftar Pendaftaran';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
 
         <div class="flex flex-wrap items-center gap-3">
             <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode($id) ?>/edit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30">
@@ -64,7 +65,7 @@ $jadwal = is_array($registration['jadwal'] ?? null) ? $registration['jadwal'] : 
             </a>
 
             <?php if ($canDelete): ?>
-                <form action="<?= BASE_URL . $baseRoute ?>/<?= urlencode($id) ?>/delete" method="POST" class="inline">
+                <form action="<?= BASE_URL . $baseRoute ?>/<?= urlencode($id) ?>/delete" method="POST" class="inline" data-confirm="Apakah Anda yakin ingin menghapus data pendaftaran seminar proposal ini? Tindakan ini tidak dapat dibatalkan.">
                     <?= Auth::csrfField() ?>
                     <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl border border-red-300 bg-white px-4 py-2.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200">
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>

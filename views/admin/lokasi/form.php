@@ -22,14 +22,14 @@ $inputClass = 'block w-full bg-white border border-slate-300 rounded-lg px-4 py-
 
 <div class="space-y-6 max-w-5xl mx-auto">
     <!-- Header halaman -->
-    <div class="flex items-center gap-3">
-        <a href="<?= BASE_URL ?>/admin/lokasi" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300" aria-label="Kembali ke daftar lokasi">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 5l-7 7 7 7"></path></svg>
-        </a>
-        <div>
-            <h1 class="text-xl font-bold text-slate-800 leading-tight"><?= $isEdit ? 'Edit Lokasi' : 'Tambah Lokasi' ?></h1>
-            <p class="text-sm text-slate-500 mt-0.5"><?= $isEdit ? 'Perbarui informasi lokasi seminar atau sidang.' : 'Lengkapi informasi lokasi seminar atau sidang.' ?></p>
-        </div>
+    <div>
+        <?php
+        $backHref = BASE_URL . '/admin/lokasi';
+        $backLabel = 'Kembali ke Daftar Lokasi';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800"><?= $isEdit ? 'Edit Lokasi' : 'Tambah Lokasi' ?></h1>
+        <p class="mt-0.5 text-sm text-slate-500"><?= $isEdit ? 'Perbarui informasi lokasi seminar atau sidang.' : 'Lengkapi informasi lokasi seminar atau sidang.' ?></p>
     </div>
 
     <!-- Error Alerts -->

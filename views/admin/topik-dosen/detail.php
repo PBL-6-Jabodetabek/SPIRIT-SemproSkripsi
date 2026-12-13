@@ -21,10 +21,11 @@ $formatDate = static function ($value): string {
 
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
     <div class="flex flex-col gap-4 pb-2 sm:flex-row sm:items-center sm:justify-between">
-        <a href="<?= BASE_URL ?>/admin/dosen/topik" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition-colors hover:text-primary">
-            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-            <span>Kembali ke Daftar Topik Dosen</span>
-        </a>
+        <?php
+        $backHref = BASE_URL . '/admin/dosen/topik';
+        $backLabel = 'Kembali ke Daftar Topik Dosen';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
         <div class="flex items-center gap-3">
             <a href="<?= BASE_URL ?>/admin/dosen/topik/<?= rawurlencode($topikId) ?>/edit" class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>

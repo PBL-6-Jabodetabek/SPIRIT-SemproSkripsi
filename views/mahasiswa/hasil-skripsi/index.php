@@ -185,6 +185,163 @@ $initials = static function (string $name): string {
         <?php endif; ?>
     <?php endif; ?>
 
+    <!-- Berita Acara & Surat Keputusan (SK) Sidang Skripsi (Tampil di Atas Setelah Terbit) -->
+    <?php if (!$isWaiting && ($isAlreadyConfirmed || !$passed) && !empty($result['session_closed'])): ?>
+        <?php $isSessionClosed = !empty($sessionClosed) || !empty($result['session_closed']); ?>
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="documents-heading">
+            <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div class="flex items-start gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary" aria-hidden="true">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 id="documents-heading" class="text-base font-bold text-slate-800">Berita Acara &amp; Surat Keputusan (SK)</h2>
+                        <p class="mt-0.5 text-sm text-slate-500">Dokumen resmi hasil Sidang Skripsi yang diterbitkan otomatis oleh sistem.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 p-5 lg:grid-cols-2 sm:p-6">
+                <!-- Left Card: Berita Acara Sidang Skripsi -->
+                <div class="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-5">
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-primary">Berita Acara Sidang Skripsi</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
+                            <div>
+                                <p class="text-xs font-medium text-slate-500">
+                                    <?= isset($result['ns']) ? 'Nilai Sidang (NS)' : 'Nilai Akhir' ?>
+                                </p>
+                                <p class="mt-0.5 text-xl font-extrabold tabular-nums text-slate-900">
+                                    <?= $escape($result['ns'] ?? $totalScore) ?>
+                                    <span class="text-xs font-semibold text-slate-400">/ 100</span>
+                                </p>
+                                <?php if (isset($result['ns'], $result['nrp'], $result['nrb'])): ?>
+                                    <p class="mt-0.5 text-xs text-slate-500">NRB: <strong class="text-slate-700"><?= $escape($result['nrb']) ?></strong> · NRP: <strong class="text-slate-700"><?= $escape($result['nrp']) ?></strong></p>
+                                <?php elseif (isset($result['total_sum_4_assessors'])): ?>
+                                    <p class="mt-0.5 text-xs text-slate-500">Jumlah <?= $escape($result['total_sum_4_assessors']) ?> ÷ 4</p>
+                                <?php endif; ?>
+                            </div>
+                            <div class="border-l border-slate-100 pl-3">
+                                <p class="text-xs font-medium text-slate-500">Huruf &amp; Angka Mutu</p>
+                                <p class="mt-0.5 text-xl font-extrabold text-slate-900">
+                                    <?php if (isset($result['ns'])): ?>
+                                        <?= $escape($result['huruf_mutu'] ?? '-') ?>
+                                        <span class="text-xs font-semibold text-slate-500">(<?= $escape($result['angka_mutu'] ?? '-') ?>)</span>
+                                    <?php else: ?>
+                                        <span class="text-base font-bold">-</span>
+                                    <?php endif; ?>
+                                </p>
+                                <p class="mt-0.5 text-xs text-slate-500">Status: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <dl class="grid grid-cols-1 gap-x-4 gap-y-2.5 border-t border-slate-200/80 pt-3 sm:grid-cols-2">
+                        <div>
+                            <dt class="text-xs text-slate-500">Mahasiswa</dt>
+                            <dd class="mt-0.5 text-xs font-semibold text-slate-800"><?= $escape($studentName) ?></dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-slate-500">NIM</dt>
+                            <dd class="mt-0.5 text-xs font-semibold tabular-nums text-slate-800"><?= $escape($result['nim'] ?? '-') ?></dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-slate-500">Jadwal</dt>
+                            <dd class="mt-0.5 text-xs font-semibold text-slate-800"><?= $escape(($result['date'] ?? '-') . ' · ' . ($result['time'] ?? '-')) ?></dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-slate-500">Lokasi</dt>
+                            <dd class="mt-0.5 text-xs font-semibold text-slate-800"><?= $escape($result['location'] ?? '-') ?></dd>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <dt class="text-xs text-slate-500">Ketua Penguji</dt>
+                            <dd class="mt-0.5 text-xs font-semibold text-slate-800"><?= $escape($reviewer) ?></dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <!-- Right Card: Surat Keputusan (SK) Hasil Sidang -->
+                <div class="flex flex-col justify-between gap-4 rounded-xl border <?= $isSessionClosed ? 'border-emerald-200 bg-emerald-50/40' : 'border-amber-200 bg-amber-50/60' ?> p-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold uppercase tracking-wider <?= $isSessionClosed ? 'text-emerald-800' : 'text-amber-800' ?>">Surat Keputusan (SK) Hasil Sidang</span>
+                            </div>
+                            <?php if (!$isSessionClosed): ?>
+                                <span class="rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                                    Menunggu Penutupan Sesi
+                                </span>
+                            <?php endif; ?>
+                        </div>
+
+                        <?php if ($isSessionClosed): ?>
+                            <p class="text-xs leading-relaxed text-slate-600">Surat Keputusan (SK) resmi Sidang Skripsi telah diterbitkan dan tersedia dalam format PDF.</p>
+                            <dl class="divide-y divide-slate-100 rounded-lg border border-emerald-200/80 bg-white px-4 py-1">
+                                <?php if (!empty($result['sk_nomor'])): ?>
+                                    <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
+                                        <dt class="text-slate-500">Nomor SK</dt>
+                                        <dd class="font-bold text-slate-800"><?= $escape($result['sk_nomor']) ?></dd>
+                                    </div>
+                                <?php endif; ?>
+                                <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
+                                    <dt class="text-slate-500">Keputusan</dt>
+                                    <dd class="font-semibold text-slate-800"><?= $escape($statusLabel) ?></dd>
+                                </div>
+                                <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
+                                    <dt class="text-slate-500">Tahun Akademik</dt>
+                                    <dd class="font-semibold text-slate-800"><?= $escape($result['academic_year'] ?? '-') ?></dd>
+                                </div>
+                            </dl>
+                        <?php else: ?>
+                            <p class="text-xs leading-relaxed text-amber-900">Surat Keputusan (SK) akan diterbitkan otomatis setelah Ketua Penguji menutup sesi sidang.</p>
+                            <dl class="divide-y divide-slate-100 rounded-lg border border-amber-200/80 bg-white px-4 py-1">
+                                <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
+                                    <dt class="text-slate-500">Keputusan</dt>
+                                    <dd class="font-semibold text-slate-800"><?= $escape($statusLabel) ?></dd>
+                                </div>
+                                <div class="flex items-center justify-between gap-3 py-2.5 text-xs">
+                                    <dt class="text-slate-500">Tahun Akademik</dt>
+                                    <dd class="font-semibold text-slate-800"><?= $escape($result['academic_year'] ?? '-') ?></dd>
+                                </div>
+                            </dl>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if ($isSessionClosed && $isOwnResult): ?>
+                        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                            <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/sk" target="_blank" rel="noopener"
+                                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <span>Lihat SK</span>
+                            </a>
+                            <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/sk?download=1"
+                                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                <span>Unduh SK (PDF)</span>
+                            </a>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </section>
+    <?php endif; ?>
+
     <!-- Header Informasi Mahasiswa & Status Sidang -->
     <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
@@ -243,8 +400,8 @@ $initials = static function (string $name): string {
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
                     <tr>
                         <th scope="col" class="px-5 py-3.5 font-semibold sm:px-6">Komponen Penilaian</th>
-                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-center font-semibold">Bobot</th>
-                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-right font-semibold sm:px-6">Nilai</th>
+                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-left font-semibold">Bobot</th>
+                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-left font-semibold sm:px-6">Nilai</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -298,56 +455,67 @@ $initials = static function (string $name): string {
             </table>
         </div>
         <?php if (!empty($result['assessors']) && is_array($result['assessors'])): ?>
-            <div class="border-t border-slate-200 px-5 py-5 space-y-4 sm:px-6">
-                <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Rincian Nilai Per Komponen &amp; Per Penilai (4 Dosen)</h3>
-                    <p class="mt-0.5 text-xs text-slate-500">Penjabaran nilai setiap komponen dari Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing.</p>
-                </div>
+            <div class="border-t border-slate-200">
+                <button type="button" id="toggle-assessor-breakdown" aria-expanded="false" aria-controls="assessor-breakdown-panel"
+                    class="flex w-full items-center justify-between gap-4 bg-white px-5 py-4 text-left transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary/30 sm:px-6">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Rincian Nilai Per Komponen &amp; Per Penilai (<?= count($result['assessors']) ?> Dosen)</h3>
+                        <p class="mt-0.5 text-xs text-slate-500">Penjabaran nilai setiap komponen dari Ketua Penguji, Penguji 2, Penguji 3, dan Dosen Pembimbing.</p>
+                    </div>
+                    <span class="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-primary">
+                        <span id="assessor-breakdown-label">Lihat Rincian</span>
+                        <svg id="assessor-breakdown-chevron" class="h-4 w-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </span>
+                </button>
 
-                <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    <?php foreach ($result['assessors'] as $a): ?>
-                        <?php $aScores = is_array($a['scores'] ?? null) ? $a['scores'] : []; ?>
-                        <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                            <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/80 px-4 py-3">
-                                <div class="min-w-0">
-                                    <p class="text-xs font-bold uppercase tracking-wider text-primary"><?= $escape($a['peran'] ?? '-') ?></p>
-                                    <p class="truncate text-sm font-semibold text-slate-800"><?= $escape($a['nama'] ?? '-') ?></p>
+                <div id="assessor-breakdown-panel" class="hidden border-t border-slate-100 bg-slate-50/40 px-5 py-5 sm:px-6">
+                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                        <?php foreach ($result['assessors'] as $a): ?>
+                            <?php $aScores = is_array($a['scores'] ?? null) ? $a['scores'] : []; ?>
+                            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                                <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/80 px-4 py-3">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold uppercase tracking-wider text-primary"><?= $escape($a['peran'] ?? '-') ?></p>
+                                        <p class="truncate text-sm font-semibold text-slate-800"><?= $escape($a['nama'] ?? '-') ?></p>
+                                    </div>
+                                    <div class="shrink-0 text-right">
+                                        <span class="text-base font-extrabold tabular-nums text-slate-900"><?= $escape($a['total_score'] ?? 0) ?></span>
+                                        <span class="text-xs font-normal text-slate-400">/ 100</span>
+                                    </div>
                                 </div>
-                                <div class="shrink-0 text-right">
-                                    <span class="text-base font-extrabold tabular-nums text-slate-900"><?= $escape($a['total_score'] ?? 0) ?></span>
-                                    <span class="text-xs font-normal text-slate-400">/ 100</span>
-                                </div>
-                            </div>
-                            <?php if (!empty($aScores)): ?>
-                                <table class="w-full border-collapse text-left text-xs">
-                                    <thead class="border-b border-slate-100 bg-slate-50/40 text-slate-500">
-                                        <tr>
-                                            <th scope="col" class="px-4 py-2 font-semibold">Komponen Penilaian</th>
-                                            <th scope="col" class="px-4 py-2 text-right font-semibold">Nilai</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100">
-                                        <?php foreach ($aScores as $compScore): ?>
+                                <?php if (!empty($aScores)): ?>
+                                    <table class="w-full border-collapse text-left text-xs">
+                                        <thead class="border-b border-slate-100 bg-slate-50/40 text-slate-500">
                                             <tr>
-                                                <td class="px-4 py-2.5 text-slate-700">
-                                                    <?php if (!empty($compScore['parameter_uji'])): ?>
-                                                        <span class="block text-xs font-semibold uppercase tracking-wide text-slate-400"><?= $escape($compScore['parameter_uji']) ?></span>
-                                                    <?php endif; ?>
-                                                    <span class="font-medium"><?= $escape($compScore['nama'] ?? '-') ?></span>
-                                                </td>
-                                                <td class="whitespace-nowrap px-4 py-2.5 text-right font-bold tabular-nums text-slate-800">
-                                                    <?= $escape($compScore['skor'] ?? 0) ?>
-                                                    <span class="font-normal text-slate-400">/ <?= (float) ($compScore['max_nilai'] ?? 100) ?></span>
-                                                </td>
+                                                <th scope="col" class="px-4 py-2 font-semibold">Komponen Penilaian</th>
+                                                <th scope="col" class="px-4 py-2 text-left font-semibold">Nilai</th>
                                             </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-                            <?php else: ?>
-                                <p class="px-4 py-3 text-xs italic text-slate-400">Rincian komponen tidak tersedia.</p>
-                            <?php endif; ?>
-                        </div>
-                    <?php endforeach; ?>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            <?php foreach ($aScores as $compScore): ?>
+                                                <tr>
+                                                    <td class="px-4 py-2.5 text-slate-700">
+                                                        <?php if (!empty($compScore['parameter_uji'])): ?>
+                                                            <span class="block text-xs font-semibold uppercase tracking-wide text-slate-400"><?= $escape($compScore['parameter_uji']) ?></span>
+                                                        <?php endif; ?>
+                                                        <span class="font-medium"><?= $escape($compScore['nama'] ?? '-') ?></span>
+                                                    </td>
+                                                    <td class="whitespace-nowrap px-4 py-2.5 text-right font-bold tabular-nums text-slate-800">
+                                                        <?= $escape($compScore['skor'] ?? 0) ?>
+                                                        <span class="font-normal text-slate-400">/ <?= (float) ($compScore['max_nilai'] ?? 100) ?></span>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                <?php else: ?>
+                                    <p class="px-4 py-3 text-xs italic text-slate-400">Rincian komponen tidak tersedia.</p>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
             </div>
         <?php endif; ?>
@@ -420,78 +588,30 @@ $initials = static function (string $name): string {
             <?php endif; ?>
         </div>
     </section>
-    <!-- Card 3: Berita Acara & Surat Keputusan (SK) Sidang Skripsi -->
-    <?php if (!$isWaiting && ($isAlreadyConfirmed || !$passed) && !empty($result['session_closed'])): ?>
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="documents-heading">
-            <div class="border-b border-slate-100 px-5 py-4 sm:px-6">
-                <h2 id="documents-heading" class="text-base font-bold text-slate-800">Berita Acara &amp; Surat Keputusan (SK)</h2>
-                <p class="mt-1 text-sm text-slate-500">Dokumen resmi hasil Sidang Skripsi yang diterbitkan otomatis oleh sistem.</p>
-            </div>
-            <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-6">
-                <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-primary">Berita Acara Sidang Skripsi</span>
-                    </div>
-                    <p class="text-xs text-slate-600">Mahasiswa: <strong class="text-slate-800"><?= $escape($studentName) ?></strong> (NIM <?= $escape($result['nim'] ?? '-') ?>)</p>
-                    <p class="text-xs text-slate-600">Status Kelulusan: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
-                    <p class="text-xs text-slate-600">Jadwal: <strong class="text-slate-800"><?= $escape(($result['date'] ?? '-') . ' · ' . ($result['time'] ?? '-')) ?></strong></p>
-                    <p class="text-xs text-slate-600">Lokasi: <strong class="text-slate-800"><?= $escape($result['location'] ?? '-') ?></strong></p>
-                    <?php if (isset($result['ns'])): ?>
-                        <p class="text-xs text-slate-600">Nilai Sidang (NS): <strong class="text-slate-800"><?= $escape($result['ns']) ?> / 100</strong><?php if (isset($result['nrp'], $result['nrb'])): ?> (NRB: <?= $escape($result['nrb']) ?> | NRP: <?= $escape($result['nrp']) ?>)<?php endif; ?></p>
-                        <p class="text-xs text-slate-600">Huruf &amp; Angka Mutu: <strong class="text-slate-800"><?= $escape($result['huruf_mutu'] ?? '-') ?> (<?= $escape($result['angka_mutu'] ?? '-') ?>)</strong></p>
-                    <?php elseif (isset($result['total_sum_4_assessors'])): ?>
-                        <p class="text-xs text-slate-600">Rincian Nilai: <strong class="text-slate-800">Jumlah <?= $escape($result['total_sum_4_assessors']) ?> ÷ 4 = <?= $totalScore ?> / 100</strong></p>
-                    <?php else: ?>
-                        <p class="text-xs text-slate-600">Nilai Akhir: <strong class="text-slate-800"><?= $totalScore ?> / 100</strong></p>
-                    <?php endif; ?>
-                    <p class="text-xs text-slate-600">Ketua Penguji: <strong class="text-slate-800"><?= $escape($reviewer) ?></strong></p>
-                </div>
-                <div class="rounded-xl border <?= !empty($sessionClosed) ? 'border-emerald-200 bg-emerald-50/40' : 'border-amber-200 bg-amber-50/60' ?> p-4 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider <?= !empty($sessionClosed) ? 'text-emerald-800' : 'text-amber-800' ?>">Surat Keputusan (SK) Hasil Sidang</span>
-                        <?php if (empty($sessionClosed)): ?>
-                            <span class="rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                                Menunggu Penutupan Sesi
-                            </span>
-                        <?php endif; ?>
-                    </div>
-                    <?php if (!empty($sessionClosed)): ?>
-                        <p class="text-xs leading-relaxed text-slate-600">Surat Keputusan (SK) resmi Sidang Skripsi tersedia dalam format PDF.</p>
-                        <?php if (!empty($result['sk_nomor'])): ?>
-                            <p class="text-xs text-slate-600">Nomor SK: <strong class="text-slate-800"><?= $escape($result['sk_nomor']) ?></strong></p>
-                        <?php endif; ?>
-                        <p class="text-xs text-slate-600">Keputusan: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
-                        <p class="text-xs text-slate-600">Tahun Akademik: <strong class="text-slate-800"><?= $escape($result['academic_year'] ?? '-') ?></strong></p>
-                        <?php if ($isOwnResult): ?>
-                            <div class="flex flex-wrap items-center gap-2 pt-1">
-                                <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/sk" target="_blank" rel="noopener"
-                                   class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light">
-                                    <span>Lihat SK</span>
-                                </a>
-                                <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/sk?download=1"
-                                   class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light">
-                                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                        <polyline points="7 10 12 15 17 10"></polyline>
-                                        <line x1="12" y1="15" x2="12" y2="3"></line>
-                                    </svg>
-                                    <span>Unduh SK</span>
-                                </a>
-                            </div>
-                        <?php endif; ?>
-                    <?php else: ?>
-                        <p class="text-xs leading-relaxed text-amber-900">Surat Keputusan (SK) akan diterbitkan otomatis setelah Ketua Penguji menutup sesi sidang.</p>
-                        <p class="text-xs text-slate-600">Keputusan: <strong class="text-slate-800"><?= $escape($statusLabel) ?></strong></p>
-                        <p class="text-xs text-slate-600">Tahun Akademik: <strong class="text-slate-800"><?= $escape($result['academic_year'] ?? '-') ?></strong></p>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </section>
-    <?php endif; ?>
 </div>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const toggleBreakdownBtn = document.getElementById('toggle-assessor-breakdown');
+        const breakdownPanel = document.getElementById('assessor-breakdown-panel');
+        const breakdownLabel = document.getElementById('assessor-breakdown-label');
+        const breakdownChevron = document.getElementById('assessor-breakdown-chevron');
+
+        if (toggleBreakdownBtn && breakdownPanel) {
+            toggleBreakdownBtn.addEventListener('click', function() {
+                const isExpanded = toggleBreakdownBtn.getAttribute('aria-expanded') === 'true';
+                const nextState = !isExpanded;
+                toggleBreakdownBtn.setAttribute('aria-expanded', nextState ? 'true' : 'false');
+                breakdownPanel.classList.toggle('hidden', !nextState);
+                if (breakdownLabel) {
+                    breakdownLabel.textContent = nextState ? 'Sembunyikan Rincian' : 'Lihat Rincian';
+                }
+                if (breakdownChevron) {
+                    breakdownChevron.classList.toggle('rotate-180', nextState);
+                }
+            });
+        }
+
         const btnTolak = document.getElementById('btnTolakHasil');
         const formKonfirmasi = document.getElementById('formKonfirmasiHasil');
         const actionInput = document.getElementById('actionTypeInput');

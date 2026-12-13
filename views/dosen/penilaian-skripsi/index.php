@@ -70,13 +70,11 @@ $currentMember = $displayMembers[0];
 <div class="mx-auto max-w-7xl space-y-6 font-sans">
     <!-- Navigasi Kembali -->
     <div>
-        <a href="<?= BASE_URL ?>/dosen/skripsi/penjadwalan" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-800 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light rounded-lg">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m15 18-6-6 6-6"></path>
-                <path d="M20 12H9"></path>
-            </svg>
-            Kembali ke Jadwal Menguji Skripsi
-        </a>
+        <?php
+        $backHref = BASE_URL . '/dosen/skripsi/penjadwalan';
+        $backLabel = 'Kembali ke Jadwal Menguji Skripsi';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
     </div>
 
     <!-- Alert Notifikasi -->

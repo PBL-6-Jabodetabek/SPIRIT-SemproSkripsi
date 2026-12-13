@@ -47,10 +47,11 @@ foreach ($members as $mCheck) {
 
     <header class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div class="space-y-2">
-            <a href="<?= $escape($backToGradingUrl) ?>" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-primary">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path></svg>
-                <span>Kembali ke Input Penilaian</span>
-            </a>
+            <?php
+            $backHref = $backToGradingUrl;
+            $backLabel = 'Kembali ke Input Penilaian';
+            require __DIR__ . '/../../components/back-button.php';
+            ?>
             <div class="flex flex-wrap items-center gap-2">
                 <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
                     <?= $escape($examinerRoleLabel ?? 'Penilai') ?>
@@ -190,11 +191,11 @@ foreach ($members as $mCheck) {
                         <table class="w-full border-collapse text-left text-xs">
                             <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-600">
                                 <tr>
-                                    <th class="px-4 py-3 text-center w-10">No</th>
+                                    <th class="px-4 py-3 text-left w-10">No</th>
                                     <th class="px-4 py-3 min-w-52">Komponen Penilaian</th>
-                                    <th class="px-3 py-3 text-center">Max</th>
+                                    <th class="px-3 py-3 text-left">Max</th>
                                     <?php foreach ($assessors as $aCol): ?>
-                                        <th class="px-3 py-3 text-right whitespace-nowrap">
+                                        <th class="px-3 py-3 text-left whitespace-nowrap">
                                             <div><?= $escape($aCol['peran'] ?? '-') ?></div>
                                             <div class="text-xs font-medium normal-case text-slate-500 truncate max-w-28"><?= $escape($aCol['nama'] ?? '-') ?></div>
                                         </th>

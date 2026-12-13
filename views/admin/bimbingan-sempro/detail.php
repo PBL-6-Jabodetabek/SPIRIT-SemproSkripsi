@@ -14,10 +14,11 @@ $statusClass = match ($status) {
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
   <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
-      <a href="<?= BASE_URL . $bimbinganRoute ?>" class="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold text-slate-500 transition hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
-        Kembali ke daftar
-      </a>
+      <?php
+      $backHref = BASE_URL . $bimbinganRoute;
+      $backLabel = 'Kembali ke Daftar Bimbingan';
+      require __DIR__ . '/../../components/back-button.php';
+      ?>
       <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800">Detail Bimbingan Proposal</h1>
     </div>
     <div class="flex items-center gap-2">

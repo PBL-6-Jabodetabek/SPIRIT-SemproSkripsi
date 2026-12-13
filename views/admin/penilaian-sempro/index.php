@@ -157,7 +157,7 @@ $statusStyles = [
                                             <span><?= !empty($item['has_assessment_data']) ? 'Edit' : 'Nilai' ?></span>
                                         </a>
                                         <?php if (!empty($item['can_delete'])): ?>
-                                            <form method="POST" action="<?= BASE_URL . $baseRoute ?>/<?= rawurlencode($itemId) ?>/delete" class="inline">
+                                            <form method="POST" action="<?= BASE_URL . $baseRoute ?>/<?= rawurlencode($itemId) ?>/delete" class="inline" data-confirm="Apakah Anda yakin ingin menghapus data penilaian seminar proposal ini? Tindakan ini tidak dapat dibatalkan.">
                                                 <?= Auth::csrfField() ?>
                                                 <button type="submit" class="inline-flex items-center justify-center gap-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200">
                                                     <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>

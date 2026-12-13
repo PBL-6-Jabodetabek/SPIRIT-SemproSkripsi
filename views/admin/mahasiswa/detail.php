@@ -24,13 +24,11 @@ $formatTanggal = function(?string $date): string {
 
   <!-- Top Navigation & Actions -->
   <div class="flex items-center justify-between">
-    <a href="<?= BASE_URL ?>/admin/mahasiswa"
-       class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 rounded-md px-1 py-0.5">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M19 12H5M12 5l-7 7 7 7"></path>
-      </svg>
-      Kembali ke Daftar Mahasiswa
-    </a>
+    <?php
+    $backHref = BASE_URL . '/admin/mahasiswa';
+    $backLabel = 'Kembali ke Daftar Mahasiswa';
+    require __DIR__ . '/../../components/back-button.php';
+    ?>
     <div class="flex items-center gap-2">
       <a href="<?= BASE_URL ?>/admin/mahasiswa/<?= $mahasiswa['id'] ?>/edit"
          class="inline-flex items-center gap-2 bg-primary hover:bg-primaryhover text-white font-semibold text-sm px-4 py-2 rounded-lg shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50">

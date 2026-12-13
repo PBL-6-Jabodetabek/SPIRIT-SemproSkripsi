@@ -71,7 +71,28 @@ class AdminTopikDosenModel
                 td.uraian,
                 td.kuota_min,
                 td.kuota_max,
-                (SELECT COUNT(DISTINCT kt.mahasiswa_id) FROM kuota_topik kt WHERE kt.topik_dosen_id = td.id) AS kuota_terisi,
+                (
+                    SELECT COUNT(DISTINCT u_kt.mahasiswa_id)
+                    FROM (
+                        SELECT kt.mahasiswa_id
+                        FROM kuota_topik kt
+                        JOIN mahasiswa m_kt ON m_kt.id = kt.mahasiswa_id AND m_kt.deleted_at IS NULL
+                        WHERE kt.topik_dosen_id = td.id
+                        UNION
+                        SELECT ta.mahasiswa_id
+                        FROM tugas_akhir ta
+                        JOIN mahasiswa m_ta ON m_ta.id = ta.mahasiswa_id AND m_ta.deleted_at IS NULL
+                        WHERE ta.topik_dosen_id = td.id
+                          AND ta.deleted_at IS NULL
+                        UNION
+                        SELECT m_grp.id AS mahasiswa_id
+                        FROM tugas_akhir ta
+                        JOIN kelompok k ON k.tugas_akhir_id = ta.id AND k.deleted_at IS NULL
+                        JOIN mahasiswa m_grp ON m_grp.kelompok_id = k.id AND m_grp.deleted_at IS NULL
+                        WHERE ta.topik_dosen_id = td.id
+                          AND ta.deleted_at IS NULL
+                    ) AS u_kt
+                ) AS kuota_terisi,
                 td.created_at,
                 td.updated_at,
                 d.nama_lengkap,
@@ -141,7 +162,28 @@ class AdminTopikDosenModel
                 td.uraian,
                 td.kuota_min,
                 td.kuota_max,
-                (SELECT COUNT(DISTINCT kt.mahasiswa_id) FROM kuota_topik kt WHERE kt.topik_dosen_id = td.id) AS kuota_terisi,
+                (
+                    SELECT COUNT(DISTINCT u_kt.mahasiswa_id)
+                    FROM (
+                        SELECT kt.mahasiswa_id
+                        FROM kuota_topik kt
+                        JOIN mahasiswa m_kt ON m_kt.id = kt.mahasiswa_id AND m_kt.deleted_at IS NULL
+                        WHERE kt.topik_dosen_id = td.id
+                        UNION
+                        SELECT ta.mahasiswa_id
+                        FROM tugas_akhir ta
+                        JOIN mahasiswa m_ta ON m_ta.id = ta.mahasiswa_id AND m_ta.deleted_at IS NULL
+                        WHERE ta.topik_dosen_id = td.id
+                          AND ta.deleted_at IS NULL
+                        UNION
+                        SELECT m_grp.id AS mahasiswa_id
+                        FROM tugas_akhir ta
+                        JOIN kelompok k ON k.tugas_akhir_id = ta.id AND k.deleted_at IS NULL
+                        JOIN mahasiswa m_grp ON m_grp.kelompok_id = k.id AND m_grp.deleted_at IS NULL
+                        WHERE ta.topik_dosen_id = td.id
+                          AND ta.deleted_at IS NULL
+                    ) AS u_kt
+                ) AS kuota_terisi,
                 td.created_at,
                 td.updated_at,
                 d.nama_lengkap,
@@ -184,7 +226,28 @@ class AdminTopikDosenModel
                 td.uraian,
                 td.kuota_min,
                 td.kuota_max,
-                (SELECT COUNT(DISTINCT kt.mahasiswa_id) FROM kuota_topik kt WHERE kt.topik_dosen_id = td.id) AS kuota_terisi,
+                (
+                    SELECT COUNT(DISTINCT u_kt.mahasiswa_id)
+                    FROM (
+                        SELECT kt.mahasiswa_id
+                        FROM kuota_topik kt
+                        JOIN mahasiswa m_kt ON m_kt.id = kt.mahasiswa_id AND m_kt.deleted_at IS NULL
+                        WHERE kt.topik_dosen_id = td.id
+                        UNION
+                        SELECT ta.mahasiswa_id
+                        FROM tugas_akhir ta
+                        JOIN mahasiswa m_ta ON m_ta.id = ta.mahasiswa_id AND m_ta.deleted_at IS NULL
+                        WHERE ta.topik_dosen_id = td.id
+                          AND ta.deleted_at IS NULL
+                        UNION
+                        SELECT m_grp.id AS mahasiswa_id
+                        FROM tugas_akhir ta
+                        JOIN kelompok k ON k.tugas_akhir_id = ta.id AND k.deleted_at IS NULL
+                        JOIN mahasiswa m_grp ON m_grp.kelompok_id = k.id AND m_grp.deleted_at IS NULL
+                        WHERE ta.topik_dosen_id = td.id
+                          AND ta.deleted_at IS NULL
+                    ) AS u_kt
+                ) AS kuota_terisi,
                 td.created_at,
                 td.updated_at,
                 d.nama_lengkap,

@@ -36,12 +36,11 @@ $isWaiting = ($revisi !== null && !$revisi['is_accepted'] && empty($revisi['cata
     <?php endif; ?>
 
     <header class="space-y-4">
-        <a href="<?= BASE_URL ?>/hasil-sempro" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path>
-            </svg>
-            Kembali ke Hasil Sempro
-        </a>
+        <?php
+        $backHref = BASE_URL . '/hasil-sempro';
+        $backLabel = 'Kembali ke Hasil Sempro';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-primary">Seminar Proposal</p>
@@ -220,11 +219,12 @@ $isWaiting = ($revisi !== null && !$revisi['is_accepted'] && empty($revisi['cata
                 <form action="<?= BASE_URL ?>/mahasiswa/sempro/revisi/ajukan" method="POST" enctype="multipart/form-data" class="space-y-5 p-5 sm:p-6">
                     <?= Auth::csrfField() ?>
 
-                    <div>
+                    <div id="proposal-drop-wrapper">
                         <label for="proposal-file" class="mb-1.5 block text-sm font-semibold text-slate-700">
                             File Dokumen Draft Hasil Revisi <span class="text-red-500">*</span>
                         </label>
-                        <input id="proposal-file" name="proposal" type="file" accept="application/pdf,.pdf" required class="block w-full rounded-lg border border-slate-300 bg-white text-sm text-slate-700 shadow-sm file:mr-4 file:border-0 file:border-r file:border-slate-200 file:bg-slate-50 file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                        <input id="proposal-file" name="proposal" type="file" accept="application/pdf,.pdf" required class="block w-full rounded-lg border border-slate-300 bg-white text-sm text-slate-700 shadow-sm transition-colors file:mr-4 file:border-0 file:border-r file:border-slate-200 file:bg-slate-50 file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/30">
+                        <p id="proposal-file-error" class="mt-1.5 hidden text-xs font-medium text-red-600" role="alert"></p>
                         <p class="mt-1.5 text-xs text-slate-500">Format PDF, ukuran maksimal 10 MB. Seluruh catatan perbaikan wajib sudah diintegrasikan ke dalam dokumen ini.</p>
                     </div>
 
@@ -250,5 +250,110 @@ $isWaiting = ($revisi !== null && !$revisi['is_accepted'] && empty($revisi['cata
         <?php endif; ?>
     <?php endif; ?>
 </div>
+
+<?php if (!$isDone): ?>
+<script>
+(function () {
+    var wrapper = document.getElementById('proposal-drop-wrapper');
+    var fileInput = document.getElementById('proposal-file');
+    var errorEl = document.getElementById('proposal-file-error');
+
+    if (!wrapper || !fileInput || !errorEl) {
+        return;
+    }
+
+    var MAX_BYTES = 10 * 1024 * 1024;
+    var dragDepth = 0;
+
+    function setDragActive(active) {
+        fileInput.classList.toggle('border-primary', active);
+        fileInput.classList.toggle('ring-2', active);
+        fileInput.classList.toggle('ring-primary/20', active);
+        fileInput.classList.toggle('bg-primary/5', active);
+        fileInput.classList.toggle('border-slate-300', !active);
+        fileInput.classList.toggle('bg-white', !active);
+    }
+
+    function showError(message) {
+        errorEl.textContent = message;
+        errorEl.classList.remove('hidden');
+    }
+
+    function clearError() {
+        errorEl.textContent = '';
+        errorEl.classList.add('hidden');
+    }
+
+    function isValidPdf(file) {
+        if (!file) {
+            return false;
+        }
+        var name = (file.name || '').toLowerCase();
+        var type = (file.type || '').toLowerCase();
+        return type === 'application/pdf' || name.endsWith('.pdf');
+    }
+
+    function validateAndAssign(file, fromDrop) {
+        if (!file) {
+            clearError();
+            return;
+        }
+        if (!isValidPdf(file)) {
+            fileInput.value = '';
+            showError('File harus berformat PDF (.pdf).');
+            return;
+        }
+        if (file.size > MAX_BYTES) {
+            fileInput.value = '';
+            showError('Ukuran file melebihi batas maksimal 10 MB.');
+            return;
+        }
+        clearError();
+        if (fromDrop && typeof DataTransfer !== 'undefined') {
+            var dt = new DataTransfer();
+            dt.items.add(file);
+            fileInput.files = dt.files;
+        }
+    }
+
+    ['dragenter', 'dragover'].forEach(function (evtName) {
+        wrapper.addEventListener(evtName, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (evtName === 'dragenter') {
+                dragDepth += 1;
+            }
+            setDragActive(true);
+        });
+    });
+
+    wrapper.addEventListener('dragleave', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0 || !wrapper.contains(e.relatedTarget)) {
+            dragDepth = 0;
+            setDragActive(false);
+        }
+    });
+
+    wrapper.addEventListener('drop', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth = 0;
+        setDragActive(false);
+        var droppedFiles = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files : null;
+        if (droppedFiles && droppedFiles.length > 0) {
+            validateAndAssign(droppedFiles[0], true);
+        }
+    });
+
+    fileInput.addEventListener('change', function () {
+        var selected = fileInput.files && fileInput.files.length > 0 ? fileInput.files[0] : null;
+        validateAndAssign(selected, false);
+    });
+})();
+</script>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

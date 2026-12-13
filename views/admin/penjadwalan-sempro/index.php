@@ -307,7 +307,10 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                                     $examinerId = (string) ($examiner['id'] ?? '');
                                     $terpakai = (int) ($examiner['bimbingan_terpakai'] ?? 0);
                                     $kuota = (int) ($examiner['kuota_bimbingan'] ?? 0);
-                                    $quotaText = $kuota > 0 ? "Kuota: {$terpakai}/{$kuota}" : "Bimbingan: {$terpakai}";
+                                    $pengujiTerpakai = (int) ($examiner['penguji_terpakai'] ?? 0);
+                                    $quotaText = $kuota > 0
+                                        ? "Bimbingan: {$terpakai}/{$kuota} · Penguji: {$pengujiTerpakai}"
+                                        : "Bimbingan: {$terpakai} · Penguji: {$pengujiTerpakai}";
                                     $isFull = $kuota > 0 && $terpakai >= $kuota;
                                     $sublabel = !empty($examiner['nidn']) ? 'NIDN: ' . $examiner['nidn'] : (!empty($examiner['nip']) ? 'NIP: ' . $examiner['nip'] : '');
                                     ?>

@@ -48,7 +48,13 @@ if (!is_array($oldData)) $oldData = [];
     </nav>
     <hr>
 
-    <p><a href="<?= BASE_URL ?>/admin/jejak-audit">&larr; Kembali ke Daftar Jejak Audit</a></p>
+    <div class="mb-4">
+        <?php
+        $backHref = BASE_URL . '/admin/jejak-audit';
+        $backLabel = 'Kembali ke Daftar Jejak Audit';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
+    </div>
 
     <h1>Detail Aktivitas Jejak Audit</h1>
 
@@ -184,9 +190,6 @@ if (!is_array($oldData)) $oldData = [];
 
     <h3>Data Sesudah (NEW_DATA):</h3>
     <pre><?= htmlspecialchars(json_encode($newData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></pre>
-
-    <hr>
-    <p><a href="<?= BASE_URL ?>/admin/jejak-audit">&larr; Kembali ke Daftar Jejak Audit</a></p>
 
 </body>
 </html>

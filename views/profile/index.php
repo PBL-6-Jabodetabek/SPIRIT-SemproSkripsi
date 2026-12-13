@@ -389,7 +389,7 @@ require_once __DIR__ . '/../layout/header.php';
                                     </div>
                                 </div>
                             </div>
-                            <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-end">
+                            <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between gap-2">
                                 <a href="<?= htmlspecialchars($cert['url'] ?? '#') ?>" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primaryhover transition-colors">
                                     <span>Lihat Dokumen</span>
                                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -398,18 +398,189 @@ require_once __DIR__ . '/../layout/header.php';
                                         <line x1="10" y1="14" x2="21" y2="3"></line>
                                     </svg>
                                 </a>
+                                <form action="<?= BASE_URL ?>/profil/sertifikat/delete" method="POST" class="inline"
+                                      data-confirm="Apakah Anda yakin ingin menghapus sertifikat <?= htmlspecialchars($cert['name'] ?? 'ini', ENT_QUOTES, 'UTF-8') ?>? Tindakan ini tidak dapat dibatalkan.">
+                                    <?= Auth::csrfField() ?>
+                                    <input type="hidden" name="key" value="<?= htmlspecialchars((string) ($cert['key'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                                    <button type="submit" class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300">
+                                        <span>Hapus</span>
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     <?php endforeach; ?>
                 </div>
             <?php else: ?>
-                <div class="py-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl">
+                <div class="py-8 text-center bg-slate-50 border border-slate-200 rounded-xl">
                     <p class="text-sm font-medium text-slate-500">Belum ada sertifikat yang diunggah.</p>
-                    <a href="<?= BASE_URL ?>/profil/edit" class="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-primary hover:text-primaryhover">
-                        <span>+ Unggah Sertifikat</span>
-                    </a>
+                    <p class="mt-1 text-xs text-slate-400">Gunakan area unggah di bawah untuk menambahkan sertifikat Anda.</p>
                 </div>
             <?php endif; ?>
+
+            <form id="form-profile-sertifikat" action="<?= BASE_URL ?>/profil/sertifikat/upload" method="POST" enctype="multipart/form-data" class="mt-5 space-y-2.5 border-t border-slate-100 pt-5">
+                <?= Auth::csrfField() ?>
+                <input type="hidden" name="return_to" value="profil">
+                <span class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Tambah Sertifikat Baru</span>
+                <label id="profile-sertifikat-dropzone" for="profile-sertifikat-input"
+                       class="group relative flex cursor-pointer flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-slate-200 bg-slate-50/70 px-6 py-6 text-center transition-all hover:border-primary/50 hover:bg-white focus-within:border-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/30">
+                    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                    </span>
+                    <div class="space-y-0.5">
+                        <p class="text-sm font-semibold text-slate-800">Tarik &amp; letakkan file sertifikat di sini</p>
+                        <p class="text-xs text-slate-500">atau klik area ini untuk memilih file (bisa lebih dari 1 berkas)</p>
+                    </div>
+                    <span id="profile-sertifikat-btn" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors group-hover:border-primary/40 group-hover:text-primary">
+                        Pilih Berkas Sertifikat
+                    </span>
+                    <p id="profile-sertifikat-status" class="text-xs font-medium text-slate-500" aria-live="polite">
+                        Format: PDF, JPG, PNG, atau WEBP · Maksimal 10 MB per berkas
+                    </p>
+                    <input id="profile-sertifikat-input" name="sertifikat[]" type="file" multiple accept=".pdf,image/jpeg,image/png,image/webp" class="sr-only">
+                </label>
+                <div id="profile-sertifikat-error" class="hidden flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700" role="alert">
+                    <svg class="mt-0.5 h-4 w-4 shrink-0 text-red-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                    </svg>
+                    <span id="profile-sertifikat-error-text"></span>
+                </div>
+            </form>
+            <script>
+                (() => {
+                    const form = document.getElementById('form-profile-sertifikat');
+                    const dropzone = document.getElementById('profile-sertifikat-dropzone');
+                    const fileInput = document.getElementById('profile-sertifikat-input');
+                    const uploadBtn = document.getElementById('profile-sertifikat-btn');
+                    const statusText = document.getElementById('profile-sertifikat-status');
+                    const errorBox = document.getElementById('profile-sertifikat-error');
+                    const errorText = document.getElementById('profile-sertifikat-error-text');
+
+                    if (!form || !dropzone || !fileInput || !uploadBtn || !statusText || !errorBox || !errorText) return;
+
+                    const maxBytes = 10 * 1024 * 1024;
+                    const allowedTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
+                    const allowedExtRegex = /\.(pdf|jpe?g|png|webp)$/i;
+                    let isSubmitting = false;
+                    let dragDepth = 0;
+
+                    const showError = (msg) => {
+                        errorText.textContent = msg;
+                        errorBox.classList.remove('hidden');
+                    };
+
+                    const clearError = () => {
+                        errorText.textContent = '';
+                        errorBox.classList.add('hidden');
+                    };
+
+                    const setDragActive = (active) => {
+                        dropzone.classList.toggle('border-primary', active);
+                        dropzone.classList.toggle('bg-primary/5', active);
+                        dropzone.classList.toggle('ring-2', active);
+                        dropzone.classList.toggle('ring-primary/20', active);
+                        dropzone.classList.toggle('border-slate-200', !active);
+                        dropzone.classList.toggle('bg-slate-50/70', !active);
+                        if (!isSubmitting) {
+                            statusText.textContent = active
+                                ? 'Lepaskan berkas sertifikat di sini untuk mengunggah'
+                                : 'Format: PDF, JPG, PNG, atau WEBP · Maksimal 10 MB per berkas';
+                        }
+                    };
+
+                    const validateAndConfirm = (fileList) => {
+                        if (isSubmitting || !fileList || fileList.length === 0) return;
+                        clearError();
+
+                        const files = Array.from(fileList);
+                        for (const file of files) {
+                            const validType = allowedTypes.has(file.type) || allowedExtRegex.test(file.name || '');
+                            if (!validType) {
+                                fileInput.value = '';
+                                showError('Format berkas "' + (file.name || 'Sertifikat') + '" tidak valid. Gunakan PDF, JPG, PNG, atau WEBP.');
+                                return;
+                            }
+                            if (file.size > maxBytes) {
+                                fileInput.value = '';
+                                showError('Ukuran berkas "' + (file.name || 'Sertifikat') + '" melebihi batas maksimal 10 MB.');
+                                return;
+                            }
+                        }
+
+                        const label = files.length === 1
+                            ? files[0].name
+                            : files.length + ' berkas sertifikat (' + files.map((f) => f.name).join(', ') + ')';
+                        const confirmMessage = 'Apakah Anda yakin ingin mengunggah ' + label + ' ke profil Anda?';
+
+                        const proceedSubmit = () => {
+                            isSubmitting = true;
+                            statusText.textContent = 'Mengunggah ' + (files.length === 1 ? files[0].name : files.length + ' berkas') + '...';
+                            dropzone.classList.add('opacity-60', 'pointer-events-none');
+                            uploadBtn.textContent = 'Mengunggah...';
+                            form.requestSubmit();
+                        };
+
+                        if (typeof window.showGlobalConfirm === 'function') {
+                            window.showGlobalConfirm({ message: confirmMessage }, proceedSubmit);
+                            const modalCancel = document.getElementById('btnGlobalConfirmCancel');
+                            const modalBackdrop = document.getElementById('modalGlobalConfirmBackdrop');
+                            const resetOnCancel = () => {
+                                if (!isSubmitting) fileInput.value = '';
+                            };
+                            modalCancel?.addEventListener('click', resetOnCancel, { once: true });
+                            modalBackdrop?.addEventListener('click', resetOnCancel, { once: true });
+                        } else if (window.confirm(confirmMessage)) {
+                            proceedSubmit();
+                        } else {
+                            fileInput.value = '';
+                        }
+                    };
+
+                    fileInput.addEventListener('change', () => {
+                        if (fileInput.files && fileInput.files.length > 0) {
+                            validateAndConfirm(fileInput.files);
+                        }
+                    });
+
+                    ['dragenter', 'dragover'].forEach((evt) => {
+                        dropzone.addEventListener(evt, (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (isSubmitting) return;
+                            if (evt === 'dragenter') dragDepth++;
+                            setDragActive(true);
+                        });
+                    });
+
+                    dropzone.addEventListener('dragleave', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dragDepth = Math.max(0, dragDepth - 1);
+                        if (dragDepth === 0) setDragActive(false);
+                    });
+
+                    dropzone.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dragDepth = 0;
+                        setDragActive(false);
+                        if (isSubmitting) return;
+
+                        const files = e.dataTransfer?.files;
+                        if (!files || files.length === 0) return;
+
+                        if (typeof DataTransfer !== 'undefined') {
+                            const dt = new DataTransfer();
+                            Array.from(files).forEach((f) => dt.items.add(f));
+                            fileInput.files = dt.files;
+                        }
+                        validateAndConfirm(files);
+                    });
+                })();
+            </script>
         </div>
     <?php endif; ?>
 
