@@ -21,14 +21,13 @@ $scheduleId = (string) ($schedule['id'] ?? '');
 
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-3">
-            <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30" aria-label="Kembali">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
-            </a>
-            <div>
-                <p class="text-xs text-slate-500">Kembali ke Penjadwalan Sidang Skripsi</p>
-                <h1 class="mt-0.5 text-lg font-bold tracking-tight text-slate-800 sm:text-xl">Detail Jadwal Sidang Skripsi</h1>
-            </div>
+        <div>
+            <?php
+            $backHref = BASE_URL . $baseRoute;
+            $backLabel = 'Kembali ke Penjadwalan Sidang Skripsi';
+            require __DIR__ . '/../../components/back-button.php';
+            ?>
+            <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800">Detail Jadwal Sidang Skripsi</h1>
         </div>
         <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($scheduleId) ?>/edit" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30">

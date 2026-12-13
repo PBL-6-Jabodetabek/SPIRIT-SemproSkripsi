@@ -27,14 +27,14 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'
 
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
     <!-- Header halaman -->
-    <div class="flex items-center gap-3">
-        <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300" aria-label="Kembali ke daftar pendaftaran sempro">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 5l-7 7 7 7"></path></svg>
-        </a>
-        <div>
-            <h1 class="text-xl font-bold leading-tight text-slate-800"><?= $isEdit ? 'Edit Pendaftaran Seminar Proposal' : 'Tambah Pendaftaran Seminar Proposal' ?></h1>
-            <p class="mt-0.5 text-sm text-slate-500"><?= $isEdit ? 'Perbarui tahapan pendaftaran, pembimbing, atau draft proposal mahasiswa.' : 'Daftarkan tugas akhir mahasiswa ke proses pendaftaran seminar proposal.' ?></p>
-        </div>
+    <div>
+        <?php
+        $backHref = BASE_URL . $baseRoute;
+        $backLabel = 'Kembali ke Daftar Pendaftaran';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800"><?= $isEdit ? 'Edit Pendaftaran Seminar Proposal' : 'Tambah Pendaftaran Seminar Proposal' ?></h1>
+        <p class="mt-0.5 text-sm text-slate-500"><?= $isEdit ? 'Perbarui tahapan pendaftaran, pembimbing, atau draft proposal mahasiswa.' : 'Daftarkan tugas akhir mahasiswa ke proses pendaftaran seminar proposal.' ?></p>
     </div>
 
     <!-- Error Alerts -->

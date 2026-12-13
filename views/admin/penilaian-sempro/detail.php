@@ -31,10 +31,11 @@ $badgeClass = match ($assessmentKey) {
 
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path></svg>
-            Kembali ke Daftar Penilaian Sempro
-        </a>
+        <?php
+        $backHref = BASE_URL . $baseRoute;
+        $backLabel = 'Kembali ke Daftar Penilaian Sempro';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
         <div class="flex flex-wrap items-center gap-2">
             <a href="<?= BASE_URL . $baseRoute ?>/<?= rawurlencode($id) ?>/edit" class="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover">
                 <?= !empty($assessment['has_assessment_data']) ? 'Edit Penilaian' : 'Input Penilaian' ?>

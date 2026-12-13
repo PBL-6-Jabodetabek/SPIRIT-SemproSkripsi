@@ -25,13 +25,11 @@ require_once __DIR__ . '/../layout/header.php';
 <div class="max-w-3xl mx-auto space-y-6">
     <!-- Header Navigasi -->
     <div class="flex items-center justify-between gap-4">
-        <a href="<?= BASE_URL ?>/profil" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 rounded-lg">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="19" y1="12" x2="5" y2="12"></line>
-                <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            <span>Kembali ke Profil</span>
-        </a>
+        <?php
+        $backHref = BASE_URL . '/profil';
+        $backLabel = 'Kembali ke Profil';
+        require __DIR__ . '/../components/back-button.php';
+        ?>
     </div>
 
     <!-- Judul Halaman -->

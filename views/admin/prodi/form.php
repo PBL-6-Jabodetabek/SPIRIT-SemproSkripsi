@@ -23,23 +23,18 @@ $actionUrl = $isEdit
 <div class="space-y-6 max-w-5xl mx-auto">
 
   <!-- Page Header -->
-  <div class="flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <a href="<?= BASE_URL ?>/admin/prodi"
-         class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 12H5M12 5l-7 7 7 7"></path>
-        </svg>
-      </a>
-      <div>
-        <h2 class="text-xl font-bold text-slate-800 leading-tight">
-          <?= $isEdit ? 'Edit Data Prodi' : 'Tambah Data Prodi' ?>
-        </h2>
-        <p class="text-sm text-slate-400 mt-0.5">
-          <?= $isEdit ? 'Perbarui informasi program studi.' : 'Isi formulir untuk menambahkan program studi baru.' ?>
-        </p>
-      </div>
-    </div>
+  <div>
+    <?php
+    $backHref = BASE_URL . '/admin/prodi';
+    $backLabel = 'Kembali ke Daftar Prodi';
+    require __DIR__ . '/../../components/back-button.php';
+    ?>
+    <h2 class="mt-2 text-2xl font-bold text-slate-800 leading-tight">
+      <?= $isEdit ? 'Edit Data Prodi' : 'Tambah Data Prodi' ?>
+    </h2>
+    <p class="text-sm text-slate-400 mt-0.5">
+      <?= $isEdit ? 'Perbarui informasi program studi.' : 'Isi formulir untuk menambahkan program studi baru.' ?>
+    </p>
   </div>
 
   <!-- Error Alerts -->

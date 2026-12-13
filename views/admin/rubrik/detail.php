@@ -24,10 +24,14 @@ $rubrikUrl = BASE_URL . '/admin/rubrik/' . rawurlencode((string) ($rubrik['id'] 
 ?>
 <div class="font-sans max-w-5xl mx-auto space-y-6">
   <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div class="flex items-center gap-3">
-      <a href="<?= BASE_URL ?>/admin/rubrik" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300 transition-colors"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali ke Daftar</a>
-      <div class="hidden sm:block h-8 border-l border-slate-200"></div>
-      <div><h1 class="text-xl font-bold text-slate-800 tracking-tight">Detail Rubrik Penilaian</h1><p class="text-sm text-slate-500 mt-0.5">Informasi rubrik dan komponen penilaian.</p></div>
+    <div>
+      <?php
+      $backHref = BASE_URL . '/admin/rubrik';
+      $backLabel = 'Kembali ke Daftar Rubrik';
+      require __DIR__ . '/../../components/back-button.php';
+      ?>
+      <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800">Detail Rubrik Penilaian</h1>
+      <p class="mt-0.5 text-sm text-slate-500">Informasi rubrik dan komponen penilaian.</p>
     </div>
     <a href="<?= $rubrikUrl ?>/edit" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold rounded-lg px-4 py-2.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors self-start sm:self-auto"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>Edit Rubrik</a>
   </header>

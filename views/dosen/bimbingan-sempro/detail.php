@@ -31,10 +31,11 @@ $inisial = $inisial !== '' ? $inisial : 'MH';
 
   <!-- Top Navigation & Actions -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
-    <a href="<?= BASE_URL . $routePath ?>" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 rounded-md px-1 py-0.5">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
-      <span>Kembali ke Daftar</span>
-    </a>
+    <?php
+    $backHref = BASE_URL . $routePath;
+    $backLabel = 'Kembali ke Daftar Bimbingan';
+    require __DIR__ . '/../../components/back-button.php';
+    ?>
     <div class="flex items-center gap-2.5 self-start sm:self-auto">
       <span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold border <?= $statusClass ?>">
         <span class="w-1.5 h-1.5 rounded-full bg-current"></span>

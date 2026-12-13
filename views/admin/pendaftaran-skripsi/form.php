@@ -20,10 +20,11 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
     <!-- Navigasi Kembali -->
     <header class="flex flex-col gap-4 pb-2 sm:flex-row sm:items-center sm:justify-between">
-        <a href="<?= BASE_URL . $baseRoute . ($isEdit && !empty($registration['id']) ? '/' . urlencode((string) $registration['id']) : '') ?>" class="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold text-slate-500 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-            <span>Kembali</span>
-        </a>
+        <?php
+        $backHref = BASE_URL . $baseRoute . ($isEdit && !empty($registration['id']) ? '/' . urlencode((string) $registration['id']) : '');
+        $backLabel = ($isEdit && !empty($registration['id'])) ? 'Kembali ke Detail Pendaftaran' : 'Kembali ke Daftar Pendaftaran';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
     </header>
 
     <!-- Flash Notifications -->

@@ -24,10 +24,11 @@ $actionUrl = $isEditMode
     <?php endif; ?>
 
     <header class="space-y-4">
-        <a href="<?= BASE_URL ?>/admin/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path></svg>
-            Kembali ke Daftar Revisi
-        </a>
+        <?php
+        $backHref = BASE_URL . '/admin/skripsi/revisi';
+        $backLabel = 'Kembali ke Daftar Revisi';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
         <div>
             <p class="text-xs font-semibold uppercase tracking-wider text-primary">Manajemen Skripsi</p>
             <h1 class="mt-1 text-xl font-bold tracking-tight text-slate-800 sm:text-2xl"><?= $isEditMode ? 'Edit Data Revisi Skripsi' : 'Tambah Data Revisi Skripsi' ?></h1>
