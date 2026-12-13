@@ -4,9 +4,11 @@ $title = 'Hasil Seminar Proposal - SPIRIT Academic';
 require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
+$formatNumber = static fn (float $value): string => rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
 $result = is_array($result ?? null) ? $result : [];
 $scores = is_array($result['scores'] ?? null) && !empty($result['scores']) ? $result['scores'] : [];
-$totalScore = (int) ($result['total'] ?? 0);
+$totalScore = (float) ($result['total'] ?? 0);
+$maxScore = (float) ($result['max_score'] ?? 0);
 $isWaiting = ($result['status'] ?? '') === 'Menunggu' || empty($sessionClosed);
 $passed = !$isWaiting && ($result['status'] ?? '') === 'Diterima';
 $statusLabel = $isWaiting ? 'Menunggu Penilaian' : ($passed ? 'Lulus dengan Revisi' : 'Tidak Lulus');
@@ -101,21 +103,39 @@ $initials = static function (string $name): string {
                 <table class="w-full border-collapse text-left text-sm">
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500"><tr><th scope="col" class="px-5 py-3.5 font-semibold sm:px-6">Komponen</th><th scope="col" class="whitespace-nowrap px-5 py-3.5 text-center font-semibold">Bobot</th><th scope="col" class="whitespace-nowrap px-5 py-3.5 text-right font-semibold sm:px-6">Nilai</th></tr></thead>
                     <tbody class="divide-y divide-slate-100">
+                        <?php $sumWeightedMax = 0.0; ?>
                         <?php foreach ($scores as $scoreIndex => $score): ?>
                             <?php
-                            $weightValue = $score['bobot'] ?? $score['weight'] ?? (100 / max(1, count($scores)));
-                            $weightLabel = is_string($weightValue) && str_contains($weightValue, '%')
-                                ? $weightValue
-                                : rtrim(rtrim(number_format((float) $weightValue * ((float) $weightValue <= 1 ? 100 : 1), 1, '.', ''), '0'), '.') . '%';
+                            $rawWeight = $score['bobot'] ?? $score['weight'] ?? (100 / max(1, count($scores)));
+                            $weightFloat = is_string($rawWeight)
+                                ? (float) str_replace(['%', ' '], '', $rawWeight)
+                                : (float) $rawWeight;
+                            $weightNumeric = ($weightFloat > 0 && $weightFloat <= 1)
+                                ? round($weightFloat * 100, 2)
+                                : $weightFloat;
+                            $weightLabel = $formatNumber($weightNumeric) . '%';
+                            $rawScore = (float) ($score['score'] ?? 0);
+                            $rawMax = (float) ($score['max_nilai'] ?? 5);
+                            if ($rawMax <= 0) {
+                                $rawMax = 5.0;
+                            }
+                            $weightedScore = isset($score['weighted_score'])
+                                ? (float) $score['weighted_score']
+                                : round($rawScore * $weightNumeric, 2);
+                            $weightedMax = isset($score['weighted_max'])
+                                ? (float) $score['weighted_max']
+                                : round($rawMax * $weightNumeric, 2);
+                            $sumWeightedMax += $weightedMax;
                             ?>
-                            <tr><td class="px-5 py-4 font-medium text-slate-700 sm:px-6"><?= $escape($score['name'] ?? '-') ?></td><td class="px-5 py-4 text-center text-slate-600"><?= $escape($weightLabel) ?></td><td class="px-5 py-4 text-right font-bold tabular-nums text-slate-800 sm:px-6"><?= $escape($score['score'] ?? '-') ?><span class="ml-1 font-normal text-slate-400">/ 100</span></td></tr>
+                            <tr><td class="px-5 py-4 font-medium text-slate-700 sm:px-6"><?= $escape($score['name'] ?? '-') ?></td><td class="px-5 py-4 text-center text-slate-600"><?= $escape($weightLabel) ?></td><td class="px-5 py-4 text-right font-bold tabular-nums text-slate-800 sm:px-6"><?= $escape($formatNumber($weightedScore)) ?><span class="ml-1 font-normal text-slate-400">/ <?= $escape($formatNumber($weightedMax)) ?></span></td></tr>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
+            <?php $displayMaxScore = $maxScore > 0 ? $maxScore : $sumWeightedMax; ?>
             <div class="flex flex-col gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <div><p class="text-sm font-semibold text-slate-700">Total Nilai</p><p class="mt-0.5 text-xs text-slate-500">Nilai minimum kelulusan: <?= (int) ($result['minimum_score'] ?? 0) ?></p></div>
-                <p class="text-3xl font-bold tabular-nums tracking-tight text-slate-900"><?= $totalScore ?><span class="ml-1 text-base font-semibold text-slate-400">/ <?= count($scores) * 100 ?></span></p>
+                <div><p class="text-sm font-semibold text-slate-700">Total Nilai</p><p class="mt-0.5 text-xs text-slate-500">Nilai minimum kelulusan: <?= $escape($formatNumber((float) ($result['minimum_score'] ?? 0))) ?></p></div>
+                <p class="text-3xl font-bold tabular-nums tracking-tight text-slate-900"><?= $escape($formatNumber($totalScore)) ?><span class="ml-1 text-base font-semibold text-slate-400">/ <?= $escape($formatNumber($displayMaxScore)) ?></span></p>
             </div>
         <?php endif; ?>
     </section>
@@ -153,7 +173,7 @@ $initials = static function (string $name): string {
             <?php else: ?>
                 <div class="border-t border-red-200 bg-red-50 px-5 py-4 text-sm text-red-900 sm:px-6">
                     <p class="font-semibold">Hasil Seminar Proposal: Tidak Diterima</p>
-                    <p class="mt-1">Total nilai yang diperoleh (<?= $totalScore ?>) belum mencapai ambang batas minimum (<?= (int) ($result['minimum_score'] ?? 0) ?>). Sesuai ketentuan akademik, Anda wajib mendaftar seminar proposal kembali dari awal. Silakan penuhi bimbingan tambahan (+1 kali), unggah draft proposal terbaru, mintakan persetujuan pembimbing kembali, lalu daftarkan seminar proposal ulang.</p>
+                    <p class="mt-1">Total nilai yang diperoleh (<?= $escape($formatNumber($totalScore)) ?>) belum mencapai ambang batas minimum (<?= $escape($formatNumber((float) ($result['minimum_score'] ?? 0))) ?>). Sesuai ketentuan akademik, Anda wajib mendaftar seminar proposal kembali dari awal. Silakan penuhi bimbingan tambahan (+1 kali), unggah draft proposal terbaru, mintakan persetujuan pembimbing kembali, lalu daftarkan seminar proposal ulang.</p>
                     <div class="mt-3">
                         <a href="<?= BASE_URL ?>/mahasiswa/sempro/pendaftaran" class="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-red-700">
                             <span>Daftar Sempro Lagi (Kembali ke Pendaftaran Sempro)</span>

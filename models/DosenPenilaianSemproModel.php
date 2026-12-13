@@ -1194,12 +1194,35 @@ class DosenPenilaianSemproModel
 
             if ($sessionClosed && $snap !== null) {
                 $snapScores = is_array($snap['scores'] ?? null) ? $snap['scores'] : [];
-                foreach ($snapScores as $compData) {
+                $componentById = [];
+                foreach ($components as $comp) {
+                    $componentById[(string) $comp['id']] = $comp;
+                }
+                $fallbackBobot = round(100.0 / max(1, count($snapScores)), 2);
+
+                foreach ($snapScores as $compId => $compData) {
                     $sVal = (float) ($compData['skor'] ?? 0);
+                    $effBobot = isset($compData['bobot']) && (float) $compData['bobot'] > 0
+                        ? (float) $compData['bobot']
+                        : (isset($componentById[(string) $compId])
+                            ? $this->resolveEffectiveBobot($componentById[(string) $compId])
+                            : $fallbackBobot);
+                    $rawMax = (float) ($compData['max_nilai'] ?? 5);
+                    if ($rawMax <= 0 || $rawMax > 5) {
+                        $rawMax = 5.0;
+                    }
+                    $weightedScore = isset($compData['nilai'])
+                        ? (float) $compData['nilai']
+                        : round($sVal * $effBobot, 2);
+                    $weightedMax = round($rawMax * $effBobot, 2);
+
                     $scoresList[] = [
-                        'name'      => (string) ($compData['nama'] ?? '-'),
-                        'score'     => $sVal,
-                        'max_nilai' => (int) ($compData['max_nilai'] ?? 100),
+                        'name'           => (string) ($compData['nama'] ?? '-'),
+                        'score'          => $sVal,
+                        'bobot'          => $effBobot,
+                        'max_nilai'      => $rawMax,
+                        'weighted_score' => $weightedScore,
+                        'weighted_max'   => $weightedMax,
                     ];
                 }
                 $total = (float) ($snap['total_score'] ?? 0);
@@ -1209,10 +1232,14 @@ class DosenPenilaianSemproModel
                 $revision = (string) ($snap['catatan_revisi'] ?? '');
             } else {
                 foreach ($components as $comp) {
+                    $effBobot = $this->resolveEffectiveBobot($comp);
                     $scoresList[] = [
-                        'name'      => (string) $comp['nama'],
-                        'score'     => 0,
-                        'max_nilai' => (int) $comp['max_nilai'],
+                        'name'           => (string) $comp['nama'],
+                        'score'          => 0,
+                        'bobot'          => $effBobot,
+                        'max_nilai'      => 5.0,
+                        'weighted_score' => 0.0,
+                        'weighted_max'   => round(5.0 * $effBobot, 2),
                     ];
                 }
             }
