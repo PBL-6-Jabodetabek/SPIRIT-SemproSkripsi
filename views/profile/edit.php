@@ -78,8 +78,7 @@ require_once __DIR__ . '/../layout/header.php';
                     value="<?= htmlspecialchars($value('email')) ?>"
                     readonly
                     autocomplete="email"
-                    class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed"
-                >
+                    class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed">
                 <p class="text-xs text-slate-400 mt-1.5">Email tidak dapat diubah dari halaman ini.</p>
             </div>
 
@@ -94,8 +93,7 @@ require_once __DIR__ . '/../layout/header.php';
                     required
                     maxlength="150"
                     autocomplete="name"
-                    class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                >
+                    class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
             </div>
 
             <?php if ($role === 'dosen'): ?>
@@ -108,8 +106,7 @@ require_once __DIR__ . '/../layout/header.php';
                         name="gelar_depan"
                         value="<?= htmlspecialchars($value('gelar_depan')) ?>"
                         maxlength="50"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
 
                 <!-- Gelar Belakang -->
@@ -121,8 +118,7 @@ require_once __DIR__ . '/../layout/header.php';
                         name="gelar_belakang"
                         value="<?= htmlspecialchars($value('gelar_belakang')) ?>"
                         maxlength="50"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
 
                 <!-- Peminatan -->
@@ -134,8 +130,7 @@ require_once __DIR__ . '/../layout/header.php';
                         name="peminatan"
                         value="<?= htmlspecialchars($value('peminatan')) ?>"
                         maxlength="100"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
             <?php elseif ($role === 'mahasiswa'): ?>
                 <!-- NIM (readonly) -->
@@ -148,8 +143,7 @@ require_once __DIR__ . '/../layout/header.php';
                         maxlength="10"
                         readonly
                         disabled
-                        class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed">
                     <p class="text-xs text-slate-400 mt-1.5">NIM tidak dapat diubah dari halaman ini.</p>
                 </div>
 
@@ -160,8 +154,7 @@ require_once __DIR__ . '/../layout/header.php';
                         id="alamat"
                         name="alamat"
                         rows="3"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-y"
-                    ><?= htmlspecialchars($value('alamat')) ?></textarea>
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-y"><?= htmlspecialchars($value('alamat')) ?></textarea>
                 </div>
 
                 <!-- No. Telepon -->
@@ -177,8 +170,7 @@ require_once __DIR__ . '/../layout/header.php';
                         pattern="[0-9]{12,13}"
                         inputmode="numeric"
                         placeholder="12–13 digit angka"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
 
                 <!-- Nama Orang Tua / Wali -->
@@ -191,8 +183,7 @@ require_once __DIR__ . '/../layout/header.php';
                         value="<?= htmlspecialchars($value('nama_ortu')) ?>"
                         required
                         maxlength="150"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
 
                 <!-- No. Telepon Orang Tua / Wali -->
@@ -205,8 +196,7 @@ require_once __DIR__ . '/../layout/header.php';
                         value="<?= htmlspecialchars($value('no_telp_ortu')) ?>"
                         required
                         maxlength="20"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
 
                 <!-- Foto Profil -->
@@ -226,8 +216,7 @@ require_once __DIR__ . '/../layout/header.php';
                         id="foto_profile"
                         name="foto_profile"
                         accept="image/jpeg,image/png,image/webp"
-                        class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer border border-slate-300 rounded-lg cursor-pointer bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                    >
+                        class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer border border-slate-300 rounded-lg cursor-pointer bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
                     <p class="text-xs text-slate-400 mt-1.5">Format: JPG, PNG, atau WEBP. Ukuran maksimal 5MB.</p>
                 </div>
 
@@ -236,12 +225,6 @@ require_once __DIR__ . '/../layout/header.php';
             <!-- Separator & Seksi Reset Password (Opsional) -->
             <div class="md:col-span-2 mt-4 pt-6 border-t-2 border-slate-200">
                 <div class="flex items-start gap-3 mb-4">
-                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                        </svg>
-                    </div>
                     <div>
                         <h3 class="text-sm font-bold text-slate-800">Ubah / Reset Password <span class="font-medium text-slate-400">(Opsional)</span></h3>
                         <p class="text-xs text-slate-500 mt-0.5">Isi bagian ini hanya jika Anda ingin mengubah password atau email akun. Biarkan kosong jika Anda hanya memperbarui data profil.</p>
@@ -258,8 +241,7 @@ require_once __DIR__ . '/../layout/header.php';
                             name="current_password"
                             autocomplete="current-password"
                             aria-describedby="current-password-help"
-                            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                        >
+                            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                         <p id="current-password-help" class="text-xs text-slate-400 mt-1.5">Wajib diisi hanya jika Anda mengubah email atau mengisi password baru.</p>
                     </div>
 
@@ -273,8 +255,7 @@ require_once __DIR__ . '/../layout/header.php';
                             minlength="8"
                             autocomplete="new-password"
                             aria-describedby="password-help"
-                            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                        >
+                            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                         <p id="password-help" class="text-xs text-slate-400 mt-1.5">Kosongkan jika tidak ingin mengubah password (minimal 8 karakter).</p>
                     </div>
 
@@ -287,8 +268,7 @@ require_once __DIR__ . '/../layout/header.php';
                             name="password_confirmation"
                             minlength="8"
                             autocomplete="new-password"
-                            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                        >
+                            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                     </div>
                 </div>
             </div>
