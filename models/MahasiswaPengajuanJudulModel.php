@@ -351,9 +351,18 @@ class MahasiswaPengajuanJudulModel
         $stmt->execute([$mahasiswaId]);
         $context = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($context === false) return null;
-        $advisorStmt = $this->db->prepare('SELECT pd.dosen_id, d.nama_lengkap, d.nidn, d.nip FROM pembimbing_diajukan pd JOIN dosen d ON d.id = pd.dosen_id WHERE pd.tugas_akhir_id = ? AND pd.deleted_at IS NULL ORDER BY pd.urutan');
+        $advisorStmt = $this->db->prepare('SELECT pd.dosen_id, d.nama_lengkap, d.gelar_depan, d.gelar_belakang, d.nidn, d.nip FROM pembimbing_diajukan pd JOIN dosen d ON d.id = pd.dosen_id WHERE pd.tugas_akhir_id = ? AND pd.deleted_at IS NULL ORDER BY pd.urutan');
         $advisorStmt->execute([$context['tugas_akhir_id']]);
-        $context['advisors'] = $advisorStmt->fetchAll(PDO::FETCH_ASSOC);
+        $advisors = $advisorStmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($advisors as &$advisor) {
+            $advisor['nama_lengkap'] = $this->formatDosenName(
+                $advisor['nama_lengkap'] ?? null,
+                $advisor['gelar_depan'] ?? null,
+                $advisor['gelar_belakang'] ?? null
+            );
+        }
+        unset($advisor);
+        $context['advisors'] = $advisors;
         $context['members'] = $this->getGroupMembers($mahasiswaId);
         return $context;
     }
@@ -416,7 +425,9 @@ class MahasiswaPengajuanJudulModel
             SELECT ta.id, ta.judul, ta.sub_judul, ta.abstrak, ta.sumber_referensi::TEXT AS sumber_referensi_json,
                    ta.type, ta.status, ta.created_at, ta.deleted_at, ta.dosen_pembimbing_id,
                    td.judul AS topik_dosen_judul, th.tahun, th.semester,
-                   dp.nama_lengkap AS pembimbing_terpilih_nama
+                   dp.nama_lengkap AS pembimbing_terpilih_nama,
+                   dp.gelar_depan AS pembimbing_gelar_depan,
+                   dp.gelar_belakang AS pembimbing_gelar_belakang
             FROM tugas_akhir ta
             LEFT JOIN topik_dosen td ON td.id = ta.topik_dosen_id
             LEFT JOIN tahun_akademik th ON th.id = ta.tahun_akademik_id
@@ -429,15 +440,30 @@ class MahasiswaPengajuanJudulModel
         $submission = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($submission === false) return null;
 
+        if (!empty($submission['pembimbing_terpilih_nama'])) {
+            $submission['pembimbing_terpilih_nama'] = $this->formatDosenName(
+                $submission['pembimbing_terpilih_nama'],
+                $submission['pembimbing_gelar_depan'] ?? null,
+                $submission['pembimbing_gelar_belakang'] ?? null
+            );
+        }
+
         $advisorStmt = $this->db->prepare('
-            SELECT d.nama_lengkap
+            SELECT d.nama_lengkap, d.gelar_depan, d.gelar_belakang
             FROM pembimbing_diajukan pd
             JOIN dosen d ON d.id = pd.dosen_id
             WHERE pd.tugas_akhir_id = ? AND pd.deleted_at IS NULL
             ORDER BY pd.urutan ASC
         ');
         $advisorStmt->execute([$submission['id']]);
-        $submission['pembimbing'] = $advisorStmt->fetchAll(PDO::FETCH_COLUMN);
+        $submission['pembimbing'] = array_map(
+            fn (array $row): string => $this->formatDosenName(
+                $row['nama_lengkap'] ?? null,
+                $row['gelar_depan'] ?? null,
+                $row['gelar_belakang'] ?? null
+            ),
+            $advisorStmt->fetchAll(PDO::FETCH_ASSOC)
+        );
         return $submission;
     }
 
@@ -616,5 +642,16 @@ class MahasiswaPengajuanJudulModel
         foreach ($studentIds as $studentId) {
             if (!isset($existingByStudent[$studentId])) $insert->execute([Uuid::uuid4()->toString(), $studentId, $topicId]);
         }
+    }
+
+    private function formatDosenName(?string $nama, ?string $gelarDepan = null, ?string $gelarBelakang = null): string
+    {
+        $depan = trim((string) ($gelarDepan ?? ''));
+        $inti = trim((string) ($nama ?? ''));
+        $belakang = trim((string) ($gelarBelakang ?? ''));
+        if ($inti === '') {
+            return '-';
+        }
+        return trim(($depan !== '' ? $depan . ' ' : '') . $inti . ($belakang !== '' ? ', ' . $belakang : ''));
     }
 }
