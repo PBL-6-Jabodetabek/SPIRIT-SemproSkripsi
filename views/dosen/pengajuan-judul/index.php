@@ -42,11 +42,11 @@ $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '')
             <table class="w-full min-w-full border-collapse text-left text-sm">
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th scope="col" class="w-16 px-4 py-3.5 text-center">No</th>
+                        <th scope="col" class="w-16 px-4 py-3.5 text-left">No</th>
                         <th scope="col" class="px-5 py-3.5">Nama Mahasiswa &amp; NIM</th>
                         <th scope="col" class="px-5 py-3.5">Judul &amp; Topik</th>
                         <th scope="col" class="px-5 py-3.5">Status</th>
-                        <th scope="col" class="px-5 py-3.5 text-right">Aksi</th>
+                        <th scope="col" class="px-5 py-3.5 text-left">Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="request-rows" class="divide-y divide-slate-100">

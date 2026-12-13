@@ -243,8 +243,8 @@ $initials = static function (string $name): string {
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
                     <tr>
                         <th scope="col" class="px-5 py-3.5 font-semibold sm:px-6">Komponen Penilaian</th>
-                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-center font-semibold">Bobot</th>
-                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-right font-semibold sm:px-6">Nilai</th>
+                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-left font-semibold">Bobot</th>
+                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-left font-semibold sm:px-6">Nilai</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -323,7 +323,7 @@ $initials = static function (string $name): string {
                                     <thead class="border-b border-slate-100 bg-slate-50/40 text-slate-500">
                                         <tr>
                                             <th scope="col" class="px-4 py-2 font-semibold">Komponen Penilaian</th>
-                                            <th scope="col" class="px-4 py-2 text-right font-semibold">Nilai</th>
+                                            <th scope="col" class="px-4 py-2 text-left font-semibold">Nilai</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">

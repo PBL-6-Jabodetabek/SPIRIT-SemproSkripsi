@@ -191,11 +191,11 @@ foreach ($members as $mCheck) {
                         <table class="w-full border-collapse text-left text-xs">
                             <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-600">
                                 <tr>
-                                    <th class="px-4 py-3 text-center w-10">No</th>
+                                    <th class="px-4 py-3 text-left w-10">No</th>
                                     <th class="px-4 py-3 min-w-52">Komponen Penilaian</th>
-                                    <th class="px-3 py-3 text-center">Max</th>
+                                    <th class="px-3 py-3 text-left">Max</th>
                                     <?php foreach ($assessors as $aCol): ?>
-                                        <th class="px-3 py-3 text-right whitespace-nowrap">
+                                        <th class="px-3 py-3 text-left whitespace-nowrap">
                                             <div><?= $escape($aCol['peran'] ?? '-') ?></div>
                                             <div class="text-xs font-medium normal-case text-slate-500 truncate max-w-28"><?= $escape($aCol['nama'] ?? '-') ?></div>
                                         </th>

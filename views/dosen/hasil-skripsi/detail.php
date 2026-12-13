@@ -72,8 +72,8 @@ $badgeClass = match ($status) {
           <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-500">
             <tr>
               <th scope="col" class="px-6 py-3">Komponen Penilaian</th>
-              <th scope="col" class="px-6 py-3 text-center">Nilai Maksimal</th>
-              <th scope="col" class="px-6 py-3 text-right">Skor</th>
+              <th scope="col" class="px-6 py-3 text-left">Nilai Maksimal</th>
+              <th scope="col" class="px-6 py-3 text-left">Skor</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">

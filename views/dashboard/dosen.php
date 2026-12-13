@@ -105,7 +105,7 @@ $upcomingSchedules = is_array($data['upcoming_schedules'] ?? null) ? $data['upco
       <div class="overflow-x-auto flex-1">
         <table class="w-full text-left text-sm">
           <thead class="bg-slate-50 text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200">
-            <tr><th class="py-3 px-6">Mahasiswa</th><th class="py-3 px-4">Topik Bimbingan</th><th class="py-3 px-4">Status</th><th class="py-3 px-6 text-right">Aksi</th></tr>
+            <tr><th class="py-3 px-6">Mahasiswa</th><th class="py-3 px-4">Topik Bimbingan</th><th class="py-3 px-4">Status</th><th class="py-3 px-6 text-left">Aksi</th></tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <?php if (empty($recentLogs)): ?>

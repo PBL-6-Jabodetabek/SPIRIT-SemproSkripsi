@@ -76,13 +76,13 @@ $statusBadgeClass = static function (string $statusKey): string {
             <table class="w-full border-collapse text-left text-sm">
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th scope="col" class="w-16 px-4 py-3.5 text-center font-semibold">No</th>
+                        <th scope="col" class="w-16 px-4 py-3.5 text-left font-semibold">No</th>
                         <th scope="col" class="px-6 py-3.5 font-semibold">Mahasiswa</th>
                         <th scope="col" class="px-6 py-3.5 font-semibold">Judul Proposal</th>
                         <th scope="col" class="px-6 py-3.5 font-semibold">Bimbingan</th>
                         <th scope="col" class="px-6 py-3.5 font-semibold">Tanggal Pengajuan</th>
                         <th scope="col" class="px-6 py-3.5 font-semibold">Status</th>
-                        <th scope="col" class="w-32 px-6 py-3.5 text-right font-semibold">Aksi</th>
+                        <th scope="col" class="w-32 px-6 py-3.5 text-left font-semibold">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
