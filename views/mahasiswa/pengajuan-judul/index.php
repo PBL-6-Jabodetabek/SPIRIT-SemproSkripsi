@@ -394,13 +394,13 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
                     aria-selected="true"
                     class="inline-flex items-center gap-2 rounded-t-xl border border-b-0 border-slate-200 bg-white px-4 py-2.5 pb-3 text-sm font-semibold text-primary -mb-px transition focus:outline-none focus:ring-2 focus:ring-primary/30">
               <span>Jurnal Nasional</span>
-              <span id="ref-count-nasional" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold tabular-nums text-amber-800">0/3</span>
+              <span id="ref-count-nasional" class="text-xs font-bold tabular-nums text-amber-700">0/3</span>
             </button>
             <button type="button" role="tab" id="tab-btn-ref-internasional" data-ref-tab="internasional"
                     aria-selected="false"
                     class="inline-flex items-center gap-2 rounded-t-xl border border-b-0 border-transparent bg-transparent px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30">
               <span>Jurnal Internasional</span>
-              <span id="ref-count-internasional" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold tabular-nums text-amber-800">0/2</span>
+              <span id="ref-count-internasional" class="text-xs font-bold tabular-nums text-amber-700">0/2</span>
             </button>
           </nav>
         </div>
@@ -412,7 +412,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
               <h3 class="text-sm font-bold text-slate-800">Referensi Jurnal Nasional <span class="text-red-500">*</span></h3>
               <p class="text-xs text-slate-500">Minimal 3 referensi jurnal nasional.</p>
             </div>
-            <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/20">Min. 3</span>
+            <span class="text-xs font-semibold text-slate-500">Min. 3</span>
           </div>
           <div id="reference-list-nasional" data-min-cards="3">
             <?php foreach ($nasionalItems as $reference): ?>
@@ -460,7 +460,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
               <h3 class="text-sm font-bold text-slate-800">Referensi Jurnal Internasional <span class="text-red-500">*</span></h3>
               <p class="text-xs text-slate-500">Minimal 2 referensi jurnal internasional.</p>
             </div>
-            <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-600/20">Min. 2</span>
+            <span class="text-xs font-semibold text-slate-500">Min. 2</span>
           </div>
           <div id="reference-list-internasional" data-min-cards="2">
             <?php foreach ($internasionalItems as $reference): ?>
@@ -607,10 +607,8 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
       }).length;
       group.badge.textContent = `${filled}/${group.min}`;
       const met = filled >= group.min;
-      group.badge.classList.toggle('bg-emerald-100', met);
-      group.badge.classList.toggle('text-emerald-800', met);
-      group.badge.classList.toggle('bg-amber-100', !met);
-      group.badge.classList.toggle('text-amber-800', !met);
+      group.badge.classList.toggle('text-emerald-600', met);
+      group.badge.classList.toggle('text-amber-700', !met);
     };
 
     const updateReferenceCards = (group) => {
