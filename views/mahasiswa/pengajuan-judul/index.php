@@ -381,14 +381,32 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
         </div>
       </section>
 
-      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
-        <div class="border-b border-slate-100 pb-4">
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="px-6 pt-6 pb-4">
           <h2 class="text-base font-bold text-slate-800">Sumber Referensi</h2>
           <p class="mt-1 text-xs text-slate-500">Sertakan minimal <strong>3 Referensi Jurnal Nasional</strong> dan minimal <strong>2 Referensi Jurnal Internasional</strong> yang mendukung penelitian.</p>
         </div>
 
+        <!-- Folder Tabs Header -->
+        <div class="border-y border-slate-200 bg-slate-50/60 px-5 pt-3 sm:px-6">
+          <nav class="flex flex-wrap gap-2" role="tablist" aria-label="Jenis sumber referensi">
+            <button type="button" role="tab" id="tab-btn-ref-nasional" data-ref-tab="nasional"
+                    aria-selected="true"
+                    class="inline-flex items-center gap-2 rounded-t-xl border border-b-0 border-slate-200 bg-white px-4 py-2.5 pb-3 text-sm font-semibold text-primary -mb-px transition focus:outline-none focus:ring-2 focus:ring-primary/30">
+              <span>Jurnal Nasional</span>
+              <span id="ref-count-nasional" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold tabular-nums text-amber-800">0/3</span>
+            </button>
+            <button type="button" role="tab" id="tab-btn-ref-internasional" data-ref-tab="internasional"
+                    aria-selected="false"
+                    class="inline-flex items-center gap-2 rounded-t-xl border border-b-0 border-transparent bg-transparent px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30">
+              <span>Jurnal Internasional</span>
+              <span id="ref-count-internasional" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold tabular-nums text-amber-800">0/2</span>
+            </button>
+          </nav>
+        </div>
+
         <!-- Referensi Jurnal Nasional (Min. 3) -->
-        <div class="space-y-3">
+        <div id="tab-panel-ref-nasional" role="tabpanel" aria-labelledby="tab-btn-ref-nasional" class="p-6 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-slate-800">Referensi Jurnal Nasional <span class="text-red-500">*</span></h3>
@@ -436,7 +454,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
         </div>
 
         <!-- Referensi Jurnal Internasional (Min. 2) -->
-        <div class="border-t border-slate-100 pt-6 space-y-3">
+        <div id="tab-panel-ref-internasional" role="tabpanel" aria-labelledby="tab-btn-ref-internasional" class="hidden p-6 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-slate-800">Referensi Jurnal Internasional <span class="text-red-500">*</span></h3>
@@ -530,25 +548,70 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
 <script>
   (() => {
     const refGroups = [{
+        key: 'nasional',
         list: document.getElementById('reference-list-nasional'),
         addBtn: document.getElementById('add-reference-nasional'),
         template: document.getElementById('reference-template-nasional'),
+        badge: document.getElementById('ref-count-nasional'),
         min: 3,
         label: 'Jurnal Nasional',
       },
       {
+        key: 'internasional',
         list: document.getElementById('reference-list-internasional'),
         addBtn: document.getElementById('add-reference-internasional'),
         template: document.getElementById('reference-template-internasional'),
+        badge: document.getElementById('ref-count-internasional'),
         min: 2,
         label: 'Jurnal Internasional',
       },
     ];
+    const refTabButtons = [...document.querySelectorAll('[data-ref-tab]')];
+    const refTabPanels = {
+      nasional: document.getElementById('tab-panel-ref-nasional'),
+      internasional: document.getElementById('tab-panel-ref-internasional'),
+    };
+    const activateRefTab = (target) => {
+      refTabButtons.forEach((b) => {
+        const isActive = b.dataset.refTab === target;
+        b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        if (isActive) {
+          b.classList.add('border-slate-200', 'bg-white', 'text-primary', '-mb-px', 'pb-3');
+          b.classList.remove('border-transparent', 'bg-transparent', 'text-slate-500');
+        } else {
+          b.classList.remove('border-slate-200', 'bg-white', 'text-primary', '-mb-px', 'pb-3');
+          b.classList.add('border-transparent', 'bg-transparent', 'text-slate-500');
+        }
+      });
+      Object.keys(refTabPanels).forEach((key) => {
+        refTabPanels[key]?.classList.toggle('hidden', key !== target);
+      });
+    };
+    refTabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => activateRefTab(btn.dataset.refTab));
+    });
     const members = document.getElementById('group-members');
     const addMember = document.getElementById('add-member');
     const form = document.getElementById('student-submission-form');
     const topic = document.getElementById('topik_dosen_id');
     const advisorSelects = [...document.querySelectorAll('[data-advisor-select]')];
+
+    const updateRefCounter = (group) => {
+      if (!group.list || !group.badge) return;
+      const cards = [...group.list.querySelectorAll('.reference-card')];
+      const filled = cards.filter((card) => {
+        const j = card.querySelector('.ref-judul')?.value.trim() ?? '';
+        const p = card.querySelector('.ref-penulis')?.value.trim() ?? '';
+        const t = card.querySelector('.ref-tahun')?.value.trim() ?? '';
+        return j !== '' && p !== '' && t !== '';
+      }).length;
+      group.badge.textContent = `${filled}/${group.min}`;
+      const met = filled >= group.min;
+      group.badge.classList.toggle('bg-emerald-100', met);
+      group.badge.classList.toggle('text-emerald-800', met);
+      group.badge.classList.toggle('bg-amber-100', !met);
+      group.badge.classList.toggle('text-amber-800', !met);
+    };
 
     const updateReferenceCards = (group) => {
       if (!group.list) return;
@@ -559,6 +622,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
           removeButton.classList.toggle('hidden', cards.length <= group.min);
         }
       });
+      updateRefCounter(group);
     };
 
     refGroups.forEach((group) => {
@@ -575,6 +639,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
         button.closest('.reference-card').remove();
         updateReferenceCards(group);
       });
+      group.list.addEventListener('input', () => updateRefCounter(group));
       updateReferenceCards(group);
     });
 
@@ -743,6 +808,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
         const cards = [...(group.list?.querySelectorAll('.reference-card') ?? [])];
         if (cards.length < group.min) {
           event.preventDefault();
+          activateRefTab(group.key);
           alert(`Referensi ${group.label} minimal ${group.min}.`);
           return;
         }
@@ -755,6 +821,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
 
           if (!judul) {
             event.preventDefault();
+            activateRefTab(group.key);
             card.querySelector('.ref-judul')?.focus();
             alert(`Judul referensi ${group.label} ke-${index + 1} wajib diisi.`);
             return;
