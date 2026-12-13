@@ -180,7 +180,7 @@ $statusStyles = [
                                             </a>
                                         <?php endif; ?>
                                         <?php if (empty($reg['has_active_jadwal'])): ?>
-                                            <form action="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>/delete" method="POST" class="inline">
+                                            <form action="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>/delete" method="POST" class="inline" data-confirm="Apakah Anda yakin ingin menghapus data pendaftaran sidang skripsi ini? Tindakan ini tidak dapat dibatalkan.">
                                                 <?= Auth::csrfField() ?>
                                                 <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-red-200 bg-white p-1.5 text-red-600 transition-colors hover:bg-red-50" title="Batalkan Pendaftaran" aria-label="Batalkan Pendaftaran">
                                                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

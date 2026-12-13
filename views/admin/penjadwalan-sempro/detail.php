@@ -37,7 +37,7 @@ $scheduleId  = (string) ($schedule['id'] ?? '');
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>
                 Edit
             </a>
-            <form method="POST" action="<?= BASE_URL . $baseRoute . '/' . rawurlencode($scheduleId) ?>/delete" class="inline">
+            <form method="POST" action="<?= BASE_URL . $baseRoute . '/' . rawurlencode($scheduleId) ?>/delete" class="inline" data-confirm="Apakah Anda yakin ingin menghapus jadwal seminar proposal ini? Tindakan ini tidak dapat dibatalkan.">
                 <?= Auth::csrfField() ?>
                 <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-red-300 bg-white px-4 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"></path></svg>

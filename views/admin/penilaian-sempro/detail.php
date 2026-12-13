@@ -40,7 +40,7 @@ $badgeClass = match ($assessmentKey) {
                 <?= !empty($assessment['has_assessment_data']) ? 'Edit Penilaian' : 'Input Penilaian' ?>
             </a>
             <?php if (!empty($assessment['can_delete'])): ?>
-                <form method="POST" action="<?= BASE_URL . $baseRoute ?>/<?= rawurlencode($id) ?>/delete" class="inline">
+                <form method="POST" action="<?= BASE_URL . $baseRoute ?>/<?= rawurlencode($id) ?>/delete" class="inline" data-confirm="Apakah Anda yakin ingin menghapus data penilaian seminar proposal ini? Tindakan ini tidak dapat dibatalkan.">
                     <?= Auth::csrfField() ?>
                     <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50">
                         Hapus Penilaian
