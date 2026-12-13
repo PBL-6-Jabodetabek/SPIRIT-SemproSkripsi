@@ -147,27 +147,38 @@ $badgeClass = match ($assessmentKey) {
                                 <tr>
                                     <th scope="col" class="w-12 py-2.5">No</th>
                                     <th scope="col" class="py-2.5">Komponen Penilaian</th>
-                                    <th scope="col" class="py-2.5 text-right">Nilai</th>
+                                    <th scope="col" class="py-2.5 text-center">Bobot</th>
+                                    <th scope="col" class="py-2.5 text-center">Skor (1–5)</th>
+                                    <th scope="col" class="py-2.5 text-right">Nilai (Skor × Bobot)</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 <?php if (empty($components)): ?>
                                     <tr>
-                                        <td colspan="3" class="py-4 text-center text-slate-500">Komponen rubrik belum tersedia.</td>
+                                        <td colspan="5" class="py-4 text-center text-slate-500">Komponen rubrik belum tersedia.</td>
                                     </tr>
                                 <?php else: ?>
                                     <?php foreach ($components as $compIndex => $comp): ?>
                                         <?php
                                         $compId = (string) $comp['id'];
-                                        $compMax = (int) ($comp['max_nilai'] ?? 100);
+                                        $compBobot = (float) ($comp['effective_bobot'] ?? $comp['bobot'] ?? 0);
+                                        $compMax = (int) ($comp['max_nilai'] ?? 5);
+                                        $compMaxWeighted = (float) ($comp['max_weighted'] ?? round($compMax * $compBobot, 2));
                                         $scoreVal = $scores[$compId] ?? null;
+                                        $hasScore = $scoreVal !== null && $scoreVal !== '';
+                                        $weightedVal = $hasScore ? round((float) $scoreVal * $compBobot, 2) : null;
                                         ?>
                                         <tr>
                                             <td class="py-3 text-slate-500"><?= $compIndex + 1 ?></td>
                                             <td class="py-3 font-medium text-slate-700"><?= $escape($comp['nama'] ?? '-') ?></td>
-                                            <td class="py-3 text-right font-bold tabular-nums text-slate-800">
-                                                <?= $scoreVal !== null && $scoreVal !== '' ? $escape($scoreVal) : '-' ?>
+                                            <td class="py-3 text-center tabular-nums text-slate-600"><?= $escape($formatNumber($compBobot)) ?>%</td>
+                                            <td class="py-3 text-center font-semibold tabular-nums text-slate-700">
+                                                <?= $hasScore ? $escape($formatNumber($scoreVal)) : '-' ?>
                                                 <span class="font-normal text-slate-400">/ <?= $compMax ?></span>
+                                            </td>
+                                            <td class="py-3 text-right font-bold tabular-nums text-slate-800">
+                                                <?= $weightedVal !== null ? $escape($formatNumber($weightedVal)) : '-' ?>
+                                                <span class="font-normal text-slate-400">/ <?= $escape($formatNumber($compMaxWeighted)) ?></span>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -175,7 +186,7 @@ $badgeClass = match ($assessmentKey) {
                             </tbody>
                             <tfoot class="border-t-2 border-slate-200">
                                 <tr>
-                                    <td colspan="2" class="py-4 text-sm font-bold text-slate-800">Total Nilai Akhir</td>
+                                    <td colspan="4" class="py-4 text-sm font-bold text-slate-800">Total Nilai Akhir</td>
                                     <td class="py-4 text-right text-xl font-bold tabular-nums text-slate-900">
                                         <?= $escape($formatNumber($total)) ?>
                                         <span class="text-sm font-semibold text-slate-400">/ <?= $escape($formatNumber($maxScore)) ?></span>
