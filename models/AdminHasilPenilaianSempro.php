@@ -71,7 +71,7 @@ class AdminHasilPenilaianSempro
                 j.tanggal AS tanggal_sidang,
                 j.waktu_mulai,
                 j.waktu_selesai,
-                COALESCE(ns_agg.total_nilai, 0) AS total_nilai,
+                COALESCE(j.total_score, ns_agg.total_nilai, 0) AS total_nilai,
                 COALESCE(ns_agg.jumlah_nilai, 0) AS jumlah_nilai,
                 ns_agg.catatan_terakhir
             FROM tugas_akhir ta
@@ -80,7 +80,7 @@ class AdminHasilPenilaianSempro
             LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
             LEFT JOIN tahun_akademik tak ON tak.id = ta.tahun_akademik_id AND tak.deleted_at IS NULL
             LEFT JOIN LATERAL (
-                SELECT j1.tanggal, j1.waktu_mulai, j1.waktu_selesai
+                SELECT j1.tanggal, j1.waktu_mulai, j1.waktu_selesai, j1.total_score
                 FROM jadwal j1
                 WHERE j1.tugas_akhir_id = ta.id
                   AND j1.type = 'sempro'
@@ -188,6 +188,8 @@ class AdminHasilPenilaianSempro
                 j.tanggal AS tanggal_sidang,
                 j.waktu_mulai,
                 j.waktu_selesai,
+                j.total_score AS jadwal_total_score,
+                j.result_snapshot,
                 l.gedung,
                 l.ruangan
             FROM tugas_akhir ta
@@ -196,7 +198,7 @@ class AdminHasilPenilaianSempro
             LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
             LEFT JOIN tahun_akademik tak ON tak.id = ta.tahun_akademik_id AND tak.deleted_at IS NULL
             LEFT JOIN LATERAL (
-                SELECT j1.tanggal, j1.waktu_mulai, j1.waktu_selesai, j1.lokasi_id
+                SELECT j1.tanggal, j1.waktu_mulai, j1.waktu_selesai, j1.lokasi_id, j1.total_score, j1.result_snapshot
                 FROM jadwal j1
                 WHERE j1.tugas_akhir_id = ta.id AND j1.type = 'sempro' AND j1.deleted_at IS NULL
                 ORDER BY j1.status DESC, j1.created_at DESC
@@ -214,6 +216,29 @@ class AdminHasilPenilaianSempro
 
         $components = $this->getComponentsForTahun((string) ($row['tahun_akademik_id'] ?? ''));
         $assessors = $this->getAssessorsAndScores($taId, $components);
+        $snapshot = !empty($row['result_snapshot'])
+            ? json_decode((string) $row['result_snapshot'], true)
+            : null;
+        if (!is_array($snapshot)) {
+            $snapshot = null;
+        }
+
+        $ketuaIndex = null;
+        foreach ($assessors as $idx => $a) {
+            if (in_array(strtolower(trim((string) $a['peran'])), ['ketua', 'ketua penguji'], true)) {
+                $ketuaIndex = $idx;
+                break;
+            }
+        }
+        if ($ketuaIndex === null && !empty($assessors)) {
+            $ketuaIndex = 0;
+        }
+
+        if ($ketuaIndex !== null && $snapshot !== null) {
+            $assessors[$ketuaIndex] = $this->hydrateKetuaFromSnapshot($assessors[$ketuaIndex], $components, $snapshot);
+        }
+
+        $ketuaAssessor = $ketuaIndex !== null ? $assessors[$ketuaIndex] : null;
 
         $totalNilai = 0.0;
         $jumlahNilai = 0;
@@ -225,21 +250,15 @@ class AdminHasilPenilaianSempro
                 $catatanList[] = $a['peran_label'] . ' (' . $a['dosen_nama'] . '): ' . $a['catatan'];
             }
         }
+        if ($jumlahNilai === 0 && isset($row['jadwal_total_score']) && $row['jadwal_total_score'] !== null) {
+            $totalNilai = (float) $row['jadwal_total_score'];
+        } elseif ($snapshot !== null && isset($snapshot['total_score']) && $ketuaAssessor !== null && empty($ketuaAssessor['scores'])) {
+            $totalNilai = (float) $snapshot['total_score'];
+        }
 
-        $row['total_nilai'] = $totalNilai;
+        $row['total_nilai'] = round($totalNilai, 2);
         $row['jumlah_nilai'] = $jumlahNilai;
         $row['catatan_terakhir'] = implode("\n", $catatanList);
-
-        $ketuaAssessor = null;
-        foreach ($assessors as $a) {
-            if (in_array(strtolower(trim((string) $a['peran'])), ['ketua', 'ketua penguji'], true)) {
-                $ketuaAssessor = $a;
-                break;
-            }
-        }
-        if ($ketuaAssessor === null && !empty($assessors)) {
-            $ketuaAssessor = $assessors[0];
-        }
 
         $detail = $this->hydrateRow($row);
         $detail['sub_judul'] = (string) ($row['sub_judul'] ?? '');
@@ -761,5 +780,90 @@ class AdminHasilPenilaianSempro
         }
 
         return ['scores' => $scores, 'weighted_scores' => $weightedScores, 'note' => $note];
+    }
+
+    private function hydrateKetuaFromSnapshot(array $ketuaAssessor, array $components, array $snapshot): array
+    {
+        if (empty($components) || empty($snapshot['scores']) || !is_array($snapshot['scores'])) {
+            return $ketuaAssessor;
+        }
+
+        $existingScores = is_array($ketuaAssessor['scores'] ?? null) ? $ketuaAssessor['scores'] : [];
+        $needsHydration = count($existingScores) < count($components);
+        if (!$needsHydration) {
+            foreach ($existingScores as $val) {
+                if ((float) $val > 5.0 || (float) $val < 1.0) {
+                    $needsHydration = true;
+                    break;
+                }
+            }
+        }
+        if (!$needsHydration) {
+            return $ketuaAssessor;
+        }
+
+        $byId = [];
+        $byName = [];
+        foreach ($snapshot['scores'] as $key => $entry) {
+            if (is_array($entry)) {
+                $compKey = (string) ($entry['komponen_id'] ?? $entry['id'] ?? (!is_int($key) ? $key : ''));
+                $nameKey = strtolower(trim((string) ($entry['nama'] ?? '')));
+                if ($compKey !== '') {
+                    $byId[$compKey] = $entry;
+                }
+                if ($nameKey !== '') {
+                    $byName[$nameKey] = $entry;
+                }
+            } elseif (!is_int($key) && is_numeric($entry)) {
+                $byId[(string) $key] = ['skor' => (float) $entry];
+            }
+        }
+
+        $hydratedScores = [];
+        $hydratedWeighted = [];
+        $subtotal = 0.0;
+        foreach ($components as $comp) {
+            $cid = (string) ($comp['id'] ?? '');
+            $cname = strtolower(trim((string) ($comp['nama'] ?? '')));
+            $matched = $byId[$cid] ?? ($cname !== '' ? ($byName[$cname] ?? null) : null);
+            if ($matched === null) {
+                continue;
+            }
+
+            $effBobot = $this->resolveEffectiveBobot($comp);
+            $rawVal = isset($matched['skor']) && is_numeric($matched['skor'])
+                ? (float) $matched['skor']
+                : (isset($matched['nilai']) && is_numeric($matched['nilai']) && $effBobot > 0
+                    ? round((float) $matched['nilai'] / $effBobot, 2)
+                    : null);
+            if ($rawVal === null) {
+                continue;
+            }
+            if ($rawVal > 5.0 && $effBobot > 0) {
+                $rawVal = round($rawVal / $effBobot, 2);
+            }
+
+            $weightedVal = isset($matched['nilai']) && is_numeric($matched['nilai']) && $rawVal >= 1.0 && $rawVal <= 5.0
+                ? round((float) $matched['nilai'], 2)
+                : round($rawVal * $effBobot, 2);
+
+            $hydratedScores[$cid] = $rawVal;
+            $hydratedWeighted[$cid] = $weightedVal;
+            $subtotal += $weightedVal;
+        }
+
+        if (!empty($hydratedScores)) {
+            $ketuaAssessor['scores'] = $hydratedScores;
+            $ketuaAssessor['weighted_scores'] = $hydratedWeighted;
+            $ketuaAssessor['subtotal'] = round($subtotal, 2);
+        } elseif (isset($snapshot['total_score']) && is_numeric($snapshot['total_score'])) {
+            $ketuaAssessor['subtotal'] = round((float) $snapshot['total_score'], 2);
+        }
+
+        if (trim((string) ($ketuaAssessor['catatan'] ?? '')) === '' && !empty($snapshot['catatan_revisi'])) {
+            $ketuaAssessor['catatan'] = trim((string) $snapshot['catatan_revisi']);
+        }
+
+        return $ketuaAssessor;
     }
 }
