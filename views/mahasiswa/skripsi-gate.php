@@ -3,7 +3,7 @@ $page = $page ?? 'skripsi';
 $title = $title ?? 'Tahap Skripsi Terkunci - SPIRIT Academic';
 require_once __DIR__ . '/../layout/header.php';
 
-$escape = static fn ($v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES, 'UTF-8');
+$escape = static fn($v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES, 'UTF-8');
 $status = strtolower((string) ($currentStatus ?? ''));
 
 $statusInfoMap = [
@@ -66,7 +66,6 @@ $info = $statusInfoMap[$status] ?? [
         <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800"><?= $escape($gateTitle ?? 'Tahap Skripsi Belum Tersedia') ?></h1>
 
         <div class="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-slate-700">
-            <span class="h-2 w-2 rounded-full bg-amber-500"></span>
             <span>Status Saat Ini: <?= $escape($info['label']) ?></span>
         </div>
 
@@ -83,7 +82,10 @@ $info = $statusInfoMap[$status] ?? [
         <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
             <a href="<?= $escape($info['url']) ?>" class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
                 <span><?= $escape($info['cta']) ?></span>
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
             </a>
             <a href="<?= BASE_URL ?>/dashboard" class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">
                 Kembali ke Dashboard
