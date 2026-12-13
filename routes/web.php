@@ -49,6 +49,8 @@ Route::get('/profil/edit/{id}', 'Profile@edit');
 
 Route::post('/profil/update', 'Profile@update');
 Route::post('/profil/update/{id}', 'Profile@update');
+Route::post('/profil/sertifikat/upload', 'Profile@uploadSertifikat');
+Route::post('/profil/sertifikat/delete', 'Profile@deleteSertifikat');
 
 // ----------------------------------------------------------------------------
 // Pengajuan Judul Mahasiswa
