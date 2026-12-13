@@ -24,10 +24,11 @@ $isAccepted = !empty($rev['is_accepted']);
     <?php endif; ?>
 
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <a href="<?= BASE_URL ?>/admin/skripsi/revisi" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path></svg>
-            Kembali ke Daftar Revisi
-        </a>
+        <?php
+        $backHref = BASE_URL . '/admin/skripsi/revisi';
+        $backLabel = 'Kembali ke Daftar Revisi';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
         <div class="flex items-center gap-2">
             <a href="<?= BASE_URL ?>/admin/skripsi/revisi/<?= $escape($rev['id'] ?? '') ?>/edit" class="inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primaryhover">
                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>

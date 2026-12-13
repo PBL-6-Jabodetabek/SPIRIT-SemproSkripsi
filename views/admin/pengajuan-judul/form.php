@@ -52,14 +52,14 @@ $labelClass = 'text-xs font-semibold uppercase tracking-wider text-slate-700 mb-
 ?>
 
 <div class="space-y-6 max-w-4xl mx-auto">
-    <div class="flex items-center gap-3">
-        <a href="<?= BASE_URL ?>/admin/pengajuan-judul" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300" aria-label="Kembali ke daftar">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"></path></svg>
-        </a>
-        <div>
-            <h1 class="text-xl font-bold text-slate-800 leading-tight"><?= $isEdit ? 'Edit Pengajuan Judul' : 'Tambah Pengajuan Judul' ?></h1>
-            <p class="text-sm text-slate-400 mt-0.5"><?= $isEdit ? 'Perbarui informasi pengajuan judul.' : 'Isi formulir untuk menambahkan pengajuan judul baru.' ?></p>
-        </div>
+    <div>
+        <?php
+        $backHref = BASE_URL . '/admin/pengajuan-judul';
+        $backLabel = 'Kembali ke Daftar Pengajuan';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800"><?= $isEdit ? 'Edit Pengajuan Judul' : 'Tambah Pengajuan Judul' ?></h1>
+        <p class="mt-0.5 text-sm text-slate-400"><?= $isEdit ? 'Perbarui informasi pengajuan judul.' : 'Isi formulir untuk menambahkan pengajuan judul baru.' ?></p>
     </div>
 
     <?php if (!empty($success)): ?>

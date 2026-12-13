@@ -55,13 +55,11 @@ $initials = static function (string $name): string {
 
     <!-- Breadcrumb & Header Halaman -->
     <div class="space-y-4">
-        <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m15 18-6-6 6-6"></path>
-                <path d="M20 12H9"></path>
-            </svg>
-            <span>Kembali ke Hasil Sidang Skripsi</span>
-        </a>
+        <?php
+        $backHref = BASE_URL . '/mahasiswa/skripsi/hasil';
+        $backLabel = 'Kembali ke Hasil Sidang Skripsi';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
 
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>

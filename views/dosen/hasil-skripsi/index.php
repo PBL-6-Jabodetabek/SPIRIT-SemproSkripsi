@@ -63,13 +63,13 @@ $kategoriBadge = static function (string $key): string {
       <table class="w-full border-collapse text-left text-sm">
         <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
           <tr>
-            <th scope="col" class="w-14 px-4 py-3.5 text-center">No</th>
+            <th scope="col" class="w-14 px-4 py-3.5 text-left">No</th>
             <th scope="col" class="px-5 py-3.5">Mahasiswa</th>
             <th scope="col" class="px-5 py-3.5">Kategori &amp; Peran</th>
             <th scope="col" class="px-5 py-3.5">Judul Skripsi</th>
-            <th scope="col" class="px-5 py-3.5 text-center">Total Nilai</th>
-            <th scope="col" class="px-5 py-3.5 text-center">Status</th>
-            <th scope="col" class="px-5 py-3.5 text-right">Aksi</th>
+            <th scope="col" class="px-5 py-3.5 text-left">Total Nilai</th>
+            <th scope="col" class="px-5 py-3.5 text-left">Status</th>
+            <th scope="col" class="px-5 py-3.5 text-left">Aksi</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">

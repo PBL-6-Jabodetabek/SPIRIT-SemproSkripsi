@@ -98,7 +98,7 @@ foreach ($students as $s) {
             <table class="w-full border-collapse text-left text-sm">
                 <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th scope="col" class="w-14 px-4 py-3.5 text-center font-semibold">No</th>
+                        <th scope="col" class="w-14 px-4 py-3.5 text-left font-semibold">No</th>
                         <th scope="col" class="px-5 py-3.5 font-semibold">Mahasiswa</th>
                         <th scope="col" class="px-5 py-3.5 font-semibold">Judul &amp; Jenis Topik</th>
                         <th scope="col" class="px-5 py-3.5 font-semibold">Bimbingan ACC</th>

@@ -25,13 +25,11 @@ require_once __DIR__ . '/../layout/header.php';
 <div class="max-w-3xl mx-auto space-y-6">
     <!-- Header Navigasi -->
     <div class="flex items-center justify-between gap-4">
-        <a href="<?= BASE_URL ?>/profil" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 rounded-lg">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="19" y1="12" x2="5" y2="12"></line>
-                <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            <span>Kembali ke Profil</span>
-        </a>
+        <?php
+        $backHref = BASE_URL . '/profil';
+        $backLabel = 'Kembali ke Profil';
+        require __DIR__ . '/../components/back-button.php';
+        ?>
     </div>
 
     <!-- Judul Halaman -->
@@ -80,8 +78,7 @@ require_once __DIR__ . '/../layout/header.php';
                     value="<?= htmlspecialchars($value('email')) ?>"
                     readonly
                     autocomplete="email"
-                    class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed"
-                >
+                    class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed">
                 <p class="text-xs text-slate-400 mt-1.5">Email tidak dapat diubah dari halaman ini.</p>
             </div>
 
@@ -96,8 +93,7 @@ require_once __DIR__ . '/../layout/header.php';
                     required
                     maxlength="150"
                     autocomplete="name"
-                    class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                >
+                    class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
             </div>
 
             <?php if ($role === 'dosen'): ?>
@@ -110,8 +106,7 @@ require_once __DIR__ . '/../layout/header.php';
                         name="gelar_depan"
                         value="<?= htmlspecialchars($value('gelar_depan')) ?>"
                         maxlength="50"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
 
                 <!-- Gelar Belakang -->
@@ -123,8 +118,7 @@ require_once __DIR__ . '/../layout/header.php';
                         name="gelar_belakang"
                         value="<?= htmlspecialchars($value('gelar_belakang')) ?>"
                         maxlength="50"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
 
                 <!-- Peminatan -->
@@ -136,8 +130,7 @@ require_once __DIR__ . '/../layout/header.php';
                         name="peminatan"
                         value="<?= htmlspecialchars($value('peminatan')) ?>"
                         maxlength="100"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
             <?php elseif ($role === 'mahasiswa'): ?>
                 <!-- NIM (readonly) -->
@@ -150,8 +143,7 @@ require_once __DIR__ . '/../layout/header.php';
                         maxlength="10"
                         readonly
                         disabled
-                        class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-slate-100 border border-slate-300 rounded-lg text-slate-500 cursor-not-allowed">
                     <p class="text-xs text-slate-400 mt-1.5">NIM tidak dapat diubah dari halaman ini.</p>
                 </div>
 
@@ -162,8 +154,7 @@ require_once __DIR__ . '/../layout/header.php';
                         id="alamat"
                         name="alamat"
                         rows="3"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-y"
-                    ><?= htmlspecialchars($value('alamat')) ?></textarea>
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-y"><?= htmlspecialchars($value('alamat')) ?></textarea>
                 </div>
 
                 <!-- No. Telepon -->
@@ -179,8 +170,7 @@ require_once __DIR__ . '/../layout/header.php';
                         pattern="[0-9]{12,13}"
                         inputmode="numeric"
                         placeholder="12–13 digit angka"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
 
                 <!-- Nama Orang Tua / Wali -->
@@ -193,8 +183,7 @@ require_once __DIR__ . '/../layout/header.php';
                         value="<?= htmlspecialchars($value('nama_ortu')) ?>"
                         required
                         maxlength="150"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
 
                 <!-- No. Telepon Orang Tua / Wali -->
@@ -207,8 +196,7 @@ require_once __DIR__ . '/../layout/header.php';
                         value="<?= htmlspecialchars($value('no_telp_ortu')) ?>"
                         required
                         maxlength="20"
-                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                    >
+                        class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
                 </div>
 
                 <!-- Foto Profil -->
@@ -228,101 +216,61 @@ require_once __DIR__ . '/../layout/header.php';
                         id="foto_profile"
                         name="foto_profile"
                         accept="image/jpeg,image/png,image/webp"
-                        class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer border border-slate-300 rounded-lg cursor-pointer bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                    >
+                        class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer border border-slate-300 rounded-lg cursor-pointer bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
                     <p class="text-xs text-slate-400 mt-1.5">Format: JPG, PNG, atau WEBP. Ukuran maksimal 5MB.</p>
                 </div>
 
-                <!-- Sertifikat (Upload banyak, minimal 1) -->
-                <div class="md:col-span-2">
-                    <label for="sertifikat" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-                        Sertifikat <span class="text-red-500">*</span>
-                    </label>
-
-                    <?php $existingCerts = $profile['sertifikat_list'] ?? []; ?>
-                    <?php if (!empty($existingCerts)): ?>
-                        <div class="mb-3 space-y-2">
-                            <p class="text-xs font-medium text-slate-600">Sertifikat yang sudah tersimpan (centang jika ingin menghapus):</p>
-                            <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-slate-50 overflow-hidden">
-                                <?php foreach ($existingCerts as $cert): ?>
-                                    <div class="p-3 flex items-center justify-between gap-3 text-xs">
-                                        <div class="flex items-center gap-2.5 min-w-0">
-                                            <svg class="w-4 h-4 text-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                                <polyline points="14 2 14 8 20 8"></polyline>
-                                            </svg>
-                                            <a href="<?= htmlspecialchars($cert['url'] ?? '#') ?>" target="_blank" rel="noopener noreferrer" class="font-medium text-primary hover:underline truncate">
-                                                <?= htmlspecialchars($cert['name'] ?? 'Sertifikat') ?>
-                                            </a>
-                                            <?php if (!empty($cert['size'])): ?>
-                                                <span class="text-slate-400 shrink-0">(<?= round($cert['size'] / 1024, 1) ?> KB)</span>
-                                            <?php endif; ?>
-                                        </div>
-                                        <label class="inline-flex items-center gap-1.5 text-red-600 cursor-pointer shrink-0 font-medium hover:text-red-700">
-                                            <input type="checkbox" name="hapus_sertifikat[]" value="<?= htmlspecialchars($cert['key'] ?? '') ?>" class="rounded border-slate-300 text-red-600 focus:ring-red-500">
-                                            <span>Hapus</span>
-                                        </label>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-                    <?php endif; ?>
-
-                    <input
-                        type="file"
-                        id="sertifikat"
-                        name="sertifikat[]"
-                        multiple
-                        accept=".pdf,image/jpeg,image/png,image/webp"
-                        <?= empty($existingCerts) ? 'required' : '' ?>
-                        class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer border border-slate-300 rounded-lg cursor-pointer bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                    >
-                    <p class="text-xs text-slate-400 mt-1.5">
-                        Bisa memilih lebih dari 1 file sekaligus (tekan Ctrl/Cmd saat memilih). Format: PDF, JPG, PNG, atau WEBP. Maksimal 10MB per file. Minimal harus ada 1 sertifikat tersimpan.
-                    </p>
-                </div>
             <?php endif; ?>
 
-            <!-- Password Saat Ini -->
-            <div class="md:col-span-2">
-                <label for="current_password" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password Saat Ini</label>
-                <input
-                    type="password"
-                    id="current_password"
-                    name="current_password"
-                    autocomplete="current-password"
-                    aria-describedby="current-password-help"
-                    class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                >
-                <p id="current-password-help" class="text-xs text-slate-400 mt-1.5">Wajib diisi jika Anda ingin mengubah email atau password.</p>
-            </div>
+            <!-- Separator & Seksi Reset Password (Opsional) -->
+            <div class="md:col-span-2 mt-4 pt-6 border-t-2 border-slate-200">
+                <div class="flex items-start gap-3 mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800">Ubah / Reset Password <span class="font-medium text-slate-400">(Opsional)</span></h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Isi bagian ini hanya jika Anda ingin mengubah password atau email akun. Biarkan kosong jika Anda hanya memperbarui data profil.</p>
+                    </div>
+                </div>
 
-            <!-- Password Baru -->
-            <div>
-                <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password Baru</label>
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    minlength="8"
-                    autocomplete="new-password"
-                    aria-describedby="password-help"
-                    class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                >
-                <p id="password-help" class="text-xs text-slate-400 mt-1.5">Kosongkan jika tidak ingin mengubah password (minimal 8 karakter).</p>
-            </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Password Saat Ini -->
+                    <div class="md:col-span-2">
+                        <label for="current_password" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password Saat Ini</label>
+                        <input
+                            type="password"
+                            id="current_password"
+                            name="current_password"
+                            autocomplete="current-password"
+                            aria-describedby="current-password-help"
+                            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
+                        <p id="current-password-help" class="text-xs text-slate-400 mt-1.5">Wajib diisi hanya jika Anda mengubah email atau mengisi password baru.</p>
+                    </div>
 
-            <!-- Konfirmasi Password Baru -->
-            <div>
-                <label for="password_confirmation" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Konfirmasi Password Baru</label>
-                <input
-                    type="password"
-                    id="password_confirmation"
-                    name="password_confirmation"
-                    minlength="8"
-                    autocomplete="new-password"
-                    class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                >
+                    <!-- Password Baru -->
+                    <div>
+                        <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password Baru</label>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            minlength="8"
+                            autocomplete="new-password"
+                            aria-describedby="password-help"
+                            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
+                        <p id="password-help" class="text-xs text-slate-400 mt-1.5">Kosongkan jika tidak ingin mengubah password (minimal 8 karakter).</p>
+                    </div>
+
+                    <!-- Konfirmasi Password Baru -->
+                    <div>
+                        <label for="password_confirmation" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Konfirmasi Password Baru</label>
+                        <input
+                            type="password"
+                            id="password_confirmation"
+                            name="password_confirmation"
+                            minlength="8"
+                            autocomplete="new-password"
+                            class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors">
+                    </div>
+                </div>
             </div>
         </div>
 

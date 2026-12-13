@@ -46,10 +46,11 @@ $draftUrl = $request['draft_proposal_url'] ?? null;
     <?php endif; ?>
 
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-sm font-semibold text-slate-500 transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"></path></svg>
-            Kembali ke Daftar Pengajuan
-        </a>
+        <?php
+        $backHref = BASE_URL . $baseRoute;
+        $backLabel = 'Kembali ke Daftar Pengajuan';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
         <span class="inline-flex self-start rounded-full border px-3 py-1.5 text-xs font-semibold <?= $statusClass ?> sm:self-auto">
             <?= $escape($status) ?>
         </span>

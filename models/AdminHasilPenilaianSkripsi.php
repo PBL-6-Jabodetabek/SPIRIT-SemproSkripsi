@@ -191,6 +191,8 @@ class AdminHasilPenilaianSkripsi
                 j.tanggal AS tanggal_sidang,
                 j.waktu_mulai,
                 j.waktu_selesai,
+                j.total_score AS jadwal_total_score,
+                j.result_snapshot,
                 l.gedung,
                 l.ruangan
             FROM tugas_akhir ta
@@ -199,7 +201,7 @@ class AdminHasilPenilaianSkripsi
             LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
             LEFT JOIN tahun_akademik tak ON tak.id = ta.tahun_akademik_id AND tak.deleted_at IS NULL
             LEFT JOIN LATERAL (
-                SELECT j1.tanggal, j1.waktu_mulai, j1.waktu_selesai, j1.lokasi_id
+                SELECT j1.tanggal, j1.waktu_mulai, j1.waktu_selesai, j1.lokasi_id, j1.total_score, j1.result_snapshot
                 FROM jadwal j1
                 WHERE j1.tugas_akhir_id = ta.id AND j1.type = 'skripsi' AND j1.deleted_at IS NULL
                 ORDER BY j1.status DESC, j1.created_at DESC
@@ -217,6 +219,14 @@ class AdminHasilPenilaianSkripsi
 
         $components = $this->getComponentsForTahun((string) ($row['tahun_akademik_id'] ?? ''));
         $assessors = $this->getAssessorsAndScores($taId, $components);
+        $snapshot = !empty($row['result_snapshot'])
+            ? json_decode((string) $row['result_snapshot'], true)
+            : null;
+        if (is_array($snapshot)) {
+            $assessors = $this->hydrateAssessorsFromSnapshot($assessors, $components, $snapshot);
+        } else {
+            $snapshot = null;
+        }
 
         $jumlahNilai = 0;
         $catatanList = [];
@@ -228,7 +238,21 @@ class AdminHasilPenilaianSkripsi
         }
 
         $panelAgg = $this->calcHelper->calculatePanelAggregation($assessors);
-        $row['total_nilai'] = $jumlahNilai > 0 ? $panelAgg['ns'] : 0.0;
+        $nsScore = $jumlahNilai > 0 ? $panelAgg['ns'] : 0.0;
+        $nrpScore = $panelAgg['nrp'];
+        $nrbScore = $panelAgg['nrb'];
+        $angkaMutu = $jumlahNilai > 0 ? $panelAgg['mutu']['angka'] : 0.0;
+        $hurufMutu = $jumlahNilai > 0 ? $panelAgg['mutu']['huruf'] : '-';
+
+        if ($jumlahNilai === 0 && $snapshot !== null && isset($snapshot['ns'])) {
+            $nsScore = (float) $snapshot['ns'];
+            $nrpScore = isset($snapshot['nrp']) ? (float) $snapshot['nrp'] : $nrpScore;
+            $nrbScore = isset($snapshot['nrb']) ? (float) $snapshot['nrb'] : $nrbScore;
+            $angkaMutu = isset($snapshot['angka_mutu']) ? (float) $snapshot['angka_mutu'] : $angkaMutu;
+            $hurufMutu = !empty($snapshot['huruf_mutu']) ? (string) $snapshot['huruf_mutu'] : $hurufMutu;
+        }
+
+        $row['total_nilai'] = $nsScore;
         $row['jumlah_nilai'] = $jumlahNilai;
         $row['catatan_terakhir'] = implode("\n", $catatanList);
 
@@ -237,11 +261,11 @@ class AdminHasilPenilaianSkripsi
         $detail['lokasi'] = trim((string) ($row['gedung'] ?? '') . ' - ' . (string) ($row['ruangan'] ?? ''), ' -') ?: '-';
         $detail['components'] = $components;
         $detail['assessors'] = $assessors;
-        $detail['nrp'] = $panelAgg['nrp'];
-        $detail['nrb'] = $panelAgg['nrb'];
-        $detail['ns'] = $jumlahNilai > 0 ? $panelAgg['ns'] : 0.0;
-        $detail['angka_mutu'] = $jumlahNilai > 0 ? $panelAgg['mutu']['angka'] : 0.0;
-        $detail['huruf_mutu'] = $jumlahNilai > 0 ? $panelAgg['mutu']['huruf'] : '-';
+        $detail['nrp'] = $nrpScore;
+        $detail['nrb'] = $nrbScore;
+        $detail['ns'] = $nsScore;
+        $detail['angka_mutu'] = $angkaMutu;
+        $detail['huruf_mutu'] = $hurufMutu;
         $detail['max_score'] = 100.0;
 
         return $detail;
@@ -719,5 +743,120 @@ class AdminHasilPenilaianSkripsi
         }
 
         return ['scores' => $scores, 'note' => $note];
+    }
+
+    private function hydrateAssessorsFromSnapshot(array $assessors, array $components, array $snapshot): array
+    {
+        if (empty($assessors) || empty($components) || empty($snapshot['assessors']) || !is_array($snapshot['assessors'])) {
+            return $assessors;
+        }
+
+        $compBounds = [];
+        foreach ($components as $comp) {
+            $cid = (string) ($comp['id'] ?? '');
+            if ($cid !== '') {
+                $compBounds[$cid] = [
+                    'min' => (float) ($comp['min_nilai'] ?? 0),
+                    'max' => (float) ($comp['max_nilai'] ?? 100),
+                ];
+            }
+        }
+
+        $normalizeRole = function (string $role): string {
+            $label = strtolower(trim($this->formatPeranLabel($role)));
+            return $label === 'dosen pembimbing' ? 'pembimbing' : $label;
+        };
+
+        $snapByDosen = [];
+        $snapByRole = [];
+        $snapByName = [];
+        foreach ($snapshot['assessors'] as $snapA) {
+            if (!is_array($snapA)) {
+                continue;
+            }
+            $dId = (string) ($snapA['dosen_id'] ?? '');
+            $roleKey = $normalizeRole((string) ($snapA['peran'] ?? ''));
+            $namaKey = strtolower(trim((string) ($snapA['nama'] ?? '')));
+            if ($dId !== '') {
+                $snapByDosen[$dId] = $snapA;
+            }
+            if ($roleKey !== '' && !isset($snapByRole[$roleKey])) {
+                $snapByRole[$roleKey] = $snapA;
+            }
+            if ($namaKey !== '' && !isset($snapByName[$namaKey])) {
+                $snapByName[$namaKey] = $snapA;
+            }
+        }
+
+        foreach ($assessors as $idx => $assessor) {
+            $existing = is_array($assessor['scores'] ?? null) ? $assessor['scores'] : [];
+            $needsHydration = count($existing) < count($components);
+            if (!$needsHydration) {
+                foreach ($existing as $cid => $val) {
+                    $num = (float) $val;
+                    $bounds = $compBounds[(string) $cid] ?? ['min' => 0.0, 'max' => 100.0];
+                    if ($num > $bounds['max'] || $num < $bounds['min']) {
+                        $needsHydration = true;
+                        break;
+                    }
+                }
+            }
+            if (!$needsHydration) {
+                continue;
+            }
+
+            $dId = (string) ($assessor['dosen_id'] ?? '');
+            $roleKey = $normalizeRole((string) ($assessor['peran_label'] ?? $assessor['peran'] ?? ''));
+            $namaKey = strtolower(trim((string) ($assessor['dosen_nama'] ?? '')));
+            $matchedSnap = ($dId !== '' ? ($snapByDosen[$dId] ?? null) : null)
+                ?? ($roleKey !== '' ? ($snapByRole[$roleKey] ?? null) : null)
+                ?? ($namaKey !== '' ? ($snapByName[$namaKey] ?? null) : null);
+            if (!is_array($matchedSnap) || empty($matchedSnap['scores']) || !is_array($matchedSnap['scores'])) {
+                continue;
+            }
+
+            $byId = [];
+            $byName = [];
+            foreach ($matchedSnap['scores'] as $key => $entry) {
+                if (is_array($entry)) {
+                    $compKey = (string) ($entry['komponen_id'] ?? $entry['id'] ?? (!is_int($key) ? $key : ''));
+                    $nameKey = strtolower(trim((string) ($entry['nama'] ?? '')));
+                    if ($compKey !== '') {
+                        $byId[$compKey] = $entry;
+                    }
+                    if ($nameKey !== '') {
+                        $byName[$nameKey] = $entry;
+                    }
+                } elseif (!is_int($key) && is_numeric($entry)) {
+                    $byId[(string) $key] = ['skor' => (float) $entry];
+                }
+            }
+
+            $hydratedScores = [];
+            foreach ($components as $comp) {
+                $cid = (string) ($comp['id'] ?? '');
+                $cname = strtolower(trim((string) ($comp['nama'] ?? '')));
+                $matched = $byId[$cid] ?? ($cname !== '' ? ($byName[$cname] ?? null) : null);
+                if (is_array($matched) && isset($matched['skor']) && is_numeric($matched['skor'])) {
+                    $hydratedScores[$cid] = (float) $matched['skor'];
+                }
+            }
+
+            if (empty($hydratedScores)) {
+                continue;
+            }
+
+            $naNb = $this->calcHelper->calculateNaNbTotal($components, $hydratedScores);
+            $assessors[$idx]['scores'] = $hydratedScores;
+            $assessors[$idx]['na'] = $naNb['na'];
+            $assessors[$idx]['nb'] = $naNb['nb'];
+            $assessors[$idx]['subtotal'] = $naNb['total'];
+            $assessors[$idx]['total_score'] = $naNb['total'];
+            if (trim((string) ($assessor['catatan'] ?? '')) === '' && !empty($matchedSnap['catatan_revisi'])) {
+                $assessors[$idx]['catatan'] = trim((string) $matchedSnap['catatan_revisi']);
+            }
+        }
+
+        return $assessors;
     }
 }

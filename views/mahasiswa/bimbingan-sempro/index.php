@@ -190,8 +190,8 @@ $unacceptedStatus = $hasUnaccepted ? strtolower((string) ($unacceptedBimbingan['
                             <th scope="col" class="px-6 py-3.5">Waktu &amp; Lokasi</th>
                             <th scope="col" class="px-6 py-3.5">Tujuan Bimbingan</th>
                             <th scope="col" class="px-6 py-3.5">Hasil Bimbingan</th>
-                            <th scope="col" class="px-6 py-3.5 text-center">Status</th>
-                            <th scope="col" class="px-6 py-3.5 text-right">Aksi</th>
+                            <th scope="col" class="px-6 py-3.5 text-left">Status</th>
+                            <th scope="col" class="px-6 py-3.5 text-left">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 bg-white">

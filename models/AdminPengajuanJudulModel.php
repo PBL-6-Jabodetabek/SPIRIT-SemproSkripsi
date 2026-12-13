@@ -478,11 +478,34 @@ class AdminPengajuanJudulModel
                        LIMIT 1
                    ), 0) AS kuota_bimbingan,
                    (
-                       SELECT COUNT(*)
-                       FROM tugas_akhir ta
-                       WHERE ta.dosen_pembimbing_id = d.id
-                         AND ta.deleted_at IS NULL
-                         AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                       SELECT COUNT(DISTINCT b_used.mahasiswa_id)
+                       FROM (
+                           SELECT ta.mahasiswa_id
+                           FROM tugas_akhir ta
+                           WHERE ta.dosen_pembimbing_id = d.id
+                             AND ta.deleted_at IS NULL
+                             AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                           UNION
+                           SELECT m_grp.id AS mahasiswa_id
+                           FROM tugas_akhir ta
+                           JOIN kelompok k ON k.tugas_akhir_id = ta.id AND k.deleted_at IS NULL
+                           JOIN mahasiswa m_grp ON m_grp.kelompok_id = k.id AND m_grp.deleted_at IS NULL
+                           WHERE ta.dosen_pembimbing_id = d.id
+                             AND ta.deleted_at IS NULL
+                             AND ta.status NOT IN ('lulus', 'tidak_lulus')
+                           UNION
+                           SELECT p.mahasiswa_id
+                           FROM pembimbing p
+                           JOIN mahasiswa m_p ON m_p.id = p.mahasiswa_id AND m_p.deleted_at IS NULL
+                           WHERE p.dosen_id = d.id
+                             AND p.deleted_at IS NULL
+                             AND NOT EXISTS (
+                                 SELECT 1 FROM tugas_akhir ta_done
+                                 WHERE ta_done.mahasiswa_id = p.mahasiswa_id
+                                   AND ta_done.deleted_at IS NULL
+                                   AND ta_done.status IN ('lulus', 'tidak_lulus')
+                             )
+                       ) AS b_used
                    ) AS bimbingan_terpakai
             FROM dosen d
             JOIN users u ON u.id = d.user_id AND u.deleted_at IS NULL AND u.is_active = TRUE

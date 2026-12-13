@@ -28,6 +28,7 @@ $isAdminPenjadwalanSkripsiPage = str_starts_with($requestPath, '/admin/skripsi/p
 $isAdminPenilaianSkripsiPage = str_starts_with($requestPath, '/admin/skripsi/penilaian');
 $isAdminHasilSkripsiPage = str_starts_with($requestPath, '/admin/skripsi/hasil') || str_starts_with($requestPath, '/admin/hasil-skripsi');
 $isMahasiswaPendaftaranSemproPage = str_starts_with($requestPath, '/mahasiswa/sempro/pendaftaran');
+$isMahasiswaHasilSemproPage = str_starts_with($requestPath, '/mahasiswa/sempro/hasil') || str_starts_with($requestPath, '/hasil-sempro');
 $isMahasiswaPendaftaranSkripsiPage = str_starts_with($requestPath, '/mahasiswa/skripsi/pendaftaran');
 $isMahasiswaHasilSkripsiPage = str_starts_with($requestPath, '/mahasiswa/skripsi/hasil') || str_starts_with($requestPath, '/hasil-skripsi');
 $isMahasiswaRevisiSemproPage = str_starts_with($requestPath, '/mahasiswa/sempro/revisi');
@@ -157,14 +158,14 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
       // Grup menu Mahasiswa
       $proposalGroup  = ['pengajuan-judul', 'bimbingan-sempro', 'sempro/bimbingan', 'hasil-sempro', 'sempro/pendaftaran'];
       $skripsiGroup   = ['bimbingan-skripsi', 'skripsi/bimbingan', 'hasil-skripsi', 'skripsi/pendaftaran'];
-      $isProposalOpen = str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro') || str_contains($requestPath, '/hasil-sempro') || $isMahasiswaPendaftaranSemproPage || $isMahasiswaRevisiSemproPage;
+      $isProposalOpen = str_contains($requestPath, '/sempro/bimbingan') || str_contains($requestPath, '/bimbingan-sempro') || $isMahasiswaHasilSemproPage || $isMahasiswaPendaftaranSemproPage || $isMahasiswaRevisiSemproPage;
       $isSkripsiOpen  = str_contains($requestPath, '/skripsi/bimbingan') || str_contains($requestPath, '/bimbingan-skripsi') || str_contains($requestPath, '/hasil-skripsi') || $isMahasiswaPendaftaranSkripsiPage || $isMahasiswaHasilSkripsiPage || $isMahasiswaRevisiSkripsiPage;
 
       // Grup menu Dosen
       $bimbinganGroup  = ['dosen/sempro/bimbingan', 'dosen/skripsi/bimbingan', 'dosen/skripsi/pengajuan'];
-      $penilaianGroup  = ['penilaian-sempro', 'penilaian-skripsi'];
-      $isBimbinganOpen = $isDosenMahasiswaBimbinganPage || str_contains($requestPath, '/dosen/sempro/bimbingan') || str_contains($requestPath, '/dosen/skripsi/bimbingan') || $isDosenPengajuanSemproPage || $isDosenPengajuanSkripsiPage || $isDosenRevisiSemproPage || $isDosenRevisiSkripsiPage;
-      $isPenilaianOpen = str_contains($requestPath, '/penilaian-sempro') || str_contains($requestPath, '/penilaian-skripsi');
+      $penilaianGroup  = ['penilaian-sempro', 'penilaian-skripsi', 'hasil-sempro', 'hasil-skripsi'];
+      $isBimbinganOpen = $isDosenMahasiswaBimbinganPage || str_contains($requestPath, '/dosen/sempro/bimbingan') || str_contains($requestPath, '/dosen/skripsi/bimbingan') || $isDosenPengajuanSemproPage || $isDosenPengajuanSkripsiPage || $isDosenRevisiSemproPage || $isDosenRevisiSkripsiPage || $isDosenHasilSemproPage || $isDosenHasilSkripsiPage;
+      $isPenilaianOpen = str_contains($requestPath, '/penilaian-sempro') || str_contains($requestPath, '/penilaian-skripsi') || $isDosenHasilSemproPage || $isDosenHasilSkripsiPage;
     ?>
     <nav class="p-3 flex-1 mt-2 overflow-y-auto space-y-0.5 whitespace-nowrap">
 
@@ -495,7 +496,8 @@ if (isset($profile) && is_array($profile) && !empty($profile['foto_profile_url']
             </a>
             <a href="<?= BASE_URL ?>/hasil-sempro"
                class="flex items-center gap-3 py-2 pl-2 pr-2 rounded-md text-sm transition-colors duration-150
-                      <?= str_contains($requestPath, '/hasil-sempro') ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>">
+                      <?= $isMahasiswaHasilSemproPage ? 'text-white font-semibold bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5' ?>"
+               <?= $isMahasiswaHasilSemproPage ? 'aria-current="page"' : '' ?>>
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
               Hasil Sempro
             </a>

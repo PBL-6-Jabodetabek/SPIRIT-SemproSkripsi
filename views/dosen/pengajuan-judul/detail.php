@@ -38,10 +38,11 @@ $decodeReferences = static function ($json): array {
 ?>
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="space-y-3">
-        <a href="<?= BASE_URL ?>/dosen/pengajuan-judul" class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-primary">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h12"/></svg>
-            Kembali ke Daftar
-        </a>
+        <?php
+        $backHref = BASE_URL . '/dosen/pengajuan-judul';
+        $backLabel = 'Kembali ke Daftar Pengajuan';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-800">Detail Pengajuan</h1>
             <p class="mt-1 text-sm text-slate-500">Tinjau informasi pengajuan dan data mahasiswa sebelum menentukan pembimbing.</p>

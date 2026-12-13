@@ -115,12 +115,12 @@ $pendingCount = count(array_filter($students, static fn (array $r): bool => empt
             <table class="w-full border-collapse text-left text-sm" id="tableRevisiSkripsi">
                 <thead class="border-b border-slate-200 bg-slate-50/70 text-xs font-bold uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th scope="col" class="w-12 px-4 py-3.5 text-center">No</th>
+                        <th scope="col" class="w-12 px-4 py-3.5 text-left">No</th>
                         <th scope="col" class="px-5 py-3.5">Nama Mahasiswa</th>
                         <th scope="col" class="min-w-64 px-5 py-3.5">Judul Skripsi</th>
                         <th scope="col" class="whitespace-nowrap px-5 py-3.5">Tanggal Pengajuan</th>
                         <th scope="col" class="whitespace-nowrap px-5 py-3.5">Status Revisi</th>
-                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-right">Aksi</th>
+                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-left">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-xs">

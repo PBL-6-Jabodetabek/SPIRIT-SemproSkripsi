@@ -31,16 +31,17 @@ $badgeClass = match ($assessmentKey) {
 
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-slate-600 transition-colors hover:text-primary">
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path><path d="M20 12H9"></path></svg>
-            Kembali ke Daftar Penilaian Sempro
-        </a>
+        <?php
+        $backHref = BASE_URL . $baseRoute;
+        $backLabel = 'Kembali ke Daftar Penilaian Sempro';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
         <div class="flex flex-wrap items-center gap-2">
             <a href="<?= BASE_URL . $baseRoute ?>/<?= rawurlencode($id) ?>/edit" class="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover">
                 <?= !empty($assessment['has_assessment_data']) ? 'Edit Penilaian' : 'Input Penilaian' ?>
             </a>
             <?php if (!empty($assessment['can_delete'])): ?>
-                <form method="POST" action="<?= BASE_URL . $baseRoute ?>/<?= rawurlencode($id) ?>/delete" class="inline">
+                <form method="POST" action="<?= BASE_URL . $baseRoute ?>/<?= rawurlencode($id) ?>/delete" class="inline" data-confirm="Apakah Anda yakin ingin menghapus data penilaian seminar proposal ini? Tindakan ini tidak dapat dibatalkan.">
                     <?= Auth::csrfField() ?>
                     <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50">
                         Hapus Penilaian
@@ -146,27 +147,38 @@ $badgeClass = match ($assessmentKey) {
                                 <tr>
                                     <th scope="col" class="w-12 py-2.5">No</th>
                                     <th scope="col" class="py-2.5">Komponen Penilaian</th>
-                                    <th scope="col" class="py-2.5 text-right">Nilai</th>
+                                    <th scope="col" class="py-2.5 text-center">Bobot</th>
+                                    <th scope="col" class="py-2.5 text-center">Skor (1–5)</th>
+                                    <th scope="col" class="py-2.5 text-right">Nilai (Skor × Bobot)</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 <?php if (empty($components)): ?>
                                     <tr>
-                                        <td colspan="3" class="py-4 text-center text-slate-500">Komponen rubrik belum tersedia.</td>
+                                        <td colspan="5" class="py-4 text-center text-slate-500">Komponen rubrik belum tersedia.</td>
                                     </tr>
                                 <?php else: ?>
                                     <?php foreach ($components as $compIndex => $comp): ?>
                                         <?php
                                         $compId = (string) $comp['id'];
-                                        $compMax = (int) ($comp['max_nilai'] ?? 100);
+                                        $compBobot = (float) ($comp['effective_bobot'] ?? $comp['bobot'] ?? 0);
+                                        $compMax = (int) ($comp['max_nilai'] ?? 5);
+                                        $compMaxWeighted = (float) ($comp['max_weighted'] ?? round($compMax * $compBobot, 2));
                                         $scoreVal = $scores[$compId] ?? null;
+                                        $hasScore = $scoreVal !== null && $scoreVal !== '';
+                                        $weightedVal = $hasScore ? round((float) $scoreVal * $compBobot, 2) : null;
                                         ?>
                                         <tr>
                                             <td class="py-3 text-slate-500"><?= $compIndex + 1 ?></td>
                                             <td class="py-3 font-medium text-slate-700"><?= $escape($comp['nama'] ?? '-') ?></td>
-                                            <td class="py-3 text-right font-bold tabular-nums text-slate-800">
-                                                <?= $scoreVal !== null && $scoreVal !== '' ? $escape($scoreVal) : '-' ?>
+                                            <td class="py-3 text-center tabular-nums text-slate-600"><?= $escape($formatNumber($compBobot)) ?>%</td>
+                                            <td class="py-3 text-center font-semibold tabular-nums text-slate-700">
+                                                <?= $hasScore ? $escape($formatNumber($scoreVal)) : '-' ?>
                                                 <span class="font-normal text-slate-400">/ <?= $compMax ?></span>
+                                            </td>
+                                            <td class="py-3 text-right font-bold tabular-nums text-slate-800">
+                                                <?= $weightedVal !== null ? $escape($formatNumber($weightedVal)) : '-' ?>
+                                                <span class="font-normal text-slate-400">/ <?= $escape($formatNumber($compMaxWeighted)) ?></span>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -174,7 +186,7 @@ $badgeClass = match ($assessmentKey) {
                             </tbody>
                             <tfoot class="border-t-2 border-slate-200">
                                 <tr>
-                                    <td colspan="2" class="py-4 text-sm font-bold text-slate-800">Total Nilai Akhir</td>
+                                    <td colspan="4" class="py-4 text-sm font-bold text-slate-800">Total Nilai Akhir</td>
                                     <td class="py-4 text-right text-xl font-bold tabular-nums text-slate-900">
                                         <?= $escape($formatNumber($total)) ?>
                                         <span class="text-sm font-semibold text-slate-400">/ <?= $escape($formatNumber($maxScore)) ?></span>

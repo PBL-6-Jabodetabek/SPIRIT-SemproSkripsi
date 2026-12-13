@@ -16,16 +16,14 @@ $errors = is_array($errors ?? null) ? $errors : [];
 ?>
 
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
-    <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-3">
-            <a href="<?= BASE_URL ?>/admin/dosen/topik" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300" aria-label="Kembali ke daftar topik">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-            </a>
-            <div>
-                <h1 class="text-xl font-bold leading-tight tracking-tight text-slate-800"><?= $isEdit ? 'Edit Topik Dosen' : 'Tambah Topik Dosen' ?></h1>
-                <p class="mt-0.5 text-sm text-slate-500"><?= $isEdit ? 'Perbarui informasi topik penelitian dan kuotanya.' : 'Isi informasi topik penelitian yang akan ditawarkan.' ?></p>
-            </div>
-        </div>
+    <header>
+        <?php
+        $backHref = BASE_URL . '/admin/dosen/topik';
+        $backLabel = 'Kembali ke Daftar Topik Dosen';
+        require __DIR__ . '/../../components/back-button.php';
+        ?>
+        <h1 class="mt-2 text-2xl font-bold leading-tight tracking-tight text-slate-800"><?= $isEdit ? 'Edit Topik Dosen' : 'Tambah Topik Dosen' ?></h1>
+        <p class="mt-0.5 text-sm text-slate-500"><?= $isEdit ? 'Perbarui informasi topik penelitian dan kuotanya.' : 'Isi informasi topik penelitian yang akan ditawarkan.' ?></p>
     </header>
 
     <?php if ($errors): ?>

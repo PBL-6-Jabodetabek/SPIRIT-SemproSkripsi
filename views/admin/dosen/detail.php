@@ -46,13 +46,11 @@ $isActive = !empty($dosen['is_active']);
   <!-- 1. TOP HEADER (Navigasi & Aksi) -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
     <!-- Kiri: Tombol Back -->
-    <a href="<?= BASE_URL ?>/admin/dosen" class="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-primary transition-colors">
-      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="19" y1="12" x2="5" y2="12"></line>
-        <polyline points="12 19 5 12 12 5"></polyline>
-      </svg>
-      <span>Kembali ke Daftar Dosen</span>
-    </a>
+    <?php
+    $backHref = BASE_URL . '/admin/dosen';
+    $backLabel = 'Kembali ke Daftar Dosen';
+    require __DIR__ . '/../../components/back-button.php';
+    ?>
 
     <!-- Kanan: Tombol Edit & Hapus Sejajar -->
     <div class="flex items-center gap-3">

@@ -197,8 +197,8 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
                 <?php $referenceData = is_array($reference) ? $reference : json_decode((string) $reference, true); ?>
                 <?php $referenceDoi = is_array($referenceData) ? trim((string) ($referenceData['doi'] ?? '')) : '';
                                                                                                                                                                                                     $doiIsUrl = preg_match('/^https?:\/\//i', $referenceDoi) === 1; ?>
-                <li class="flex gap-3 rounded-lg border border-slate-100 bg-slate-50 p-4"><span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-slate-500 ring-1 ring-slate-200"><?= $index + 1 ?></span>
-                  <div class="min-w-0"><?php if (is_array($referenceData) && !empty($referenceData['jenis'])): ?><span class="mb-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold <?= ($referenceData['jenis'] ?? '') === 'internasional' ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20' : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20' ?>"><?= ($referenceData['jenis'] ?? '') === 'internasional' ? 'Jurnal Internasional' : 'Jurnal Nasional' ?></span><?php endif; ?><h3 class="text-sm font-bold text-slate-800"><?= htmlspecialchars(is_array($referenceData) ? (string) ($referenceData['judul'] ?? 'Referensi') : (string) $reference) ?></h3><?php if (is_array($referenceData)): ?><p class="mt-1 text-xs text-slate-500"><?= htmlspecialchars((string) ($referenceData['penulis'] ?? '')) ?><?= !empty($referenceData['tahun']) ? ' · ' . htmlspecialchars((string) $referenceData['tahun']) : '' ?></p><?php if ($referenceDoi !== ''): ?><p class="mt-2 break-all text-xs"><?php if ($doiIsUrl): ?><a href="<?= htmlspecialchars($referenceDoi) ?>" target="_blank" rel="noopener noreferrer" class="font-medium text-primary underline-offset-2 hover:underline"><?= htmlspecialchars($referenceDoi) ?></a><?php else: ?><span class="text-slate-600">DOI: <?= htmlspecialchars($referenceDoi) ?></span><?php endif; ?></p><?php endif; ?><?php endif; ?></div>
+                <li class="flex gap-3 rounded-lg border border-slate-100 bg-slate-50 p-4"><span class="shrink-0 pt-0.5 text-xs font-bold tabular-nums text-slate-400"><?= $index + 1 ?></span>
+                  <div class="min-w-0"><?php if (is_array($referenceData) && !empty($referenceData['jenis'])): ?><p class="mb-1 text-xs font-semibold <?= ($referenceData['jenis'] ?? '') === 'internasional' ? 'text-indigo-700' : 'text-emerald-700' ?>"><?= ($referenceData['jenis'] ?? '') === 'internasional' ? 'Jurnal Internasional' : 'Jurnal Nasional' ?></p><?php endif; ?><h3 class="text-sm font-bold text-slate-800"><?= htmlspecialchars(is_array($referenceData) ? (string) ($referenceData['judul'] ?? 'Referensi') : (string) $reference) ?></h3><?php if (is_array($referenceData)): ?><p class="mt-1 text-xs text-slate-500"><?= htmlspecialchars((string) ($referenceData['penulis'] ?? '')) ?><?= !empty($referenceData['tahun']) ? ' · ' . htmlspecialchars((string) $referenceData['tahun']) : '' ?></p><?php if ($referenceDoi !== ''): ?><p class="mt-2 break-all text-xs"><?php if ($doiIsUrl): ?><a href="<?= htmlspecialchars($referenceDoi) ?>" target="_blank" rel="noopener noreferrer" class="font-medium text-primary underline-offset-2 hover:underline"><?= htmlspecialchars($referenceDoi) ?></a><?php else: ?><span class="text-slate-600">DOI: <?= htmlspecialchars($referenceDoi) ?></span><?php endif; ?></p><?php endif; ?><?php endif; ?></div>
                 </li>
               <?php endforeach; ?>
             </ol>
@@ -230,9 +230,9 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
         </section>
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 class="border-b border-slate-100 pb-4 text-base font-bold text-slate-800">Dosen Pilihan</h2><?php if (!empty($submission['pembimbing_terpilih_nama'])): ?><div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-              <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Dosen Pembimbing Terpilih</p>
+              <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Dosen Pembimbing</p>
               <p class="mt-1 text-sm font-semibold text-slate-800"><?= htmlspecialchars($submission['pembimbing_terpilih_nama']) ?></p>
-            </div><?php endif; ?><?php if (!empty($submission['pembimbing'])): ?><ol class="mt-4 space-y-3"><?php foreach ($submission['pembimbing'] as $index => $advisor): ?><li class="flex items-start gap-3"><span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600"><?= $index + 1 ?></span>
+            </div><?php endif; ?><?php if (!empty($submission['pembimbing'])): ?><ol class="mt-4 space-y-3"><?php foreach ($submission['pembimbing'] as $index => $advisor): ?><li class="flex items-start gap-3"><span class="shrink-0 pt-0.5 text-xs font-bold tabular-nums text-slate-400"><?= $index + 1 ?></span>
                   <div>
                     <p class="text-sm font-semibold text-slate-800"><?= htmlspecialchars($advisor) ?></p>
                     <p class="mt-0.5 text-xs text-slate-500">Prioritas <?= $index + 1 ?></p>
@@ -283,35 +283,61 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
           <?php endforeach; ?>
         </section>
       <?php else: ?>
-        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div class="border-b border-slate-100 pb-4">
-            <h2 class="text-base font-bold text-slate-800">Anggota Kelompok</h2>
-            <p class="mt-1 text-xs text-slate-500">Anda otomatis menjadi anggota utama. Tambahkan anggota lain jika pengajuan dilakukan secara berkelompok (opsional).</p>
+        <?php $initialMode = !empty(array_filter($oldMembers)) ? 'kelompok' : 'individu'; ?>
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Mode pengajuan judul">
+          <!-- Folder Tabs Header -->
+          <div class="border-b border-slate-200 bg-slate-50/60 px-5 pt-4 sm:px-6">
+            <nav class="flex gap-2" role="tablist" aria-label="Mode pengajuan judul">
+              <button type="button" role="tab" id="tab-btn-individu" data-mode-tab="individu"
+                      aria-selected="<?= $initialMode === 'individu' ? 'true' : 'false' ?>"
+                      class="inline-flex items-center gap-2 rounded-t-xl border border-b-0 px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-primary/30 <?= $initialMode === 'individu' ? 'border-slate-200 bg-white text-primary -mb-px pb-3' : 'border-transparent bg-transparent text-slate-500 hover:text-slate-700' ?>">
+                <span>Individu</span>
+              </button>
+              <button type="button" role="tab" id="tab-btn-kelompok" data-mode-tab="kelompok"
+                      aria-selected="<?= $initialMode === 'kelompok' ? 'true' : 'false' ?>"
+                      class="inline-flex items-center gap-2 rounded-t-xl border border-b-0 px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-primary/30 <?= $initialMode === 'kelompok' ? 'border-slate-200 bg-white text-primary -mb-px pb-3' : 'border-transparent bg-transparent text-slate-500 hover:text-slate-700' ?>">
+                <span>Kelompok</span>
+              </button>
+            </nav>
           </div>
-          <div class="mt-4">
-            <div id="group-members" class="space-y-3">
-              <?php foreach ($oldMembers ?: [''] as $memberId): ?>
-                <div class="group-member-row flex items-center gap-3">
-                  <select name="anggota_ids[]" data-member-select class="<?= $inputClass ?>">
-                    <option value="">Pilih anggota mahasiswa (opsional)</option>
-                    <?php foreach ($mahasiswaOptions as $option): ?>
-                      <option value="<?= htmlspecialchars($option['id']) ?>" <?= $memberId === $option['id'] ? 'selected' : '' ?>><?= htmlspecialchars($option['nama_lengkap'] . ' (' . $option['nim'] . ')') ?></option>
-                    <?php endforeach; ?>
-                  </select>
-                  <button type="button" data-remove-member class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200" title="Hapus anggota" aria-label="Hapus anggota">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <polyline points="3 6 5 6 21 6" />
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      <line x1="10" y1="11" x2="10" y2="17" />
-                      <line x1="14" y1="11" x2="14" y2="17" />
-                    </svg>
-                  </button>
-                </div>
-              <?php endforeach; ?>
+
+          <!-- Panel 1: Individu -->
+          <div id="tab-panel-individu" role="tabpanel" aria-labelledby="tab-btn-individu" class="p-6 <?= $initialMode === 'individu' ? '' : 'hidden' ?>">
+            <h2 class="text-base font-bold text-slate-800">Pengajuan Individu</h2>
+            <p class="mt-1 text-xs text-slate-500">Pengajuan dilakukan secara mandiri (1 mahasiswa). Pilih tab <strong>Kelompok</strong> di atas jika ingin mengajukan judul bersama rekan mahasiswa lain.</p>
+          </div>
+
+          <!-- Panel 2: Kelompok -->
+          <div id="tab-panel-kelompok" role="tabpanel" aria-labelledby="tab-btn-kelompok" class="p-6 <?= $initialMode === 'kelompok' ? '' : 'hidden' ?>">
+            <div class="border-b border-slate-100 pb-4">
+              <h2 class="text-base font-bold text-slate-800">Anggota Kelompok</h2>
+              <p class="mt-1 text-xs text-slate-500">Anda otomatis menjadi anggota utama. Tambahkan anggota mahasiswa lain untuk pengajuan berkelompok.</p>
             </div>
-            <button id="add-member" type="button" class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-primary hover:bg-primary/5 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-              <span class="text-sm font-bold leading-none">+</span> Tambah Anggota
-            </button>
+            <div class="mt-4">
+              <div id="group-members" class="space-y-3">
+                <?php foreach ($oldMembers ?: [''] as $memberId): ?>
+                  <div class="group-member-row flex items-center gap-3">
+                    <select name="anggota_ids[]" data-member-select <?= $initialMode === 'individu' ? 'disabled' : '' ?> class="<?= $inputClass ?>">
+                      <option value="">Pilih anggota mahasiswa</option>
+                      <?php foreach ($mahasiswaOptions as $option): ?>
+                        <option value="<?= htmlspecialchars($option['id']) ?>" <?= $memberId === $option['id'] ? 'selected' : '' ?>><?= htmlspecialchars($option['nama_lengkap'] . ' (' . $option['nim'] . ')') ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                    <button type="button" data-remove-member class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-200" title="Hapus anggota" aria-label="Hapus anggota">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        <line x1="10" y1="11" x2="10" y2="17" />
+                        <line x1="14" y1="11" x2="14" y2="17" />
+                      </svg>
+                    </button>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+              <button id="add-member" type="button" class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-primary hover:bg-primary/5 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                <span class="text-sm font-bold leading-none">+</span> Tambah Anggota
+              </button>
+            </div>
           </div>
         </section>
       <?php endif; ?>
@@ -355,20 +381,38 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
         </div>
       </section>
 
-      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
-        <div class="border-b border-slate-100 pb-4">
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="px-6 pt-6 pb-4">
           <h2 class="text-base font-bold text-slate-800">Sumber Referensi</h2>
           <p class="mt-1 text-xs text-slate-500">Sertakan minimal <strong>3 Referensi Jurnal Nasional</strong> dan minimal <strong>2 Referensi Jurnal Internasional</strong> yang mendukung penelitian.</p>
         </div>
 
+        <!-- Folder Tabs Header -->
+        <div class="border-y border-slate-200 bg-slate-50/60 px-5 pt-3 sm:px-6">
+          <nav class="flex flex-wrap gap-2" role="tablist" aria-label="Jenis sumber referensi">
+            <button type="button" role="tab" id="tab-btn-ref-nasional" data-ref-tab="nasional"
+                    aria-selected="true"
+                    class="inline-flex items-center gap-2 rounded-t-xl border border-b-0 border-slate-200 bg-white px-4 py-2.5 pb-3 text-sm font-semibold text-primary -mb-px transition focus:outline-none focus:ring-2 focus:ring-primary/30">
+              <span>Jurnal Nasional</span>
+              <span id="ref-count-nasional" class="text-xs font-bold tabular-nums text-amber-700">0/3</span>
+            </button>
+            <button type="button" role="tab" id="tab-btn-ref-internasional" data-ref-tab="internasional"
+                    aria-selected="false"
+                    class="inline-flex items-center gap-2 rounded-t-xl border border-b-0 border-transparent bg-transparent px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/30">
+              <span>Jurnal Internasional</span>
+              <span id="ref-count-internasional" class="text-xs font-bold tabular-nums text-amber-700">0/2</span>
+            </button>
+          </nav>
+        </div>
+
         <!-- Referensi Jurnal Nasional (Min. 3) -->
-        <div class="space-y-3">
+        <div id="tab-panel-ref-nasional" role="tabpanel" aria-labelledby="tab-btn-ref-nasional" class="p-6 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-slate-800">Referensi Jurnal Nasional <span class="text-red-500">*</span></h3>
               <p class="text-xs text-slate-500">Minimal 3 referensi jurnal nasional.</p>
             </div>
-            <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/20">Min. 3</span>
+            <span class="text-xs font-semibold text-slate-500">Min. 3</span>
           </div>
           <div id="reference-list-nasional" data-min-cards="3">
             <?php foreach ($nasionalItems as $reference): ?>
@@ -410,13 +454,13 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
         </div>
 
         <!-- Referensi Jurnal Internasional (Min. 2) -->
-        <div class="border-t border-slate-100 pt-6 space-y-3">
+        <div id="tab-panel-ref-internasional" role="tabpanel" aria-labelledby="tab-btn-ref-internasional" class="hidden p-6 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-bold text-slate-800">Referensi Jurnal Internasional <span class="text-red-500">*</span></h3>
               <p class="text-xs text-slate-500">Minimal 2 referensi jurnal internasional.</p>
             </div>
-            <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-600/20">Min. 2</span>
+            <span class="text-xs font-semibold text-slate-500">Min. 2</span>
           </div>
           <div id="reference-list-internasional" data-min-cards="2">
             <?php foreach ($internasionalItems as $reference): ?>
@@ -504,25 +548,68 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
 <script>
   (() => {
     const refGroups = [{
+        key: 'nasional',
         list: document.getElementById('reference-list-nasional'),
         addBtn: document.getElementById('add-reference-nasional'),
         template: document.getElementById('reference-template-nasional'),
+        badge: document.getElementById('ref-count-nasional'),
         min: 3,
         label: 'Jurnal Nasional',
       },
       {
+        key: 'internasional',
         list: document.getElementById('reference-list-internasional'),
         addBtn: document.getElementById('add-reference-internasional'),
         template: document.getElementById('reference-template-internasional'),
+        badge: document.getElementById('ref-count-internasional'),
         min: 2,
         label: 'Jurnal Internasional',
       },
     ];
+    const refTabButtons = [...document.querySelectorAll('[data-ref-tab]')];
+    const refTabPanels = {
+      nasional: document.getElementById('tab-panel-ref-nasional'),
+      internasional: document.getElementById('tab-panel-ref-internasional'),
+    };
+    const activateRefTab = (target) => {
+      refTabButtons.forEach((b) => {
+        const isActive = b.dataset.refTab === target;
+        b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        if (isActive) {
+          b.classList.add('border-slate-200', 'bg-white', 'text-primary', '-mb-px', 'pb-3');
+          b.classList.remove('border-transparent', 'bg-transparent', 'text-slate-500');
+        } else {
+          b.classList.remove('border-slate-200', 'bg-white', 'text-primary', '-mb-px', 'pb-3');
+          b.classList.add('border-transparent', 'bg-transparent', 'text-slate-500');
+        }
+      });
+      Object.keys(refTabPanels).forEach((key) => {
+        refTabPanels[key]?.classList.toggle('hidden', key !== target);
+      });
+    };
+    refTabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => activateRefTab(btn.dataset.refTab));
+    });
     const members = document.getElementById('group-members');
     const addMember = document.getElementById('add-member');
     const form = document.getElementById('student-submission-form');
     const topic = document.getElementById('topik_dosen_id');
     const advisorSelects = [...document.querySelectorAll('[data-advisor-select]')];
+
+    const updateRefCounter = (group) => {
+      if (!group.list || !group.badge) return;
+      const cards = [...group.list.querySelectorAll('.reference-card')];
+      const filled = cards.filter((card) => {
+        const j = card.querySelector('.ref-judul')?.value.trim() ?? '';
+        const p = card.querySelector('.ref-penulis')?.value.trim() ?? '';
+        const t = card.querySelector('.ref-tahun')?.value.trim() ?? '';
+        return j !== '' && p !== '' && t !== '';
+      }).length;
+      group.badge.textContent = `${filled}/${group.min}`;
+      const met = filled >= group.min;
+      group.badge.classList.toggle('text-emerald-600', met);
+      group.badge.classList.toggle('text-amber-700', !met);
+    };
 
     const updateReferenceCards = (group) => {
       if (!group.list) return;
@@ -533,6 +620,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
           removeButton.classList.toggle('hidden', cards.length <= group.min);
         }
       });
+      updateRefCounter(group);
     };
 
     refGroups.forEach((group) => {
@@ -549,7 +637,42 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
         button.closest('.reference-card').remove();
         updateReferenceCards(group);
       });
+      group.list.addEventListener('input', () => updateRefCounter(group));
       updateReferenceCards(group);
+    });
+
+    const modeTabButtons = [...document.querySelectorAll('[data-mode-tab]')];
+    const modePanels = {
+      individu: document.getElementById('tab-panel-individu'),
+      kelompok: document.getElementById('tab-panel-kelompok'),
+    };
+    const syncMemberSelectState = (isGroupMode) => {
+      if (!members) return;
+      members.querySelectorAll('select[name="anggota_ids[]"]').forEach((select) => {
+        select.disabled = !isGroupMode;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    };
+    modeTabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.modeTab;
+        const isGroupMode = target === 'kelompok';
+        modeTabButtons.forEach((b) => {
+          const isActive = b.dataset.modeTab === target;
+          b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          if (isActive) {
+            b.classList.add('border-slate-200', 'bg-white', 'text-primary', '-mb-px', 'pb-3');
+            b.classList.remove('border-transparent', 'bg-transparent', 'text-slate-500');
+          } else {
+            b.classList.remove('border-slate-200', 'bg-white', 'text-primary', '-mb-px', 'pb-3');
+            b.classList.add('border-transparent', 'bg-transparent', 'text-slate-500');
+          }
+        });
+        Object.keys(modePanels).forEach((key) => {
+          modePanels[key]?.classList.toggle('hidden', key !== target);
+        });
+        syncMemberSelectState(isGroupMode);
+      });
     });
 
     if (addMember && members) {
@@ -563,6 +686,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
             select.classList.remove('sr-only');
             delete select.dataset.searchableEnhanced;
             select.tabIndex = 0;
+            select.disabled = false;
             select.value = '';
           }
           members.appendChild(row);
@@ -682,6 +806,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
         const cards = [...(group.list?.querySelectorAll('.reference-card') ?? [])];
         if (cards.length < group.min) {
           event.preventDefault();
+          activateRefTab(group.key);
           alert(`Referensi ${group.label} minimal ${group.min}.`);
           return;
         }
@@ -694,6 +819,7 @@ $renderGroupMemberStatus = static function (array $members) use ($currentMahasis
 
           if (!judul) {
             event.preventDefault();
+            activateRefTab(group.key);
             card.querySelector('.ref-judul')?.focus();
             alert(`Judul referensi ${group.label} ke-${index + 1} wajib diisi.`);
             return;

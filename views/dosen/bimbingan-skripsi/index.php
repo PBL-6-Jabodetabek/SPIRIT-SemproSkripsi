@@ -92,12 +92,12 @@ $jenisLabel = 'Skripsi';
       <table class="w-full text-left text-sm border-collapse">
         <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider font-bold border-b border-slate-200">
           <tr>
-            <th scope="col" class="py-3.5 px-4 text-center font-semibold w-16">No</th>
+            <th scope="col" class="py-3.5 px-4 text-left font-semibold w-16">No</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Mahasiswa</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Tujuan &amp; Lokasi</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Tanggal</th>
             <th scope="col" class="py-3.5 px-6 font-semibold">Status</th>
-            <th scope="col" class="py-3.5 px-6 font-semibold text-right w-32">Aksi</th>
+            <th scope="col" class="py-3.5 px-6 font-semibold text-left w-32">Aksi</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">

@@ -18,15 +18,14 @@ foreach (($options['tasks'] ?? []) as $taskOption) {
 $action = BASE_URL . $bimbinganRoute . ($isEdit ? '/' . rawurlencode((string) $request['id']) . '/update' : '/store');
 ?>
 <div class="mx-auto max-w-5xl space-y-6 font-sans">
-  <header class="flex flex-col gap-3 sm:flex-row sm:items-center">
-    <a href="<?= BASE_URL . $bimbinganRoute ?>" class="inline-flex w-fit items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/20">
-      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg>
-      Kembali ke daftar
-    </a>
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-slate-800"><?= $escape($title) ?></h1>
-      <p class="mt-1 text-sm text-slate-500">Kelola informasi tugas akhir dan detail bimbingan.</p>
-    </div>
+  <header>
+    <?php
+    $backHref = BASE_URL . $bimbinganRoute;
+    $backLabel = 'Kembali ke Daftar Bimbingan';
+    require __DIR__ . '/../../components/back-button.php';
+    ?>
+    <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800"><?= $escape($title) ?></h1>
+    <p class="mt-1 text-sm text-slate-500">Kelola informasi tugas akhir dan detail bimbingan.</p>
   </header>
 
   <?php if (!empty($errors)): ?>
