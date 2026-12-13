@@ -188,24 +188,21 @@ function seedNonChairSkripsiScores(array $seed, float $s1, float $s2, ?float $pe
     ];
 
     foreach ($targets as $idx => [$pgId, $v1, $v2, $note]) {
-        $nsId = sprintf('99999999-1111-4111-8111-000000000%03d', $idx + 1);
-        $total = round($v1 + $v2, 2);
-        $json = json_encode([
-            ['nama' => 'A1. Presentasi Sidang', 'skor' => $v1],
-            ['nama' => 'B1. Produk & Naskah Skripsi', 'skor' => $v2],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $conn->tables['nilai_skripsi'][$nsId] = [
-            'id'                     => $nsId,
-            'penguji_id'             => $pgId,
-            'komponen_penilaian_id'  => $seed['comp1Id'],
-            'catatan'                => $note,
-            'komponen_nilai_skripsi' => $json,
-            'skor'                   => $total,
-            'skor_rata'              => round($total / 4, 2),
-            'created_at'             => $futureTs,
-            'updated_at'             => $futureTs,
-            'deleted_at'             => null,
-        ];
+        $nsId1 = sprintf('99999999-1111-4111-8111-000000000%03d', ($idx * 2) + 1);
+        $nsId2 = sprintf('99999999-1111-4111-8111-000000000%03d', ($idx * 2) + 2);
+        foreach ([[$nsId1, $seed['comp1Id'], $v1], [$nsId2, $seed['comp2Id'], $v2]] as [$nsId, $compId, $compVal]) {
+            $conn->tables['nilai_skripsi'][$nsId] = [
+                'id'                    => $nsId,
+                'penguji_id'            => $pgId,
+                'komponen_penilaian_id' => $compId,
+                'catatan'               => $note,
+                'skor'                  => (float) $compVal,
+                'skor_rata'             => (float) $compVal,
+                'created_at'            => $futureTs,
+                'updated_at'            => $futureTs,
+                'deleted_at'            => null,
+            ];
+        }
     }
 }
 
@@ -883,30 +880,24 @@ function getDosenPenilaianSkripsiTestCases(): array
                     'created_at'     => $futureTs,
                     'deleted_at'     => null,
                 ];
-                $jsonChair = json_encode([
-                    ['nama' => 'A1. Presentasi Sidang', 'skor' => 34.0],
-                    ['nama' => 'B1. Produk & Naskah Skripsi', 'skor' => 52.0],
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                $jsonPemb = json_encode([
-                    ['nama' => 'A1. Presentasi Sidang', 'skor' => 36.0],
-                    ['nama' => 'B1. Produk & Naskah Skripsi', 'skor' => 54.0],
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 foreach ([
-                    ['99999999-1111-4111-8111-000000000101', $seedNonChair['pgChairId'], $jsonChair, 86.0, 'Catatan Ketua'],
-                    ['99999999-1111-4111-8111-000000000102', $seedNonChair['pgMem3Id'], $jsonChair, 86.0, 'Catatan Penguji 3'],
-                    ['99999999-1111-4111-8111-000000000103', $seedNonChair['pgPembId'], $jsonPemb, 90.0, 'Catatan Pembimbing'],
-                ] as [$nsId, $pgId, $payloadJson, $tot, $note]) {
+                    ['99999999-1111-4111-8111-000000000101', $seedNonChair['pgChairId'], $seedNonChair['comp1Id'], 34.0, 'Catatan Ketua'],
+                    ['99999999-1111-4111-8111-000000000102', $seedNonChair['pgChairId'], $seedNonChair['comp2Id'], 52.0, 'Catatan Ketua'],
+                    ['99999999-1111-4111-8111-000000000103', $seedNonChair['pgMem3Id'], $seedNonChair['comp1Id'], 34.0, 'Catatan Penguji 3'],
+                    ['99999999-1111-4111-8111-000000000104', $seedNonChair['pgMem3Id'], $seedNonChair['comp2Id'], 52.0, 'Catatan Penguji 3'],
+                    ['99999999-1111-4111-8111-000000000105', $seedNonChair['pgPembId'], $seedNonChair['comp1Id'], 36.0, 'Catatan Pembimbing'],
+                    ['99999999-1111-4111-8111-000000000106', $seedNonChair['pgPembId'], $seedNonChair['comp2Id'], 54.0, 'Catatan Pembimbing'],
+                ] as [$nsId, $pgId, $compId, $compSkor, $note]) {
                     $conn->tables['nilai_skripsi'][$nsId] = [
-                        'id'                     => $nsId,
-                        'penguji_id'             => $pgId,
-                        'komponen_penilaian_id'  => $seedNonChair['comp1Id'],
-                        'catatan'                => $note,
-                        'komponen_nilai_skripsi' => $payloadJson,
-                        'skor'                   => $tot,
-                        'skor_rata'              => round($tot / 4, 2),
-                        'created_at'             => $futureTs,
-                        'updated_at'             => $futureTs,
-                        'deleted_at'             => null,
+                        'id'                    => $nsId,
+                        'penguji_id'            => $pgId,
+                        'komponen_penilaian_id' => $compId,
+                        'catatan'               => $note,
+                        'skor'                  => $compSkor,
+                        'skor_rata'             => $compSkor,
+                        'created_at'            => $futureTs,
+                        'updated_at'            => $futureTs,
+                        'deleted_at'            => null,
                     ];
                 }
 

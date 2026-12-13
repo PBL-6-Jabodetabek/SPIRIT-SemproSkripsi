@@ -5204,7 +5204,7 @@ class TestMockPDO extends PDO
                     'catatan'               => $params[3],
                     'komponen_nilai_sempro' => null,
                     'skor'                  => (float)$params[4],
-                    'skor_rata'             => (float)$params[4],
+                    'skor_rata'             => isset($params[5]) ? (float)$params[5] : (float)$params[4],
                     'created_at'            => $now,
                     'updated_at'            => $now,
                     'deleted_at'            => null,
@@ -5226,6 +5226,17 @@ class TestMockPDO extends PDO
             return [[1]];
         }
 
+        if (stripos($norm, 'UPDATE nilai_sempro SET skor = ?, skor_rata = ?, catatan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
+            $id = (string)($params[3] ?? '');
+            if (isset($this->tables['nilai_sempro'][$id])) {
+                $this->tables['nilai_sempro'][$id]['skor']       = (float)$params[0];
+                $this->tables['nilai_sempro'][$id]['skor_rata']  = (float)$params[1];
+                $this->tables['nilai_sempro'][$id]['catatan']    = $params[2];
+                $this->tables['nilai_sempro'][$id]['updated_at'] = $now;
+            }
+            return [[1]];
+        }
+
         if (stripos($norm, 'UPDATE nilai_sempro SET skor = ?, catatan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
             $id = (string)($params[2] ?? '');
             if (isset($this->tables['nilai_sempro'][$id])) {
@@ -5237,6 +5248,16 @@ class TestMockPDO extends PDO
         }
 
         if (stripos($norm, 'UPDATE nilai_sempro SET deleted_at = CURRENT_TIMESTAMP') !== false) {
+            if (stripos($norm, 'WHERE id IN (') !== false) {
+                $ids = array_map('strval', $params);
+                foreach ($this->tables['nilai_sempro'] as $nid => $ns) {
+                    if (($ns['deleted_at'] ?? null) === null && in_array((string)$nid, $ids, true)) {
+                        $this->tables['nilai_sempro'][$nid]['deleted_at'] = $now;
+                        $this->tables['nilai_sempro'][$nid]['updated_at'] = $now;
+                    }
+                }
+                return [[1]];
+            }
             if (stripos($norm, 'penguji_id IN ( SELECT id FROM penguji WHERE tugas_akhir_id = ?') !== false) {
                 $taId = (string)($params[0] ?? '');
                 $deleted = [];
@@ -6707,7 +6728,10 @@ class TestMockPDO extends PDO
             return [];
         }
 
-        if (stripos($norm, 'SELECT id, komponen_penilaian_id, komponen_nilai_skripsi AS komponen_json, skor, skor_rata, catatan FROM nilai_skripsi WHERE penguji_id = ?') !== false) {
+        if (stripos($norm, 'SELECT ') === 0
+            && stripos($norm, 'FROM nilai_skripsi WHERE penguji_id = ?') !== false
+            && stripos($norm, 'komponen_penilaian_id = ?') === false
+        ) {
             $pgId = (string)($params[0] ?? '');
             $rows = [];
             foreach ($this->tables['nilai_skripsi'] as $ns) {
@@ -6778,6 +6802,17 @@ class TestMockPDO extends PDO
             return [[1]];
         }
 
+        if (stripos($norm, 'UPDATE nilai_skripsi SET skor = ?, skor_rata = ?, catatan = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
+            $id = (string)($params[3] ?? '');
+            if (isset($this->tables['nilai_skripsi'][$id])) {
+                $this->tables['nilai_skripsi'][$id]['skor']       = (float)$params[0];
+                $this->tables['nilai_skripsi'][$id]['skor_rata']  = (float)$params[1];
+                $this->tables['nilai_skripsi'][$id]['catatan']    = $params[2];
+                $this->tables['nilai_skripsi'][$id]['updated_at'] = $now;
+            }
+            return [[1]];
+        }
+
         if (stripos($norm, 'UPDATE nilai_skripsi SET skor = ?, catatan = ?, deleted_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?') !== false) {
             $id = (string)($params[2] ?? '');
             if (isset($this->tables['nilai_skripsi'][$id])) {
@@ -6804,6 +6839,19 @@ class TestMockPDO extends PDO
                     'updated_at'             => $now,
                     'deleted_at'             => null,
                 ];
+            } elseif (stripos($norm, 'skor_rata') !== false && count($params) >= 6) {
+                $this->tables['nilai_skripsi'][$id] = [
+                    'id'                     => $id,
+                    'penguji_id'             => (string)$params[1],
+                    'komponen_penilaian_id'  => (string)$params[2],
+                    'catatan'                => $params[3],
+                    'komponen_nilai_skripsi' => null,
+                    'skor'                   => (float)$params[4],
+                    'skor_rata'              => (float)$params[5],
+                    'created_at'             => $now,
+                    'updated_at'             => $now,
+                    'deleted_at'             => null,
+                ];
             } else {
                 $this->tables['nilai_skripsi'][$id] = [
                     'id'                    => $id,
@@ -6820,6 +6868,16 @@ class TestMockPDO extends PDO
         }
 
         if (stripos($norm, 'UPDATE nilai_skripsi SET deleted_at = CURRENT_TIMESTAMP') !== false) {
+            if (stripos($norm, 'WHERE id IN (') !== false) {
+                $ids = array_map('strval', $params);
+                foreach ($this->tables['nilai_skripsi'] as $nid => $ns) {
+                    if (($ns['deleted_at'] ?? null) === null && in_array((string)$nid, $ids, true)) {
+                        $this->tables['nilai_skripsi'][$nid]['deleted_at'] = $now;
+                        $this->tables['nilai_skripsi'][$nid]['updated_at'] = $now;
+                    }
+                }
+                return [[1]];
+            }
             if (stripos($norm, 'WHERE penguji_id = ? AND id <> ?') !== false) {
                 $pgId   = (string)($params[0] ?? '');
                 $keepId = (string)($params[1] ?? '');
@@ -7680,7 +7738,9 @@ class TestMockPDO extends PDO
                 $catatanLast = null;
                 foreach ($this->tables[$nsTable] as $ns) {
                     if (($ns['deleted_at'] ?? null) === null && isset($pgIds[$ns['penguji_id'] ?? ''])) {
-                        $totalNilai += (float)($ns['skor'] ?? 0);
+                        $totalNilai += $nsTable === 'nilai_sempro'
+                            ? (float)($ns['skor_rata'] ?? $ns['skor'] ?? 0)
+                            : (float)($ns['skor'] ?? 0);
                         $jumlahNilai++;
                         if (!empty(trim((string)($ns['catatan'] ?? '')))) {
                             $catatanLast = (string)$ns['catatan'];
