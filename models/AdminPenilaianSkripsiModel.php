@@ -1483,7 +1483,6 @@ class AdminPenilaianSkripsiModel
 
         $sql = "
             SELECT ns.komponen_penilaian_id,
-                   ns.komponen_nilai_skripsi,
                    ns.skor,
                    ns.skor_rata,
                    ns.catatan
@@ -1701,37 +1700,28 @@ class AdminPenilaianSkripsiModel
 
     private function saveSingleScoreRow(string $pengujiId, array $components, array $scoresByCompId, string $catatan): void
     {
-        $items = [];
-        $primaryKomponenId = null;
-        $sumSkor = 0.0;
-
+        $entries = [];
         foreach ($components as $comp) {
             $compId = (string) ($comp['id'] ?? '');
             if ($compId === '' || !isset($scoresByCompId[$compId]) || $scoresByCompId[$compId] === '') {
                 continue;
             }
             $val = round((float) $scoresByCompId[$compId], 2);
-            if ($primaryKomponenId === null) {
-                $primaryKomponenId = $compId;
-            }
-            $items[] = [
-                'nama' => (string) ($comp['nama'] ?? 'Komponen'),
-                'skor' => $val,
+            $entries[$compId] = [
+                'skor'      => $val,
+                'skor_rata' => $val,
             ];
-            $sumSkor += $val;
         }
 
-        if ($primaryKomponenId === null || empty($items)) {
+        if (empty($entries)) {
             $this->softDeleteStaleScores($pengujiId);
             return;
         }
 
-        $skor = round($sumSkor, 2);
-        $skorRata = round($skor / 4, 2);
-        $jsonPayload = json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
+        $normalizedNote = $catatan !== '' ? $catatan : null;
 
         $findStmt = $this->db->prepare('
-            SELECT id, komponen_penilaian_id, komponen_nilai_skripsi AS komponen_json, skor, skor_rata, catatan
+            SELECT id, komponen_penilaian_id, skor, skor_rata, catatan
             FROM nilai_skripsi
             WHERE penguji_id = ?
               AND deleted_at IS NULL
@@ -1740,85 +1730,72 @@ class AdminPenilaianSkripsiModel
         $findStmt->execute([$pengujiId]);
         $existingRows = $findStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
-        if (!empty($existingRows)) {
-            $keepRow = $existingRows[0];
-            $keepId = (string) $keepRow['id'];
-
-            if (count($existingRows) > 1) {
-                $cleanupStmt = $this->db->prepare('
-                    UPDATE nilai_skripsi
-                    SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-                    WHERE penguji_id = ? AND id <> ? AND deleted_at IS NULL
-                ');
-                $cleanupStmt->execute([$pengujiId, $keepId]);
+        $existingByComp = [];
+        $obsoleteIds = [];
+        foreach ($existingRows as $row) {
+            $cid = (string) ($row['komponen_penilaian_id'] ?? '');
+            if ($cid !== '' && isset($entries[$cid]) && !isset($existingByComp[$cid])) {
+                $existingByComp[$cid] = $row;
+            } else {
+                $obsoleteIds[] = (string) $row['id'];
             }
-
-            $existingJsonDecoded = json_decode((string) ($keepRow['komponen_json'] ?? '[]'), true);
-            $sameJson = is_array($existingJsonDecoded)
-                && $this->normalizeScoreItems($existingJsonDecoded) === $this->normalizeScoreItems($items);
-            $samePrimary = (string) ($keepRow['komponen_penilaian_id'] ?? '') === $primaryKomponenId;
-            $sameSkor = abs((float) ($keepRow['skor'] ?? -1) - $skor) < 0.005;
-            $sameRata = abs((float) ($keepRow['skor_rata'] ?? -1) - $skorRata) < 0.005;
-            $sameNote = ($keepRow['catatan'] ?? null) === $catatan;
-
-            if ($sameJson && $samePrimary && $sameSkor && $sameRata && $sameNote) {
-                return;
-            }
-
-            $updStmt = $this->db->prepare('
-                UPDATE nilai_skripsi
-                SET komponen_penilaian_id = ?,
-                    komponen_nilai_skripsi = ?,
-                    skor = ?,
-                    skor_rata = ?,
-                    catatan = ?,
-                    updated_at = CURRENT_TIMESTAMP
-                WHERE id = ?
-            ');
-            $updStmt->execute([$primaryKomponenId, $jsonPayload, $skor, $skorRata, $catatan, $keepId]);
-            return;
         }
+
+        if (!empty($obsoleteIds)) {
+            $ph = implode(',', array_fill(0, count($obsoleteIds), '?'));
+            $cleanupStmt = $this->db->prepare("
+                UPDATE nilai_skripsi
+                SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                WHERE id IN ($ph) AND deleted_at IS NULL
+            ");
+            $cleanupStmt->execute($obsoleteIds);
+        }
+
+        $updStmt = $this->db->prepare('
+            UPDATE nilai_skripsi
+            SET skor = ?,
+                skor_rata = ?,
+                catatan = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+        ');
 
         $insStmt = $this->db->prepare('
             INSERT INTO nilai_skripsi (
-                id, penguji_id, komponen_penilaian_id, catatan, komponen_nilai_skripsi, skor, skor_rata, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                id, penguji_id, komponen_penilaian_id, catatan, skor, skor_rata, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
         ');
-        $insStmt->execute([Uuid::uuid4()->toString(), $pengujiId, $primaryKomponenId, $catatan, $jsonPayload, $skor, $skorRata]);
+
+        foreach ($entries as $compId => $entry) {
+            if (isset($existingByComp[$compId])) {
+                $keepRow = $existingByComp[$compId];
+                $sameSkor = abs((float) ($keepRow['skor'] ?? -1) - $entry['skor']) < 0.005;
+                $sameRata = abs((float) ($keepRow['skor_rata'] ?? -1) - $entry['skor_rata']) < 0.005;
+                $sameNote = ($keepRow['catatan'] ?? null) === $normalizedNote;
+                if ($sameSkor && $sameRata && $sameNote) {
+                    continue;
+                }
+                $updStmt->execute([$entry['skor'], $entry['skor_rata'], $normalizedNote, (string) $keepRow['id']]);
+            } else {
+                $insStmt->execute([
+                    Uuid::uuid4()->toString(),
+                    $pengujiId,
+                    $compId,
+                    $normalizedNote,
+                    $entry['skor'],
+                    $entry['skor_rata'],
+                ]);
+            }
+        }
     }
 
     private function extractSimpleScoresFromRows(array $scoreRows, array $components): array
     {
-        $compIdByName = [];
-        foreach ($components as $comp) {
-            $id = (string) ($comp['id'] ?? '');
-            $nameKey = strtolower(trim((string) ($comp['nama'] ?? '')));
-            if ($id !== '' && $nameKey !== '' && !isset($compIdByName[$nameKey])) {
-                $compIdByName[$nameKey] = $id;
-            }
-        }
-
         $scores = [];
         $note = '';
         foreach ($scoreRows as $row) {
             if ($note === '' && isset($row['catatan']) && trim((string) $row['catatan']) !== '') {
                 $note = trim((string) $row['catatan']);
-            }
-            $rawJson = $row['komponen_nilai_skripsi'] ?? null;
-            $decoded = is_string($rawJson) ? json_decode($rawJson, true) : (is_array($rawJson) ? $rawJson : null);
-            if (is_array($decoded) && !empty($decoded)) {
-                foreach ($decoded as $entry) {
-                    if (!is_array($entry)) {
-                        continue;
-                    }
-                    $compId = !empty($entry['komponen_penilaian_id'])
-                        ? (string) $entry['komponen_penilaian_id']
-                        : ($compIdByName[strtolower(trim((string) ($entry['nama'] ?? '')))] ?? '');
-                    if ($compId !== '' && array_key_exists('skor', $entry) && !isset($scores[$compId])) {
-                        $scores[$compId] = (float) $entry['skor'];
-                    }
-                }
-                continue;
             }
             $compId = (string) ($row['komponen_penilaian_id'] ?? '');
             if ($compId !== '' && !isset($scores[$compId])) {
