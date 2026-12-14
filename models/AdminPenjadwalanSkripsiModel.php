@@ -876,17 +876,23 @@ class AdminPenjadwalanSkripsiModel
             }
         }
 
-        if ($isUpdate) {
-            $selectedIds = array_slice($cleanSubmittedIds, 0, 3);
-        } else {
-            $historicalIds = $this->getHistoricalExaminerIds($taId);
-            $selectedIds = $historicalIds;
-            foreach ($cleanSubmittedIds as $submittedId) {
-                if (!in_array($submittedId, $selectedIds, true)) {
-                    $selectedIds[] = $submittedId;
+        if (count($cleanSubmittedIds) !== 3) {
+            throw new RuntimeException('Pilih tiga dosen penguji yang berbeda.');
+        }
+
+        $historicalIds = $this->getHistoricalExaminerIds($taId);
+        $lockedChairId = $historicalIds[0] ?? null;
+
+        if ($lockedChairId !== null && $lockedChairId !== '' && !in_array($lockedChairId, $advisorIds, true)) {
+            $selectedIds = [$lockedChairId];
+            foreach (array_slice($cleanSubmittedIds, 1) as $memberExaminerId) {
+                if (!in_array($memberExaminerId, $selectedIds, true)) {
+                    $selectedIds[] = $memberExaminerId;
                 }
             }
             $selectedIds = array_slice($selectedIds, 0, 3);
+        } else {
+            $selectedIds = array_slice($cleanSubmittedIds, 0, 3);
         }
 
         if (count($selectedIds) !== 3 || count(array_unique($selectedIds)) !== 3) {
