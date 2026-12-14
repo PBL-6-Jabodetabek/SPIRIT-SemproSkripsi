@@ -31,28 +31,43 @@ class Mahasiswa
     }
 
     /**
-     * Halaman Utama: Daftar Akun Mahasiswa
+     * Halaman Utama: Daftar Akun Mahasiswa dengan filter pencarian, status akun (default aktif), dan program studi.
+     *
+     * Technical Sketch:
+     * - Route: `GET /admin/mahasiswa`
+     * - Access Control: Memerlukan sesi login (`Auth::check()`) dengan role `admin`.
+     * - Filter & Pagination: Memvalidasi `status` (`aktif` | `nonaktif` | `semua`, default `aktif`), `prodi_id` (UUID v4), `q`, `page`, dan `per_page`, lalu meneruskan ke `MahasiswaModel::countAll()` dan `getPaginated()`.
+     *
+     * @return void Merender `views/admin/mahasiswa/index.php`.
      */
     public function index(): void
     {
         $search = isset($_GET['q']) ? trim((string)$_GET['q']) : null;
+        $rawStatus = isset($_GET['status']) ? strtolower(trim((string)$_GET['status'])) : 'aktif';
+        $status = in_array($rawStatus, ['aktif', 'nonaktif', 'semua'], true) ? $rawStatus : 'aktif';
+        $rawProdiId = isset($_GET['prodi_id']) ? trim((string)$_GET['prodi_id']) : '';
+        $prodiId = ($rawProdiId !== '' && \Ramsey\Uuid\Uuid::isValid($rawProdiId)) ? $rawProdiId : null;
         $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
         $perPage = isset($_GET['per_page']) ? max(1, min(100, (int)$_GET['per_page'])) : 10;
 
-        $totalData = $this->model->countAll($search);
+        $totalData = $this->model->countAll($search, $status, $prodiId);
         $totalPages = max(1, (int)ceil($totalData / $perPage));
 
         if ($page > $totalPages && $totalData > 0) {
             $page = $totalPages;
         }
 
-        $mahasiswaList = $this->model->getPaginated($search, $page, $perPage);
+        $mahasiswaList = $this->model->getPaginated($search, $page, $perPage, $status, $prodiId);
+        $prodiList = $this->model->getAllProdi();
         $success = Auth::pullFlash('success');
         $successDelete = Auth::pullFlash('success_delete');
 
         $this->load->view('views/admin/mahasiswa/index.php', [
             'mahasiswaList' => $mahasiswaList,
+            'prodiList'     => $prodiList,
             'search'        => $search,
+            'status'        => $status,
+            'prodiId'       => $prodiId,
             'page'          => $page,
             'currentPage'   => $page,
             'perPage'       => $perPage,
