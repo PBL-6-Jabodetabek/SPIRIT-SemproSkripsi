@@ -854,7 +854,13 @@ class TestMockPDO extends PDO
                 ]];
             }
 
-            $keyword = !empty($params[0]) ? strtolower(trim((string)$params[0], '%')) : null;
+            $hasSearch = stripos($norm, 'ILIKE ?') !== false;
+            $hasProdi = stripos($norm, 'm.prodi_id = ?') !== false;
+            $filterActive = stripos($norm, 'u.is_active = TRUE') !== false
+                ? true
+                : (stripos($norm, 'u.is_active = FALSE') !== false ? false : null);
+            $keyword = $hasSearch && !empty($params[0]) ? strtolower(trim((string)$params[0], '%')) : null;
+            $prodiIdFilter = $hasProdi && !empty($params) ? (string)$params[count($params) - 1] : null;
             $rows    = [];
             foreach ($this->tables['mahasiswa'] as $m) {
                 if ($m['deleted_at'] !== null) {
@@ -862,6 +868,12 @@ class TestMockPDO extends PDO
                 }
                 $u = $this->tables['users'][$m['user_id']] ?? null;
                 if (!$u || $u['deleted_at'] !== null) {
+                    continue;
+                }
+                if ($filterActive !== null && ((bool)$u['is_active']) !== $filterActive) {
+                    continue;
+                }
+                if ($prodiIdFilter !== null && (string)($m['prodi_id'] ?? '') !== $prodiIdFilter) {
                     continue;
                 }
                 $p = $this->tables['prodi'][$m['prodi_id']] ?? null;
