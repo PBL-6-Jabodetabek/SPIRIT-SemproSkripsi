@@ -7518,20 +7518,29 @@ class TestMockPDO extends PDO
             $isSummary = $isSummaryAgg || stripos($norm, 'SELECT m.sertifikat AS sertifikat_raw FROM mahasiswa m') !== false;
             $isCount   = stripos($norm, 'SELECT COUNT(*) FROM mahasiswa m') !== false;
             $search = null;
+            $prodiFilter = null;
             $limit = 10;
             $offset = 0;
             if (!$isSummary) {
                 $hasSearch = stripos($norm, 'm.nama_lengkap ILIKE ?') !== false;
+                $hasProdi = stripos($norm, 'm.prodi_id = ?') !== false;
                 $idx = 0;
                 if ($hasSearch) {
                     $search = strtolower(trim((string)($params[0] ?? ''), '%'));
                     $idx = 4;
+                }
+                if ($hasProdi && isset($params[$idx])) {
+                    $prodiFilter = (string)$params[$idx];
+                    $idx++;
                 }
                 if (!$isCount && isset($params[$idx])) {
                     $limit = max(1, (int)$params[$idx]);
                     $offset = max(0, (int)($params[$idx + 1] ?? 0));
                 }
             }
+            $akunFilter = stripos($norm, 'u.is_active = TRUE') !== false
+                ? true
+                : (stripos($norm, 'u.is_active = FALSE') !== false ? false : null);
             $stFilter = '';
             if (stripos($norm, "LOWER(elem->>'status'), 'menunggu') = 'valid'") !== false && stripos($norm, 'NOT EXISTS') === false) {
                 $stFilter = 'valid';
@@ -7546,6 +7555,8 @@ class TestMockPDO extends PDO
                 if (($m['deleted_at'] ?? null) !== null) continue;
                 $u = $this->tables['users'][$m['user_id'] ?? ''] ?? null;
                 if (!$u || ($u['deleted_at'] ?? null) !== null) continue;
+                if ($akunFilter !== null && ((bool)($u['is_active'] ?? false)) !== $akunFilter) continue;
+                if ($prodiFilter !== null && (string)($m['prodi_id'] ?? '') !== $prodiFilter) continue;
                 $certs = is_string($m['sertifikat'] ?? null) ? json_decode($m['sertifikat'], true) : (is_array($m['sertifikat'] ?? null) ? $m['sertifikat'] : []);
                 if (!is_array($certs) || empty($certs)) continue;
 
