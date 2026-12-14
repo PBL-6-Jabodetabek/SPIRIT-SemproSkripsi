@@ -21,11 +21,38 @@ class AdminVerifikasiBerkasModel
     }
 
     /**
+     * Mengambil semua daftar program studi aktif untuk dropdown filter verifikasi berkas.
+     *
+     * Technical Sketch:
+     * - Table: `prodi` (`deleted_at IS NULL`), diurutkan berdasarkan `nama_prodi ASC`.
+     *
+     * @return array<int, array<string, mixed>> Daftar program studi aktif (`id`, `kode_prodi`, `nama_prodi`, `jenjang`).
+     */
+    public function getAllProdi(): array
+    {
+        $stmt = $this->db->query('
+            SELECT id, kode_prodi, nama_prodi, jenjang
+            FROM prodi
+            WHERE deleted_at IS NULL
+            ORDER BY nama_prodi ASC
+        ');
+        return $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+    }
+
+    /**
      * Susun klausa WHERE dan parameter untuk daftar mahasiswa yang sudah mengisi sertifikat.
      *
+     * Technical Sketch:
+     * - Memfilter `m.deleted_at IS NULL`, `u.deleted_at IS NULL`, dan `m.sertifikat` berupa JSONB array non-kosong.
+     * - Mendukung filter pencarian `ILIKE`, status sertifikat (`valid`/`menunggu`/`tidak_valid`), filter `m.prodi_id = ?` (UUID valid), serta filter status akun (`u.is_active = TRUE/FALSE`).
+     *
+     * @param string|null $search Kata kunci pencarian (nama, NIM, email, nama prodi).
+     * @param string|null $status Filter status verifikasi sertifikat (`valid`, `menunggu`, `tidak_valid`).
+     * @param string|null $prodiId Filter UUID program studi opsional.
+     * @param string|null $akunStatus Filter status akun user (`aktif`, `nonaktif`, `semua`, atau `null`).
      * @return array{0: string, 1: array<int, string>}
      */
-    private function buildWhere(?string $search = null, ?string $status = null): array
+    private function buildWhere(?string $search = null, ?string $status = null, ?string $prodiId = null, ?string $akunStatus = null): array
     {
         $conditions = [
             'm.deleted_at IS NULL',
@@ -56,19 +83,33 @@ class AdminVerifikasiBerkasModel
             $conditions[] = "NOT EXISTS (SELECT 1 FROM jsonb_array_elements(m.sertifikat) elem WHERE COALESCE(LOWER(elem->>'status'), 'menunggu') IN ('valid', 'menunggu'))";
         }
 
+        $akunStatus = strtolower(trim((string) $akunStatus));
+        if ($akunStatus === 'aktif') {
+            $conditions[] = 'u.is_active = TRUE';
+        } elseif ($akunStatus === 'nonaktif') {
+            $conditions[] = 'u.is_active = FALSE';
+        }
+
+        if ($prodiId !== null && Uuid::isValid($prodiId)) {
+            $conditions[] = 'm.prodi_id = ?';
+            $params[] = $prodiId;
+        }
+
         return [implode(' AND ', $conditions), $params];
     }
 
     /**
-     * Menghitung total mahasiswa yang memiliki sertifikat sesuai filter pencarian dan status.
+     * Menghitung total mahasiswa yang memiliki sertifikat sesuai filter pencarian, status verifikasi, prodi, dan status akun.
      *
      * @param string|null $search Kata kunci pencarian berdasarkan nama, NIM, email, atau prodi.
      * @param string|null $status Filter status verifikasi sertifikat (valid, menunggu, tidak_valid).
+     * @param string|null $prodiId Filter UUID program studi opsional.
+     * @param string|null $akunStatus Filter status akun user (`aktif`, `nonaktif`, `semua`, atau `null`).
      * @return int Jumlah total mahasiswa yang cocok.
      */
-    public function countAll(?string $search = null, ?string $status = null): int
+    public function countAll(?string $search = null, ?string $status = null, ?string $prodiId = null, ?string $akunStatus = null): int
     {
-        [$where, $params] = $this->buildWhere($search, $status);
+        [$where, $params] = $this->buildWhere($search, $status, $prodiId, $akunStatus);
         $stmt = $this->db->prepare("
             SELECT COUNT(*)
             FROM mahasiswa m
@@ -81,21 +122,23 @@ class AdminVerifikasiBerkasModel
     }
 
     /**
-     * Mengambil daftar mahasiswa bersertifikat beserta ringkasan sertifikatnya dengan pagination.
+     * Mengambil daftar mahasiswa bersertifikat beserta ringkasan sertifikatnya dengan pagination dan filter aktif.
      *
      * @param string|null $search Kata kunci pencarian berdasarkan nama, NIM, email, atau prodi.
      * @param string|null $status Filter status verifikasi sertifikat (valid, menunggu, tidak_valid).
      * @param int $page Nomor halaman saat ini (minimal 1).
      * @param int $perPage Jumlah data per halaman (1 hingga 100).
+     * @param string|null $prodiId Filter UUID program studi opsional.
+     * @param string|null $akunStatus Filter status akun user (`aktif`, `nonaktif`, `semua`, atau `null`).
      * @return array<int, array<string, mixed>> Daftar data mahasiswa beserta daftar dan ringkasan sertifikatnya.
      */
-    public function getPaginated(?string $search = null, ?string $status = null, int $page = 1, int $perPage = 10): array
+    public function getPaginated(?string $search = null, ?string $status = null, int $page = 1, int $perPage = 10, ?string $prodiId = null, ?string $akunStatus = null): array
     {
         $page = max(1, $page);
         $perPage = max(1, min(100, $perPage));
         $offset = ($page - 1) * $perPage;
 
-        [$where, $params] = $this->buildWhere($search, $status);
+        [$where, $params] = $this->buildWhere($search, $status, $prodiId, $akunStatus);
         $params[] = $perPage;
         $params[] = $offset;
 
