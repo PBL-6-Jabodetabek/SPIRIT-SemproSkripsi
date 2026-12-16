@@ -104,6 +104,7 @@ Route::group('/admin/sempro/hasil', function () {
 Route::get('/admin/hasil-skripsi', 'admin/HasilPenilaianSkripsi@index');
 Route::group('/admin/skripsi/hasil', function () {
     Route::get('/', 'admin/HasilPenilaianSkripsi@index');
+    Route::get('/export', 'admin/HasilPenilaianSkripsi@export');
     Route::get('/create', 'admin/HasilPenilaianSkripsi@create');
     Route::post('/store', 'admin/HasilPenilaianSkripsi@store');
     Route::get('/{id}/edit', 'admin/HasilPenilaianSkripsi@edit');
@@ -458,6 +459,7 @@ Route::group('/admin/skripsi/penjadwalan', function () {
 
 Route::group('/admin/skripsi/penilaian', function () {
     Route::get('/', 'admin/PenilaianSkripsi@index');
+    Route::get('/export', 'admin/PenilaianSkripsi@export');
     Route::get('/create', 'admin/PenilaianSkripsi@create');
     Route::post('/store', 'admin/PenilaianSkripsi@store');
     Route::get('/{id}/edit', 'admin/PenilaianSkripsi@edit');

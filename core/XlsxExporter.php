@@ -114,6 +114,36 @@ class XlsxExporter
      */
     public static function buildSemproFilename(array $records, ?DateTimeInterface $now = null): string
     {
+        return self::buildRekapFilename('Rekapitulasi_Hasil_Sempro', $records, $now);
+    }
+
+    /**
+     * Builds the standardized Skripsi Excel export filename.
+     *
+     * Technical Sketch:
+     * - Format: `Rekapitulasi_Hasil_Skripsi_{Tahun Ajaran}_YYYYMMDD_HHMMSS.xlsx`
+     * - Resolves `{Tahun Ajaran}` from distinct `tahun_ajaran` values across `$records`
+     *   (`2026-2027_Genap` when single unique year, else `Semua_Tahun_Ajaran`).
+     *
+     * @param array<int, array<string, mixed>> $records Export rows containing optional `tahun_ajaran`
+     * @param DateTimeInterface|null $now Optional clock override for deterministic unit testing
+     * @return string Sanitized `.xlsx` download filename
+     */
+    public static function buildSkripsiFilename(array $records, ?DateTimeInterface $now = null): string
+    {
+        return self::buildRekapFilename('Rekapitulasi_Hasil_Skripsi', $records, $now);
+    }
+
+    /**
+     * Shared filename builder for Sempro & Skripsi Excel exports.
+     *
+     * @param string $prefix Filename prefix without trailing underscore
+     * @param array<int, array<string, mixed>> $records Export rows containing optional `tahun_ajaran`
+     * @param DateTimeInterface|null $now Optional clock override
+     * @return string Sanitized `.xlsx` filename
+     */
+    private static function buildRekapFilename(string $prefix, array $records, ?DateTimeInterface $now = null): string
+    {
         $years = [];
         foreach ($records as $record) {
             $ta = trim((string) ($record['tahun_ajaran'] ?? ''));
@@ -137,7 +167,7 @@ class XlsxExporter
             ? (new DateTimeImmutable($now->format(DateTimeInterface::ATOM)))->setTimezone($tz)
             : new DateTimeImmutable('now', $tz);
 
-        return 'Rekapitulasi_Hasil_Sempro_' . $taPart . '_' . $dt->format('Ymd_His') . '.xlsx';
+        return $prefix . '_' . $taPart . '_' . $dt->format('Ymd_His') . '.xlsx';
     }
 
     /**
