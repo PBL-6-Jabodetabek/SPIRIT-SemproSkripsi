@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/TestBootstrap.php';
 require_once __DIR__ . '/AdminPenilaianSemproTest.php';
+require_once __DIR__ . '/AdminPenilaianSkripsiTest.php';
 require_once dirname(__DIR__, 3) . '/core/XlsxExporter.php';
 require_once dirname(__DIR__, 3) . '/models/AdminHasilPenilaianSempro.php';
 require_once dirname(__DIR__, 3) . '/models/AdminPenilaianSemproModel.php';
+require_once dirname(__DIR__, 3) . '/models/AdminHasilPenilaianSkripsi.php';
+require_once dirname(__DIR__, 3) . '/models/AdminPenilaianSkripsiModel.php';
 require_once dirname(__DIR__, 3) . '/controllers/admin/HasilPenilaianSempro.php';
 require_once dirname(__DIR__, 3) . '/controllers/admin/PenilaianSempro.php';
+require_once dirname(__DIR__, 3) . '/controllers/admin/HasilPenilaianSkripsi.php';
+require_once dirname(__DIR__, 3) . '/controllers/admin/PenilaianSkripsi.php';
 
 /**
  * Helper to unpack a pure-PHP ZIP archive into `[entryName => rawContent]` without `ext-zip`.
@@ -284,6 +289,141 @@ function getSemproExportTestCases(): array
                     BackendTestCase::assertEquals('Dr. Ketua Satu, M.T.', $hasilRows[0]['penguji_1']);
                     BackendTestCase::assertEquals('Anggota Dua, M.Kom.', $hasilRows[0]['penguji_2']);
                     BackendTestCase::assertEquals('Anggota Tiga, M.Sc.', $hasilRows[0]['penguji_3']);
+                } finally {
+                    $GLOBALS['conn'] = $prevConn;
+                }
+            },
+        ],
+        [
+            'id'       => 'TC-EXP-003',
+            'group'    => 'sempro-export',
+            'category' => 'RBAC',
+            'priority' => 'P0',
+            'title'    => 'Export Skripsi (/admin/skripsi/hasil & /admin/skripsi/penilaian): penamaan file, rute sebelum /{id}, RBAC, dan 14 kolom tanpa Pembimbing di kolom penguji',
+            'target'   => 'core/XlsxExporter.php, routes/web.php, controllers/admin/HasilPenilaianSkripsi.php, controllers/admin/PenilaianSkripsi.php, models/AdminHasilPenilaianSkripsi.php, models/AdminPenilaianSkripsiModel.php',
+            'run'      => function (): void {
+                $fixedNow = new DateTimeImmutable('2026-12-16 14:59:47', new DateTimeZone('Asia/Jakarta'));
+                BackendTestCase::assertEquals(
+                    'Rekapitulasi_Hasil_Skripsi_2026-2027_Genap_20261216_145947.xlsx',
+                    XlsxExporter::buildSkripsiFilename([['tahun_ajaran' => '2026/2027 Genap']], $fixedNow)
+                );
+                BackendTestCase::assertEquals(
+                    'Rekapitulasi_Hasil_Skripsi_Semua_Tahun_Ajaran_20261216_145947.xlsx',
+                    XlsxExporter::buildSkripsiFilename([], $fixedNow)
+                );
+
+                $routesSrc = (string) file_get_contents(dirname(__DIR__, 3) . '/routes/web.php');
+                $skripsiHasilExp = strpos($routesSrc, "Route::get('/export', 'admin/HasilPenilaianSkripsi@export');");
+                $skripsiHasilDet = strpos($routesSrc, "Route::get('/{id}', 'admin/HasilPenilaianSkripsi@detail');");
+                BackendTestCase::assertTrue($skripsiHasilExp !== false && $skripsiHasilDet !== false && $skripsiHasilExp < $skripsiHasilDet, 'Route /admin/skripsi/hasil/export harus terdaftar sebelum /{id}');
+
+                $skripsiPenExp = strpos($routesSrc, "Route::get('/export', 'admin/PenilaianSkripsi@export');");
+                $skripsiPenDet = strpos($routesSrc, "Route::get('/{id}', 'admin/PenilaianSkripsi@detail');");
+                BackendTestCase::assertTrue($skripsiPenExp !== false && $skripsiPenDet !== false && $skripsiPenExp < $skripsiPenDet, 'Route /admin/skripsi/penilaian/export harus terdaftar sebelum /{id}');
+
+                // RBAC guest -> /login
+                BackendTestCase::resetState();
+                BackendTestCase::assertEquals('/login', TestRuntime::run(fn () => (new HasilPenilaianSkripsi())->export())->redirectUrl);
+                BackendTestCase::assertEquals('/login', TestRuntime::run(fn () => (new AdminPenilaianSkripsiController())->export())->redirectUrl);
+
+                // RBAC non-admin -> 403
+                BackendTestCase::resetState();
+                BackendTestCase::loginAs('dosen');
+                BackendTestCase::assertEquals(403, TestRuntime::run(fn () => (new HasilPenilaianSkripsi())->export())->statusCode);
+                BackendTestCase::assertEquals(403, TestRuntime::run(fn () => (new AdminPenilaianSkripsiController())->export())->statusCode);
+
+                // AdminPenilaianSkripsiModel::getExportRows() using seeded TestMockPDO
+                BackendTestCase::resetState();
+                seedAdminPenilaianSkripsiState();
+                $penilaianModel = new AdminPenilaianSkripsiModel();
+                $penilaianRows = $penilaianModel->getExportRows();
+                BackendTestCase::assertTrue(count($penilaianRows) >= 1, 'AdminPenilaianSkripsiModel::getExportRows() harus mengembalikan minimal 1 baris');
+                $firstRow = $penilaianRows[0];
+                foreach (['nim', 'tahun_ajaran', 'nama', 'prodi', 'pembimbing', 'judul', 'status_kelulusan', 'nilai_total', 'lokasi', 'jadwal', 'penguji_1', 'penguji_2', 'penguji_3'] as $key) {
+                    BackendTestCase::assertTrue(array_key_exists($key, $firstRow), "Key {$key} wajib ada di AdminPenilaianSkripsiModel::getExportRows()");
+                }
+                BackendTestCase::assertFalse(str_contains($firstRow['tahun_ajaran'], '·'), 'tahun_ajaran skripsi tidak boleh memuat titik tengah');
+                BackendTestCase::assertTrue(str_contains($firstRow['penguji_1'], 'Dr. Budi Santoso'), 'Ketua penguji skripsi harus di penguji_1');
+                BackendTestCase::assertTrue($firstRow['pembimbing'] !== $firstRow['penguji_3'], 'Pembimbing tidak boleh masuk slot penguji_3 jika tidak menjadi penguji');
+
+                // AdminHasilPenilaianSkripsi::getExportRows() with stubbed PDO
+                $prevConn = $GLOBALS['conn'];
+                $GLOBALS['conn'] = new class extends PDO {
+                    public function __construct() {}
+                    public function prepare(string $query, array $options = []): PDOStatement|false
+                    {
+                        $listRows = [
+                            [
+                                'tugas_akhir_id'            => '22222222-2222-4222-8222-222222222222',
+                                'judul'                     => 'Deteksi Anomali Lalu Lintas',
+                                'status_ta'                 => 'lulus',
+                                'tahun_akademik_id'         => '88888888-8888-4888-8888-888888888801',
+                                'mahasiswa_nama'            => 'Citra Dewi',
+                                'nim'                       => '2507411088',
+                                'nama_prodi'                => 'Teknik Informatika',
+                                'pembimbing_nama'           => 'Ahmad',
+                                'pembimbing_gelar_depan'    => 'Dr.',
+                                'pembimbing_gelar_belakang' => 'M.T.',
+                                'tahun_akademik_tahun'      => '2026',
+                                'tahun_akademik_semester'   => 'genap',
+                                'min_skripsi'               => 75,
+                                'tanggal_sidang'            => '2026-12-18',
+                                'waktu_mulai'               => '10:00',
+                                'waktu_selesai'             => '11:30',
+                                'lokasi_gedung'             => 'Gedung AA',
+                                'lokasi_ruangan'            => 'R. 305',
+                                'lokasi_jenis'              => 'luring',
+                                'lokasi_link'               => null,
+                                'total_nilai'               => 91.25,
+                                'jumlah_nilai'              => 4,
+                                'catatan_terakhir'          => 'Sangat baik',
+                            ],
+                        ];
+                        $examinerRows = [
+                            [
+                                'tugas_akhir_id' => '22222222-2222-4222-8222-222222222222',
+                                'peran'          => 'ketua',
+                                'nama_lengkap'   => 'Ketua Skripsi',
+                                'gelar_depan'    => 'Dr.',
+                                'gelar_belakang' => 'M.Kom.',
+                            ],
+                            [
+                                'tugas_akhir_id' => '22222222-2222-4222-8222-222222222222',
+                                'peran'          => 'penguji_2',
+                                'nama_lengkap'   => 'Penguji Dua',
+                                'gelar_depan'    => null,
+                                'gelar_belakang' => 'M.T.',
+                            ],
+                            [
+                                'tugas_akhir_id' => '22222222-2222-4222-8222-222222222222',
+                                'peran'          => 'penguji_3',
+                                'nama_lengkap'   => 'Penguji Tiga',
+                                'gelar_depan'    => null,
+                                'gelar_belakang' => 'M.Sc.',
+                            ],
+                        ];
+                        $rows = str_contains($query, 'FROM tugas_akhir ta') ? $listRows : $examinerRows;
+                        return new class($rows) extends PDOStatement {
+                            private array $rows;
+                            public function __construct(array $rows) { $this->rows = $rows; }
+                            public function execute(?array $params = null): bool { return true; }
+                            public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows; }
+                        };
+                    }
+                };
+                try {
+                    $hasilModel = new AdminHasilPenilaianSkripsi();
+                    $hasilRows = $hasilModel->getExportRows();
+                    BackendTestCase::assertEquals(1, count($hasilRows));
+                    BackendTestCase::assertEquals('2507411088', $hasilRows[0]['nim']);
+                    BackendTestCase::assertEquals('2026/2027 Genap', $hasilRows[0]['tahun_ajaran']);
+                    BackendTestCase::assertEquals('Lulus', $hasilRows[0]['status_kelulusan']);
+                    BackendTestCase::assertEquals(91.25, $hasilRows[0]['nilai_total']);
+                    BackendTestCase::assertEquals('Gedung AA - R. 305', $hasilRows[0]['lokasi']);
+                    BackendTestCase::assertEquals('18 Dec 2026, 10:00 - 11:30 WIB', $hasilRows[0]['jadwal']);
+                    BackendTestCase::assertEquals('Dr. Ketua Skripsi, M.Kom.', $hasilRows[0]['penguji_1']);
+                    BackendTestCase::assertEquals('Penguji Dua, M.T.', $hasilRows[0]['penguji_2']);
+                    BackendTestCase::assertEquals('Penguji Tiga, M.Sc.', $hasilRows[0]['penguji_3']);
                 } finally {
                     $GLOBALS['conn'] = $prevConn;
                 }
