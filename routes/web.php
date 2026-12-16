@@ -92,6 +92,7 @@ Route::get('/dosen/skripsi/hasil/{id}', 'dosen/HasilPenilaianSkripsi@detail');
 Route::get('/admin/hasil-seminar', 'admin/HasilPenilaianSempro@index');
 Route::group('/admin/sempro/hasil', function () {
     Route::get('/', 'admin/HasilPenilaianSempro@index');
+    Route::get('/export', 'admin/HasilPenilaianSempro@export');
     Route::get('/create', 'admin/HasilPenilaianSempro@create');
     Route::post('/store', 'admin/HasilPenilaianSempro@store');
     Route::get('/{id}/edit', 'admin/HasilPenilaianSempro@edit');
@@ -103,6 +104,7 @@ Route::group('/admin/sempro/hasil', function () {
 Route::get('/admin/hasil-skripsi', 'admin/HasilPenilaianSkripsi@index');
 Route::group('/admin/skripsi/hasil', function () {
     Route::get('/', 'admin/HasilPenilaianSkripsi@index');
+    Route::get('/export', 'admin/HasilPenilaianSkripsi@export');
     Route::get('/create', 'admin/HasilPenilaianSkripsi@create');
     Route::post('/store', 'admin/HasilPenilaianSkripsi@store');
     Route::get('/{id}/edit', 'admin/HasilPenilaianSkripsi@edit');
@@ -387,6 +389,7 @@ Route::group('/admin/sempro/penjadwalan', function () {
 
 Route::group('/admin/sempro/penilaian', function () {
     Route::get('/', 'admin/PenilaianSempro@index');
+    Route::get('/export', 'admin/PenilaianSempro@export');
     Route::get('/create', 'admin/PenilaianSempro@create');
     Route::post('/store', 'admin/PenilaianSempro@store');
     Route::get('/{id}/edit', 'admin/PenilaianSempro@edit');
@@ -456,6 +459,7 @@ Route::group('/admin/skripsi/penjadwalan', function () {
 
 Route::group('/admin/skripsi/penilaian', function () {
     Route::get('/', 'admin/PenilaianSkripsi@index');
+    Route::get('/export', 'admin/PenilaianSkripsi@export');
     Route::get('/create', 'admin/PenilaianSkripsi@create');
     Route::post('/store', 'admin/PenilaianSkripsi@store');
     Route::get('/{id}/edit', 'admin/PenilaianSkripsi@edit');

@@ -7,6 +7,11 @@ require_once __DIR__ . '/../../layout/header.php';
 $escape = static fn ($v): string => htmlspecialchars((string) ($v ?? '-'), ENT_QUOTES, 'UTF-8');
 $items = is_array($items ?? null) ? $items : [];
 $filters = is_array($filters ?? null) ? $filters : [];
+$exportParams = array_filter([
+    'q'      => trim((string) ($filters['q'] ?? '')),
+    'status' => trim((string) ($filters['status'] ?? '')),
+], static fn (string $v): bool => $v !== '');
+$exportQuery = $exportParams !== [] ? http_build_query($exportParams) : '';
 $badgeClass = static function (string $status): string {
     return match ($status) {
         'Lulus'       => 'border-emerald-200 bg-emerald-50 text-emerald-700',
@@ -21,10 +26,16 @@ $badgeClass = static function (string $status): string {
       <h1 class="text-2xl font-bold tracking-tight text-slate-800">Hasil Seminar Proposal</h1>
       <p class="mt-1 text-sm text-slate-500">Kelola nilai dan status kelulusan seminar proposal seluruh mahasiswa.</p>
     </div>
-    <a href="<?= BASE_URL . $baseRoute ?>/create" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">
-      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-      <span>Tambah Hasil Sempro</span>
-    </a>
+    <div class="flex flex-wrap items-center gap-3">
+      <a href="<?= BASE_URL . $baseRoute ?>/export<?= $exportQuery !== '' ? '?' . $escape($exportQuery) : '' ?>" class="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm transition-colors hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span>Export Excel</span>
+      </a>
+      <a href="<?= BASE_URL . $baseRoute ?>/create" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/50">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <span>Tambah Hasil Sempro</span>
+      </a>
+    </div>
   </header>
 
   <?php if (!empty($success)): ?>

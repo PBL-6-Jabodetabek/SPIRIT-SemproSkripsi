@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../core/XlsxExporter.php';
 require_once __DIR__ . '/../../models/AdminHasilPenilaianSempro.php';
 
 class HasilPenilaianSempro
@@ -44,6 +45,38 @@ class HasilPenilaianSempro
             'error'       => Auth::pullFlash('error'),
             'currentUser' => Auth::user(),
         ]);
+    }
+
+    /**
+     * Mengekspor daftar hasil penilaian seminar proposal ke file Excel (.xlsx) sesuai filter aktif.
+     *
+     * Technical Sketch:
+     * - Route: `GET /admin/sempro/hasil/export` (dispatched via `index.php` front controller).
+     * - Access Control: Requires authenticated `admin` session (enforced in `__construct()`).
+     * - Data & Format: Calls `AdminHasilPenilaianSempro::getExportRows($filters)` for `q` and `status`,
+     *   maps 12 columns via `XlsxExporter::buildSemproExportRows()`, generates OOXML `.xlsx` bytes
+     *   with `NIM` locked as text (`textColumns: [0]`), and streams attachment download.
+     *
+     * @return void Outputs binary `.xlsx` response headers/body and exits
+     */
+    public function export(): void
+    {
+        $filters = [
+            'q'      => trim((string) ($_GET['q'] ?? '')),
+            'status' => trim((string) ($_GET['status'] ?? '')),
+        ];
+
+        $records = $this->model->getExportRows($filters);
+        $rows = XlsxExporter::buildSemproExportRows($records);
+        $xlsxBytes = XlsxExporter::buildXlsxBytes(
+            'Hasil Sempro',
+            XlsxExporter::SEMPRO_EXPORT_HEADERS,
+            $rows,
+            ['textColumns' => [1]]
+        );
+
+        XlsxExporter::streamDownload($xlsxBytes, XlsxExporter::buildSemproFilename($records));
+        exit;
     }
 
     public function create(): void

@@ -19,10 +19,66 @@ class MahasiswaModel
     }
 
     /**
-     * Mengambil semua data mahasiswa aktif beserta info akun user dan prodi.
+     * Membangun klausa filter SQL dinamis (pencarian teks, status aktif user, dan program studi).
+     *
+     * Technical Sketch:
+     * - Menggunakan prepared statement placeholder `?` agar seluruh input filter aman dari SQL injection.
+     * - Filter status: `'aktif'` membatasi `u.is_active = TRUE`, `'nonaktif'` membatasi `u.is_active = FALSE`, dan `'semua'`/`null` tanpa filter status.
+     * - Filter prodi: hanya diterapkan jika `$prodiId` adalah UUID v4 yang valid.
+     *
+     * @param ?string $search Kata kunci pencarian (nama, NIM, orang tua, no_telp_ortu, email, nama prodi).
+     * @param ?string $status Status akun (`'aktif'`, `'nonaktif'`, `'semua'`, atau `null`).
+     * @param ?string $prodiId ID UUID program studi atau `null`.
+     * @return array{sql: string, params: array<int, string>} Fragmen SQL beserta daftar parameter terikat.
      */
-    public function getAll(?string $search = null): array
+    private function buildListFilters(?string $search = null, ?string $status = null, ?string $prodiId = null): array
     {
+        $sql = '';
+        $params = [];
+
+        if ($search !== null && trim($search) !== '') {
+            $keyword = '%' . trim($search) . '%';
+            $sql .= ' AND (
+                m.nama_lengkap ILIKE ? OR
+                m.nim ILIKE ? OR
+                m.nama_ortu ILIKE ? OR
+                m.no_telp_ortu ILIKE ? OR
+                u.email ILIKE ? OR
+                p.nama_prodi ILIKE ?
+            )';
+            $params = array_merge($params, [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword]);
+        }
+
+        $normalizedStatus = $status !== null ? strtolower(trim($status)) : '';
+        if ($normalizedStatus === 'aktif') {
+            $sql .= ' AND u.is_active = TRUE';
+        } elseif ($normalizedStatus === 'nonaktif') {
+            $sql .= ' AND u.is_active = FALSE';
+        }
+
+        if ($prodiId !== null && Uuid::isValid($prodiId)) {
+            $sql .= ' AND m.prodi_id = ?';
+            $params[] = $prodiId;
+        }
+
+        return ['sql' => $sql, 'params' => $params];
+    }
+
+    /**
+     * Mengambil semua data mahasiswa (non-deleted) beserta info akun user dan prodi.
+     *
+     * Technical Sketch:
+     * - Tables: `mahasiswa m` JOIN `users u` (`m.user_id = u.id`) LEFT JOIN `prodi p` (`m.prodi_id = p.id`), difilter `deleted_at IS NULL`.
+     * - Filter Strategy: Menerapkan kondisi dinamis dari `buildListFilters($search, $status, $prodiId)` dengan pengurutan `m.nama_lengkap ASC`.
+     *
+     * @param ?string $search Kata kunci pencarian opsional.
+     * @param ?string $status Filter status akun (`'aktif'`, `'nonaktif'`, `'semua'`, atau `null`).
+     * @param ?string $prodiId Filter UUID program studi opsional.
+     * @return array Daftar baris mahasiswa terurut alfabetis.
+     */
+    public function getAll(?string $search = null, ?string $status = null, ?string $prodiId = null): array
+    {
+        $filters = $this->buildListFilters($search, $status, $prodiId);
         $sql = '
             SELECT 
                 m.id,
@@ -49,34 +105,28 @@ class MahasiswaModel
             LEFT JOIN prodi p ON m.prodi_id = p.id
             WHERE m.deleted_at IS NULL 
               AND u.deleted_at IS NULL
-        ';
-
-        $params = [];
-        if ($search !== null && trim($search) !== '') {
-            $keyword = '%' . trim($search) . '%';
-            $sql .= ' AND (
-                m.nama_lengkap ILIKE ? OR
-                m.nim ILIKE ? OR
-                m.nama_ortu ILIKE ? OR
-                m.no_telp_ortu ILIKE ? OR
-                u.email ILIKE ? OR
-                p.nama_prodi ILIKE ?
-            )';
-            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
-        }
-
-        $sql .= ' ORDER BY m.nama_lengkap ASC';
+        ' . $filters['sql'] . ' ORDER BY m.nama_lengkap ASC';
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute($filters['params']);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
-     * Menghitung total data mahasiswa aktif untuk pagination.
+     * Menghitung total data mahasiswa untuk kebutuhan pagination sesuai filter aktif.
+     *
+     * Technical Sketch:
+     * - Tables: `mahasiswa m` JOIN `users u` LEFT JOIN `prodi p` dengan filter `deleted_at IS NULL`.
+     * - Filter Strategy: Menggunakan `buildListFilters($search, $status, $prodiId)` agar selaras dengan `getPaginated()`.
+     *
+     * @param ?string $search Kata kunci pencarian opsional.
+     * @param ?string $status Filter status akun (`'aktif'`, `'nonaktif'`, `'semua'`, atau `null`).
+     * @param ?string $prodiId Filter UUID program studi opsional.
+     * @return int Total baris mahasiswa yang cocok dengan filter.
      */
-    public function countAll(?string $search = null): int
+    public function countAll(?string $search = null, ?string $status = null, ?string $prodiId = null): int
     {
+        $filters = $this->buildListFilters($search, $status, $prodiId);
         $sql = '
             SELECT COUNT(*)
             FROM mahasiswa m
@@ -84,33 +134,31 @@ class MahasiswaModel
             LEFT JOIN prodi p ON m.prodi_id = p.id
             WHERE m.deleted_at IS NULL 
               AND u.deleted_at IS NULL
-        ';
-
-        $params = [];
-        if ($search !== null && trim($search) !== '') {
-            $keyword = '%' . trim($search) . '%';
-            $sql .= ' AND (
-                m.nama_lengkap ILIKE ? OR
-                m.nim ILIKE ? OR
-                m.nama_ortu ILIKE ? OR
-                m.no_telp_ortu ILIKE ? OR
-                u.email ILIKE ? OR
-                p.nama_prodi ILIKE ?
-            )';
-            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
-        }
+        ' . $filters['sql'];
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute($filters['params']);
         return (int) $stmt->fetchColumn();
     }
 
     /**
-     * Mengambil data mahasiswa aktif dengan pagination dan pencarian.
+     * Mengambil data mahasiswa dengan pagination, pencarian, filter status akun, dan filter prodi.
+     *
+     * Technical Sketch:
+     * - Tables: `mahasiswa m` JOIN `users u` LEFT JOIN `prodi p` (`deleted_at IS NULL`).
+     * - Pagination & Filter: Menggunakan `LIMIT` & `OFFSET` berdasarkan `$page` dan `$perPage` bersama klausa dari `buildListFilters()`.
+     *
+     * @param ?string $search Kata kunci pencarian opsional.
+     * @param int $page Nomor halaman (1-based).
+     * @param int $perPage Jumlah baris per halaman.
+     * @param ?string $status Filter status akun (`'aktif'`, `'nonaktif'`, `'semua'`, atau `null`).
+     * @param ?string $prodiId Filter UUID program studi opsional.
+     * @return array Daftar mahasiswa pada halaman terpilih.
      */
-    public function getPaginated(?string $search = null, int $page = 1, int $perPage = 10): array
+    public function getPaginated(?string $search = null, int $page = 1, int $perPage = 10, ?string $status = null, ?string $prodiId = null): array
     {
         $offset = max(0, ($page - 1) * $perPage);
+        $filters = $this->buildListFilters($search, $status, $prodiId);
 
         $sql = '
             SELECT 
@@ -138,26 +186,10 @@ class MahasiswaModel
             LEFT JOIN prodi p ON m.prodi_id = p.id
             WHERE m.deleted_at IS NULL 
               AND u.deleted_at IS NULL
-        ';
-
-        $params = [];
-        if ($search !== null && trim($search) !== '') {
-            $keyword = '%' . trim($search) . '%';
-            $sql .= ' AND (
-                m.nama_lengkap ILIKE ? OR
-                m.nim ILIKE ? OR
-                m.nama_ortu ILIKE ? OR
-                m.no_telp_ortu ILIKE ? OR
-                u.email ILIKE ? OR
-                p.nama_prodi ILIKE ?
-            )';
-            $params = [$keyword, $keyword, $keyword, $keyword, $keyword, $keyword];
-        }
-
-        $sql .= ' ORDER BY m.nama_lengkap ASC LIMIT ' . (int)$perPage . ' OFFSET ' . (int)$offset;
+        ' . $filters['sql'] . ' ORDER BY m.nama_lengkap ASC LIMIT ' . (int)$perPage . ' OFFSET ' . (int)$offset;
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute($filters['params']);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 

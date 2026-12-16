@@ -169,6 +169,105 @@ class AdminPenilaianSkripsiModel
     }
 
     /**
+     * Ambil seluruh baris export Excel untuk halaman Penilaian Sidang Skripsi Admin.
+     *
+     * Technical Sketch:
+     * - Reuses `getSummaryAndList($filters)` so active `q` and `status` (`selesai`, `draft`, `belum`) filters apply identically.
+     * - Hydrates each schedule via `getDetailByJadwalId()` to retrieve `NS`/`total_score`, `keputusan_final`/`status_hasil`,
+     *   `pembimbing`, `lokasi`, `tahun_akademik`, and examiners.
+     * - Filters out the `pembimbing` panel entry so `penguji_1..3` strictly reflect the 3 examiners (Ketua first).
+     *
+     * @param array{q?: string, status?: string} $filters Active index filter criteria
+     * @return array<int, array{nim: string, tahun_ajaran: string, nama: string, prodi: string, pembimbing: string, judul: string, status_kelulusan: string, nilai_total: ?float, lokasi: string, jadwal: string, penguji_1: string, penguji_2: string, penguji_3: string}> Normalized export rows
+     */
+    public function getExportRows(array $filters = []): array
+    {
+        $data = $this->getSummaryAndList($filters);
+        $items = $data['items'] ?? [];
+        if (empty($items)) {
+            return [];
+        }
+
+        $rows = [];
+        foreach ($items as $item) {
+            $jadwalId = (string) ($item['jadwal_id'] ?? $item['id'] ?? '');
+            if ($jadwalId === '') {
+                continue;
+            }
+            $detail = $this->getDetailByJadwalId($jadwalId);
+            if ($detail === null) {
+                continue;
+            }
+
+            $examinerNames = [];
+            foreach (($detail['examiners'] ?? []) as $ex) {
+                $roleKey = strtolower(trim((string) ($ex['role_key'] ?? '')));
+                $peran = strtolower(trim((string) ($ex['peran'] ?? '')));
+                if ($roleKey === 'pembimbing' || str_contains($peran, 'pembimbing')) {
+                    continue;
+                }
+                $examinerNames[] = (string) ($ex['nama'] ?? '-');
+                if (count($examinerNames) >= 3) {
+                    break;
+                }
+            }
+
+            $tanggalRaw = trim((string) ($detail['tanggal'] ?? ''));
+            $dateLabel = $tanggalRaw !== '' ? date('d M Y', strtotime($tanggalRaw)) : '-';
+            $waktuMulai = trim((string) ($detail['waktu_mulai'] ?? ''));
+            $waktuSelesai = trim((string) ($detail['waktu_selesai'] ?? ''));
+            if ($dateLabel !== '-' && $waktuMulai !== '' && $waktuSelesai !== '') {
+                $jadwalLabel = $dateLabel . ', ' . $waktuMulai . ' - ' . $waktuSelesai . ' WIB';
+            } else {
+                $jadwalLabel = $dateLabel;
+            }
+
+            $isClosed = !empty($detail['is_closed']);
+            $fallbackStatus = (string) ($detail['assessment_label'] ?? 'Belum Dinilai');
+            $tahunAjaran = str_replace(' · ', ' ', (string) ($detail['tahun_akademik'] ?? '-'));
+
+            foreach (($detail['members'] ?? []) as $member) {
+                if ($isClosed) {
+                    $statusKelulusan = trim((string) ($member['keputusan_final'] ?? ''));
+                    if ($statusKelulusan === '') {
+                        $statusKelulusan = trim((string) ($member['status_hasil'] ?? ''));
+                    }
+                    if ($statusKelulusan === '') {
+                        $statusKelulusan = $fallbackStatus;
+                    }
+                } else {
+                    $statusKelulusan = $fallbackStatus;
+                }
+
+                $nsVal = (float) ($member['ns'] ?? 0);
+                $totalScoreVal = (float) ($member['total_score'] ?? 0);
+                $hasScore = $isClosed || ((int) ($member['filled_count'] ?? 0) > 0) || $nsVal > 0;
+                $nilaiTotal = $hasScore
+                    ? round($nsVal > 0 ? $nsVal : $totalScoreVal, 2)
+                    : null;
+
+                $rows[] = [
+                    'nim'              => (string) ($member['nim'] ?? '-'),
+                    'tahun_ajaran'     => $tahunAjaran,
+                    'nama'             => (string) ($member['name'] ?? '-'),
+                    'prodi'            => (string) ($member['prodi'] ?? '-'),
+                    'pembimbing'       => (string) ($detail['pembimbing'] ?? '-'),
+                    'judul'            => (string) ($detail['judul'] ?? '-'),
+                    'status_kelulusan' => $statusKelulusan,
+                    'nilai_total'      => $nilaiTotal,
+                    'lokasi'           => (string) ($detail['lokasi'] ?? '-'),
+                    'jadwal'           => $jadwalLabel,
+                    'penguji_1'        => $examinerNames[0] ?? '-',
+                    'penguji_2'        => $examinerNames[1] ?? '-',
+                    'penguji_3'        => $examinerNames[2] ?? '-',
+                ];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
      * Jadwal skripsi yang belum memiliki penilaian final untuk dropdown create form.
      */
     public function getCreatableScheduleOptions(): array

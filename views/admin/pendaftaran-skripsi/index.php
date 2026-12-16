@@ -110,14 +110,14 @@ $statusStyles = [
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-slate-600">
-                <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <thead class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th scope="col" class="px-6 py-4">Mahasiswa</th>
-                        <th scope="col" class="px-6 py-4">Judul Skripsi</th>
-                        <th scope="col" class="px-6 py-4">Dosen Pembimbing</th>
-                        <th scope="col" class="px-6 py-4">Sertifikat</th>
-                        <th scope="col" class="px-6 py-4">Status Pendaftaran</th>
-                        <th scope="col" class="px-6 py-4 text-center">Aksi</th>
+                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 font-semibold">Mahasiswa</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3.5 font-semibold">Judul Skripsi</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3.5 font-semibold">Dosen Pembimbing</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3.5 font-semibold">Sertifikat</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3.5 font-semibold">Status</th>
+                        <th scope="col" class="whitespace-nowrap px-5 py-3.5 text-right font-semibold">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -135,54 +135,53 @@ $statusStyles = [
                             $status = (string) ($reg['status'] ?? 'Menunggu Verifikasi');
                             $badgeClass = $statusStyles[$status] ?? 'border-slate-200 bg-slate-50 text-slate-700';
                             $sertifikatCount = (int) ($reg['sertifikat_count'] ?? 0);
-                            $sertifikatValid = (int) ($reg['sertifikat_valid_count'] ?? 0);
                             $certLabel = (string) ($reg['sertifikat_status_label'] ?? '-');
                             ?>
                             <tr class="transition-colors hover:bg-slate-50/80">
-                                <td class="px-6 py-4">
-                                    <div class="font-bold text-slate-800"><?= $escape($reg['nama'] ?? '-') ?></div>
-                                    <div class="text-xs text-slate-500">NIM <?= $escape($reg['nim'] ?? '-') ?></div>
+                                <td class="min-w-44 px-5 py-4 align-top">
+                                    <div class="font-semibold text-slate-800"><?= $escape($reg['nama'] ?? '-') ?></div>
+                                    <div class="mt-0.5 text-xs tabular-nums text-slate-500">NIM <?= $escape($reg['nim'] ?? '-') ?></div>
                                 </td>
-                                <td class="px-6 py-4 max-w-xs">
-                                    <p class="truncate font-medium text-slate-800" title="<?= $escape($reg['judul'] ?? '-') ?>">
+                                <td class="min-w-56 max-w-xs px-4 py-4 align-top">
+                                    <p class="line-clamp-2 font-medium leading-snug text-slate-800" title="<?= $escape($reg['judul'] ?? '-') ?>">
                                         <?= $escape($reg['judul'] ?? '-') ?>
                                     </p>
-                                    <p class="text-xs text-slate-400">Tahun: <?= $escape($reg['tahun_akademik'] ?? '-') ?></p>
+                                    <p class="mt-1 text-xs text-slate-500">Tahun: <?= $escape($reg['tahun_akademik'] ?? '-') ?></p>
                                 </td>
-                                <td class="px-6 py-4">
-                                    <div class="text-xs font-semibold text-slate-800"><?= $escape($reg['pembimbing_nama_lengkap'] ?? '-') ?></div>
-                                    <div class="text-xs text-slate-500">Status: <?= $escape($reg['status_pembimbing'] ?? '-') ?></div>
+                                <td class="min-w-44 px-4 py-4 align-top">
+                                    <div class="text-sm font-medium text-slate-700"><?= $escape($reg['pembimbing_nama_lengkap'] ?? '-') ?></div>
+                                    <div class="mt-0.5 text-xs text-slate-500">Status: <?= $escape($reg['status_pembimbing'] ?? '-') ?></div>
                                 </td>
-                                <td class="px-6 py-4">
+                                <td class="whitespace-nowrap px-4 py-4 align-top">
                                     <div class="text-xs font-semibold text-slate-800"><?= $sertifikatCount ?> Berkas</div>
-                                    <div class="text-xs text-slate-500"><?= $escape($certLabel) ?></div>
+                                    <div class="mt-0.5 text-xs text-slate-500"><?= $escape($certLabel) ?></div>
                                 </td>
-                                <td class="px-6 py-4">
-                                    <span class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold <?= $badgeClass ?>">
+                                <td class="whitespace-nowrap px-4 py-4 align-top">
+                                    <span class="inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold <?= $badgeClass ?>">
                                         <?= $escape($status) ?>
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 text-center">
-                                    <div class="flex items-center justify-center gap-1.5">
-                                        <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-primary shadow-2xs hover:bg-slate-50" title="Detail Pendaftaran">
-                                            <span>Detail</span>
+                                <td class="whitespace-nowrap px-5 py-4 text-right align-top">
+                                    <div class="inline-flex items-center justify-end gap-1.5">
+                                        <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>" class="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-primary shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary/30" title="Detail Pendaftaran">
+                                            Detail
                                         </a>
-                                        <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>/edit" class="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50" title="Edit Pendaftaran">
-                                            <span>Edit</span>
+                                        <a href="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>/edit" class="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300" title="Edit Pendaftaran">
+                                            Edit
                                         </a>
                                         <?php if ($status === 'Siap Dijadwalkan'): ?>
-                                            <a href="<?= BASE_URL ?>/admin/skripsi/penjadwalan" class="inline-flex items-center justify-center rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover">
+                                            <a href="<?= BASE_URL ?>/admin/skripsi/penjadwalan" class="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg bg-primary px-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40">
                                                 Atur Jadwal
                                             </a>
                                         <?php elseif ($status === 'Jadwal Ditentukan'): ?>
-                                            <a href="<?= BASE_URL ?>/admin/skripsi/penjadwalan" class="inline-flex items-center justify-center rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20">
+                                            <a href="<?= BASE_URL ?>/admin/skripsi/penjadwalan" class="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg border border-primary/30 bg-primary/10 px-2.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 focus:outline-none focus:ring-2 focus:ring-primary/30">
                                                 Lihat Jadwal
                                             </a>
                                         <?php endif; ?>
                                         <?php if (empty($reg['has_active_jadwal'])): ?>
                                             <form action="<?= BASE_URL . $baseRoute ?>/<?= urlencode($taId) ?>/delete" method="POST" class="inline" data-confirm="Apakah Anda yakin ingin menghapus data pendaftaran sidang skripsi ini? Tindakan ini tidak dapat dibatalkan.">
                                                 <?= Auth::csrfField() ?>
-                                                <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-red-200 bg-white p-1.5 text-red-600 transition-colors hover:bg-red-50" title="Batalkan Pendaftaran" aria-label="Batalkan Pendaftaran">
+                                                <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300" title="Batalkan Pendaftaran" aria-label="Batalkan Pendaftaran">
                                                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                         <polyline points="3 6 5 6 21 6"></polyline>
                                                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -199,6 +198,9 @@ $statusStyles = [
                     <?php endif; ?>
                 </tbody>
             </table>
+        </div>
+        <div class="border-t border-slate-200 px-5 py-3.5">
+            <p class="text-xs text-slate-500">Menampilkan <span class="font-semibold text-slate-700"><?= count($registrations) ?></span> data pendaftaran Sidang Skripsi.</p>
         </div>
     </div>
 </div>
