@@ -3438,10 +3438,11 @@ class TestMockPDO extends PDO
             ]];
         }
 
-        // BeritaAcaraSemproModel::getBeritaAcaraDataForTask()
+        // BeritaAcaraSemproModel & BeritaAcaraSkripsiModel ::getBeritaAcaraDataForTask()
         if (stripos($norm, 'SELECT j.id AS jadwal_id, j.tugas_akhir_id AS jadwal_tugas_akhir_id, j.tanggal AS jadwal_tanggal, j.waktu_mulai, j.waktu_selesai, j.session_closed, ta.id AS tugas_akhir_id') !== false) {
             $taId = (string) ($params[0] ?? '');
             $jFilterId = isset($params[2]) ? (string) $params[2] : null;
+            $baType = stripos($norm, "j.type = 'skripsi'") !== false ? 'skripsi' : 'sempro';
             $ta = $this->tables['tugas_akhir'][$taId] ?? null;
             if (!$ta || ($ta['deleted_at'] ?? null) !== null) {
                 return [];
@@ -3454,7 +3455,7 @@ class TestMockPDO extends PDO
             $dp = !empty($ta['dosen_pembimbing_id']) ? ($this->tables['dosen'][$ta['dosen_pembimbing_id']] ?? null) : null;
             $matches = [];
             foreach ($this->tables['jadwal'] as $j) {
-                if (($j['deleted_at'] ?? null) !== null || ($j['type'] ?? '') !== 'sempro' || empty($j['session_closed'])) {
+                if (($j['deleted_at'] ?? null) !== null || ($j['type'] ?? '') !== $baType || empty($j['session_closed'])) {
                     continue;
                 }
                 if ($jFilterId !== null && $jFilterId !== '' && ($j['id'] ?? '') !== $jFilterId) {
@@ -3501,11 +3502,12 @@ class TestMockPDO extends PDO
             ]];
         }
 
-        // BeritaAcaraSemproModel::findLatestClosedSemproTaskForMahasiswa()
+        // BeritaAcaraSemproModel & BeritaAcaraSkripsiModel ::findLatestClosed*TaskForMahasiswa()
         if (stripos($norm, "SELECT ta.id FROM tugas_akhir ta JOIN mahasiswa m ON m.id = ta.mahasiswa_id") !== false
-            && stripos($norm, "j.type = 'sempro'") !== false
+            && (stripos($norm, "j.type = 'sempro'") !== false || stripos($norm, "j.type = 'skripsi'") !== false)
             && stripos($norm, "j.session_closed IS NOT NULL") !== false) {
             $mhsId = (string) ($params[0] ?? '');
+            $baType = stripos($norm, "j.type = 'skripsi'") !== false ? 'skripsi' : 'sempro';
             $m = $this->tables['mahasiswa'][$mhsId] ?? null;
             if (!$m || ($m['deleted_at'] ?? null) !== null) {
                 return [];
@@ -3516,7 +3518,7 @@ class TestMockPDO extends PDO
                     continue;
                 }
                 foreach ($this->tables['jadwal'] as $j) {
-                    if (($j['deleted_at'] ?? null) !== null || ($j['type'] ?? '') !== 'sempro' || empty($j['session_closed'])) {
+                    if (($j['deleted_at'] ?? null) !== null || ($j['type'] ?? '') !== $baType || empty($j['session_closed'])) {
                         continue;
                     }
                     $ownerTa = $this->tables['tugas_akhir'][$j['tugas_akhir_id'] ?? ''] ?? null;
@@ -3539,12 +3541,13 @@ class TestMockPDO extends PDO
             return [['id' => $candidates[0]['id']]];
         }
 
-        // BeritaAcaraSemproModel::canDosenAccessBeritaAcara()
+        // BeritaAcaraSemproModel & BeritaAcaraSkripsiModel ::canDosenAccessBeritaAcara()
         if (stripos($norm, "SELECT 1 FROM tugas_akhir ta WHERE ta.id = ? AND ta.deleted_at IS NULL AND ( ta.dosen_pembimbing_id = ?") !== false
-            && stripos($norm, "pg.kategori = 'sempro'") !== false) {
+            && (stripos($norm, "pg.kategori = 'sempro'") !== false || stripos($norm, "pgj.kategori = 'skripsi'") !== false)) {
             $taId = (string) ($params[0] ?? '');
             $dosenId = (string) ($params[1] ?? '');
             $jadwalId = isset($params[5]) ? (string) $params[5] : null;
+            $baType = stripos($norm, "pg.kategori = 'skripsi'") !== false ? 'skripsi' : 'sempro';
             $ta = $this->tables['tugas_akhir'][$taId] ?? null;
             if (!$ta || ($ta['deleted_at'] ?? null) !== null) {
                 return [];
@@ -3558,15 +3561,15 @@ class TestMockPDO extends PDO
                 }
             }
             foreach ($this->tables['penguji'] as $pg) {
-                if (($pg['deleted_at'] ?? null) === null && ($pg['tugas_akhir_id'] ?? '') === $taId && ($pg['kategori'] ?? '') === 'sempro' && ($pg['dosen_id'] ?? '') === $dosenId) {
+                if (($pg['deleted_at'] ?? null) === null && ($pg['tugas_akhir_id'] ?? '') === $taId && ($pg['kategori'] ?? '') === $baType && ($pg['dosen_id'] ?? '') === $dosenId) {
                     return [[1]];
                 }
             }
             if ($jadwalId !== null && $jadwalId !== '') {
                 $j = $this->tables['jadwal'][$jadwalId] ?? null;
-                if ($j && ($j['deleted_at'] ?? null) === null && ($j['type'] ?? '') === 'sempro') {
+                if ($j && ($j['deleted_at'] ?? null) === null && ($j['type'] ?? '') === $baType) {
                     foreach ($this->tables['penguji'] as $pg) {
-                        if (($pg['deleted_at'] ?? null) === null && ($pg['tugas_akhir_id'] ?? '') === ($j['tugas_akhir_id'] ?? '') && ($pg['kategori'] ?? '') === 'sempro' && ($pg['dosen_id'] ?? '') === $dosenId) {
+                        if (($pg['deleted_at'] ?? null) === null && ($pg['tugas_akhir_id'] ?? '') === ($j['tugas_akhir_id'] ?? '') && ($pg['kategori'] ?? '') === $baType && ($pg['dosen_id'] ?? '') === $dosenId) {
                             return [[1]];
                         }
                     }
@@ -3575,13 +3578,14 @@ class TestMockPDO extends PDO
             return [];
         }
 
-        // BeritaAcaraSemproModel::fetchSemproExaminers()
+        // BeritaAcaraSemproModel & BeritaAcaraSkripsiModel ::fetch*Examiners()
         if (stripos($norm, "SELECT pg.id, pg.dosen_id, pg.peran, d.nip, d.nama_lengkap, d.gelar_depan, d.gelar_belakang FROM penguji pg JOIN dosen d") !== false
-            && stripos($norm, "pg.kategori = 'sempro'") !== false) {
+            && (stripos($norm, "pg.kategori = 'sempro'") !== false || stripos($norm, "pg.kategori = 'skripsi'") !== false)) {
             $taId = (string) ($params[0] ?? '');
+            $baType = stripos($norm, "pg.kategori = 'skripsi'") !== false ? 'skripsi' : 'sempro';
             $rows = [];
             foreach ($this->tables['penguji'] as $pg) {
-                if (($pg['deleted_at'] ?? null) !== null || ($pg['tugas_akhir_id'] ?? '') !== $taId || ($pg['kategori'] ?? '') !== 'sempro') {
+                if (($pg['deleted_at'] ?? null) !== null || ($pg['tugas_akhir_id'] ?? '') !== $taId || ($pg['kategori'] ?? '') !== $baType) {
                     continue;
                 }
                 $d = $this->tables['dosen'][$pg['dosen_id'] ?? ''] ?? null;
