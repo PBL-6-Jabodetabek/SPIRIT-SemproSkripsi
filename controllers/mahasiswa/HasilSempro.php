@@ -2,7 +2,12 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../core/BeritaAcaraSemproPdfGenerator.php';
 require_once __DIR__ . '/../../models/DosenPenilaianSemproModel.php';
+require_once __DIR__ . '/../../models/BeritaAcaraSemproModel.php';
+require_once __DIR__ . '/../../vendor/autoload.php';
+
+use Ramsey\Uuid\Uuid;
 
 class HasilSempro
 {
@@ -73,13 +78,66 @@ class HasilSempro
             ];
         }
 
+        $baModel = new BeritaAcaraSemproModel();
+        $ownClosedTaId = $mahasiswaId !== null ? $baModel->findLatestClosedSemproTaskForMahasiswa($mahasiswaId) : null;
+        $hasBeritaAcara = !empty($data['sessionClosed']) && $ownClosedTaId !== null;
+
         $this->load->view('views/mahasiswa/hasil-sempro/index.php', [
             'result'           => $data['result'],
             'members'          => $data['members'],
             'selectedMemberId' => $data['selectedMemberId'],
             'sessionId'        => $data['sessionId'],
             'sessionClosed'    => $data['sessionClosed'],
+            'hasBeritaAcara'   => $hasBeritaAcara,
             'currentUser'      => $user,
         ]);
+    }
+
+    /**
+     * Streams or downloads the generated Berita Acara Proposal Skripsi (Form F3) PDF for the logged-in student.
+     *
+     * Technical Sketch:
+     * - Route: `GET /mahasiswa/sempro/hasil/berita-acara` (`?download=1` forces attachment download, default inline preview).
+     * - Access Control: Requires authenticated `mahasiswa` session (enforced in `__construct()`) and verifies task ownership
+     *   via `BeritaAcaraSemproModel::canMahasiswaAccessBeritaAcara()` to prevent IDOR.
+     * - Data & Output: Loads closed Sempro session data via `BeritaAcaraSemproModel::getBeritaAcaraDataForTask()` and
+     *   streams binary PDF via `BeritaAcaraSemproPdfGenerator::streamPdf()`.
+     *
+     * @return void Streams PDF bytes or renders HTTP 403/404 error page
+     */
+    public function downloadBeritaAcara(): void
+    {
+        $user = Auth::user();
+        $mahasiswaId = $this->model->mahasiswaIdForUser((string) ($user['id'] ?? ''));
+        if ($mahasiswaId === null) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            return;
+        }
+
+        $baModel = new BeritaAcaraSemproModel();
+        $taId = $baModel->findLatestClosedSemproTaskForMahasiswa($mahasiswaId);
+        if ($taId === null || !Uuid::isValid($taId)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        if (!$baModel->canMahasiswaAccessBeritaAcara($taId, $mahasiswaId)) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            return;
+        }
+
+        $jadwalId = trim((string) ($_GET['jadwal_id'] ?? ''));
+        $baData = $baModel->getBeritaAcaraDataForTask($taId, $jadwalId !== '' ? $jadwalId : null);
+        if ($baData === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
+        BeritaAcaraSemproPdfGenerator::streamPdf($baData, $forceDownload);
     }
 }

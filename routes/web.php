@@ -77,6 +77,7 @@ Route::group('/mahasiswa/sempro/pendaftaran', function () {
 });
 Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
 Route::get('/mahasiswa/sempro/hasil', 'mahasiswa/HasilSempro@index');
+Route::get('/mahasiswa/sempro/hasil/berita-acara', 'mahasiswa/HasilSempro@downloadBeritaAcara');
 Route::get('/hasil-skripsi', 'mahasiswa/HasilSkripsi@index');
 Route::get('/mahasiswa/skripsi/hasil', 'mahasiswa/HasilSkripsi@index');
 Route::get('/mahasiswa/skripsi/hasil/sk', 'mahasiswa/HasilSkripsi@downloadSk');
@@ -84,6 +85,7 @@ Route::post('/mahasiswa/skripsi/hasil/konfirmasi', 'mahasiswa/HasilSkripsi@konfi
 
 Route::get('/dosen/hasil-seminar', 'dosen/HasilPenilaianSempro@index');
 Route::get('/dosen/sempro/hasil', 'dosen/HasilPenilaianSempro@index');
+Route::get('/dosen/sempro/hasil/{id}/berita-acara', 'dosen/HasilPenilaianSempro@downloadBeritaAcara');
 Route::get('/dosen/sempro/hasil/{id}', 'dosen/HasilPenilaianSempro@detail');
 Route::get('/dosen/hasil-skripsi', 'dosen/HasilPenilaianSkripsi@index');
 Route::get('/dosen/skripsi/hasil', 'dosen/HasilPenilaianSkripsi@index');
@@ -98,6 +100,7 @@ Route::group('/admin/sempro/hasil', function () {
     Route::get('/{id}/edit', 'admin/HasilPenilaianSempro@edit');
     Route::post('/{id}/update', 'admin/HasilPenilaianSempro@update');
     Route::post('/{id}/delete', 'admin/HasilPenilaianSempro@delete');
+    Route::get('/{id}/berita-acara', 'admin/HasilPenilaianSempro@downloadBeritaAcara');
     Route::get('/{id}', 'admin/HasilPenilaianSempro@detail');
 });
 
@@ -183,6 +186,7 @@ Route::get('/dosen/penjadwalan', 'dosen/PenjadwalanSempro@index');
 Route::get('/dosen/sempro/penjadwalan', 'dosen/PenjadwalanSempro@index');
 Route::get('/dosen/sempro/penjadwalan/{id}/nilai', 'dosen/PenilaianSempro@index');
 Route::get('/dosen/sempro/penjadwalan/{id}/nilai/status', 'dosen/PenilaianSempro@status');
+Route::get('/dosen/sempro/penjadwalan/{id}/nilai/berita-acara/{taId}', 'dosen/PenilaianSempro@downloadBeritaAcara');
 Route::post('/dosen/sempro/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSempro@start');
 Route::post('/dosen/sempro/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSempro@saveDraft');
 Route::post('/dosen/sempro/penjadwalan/{id}/nilai/tutup', 'dosen/PenilaianSempro@close');
