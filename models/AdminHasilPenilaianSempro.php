@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/LogTugasAkhirModel.php';
+require_once __DIR__ . '/../core/XlsxExporter.php';
 
 use Ramsey\Uuid\Uuid;
 
@@ -71,6 +72,10 @@ class AdminHasilPenilaianSempro
                 j.tanggal AS tanggal_sidang,
                 j.waktu_mulai,
                 j.waktu_selesai,
+                l.gedung AS lokasi_gedung,
+                l.ruangan AS lokasi_ruangan,
+                l.jenis_pelaksanaan AS lokasi_jenis,
+                l.link AS lokasi_link,
                 COALESCE(j.total_score, ns_agg.total_nilai, 0) AS total_nilai,
                 COALESCE(ns_agg.jumlah_nilai, 0) AS jumlah_nilai,
                 ns_agg.catatan_terakhir
@@ -80,7 +85,7 @@ class AdminHasilPenilaianSempro
             LEFT JOIN dosen d ON d.id = ta.dosen_pembimbing_id AND d.deleted_at IS NULL
             LEFT JOIN tahun_akademik tak ON tak.id = ta.tahun_akademik_id AND tak.deleted_at IS NULL
             LEFT JOIN LATERAL (
-                SELECT j1.tanggal, j1.waktu_mulai, j1.waktu_selesai, j1.total_score
+                SELECT j1.tanggal, j1.waktu_mulai, j1.waktu_selesai, j1.lokasi_id, j1.total_score
                 FROM jadwal j1
                 WHERE j1.tugas_akhir_id = ta.id
                   AND j1.type = 'sempro'
@@ -88,6 +93,7 @@ class AdminHasilPenilaianSempro
                 ORDER BY j1.status DESC, j1.created_at DESC
                 LIMIT 1
             ) j ON TRUE
+            LEFT JOIN lokasi l ON l.id = j.lokasi_id AND l.deleted_at IS NULL
             LEFT JOIN LATERAL (
                 SELECT
                     SUM(ns.skor_rata) AS total_nilai,
@@ -125,6 +131,65 @@ class AdminHasilPenilaianSempro
         }
 
         return $items;
+    }
+
+    /**
+     * Mengambil data baris export Excel hasil seminar proposal dengan filter pencarian dan status aktif.
+     *
+     * Technical Sketch:
+     * - Queries filtered Sempro results via `getList($filters)` (reusing search `q`, `status`, and `deleted_at IS NULL` filters).
+     * - Batch-fetches up to 3 examiners (`penguji` JOIN `dosen`) per `tugas_akhir_id` in one `IN (...)` query,
+     *   ordered by role priority (`ketua`/`penguji_1` -> `penguji_2` -> `penguji_3`, then `created_at ASC`).
+     * - Produces standardized associative rows for `XlsxExporter::buildSemproExportRows()`.
+     *
+     * @param array{q?: string, status?: string} $filters Active index filters (`q`, `status`)
+     * @return array<int, array{nim: string, tahun_ajaran: string, nama: string, prodi: string, pembimbing: string, judul: string, status_kelulusan: string, nilai_total: ?float, lokasi: string, jadwal: string, penguji_1: string, penguji_2: string, penguji_3: string}> Normalized export records
+     */
+    public function getExportRows(array $filters = []): array
+    {
+        $items = $this->getList($filters);
+        if (empty($items)) {
+            return [];
+        }
+
+        $taIds = array_values(array_unique(array_filter(array_column($items, 'tugas_akhir_id'))));
+        $examinerMap = $this->fetchExaminersByTaskIds($taIds);
+
+        $rows = [];
+        foreach ($items as $item) {
+            $taId = (string) ($item['tugas_akhir_id'] ?? '');
+            $examiners = $examinerMap[$taId] ?? [];
+
+            $tanggalSidang = (string) ($item['tanggal_sidang'] ?? '-');
+            $waktuSidang = (string) ($item['waktu_sidang'] ?? '-');
+            if ($tanggalSidang !== '-' && $waktuSidang !== '-') {
+                $jadwalLabel = $tanggalSidang . ', ' . $waktuSidang . ' WIB';
+            } elseif ($tanggalSidang !== '-') {
+                $jadwalLabel = $tanggalSidang;
+            } else {
+                $jadwalLabel = '-';
+            }
+
+            $hasScore = ((int) ($item['jumlah_nilai'] ?? 0) > 0) || ((float) ($item['total_nilai'] ?? 0) > 0);
+
+            $rows[] = [
+                'nim'              => (string) ($item['nim'] ?? '-'),
+                'tahun_ajaran'     => (string) ($item['tahun_ajaran'] ?? '-'),
+                'nama'             => (string) ($item['mahasiswa_nama'] ?? '-'),
+                'prodi'            => (string) ($item['nama_prodi'] ?? '-'),
+                'pembimbing'       => (string) ($item['pembimbing_nama'] ?? '-'),
+                'judul'            => (string) ($item['judul'] ?? '-'),
+                'status_kelulusan' => (string) ($item['status_hasil'] ?? 'Belum Dinilai'),
+                'nilai_total'      => $hasScore ? round((float) ($item['total_nilai'] ?? 0), 2) : null,
+                'lokasi'           => (string) ($item['lokasi'] ?? '-'),
+                'jadwal'           => $jadwalLabel,
+                'penguji_1'        => $examiners[0] ?? '-',
+                'penguji_2'        => $examiners[1] ?? '-',
+                'penguji_3'        => $examiners[2] ?? '-',
+            ];
+        }
+
+        return $rows;
     }
 
     /**
@@ -612,9 +677,14 @@ class AdminHasilPenilaianSempro
             'status_ta'       => $statusTa,
             'pembimbing_nama' => $this->formatDosenName($row['pembimbing_nama'] ?? null, $row['pembimbing_gelar_depan'] ?? null, $row['pembimbing_gelar_belakang'] ?? null),
             'tahun_akademik'  => !empty($row['tahun_akademik_tahun']) ? trim((string) $row['tahun_akademik_tahun'] . $sem) : '-',
+            'tahun_ajaran'    => XlsxExporter::formatTahunAjaran(
+                $row['tahun_akademik_tahun'] ?? null,
+                isset($row['tahun_akademik_semester']) ? (string) $row['tahun_akademik_semester'] : null
+            ),
             'min_sempro'      => $minSempro,
             'tanggal_sidang'  => !empty($row['tanggal_sidang']) ? date('d M Y', strtotime((string) $row['tanggal_sidang'])) : '-',
             'waktu_sidang'    => (!empty($row['waktu_mulai']) && !empty($row['waktu_selesai'])) ? ($row['waktu_mulai'] . ' - ' . $row['waktu_selesai']) : '-',
+            'lokasi'          => $this->formatLocationLabel($row),
             'total_nilai'     => $totalNilai,
             'jumlah_nilai'    => $jumlahNilai,
             'status_hasil'    => $statusHasil,
@@ -639,6 +709,80 @@ class AdminHasilPenilaianSempro
             return '-';
         }
         return trim((!empty($depan) ? $depan . ' ' : '') . $nama . (!empty($belakang) ? ', ' . $belakang : ''));
+    }
+
+    private function formatLocationLabel(array $row): string
+    {
+        $jenis = strtolower(trim((string) ($row['lokasi_jenis'] ?? '')));
+        $link = trim((string) ($row['lokasi_link'] ?? ''));
+        $base = trim((string) ($row['lokasi_gedung'] ?? '') . ' - ' . (string) ($row['lokasi_ruangan'] ?? ''), ' -');
+
+        if ($jenis === 'daring') {
+            if ($base !== '' && $link !== '') {
+                return $base . ' (Daring)';
+            }
+            return $link !== '' ? $link : ($base !== '' ? $base : 'Daring');
+        }
+
+        return $base !== '' ? $base : '-';
+    }
+
+    /**
+     * Batch-fetches formatted Sempro examiner names per `tugas_akhir_id` ordered by panel role priority.
+     *
+     * @param array<int, string> $taIds List of `tugas_akhir.id` UUIDs
+     * @return array<string, array<int, string>> Map of `tugas_akhir_id` => up to 3 formatted examiner names
+     */
+    private function fetchExaminersByTaskIds(array $taIds): array
+    {
+        if (empty($taIds)) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($taIds), '?'));
+        $stmt = $this->db->prepare("
+            SELECT pg.tugas_akhir_id, pg.peran, d.nama_lengkap, d.gelar_depan, d.gelar_belakang
+            FROM penguji pg
+            JOIN dosen d ON d.id = pg.dosen_id AND d.deleted_at IS NULL
+            WHERE pg.tugas_akhir_id IN ({$placeholders})
+              AND pg.kategori = 'sempro'
+              AND LOWER(TRIM(pg.peran)) <> 'pembimbing'
+              AND pg.deleted_at IS NULL
+            ORDER BY CASE LOWER(TRIM(pg.peran))
+                WHEN 'ketua' THEN 1
+                WHEN 'ketua penguji' THEN 1
+                WHEN 'penguji_1' THEN 1
+                WHEN 'penguji 1' THEN 1
+                WHEN 'penguji_2' THEN 2
+                WHEN 'penguji 2' THEN 2
+                WHEN 'penguji_3' THEN 3
+                WHEN 'penguji 3' THEN 3
+                ELSE 4
+            END, pg.created_at ASC
+        ");
+        $stmt->execute(array_values($taIds));
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            $taId = (string) ($row['tugas_akhir_id'] ?? '');
+            if ($taId === '') {
+                continue;
+            }
+            if (!isset($grouped[$taId])) {
+                $grouped[$taId] = [];
+            }
+            if (count($grouped[$taId]) >= 3) {
+                continue;
+            }
+            $grouped[$taId][] = $this->formatDosenName(
+                $row['nama_lengkap'] ?? null,
+                $row['gelar_depan'] ?? null,
+                $row['gelar_belakang'] ?? null
+            );
+        }
+
+        return $grouped;
     }
 
     private function resolveEffectiveBobot(array $component): float

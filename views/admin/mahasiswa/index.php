@@ -3,10 +3,20 @@ $title = 'Akun Mahasiswa - SPIRIT Academic';
 $page  = 'mahasiswa';
 require_once __DIR__ . '/../../layout/header.php';
 
-$buildPageUrl = function (int $targetPage) use ($search, $perPage): string {
+$statusFilter = (string) ($status ?? 'aktif');
+$selectedProdiId = (string) ($prodiId ?? '');
+$prodiOptions = is_array($prodiList ?? null) ? $prodiList : [];
+
+$buildPageUrl = function (int $targetPage) use ($search, $perPage, $statusFilter, $selectedProdiId): string {
     $params = ['page' => $targetPage];
     if (!empty($search)) {
         $params['q'] = $search;
+    }
+    if ($statusFilter !== 'aktif') {
+        $params['status'] = $statusFilter;
+    }
+    if ($selectedProdiId !== '') {
+        $params['prodi_id'] = $selectedProdiId;
     }
     if ((int) $perPage !== 10) {
         $params['per_page'] = $perPage;
@@ -62,30 +72,65 @@ $startIndex = ($currentPage - 1) * $perPageValue;
   <?php endif; ?>
 
   <!-- Toolbar -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-    <form action="<?= BASE_URL ?>/admin/mahasiswa" method="GET" class="flex w-full min-w-0 flex-1 items-center gap-2">
+  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <form action="<?= BASE_URL ?>/admin/mahasiswa" method="GET" class="flex w-full min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
       <?php if ($perPageValue !== 10): ?>
         <input type="hidden" name="per_page" value="<?= $perPageValue ?>">
       <?php endif; ?>
-      <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
+      <div class="relative w-full min-w-0 sm:flex-1">
+        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </div>
+        <input
+          type="text"
+          name="q"
+          value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8') ?>"
+          placeholder="Cari Nama/NIM..."
+          aria-label="Cari mahasiswa berdasarkan nama, NIM, email, atau prodi"
+          class="block h-10 w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3.5 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        >
       </div>
-      <input
-        type="text"
-        name="q"
-        value="<?= htmlspecialchars($search ?? '') ?>"
-        placeholder="Cari Nama/NIM..."
-        class="block w-full pl-3.5 pr-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-sm"
-      >
 
-    <button type="submit" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span>Cari</span></button>
-            <a href="<?= BASE_URL ?>/admin/mahasiswa" class="inline-flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
-        </form>
+      <div class="w-full sm:w-40 sm:shrink-0">
+        <select
+          name="status"
+          aria-label="Filter status akun"
+          onchange="this.form.submit()"
+          class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        >
+          <option value="aktif" <?= $statusFilter === 'aktif' ? 'selected' : '' ?>>Aktif</option>
+          <option value="nonaktif" <?= $statusFilter === 'nonaktif' ? 'selected' : '' ?>>Nonaktif</option>
+          <option value="semua" <?= $statusFilter === 'semua' ? 'selected' : '' ?>>Semua Status</option>
+        </select>
+      </div>
 
-    <a href="<?= BASE_URL ?>/admin/mahasiswa/create" class="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold rounded-lg px-4 py-2.5 shadow-sm transition-colors duration-150 shrink-0">
+      <div class="w-full sm:w-56 sm:shrink-0">
+        <select
+          name="prodi_id"
+          aria-label="Filter program studi"
+          onchange="this.form.submit()"
+          class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        >
+          <option value="">Semua Prodi</option>
+          <?php foreach ($prodiOptions as $prodiOpt): ?>
+            <?php $pId = (string) ($prodiOpt['id'] ?? ''); ?>
+            <option value="<?= htmlspecialchars($pId, ENT_QUOTES, 'UTF-8') ?>" <?= $selectedProdiId === $pId ? 'selected' : '' ?>>
+              <?= htmlspecialchars((string) ($prodiOpt['nama_prodi'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <button type="submit" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span>Cari</span></button>
+        <a href="<?= BASE_URL ?>/admin/mahasiswa" class="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
+      </div>
+    </form>
+
+    <a href="<?= BASE_URL ?>/admin/mahasiswa/create" class="inline-flex h-10 items-center justify-center gap-2 bg-primary hover:bg-primaryhover text-white text-sm font-semibold rounded-lg px-4 py-2 shadow-sm transition-colors duration-150 shrink-0 focus:outline-none focus:ring-2 focus:ring-primary/40">
       <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <line x1="12" y1="5" x2="12" y2="19"></line>
         <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -111,7 +156,7 @@ $startIndex = ($currentPage - 1) * $perPageValue;
         <tbody class="divide-y divide-slate-100">
           <?php if (empty($mahasiswaList)): ?>
             <tr>
-              <td colspan="7" class="py-12 px-6 text-center text-slate-400">
+              <td colspan="6" class="py-12 px-6 text-center text-slate-400">
                 <svg class="w-12 h-12 mx-auto text-slate-300 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                   <circle cx="9" cy="7" r="4"></circle>

@@ -267,6 +267,28 @@ $initials = static function (string $name): string {
                             <dd class="mt-0.5 text-xs font-semibold text-slate-800"><?= $escape($reviewer) ?></dd>
                         </div>
                     </dl>
+
+                    <?php if ($isSessionClosed && $isOwnResult): ?>
+                        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                            <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/berita-acara" target="_blank" rel="noopener"
+                                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <span>Lihat Berita Acara</span>
+                            </a>
+                            <a href="<?= BASE_URL ?>/mahasiswa/skripsi/hasil/berita-acara?download=1"
+                                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                <span>Unduh Berita Acara</span>
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Right Card: Surat Keputusan (SK) Hasil Sidang -->

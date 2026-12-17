@@ -77,38 +77,46 @@ Route::group('/mahasiswa/sempro/pendaftaran', function () {
 });
 Route::get('/hasil-sempro', 'mahasiswa/HasilSempro@index');
 Route::get('/mahasiswa/sempro/hasil', 'mahasiswa/HasilSempro@index');
+Route::get('/mahasiswa/sempro/hasil/berita-acara', 'mahasiswa/HasilSempro@downloadBeritaAcara');
 Route::get('/hasil-skripsi', 'mahasiswa/HasilSkripsi@index');
 Route::get('/mahasiswa/skripsi/hasil', 'mahasiswa/HasilSkripsi@index');
 Route::get('/mahasiswa/skripsi/hasil/sk', 'mahasiswa/HasilSkripsi@downloadSk');
+Route::get('/mahasiswa/skripsi/hasil/berita-acara', 'mahasiswa/HasilSkripsi@downloadBeritaAcara');
 Route::post('/mahasiswa/skripsi/hasil/konfirmasi', 'mahasiswa/HasilSkripsi@konfirmasi');
 
 Route::get('/dosen/hasil-seminar', 'dosen/HasilPenilaianSempro@index');
 Route::get('/dosen/sempro/hasil', 'dosen/HasilPenilaianSempro@index');
+Route::get('/dosen/sempro/hasil/{id}/berita-acara', 'dosen/HasilPenilaianSempro@downloadBeritaAcara');
 Route::get('/dosen/sempro/hasil/{id}', 'dosen/HasilPenilaianSempro@detail');
 Route::get('/dosen/hasil-skripsi', 'dosen/HasilPenilaianSkripsi@index');
 Route::get('/dosen/skripsi/hasil', 'dosen/HasilPenilaianSkripsi@index');
+Route::get('/dosen/skripsi/hasil/{id}/berita-acara', 'dosen/HasilPenilaianSkripsi@downloadBeritaAcara');
 Route::get('/dosen/skripsi/hasil/{id}', 'dosen/HasilPenilaianSkripsi@detail');
 
 Route::get('/admin/hasil-seminar', 'admin/HasilPenilaianSempro@index');
 Route::group('/admin/sempro/hasil', function () {
     Route::get('/', 'admin/HasilPenilaianSempro@index');
+    Route::get('/export', 'admin/HasilPenilaianSempro@export');
     Route::get('/create', 'admin/HasilPenilaianSempro@create');
     Route::post('/store', 'admin/HasilPenilaianSempro@store');
     Route::get('/{id}/edit', 'admin/HasilPenilaianSempro@edit');
     Route::post('/{id}/update', 'admin/HasilPenilaianSempro@update');
     Route::post('/{id}/delete', 'admin/HasilPenilaianSempro@delete');
+    Route::get('/{id}/berita-acara', 'admin/HasilPenilaianSempro@downloadBeritaAcara');
     Route::get('/{id}', 'admin/HasilPenilaianSempro@detail');
 });
 
 Route::get('/admin/hasil-skripsi', 'admin/HasilPenilaianSkripsi@index');
 Route::group('/admin/skripsi/hasil', function () {
     Route::get('/', 'admin/HasilPenilaianSkripsi@index');
+    Route::get('/export', 'admin/HasilPenilaianSkripsi@export');
     Route::get('/create', 'admin/HasilPenilaianSkripsi@create');
     Route::post('/store', 'admin/HasilPenilaianSkripsi@store');
     Route::get('/{id}/edit', 'admin/HasilPenilaianSkripsi@edit');
     Route::post('/{id}/update', 'admin/HasilPenilaianSkripsi@update');
     Route::post('/{id}/delete', 'admin/HasilPenilaianSkripsi@delete');
     Route::get('/{id}/sk', 'admin/HasilPenilaianSkripsi@downloadSk');
+    Route::get('/{id}/berita-acara', 'admin/HasilPenilaianSkripsi@downloadBeritaAcara');
     Route::get('/{id}', 'admin/HasilPenilaianSkripsi@detail');
 });
 
@@ -181,6 +189,7 @@ Route::get('/dosen/penjadwalan', 'dosen/PenjadwalanSempro@index');
 Route::get('/dosen/sempro/penjadwalan', 'dosen/PenjadwalanSempro@index');
 Route::get('/dosen/sempro/penjadwalan/{id}/nilai', 'dosen/PenilaianSempro@index');
 Route::get('/dosen/sempro/penjadwalan/{id}/nilai/status', 'dosen/PenilaianSempro@status');
+Route::get('/dosen/sempro/penjadwalan/{id}/nilai/berita-acara/{taId}', 'dosen/PenilaianSempro@downloadBeritaAcara');
 Route::post('/dosen/sempro/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSempro@start');
 Route::post('/dosen/sempro/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSempro@saveDraft');
 Route::post('/dosen/sempro/penjadwalan/{id}/nilai/tutup', 'dosen/PenilaianSempro@close');
@@ -190,6 +199,7 @@ Route::get('/dosen/skripsi/penjadwalan/{id}/nilai', 'dosen/PenilaianSkripsi@inde
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/draf', 'dosen/PenilaianSkripsi@draft');
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/status', 'dosen/PenilaianSkripsi@status');
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/sk/{taId}', 'dosen/PenilaianSkripsi@downloadSk');
+Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/berita-acara/{taId}', 'dosen/PenilaianSkripsi@downloadBeritaAcara');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSkripsi@start');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSkripsi@saveDraft');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/kirim-draf', 'dosen/PenilaianSkripsi@sendDraft');
@@ -387,6 +397,7 @@ Route::group('/admin/sempro/penjadwalan', function () {
 
 Route::group('/admin/sempro/penilaian', function () {
     Route::get('/', 'admin/PenilaianSempro@index');
+    Route::get('/export', 'admin/PenilaianSempro@export');
     Route::get('/create', 'admin/PenilaianSempro@create');
     Route::post('/store', 'admin/PenilaianSempro@store');
     Route::get('/{id}/edit', 'admin/PenilaianSempro@edit');
@@ -456,6 +467,7 @@ Route::group('/admin/skripsi/penjadwalan', function () {
 
 Route::group('/admin/skripsi/penilaian', function () {
     Route::get('/', 'admin/PenilaianSkripsi@index');
+    Route::get('/export', 'admin/PenilaianSkripsi@export');
     Route::get('/create', 'admin/PenilaianSkripsi@create');
     Route::post('/store', 'admin/PenilaianSkripsi@store');
     Route::get('/{id}/edit', 'admin/PenilaianSkripsi@edit');

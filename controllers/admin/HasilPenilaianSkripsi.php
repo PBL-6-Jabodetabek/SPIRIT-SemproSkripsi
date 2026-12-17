@@ -3,8 +3,11 @@
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
 require_once __DIR__ . '/../../core/SkPdfGenerator.php';
+require_once __DIR__ . '/../../core/BeritaAcaraSkripsiPdfGenerator.php';
+require_once __DIR__ . '/../../core/XlsxExporter.php';
 require_once __DIR__ . '/../../models/AdminHasilPenilaianSkripsi.php';
 require_once __DIR__ . '/../../models/SuratKeputusanModel.php';
+require_once __DIR__ . '/../../models/BeritaAcaraSkripsiModel.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -49,6 +52,38 @@ class HasilPenilaianSkripsi
             'error'       => Auth::pullFlash('error'),
             'currentUser' => Auth::user(),
         ]);
+    }
+
+    /**
+     * Mengekspor daftar hasil penilaian sidang skripsi ke file Excel (.xlsx) sesuai filter aktif.
+     *
+     * Technical Sketch:
+     * - Route: `GET /admin/skripsi/hasil/export` (dispatched via `index.php` front controller).
+     * - Access Control: Requires authenticated `admin` session (enforced in `__construct()`).
+     * - Data & Format: Calls `AdminHasilPenilaianSkripsi::getExportRows($filters)` for `q` and `status`,
+     *   maps 14 columns via `XlsxExporter::buildSemproExportRows()`, generates OOXML `.xlsx` bytes
+     *   with `NIM` locked as text (`textColumns: [1]`), and streams `Rekapitulasi_Hasil_Skripsi_{Tahun Ajaran}_YYYYMMDD_HHMMSS.xlsx`.
+     *
+     * @return void Outputs binary `.xlsx` response headers/body and exits
+     */
+    public function export(): void
+    {
+        $filters = [
+            'q'      => trim((string) ($_GET['q'] ?? '')),
+            'status' => trim((string) ($_GET['status'] ?? '')),
+        ];
+
+        $records = $this->model->getExportRows($filters);
+        $rows = XlsxExporter::buildSemproExportRows($records);
+        $xlsxBytes = XlsxExporter::buildXlsxBytes(
+            'Hasil Skripsi',
+            XlsxExporter::SEMPRO_EXPORT_HEADERS,
+            $rows,
+            ['textColumns' => [1]]
+        );
+
+        XlsxExporter::streamDownload($xlsxBytes, XlsxExporter::buildSkripsiFilename($records));
+        exit;
     }
 
     public function create(): void
@@ -114,16 +149,19 @@ class HasilPenilaianSkripsi
 
         $skModel = new SuratKeputusanModel();
         $skData = $skModel->getSkDataForTask($id);
+        $baModel = new BeritaAcaraSkripsiModel();
+        $hasBeritaAcara = $baModel->hasClosedBeritaAcara($id);
 
         $this->load->view('views/admin/hasil-skripsi/detail.php', [
-            'title'       => 'Detail Hasil Sidang Skripsi',
-            'baseRoute'   => $this->baseRoute,
-            'detail'      => $detail,
-            'hasClosedSk' => $skData !== null,
-            'skNomor'     => $skData['nomor_surat'] ?? null,
-            'success'     => Auth::pullFlash('success'),
-            'error'       => Auth::pullFlash('error'),
-            'currentUser' => Auth::user(),
+            'title'          => 'Detail Hasil Sidang Skripsi',
+            'baseRoute'      => $this->baseRoute,
+            'detail'         => $detail,
+            'hasClosedSk'    => $skData !== null,
+            'hasBeritaAcara' => $hasBeritaAcara,
+            'skNomor'        => $skData['nomor_surat'] ?? null,
+            'success'        => Auth::pullFlash('success'),
+            'error'          => Auth::pullFlash('error'),
+            'currentUser'    => Auth::user(),
         ]);
     }
 
@@ -213,5 +251,36 @@ class HasilPenilaianSkripsi
 
         $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
         SkPdfGenerator::streamSkPdf($skData, $forceDownload);
+    }
+
+    /**
+     * Streams or downloads the generated Berita Acara Sidang Skripsi PDF for Admin.
+     *
+     * Technical Sketch:
+     * - Route: `GET /admin/skripsi/hasil/{id}/berita-acara` (`?download=1` for attachment, default inline preview).
+     * - Access Control: Requires authenticated `admin` session (enforced in `__construct()`).
+     *
+     * @param string $id Tugas Akhir UUID
+     * @return void Streams PDF bytes or renders HTTP 404 error page
+     */
+    public function downloadBeritaAcara(string $id): void
+    {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $jadwalId = trim((string) ($_GET['jadwal_id'] ?? ''));
+        $baModel = new BeritaAcaraSkripsiModel();
+        $baData = $baModel->getBeritaAcaraDataForTask($id, $jadwalId !== '' ? $jadwalId : null);
+        if ($baData === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
+        BeritaAcaraSkripsiPdfGenerator::streamPdf($baData, $forceDownload);
     }
 }

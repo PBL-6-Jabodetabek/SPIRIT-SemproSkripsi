@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../layout/header.php';
 
 $escape = static fn ($v): string => htmlspecialchars((string) ($v ?? '-'), ENT_QUOTES, 'UTF-8');
 $detail = is_array($detail ?? null) ? $detail : [];
+$id = (string) ($detail['tugas_akhir_id'] ?? '');
 $components = is_array($detail['components'] ?? null) ? $detail['components'] : [];
 $assessors = is_array($detail['assessors'] ?? null) ? $detail['assessors'] : [];
 $status = (string) ($detail['status_hasil'] ?? 'Belum Dinilai');
@@ -30,6 +31,23 @@ $badgeClass = match ($status) {
         <?= $escape($detail['kategori'] ?? '-') ?> · <?= $escape($detail['peran_label'] ?? '-') ?>
       </span>
       <span class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold <?= $badgeClass ?>"><?= $escape($status) ?></span>
+      <?php if (!empty($hasBeritaAcara) && $id !== ''): ?>
+        <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>/berita-acara" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-light">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <span>Lihat Berita Acara</span>
+        </a>
+        <a href="<?= BASE_URL . $baseRoute . '/' . rawurlencode($id) ?>/berita-acara?download=1" class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary-light">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Unduh Berita Acara</span>
+        </a>
+      <?php endif; ?>
     </div>
   </header>
 

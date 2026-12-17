@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../core/XlsxExporter.php';
 require_once __DIR__ . '/../../models/AdminPenilaianSkripsiModel.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 
@@ -56,6 +57,38 @@ class PenilaianSkripsi
             'error'          => Auth::pullFlash('error'),
             'currentUser'    => Auth::user(),
         ]);
+    }
+
+    /**
+     * Mengekspor daftar penilaian sidang skripsi ke file Excel (.xlsx) sesuai filter aktif.
+     *
+     * Technical Sketch:
+     * - Route: `GET /admin/skripsi/penilaian/export` (dispatched via `index.php` front controller).
+     * - Access Control: Requires authenticated `admin` session (enforced in `__construct()`).
+     * - Data & Format: Calls `AdminPenilaianSkripsiModel::getExportRows($filters)` for `q` and `status`,
+     *   maps 14 columns via `XlsxExporter::buildSemproExportRows()`, generates OOXML `.xlsx` bytes
+     *   with `NIM` locked as text (`textColumns: [1]`), and streams `Rekapitulasi_Hasil_Skripsi_{Tahun Ajaran}_YYYYMMDD_HHMMSS.xlsx`.
+     *
+     * @return void Outputs binary `.xlsx` response headers/body and exits
+     */
+    public function export(): void
+    {
+        $filters = [
+            'q'      => trim((string) ($_GET['q'] ?? '')),
+            'status' => trim((string) ($_GET['status'] ?? '')),
+        ];
+
+        $records = $this->model->getExportRows($filters);
+        $rows = XlsxExporter::buildSemproExportRows($records);
+        $xlsxBytes = XlsxExporter::buildXlsxBytes(
+            'Penilaian Skripsi',
+            XlsxExporter::SEMPRO_EXPORT_HEADERS,
+            $rows,
+            ['textColumns' => [1]]
+        );
+
+        XlsxExporter::streamDownload($xlsxBytes, XlsxExporter::buildSkripsiFilename($records));
+        exit;
     }
 
     /**

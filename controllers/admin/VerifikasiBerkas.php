@@ -34,14 +34,33 @@ class VerifikasiBerkas
         $this->load  = new Loader();
     }
 
+    /**
+     * Menampilkan daftar mahasiswa bersertifikat dengan filter pencarian, status verifikasi, program studi, dan status akun.
+     *
+     * Technical Sketch:
+     * - Route: `GET /admin/verifikasi`
+     * - Access Control: Memerlukan sesi login (`Auth::check()`) dengan role `admin`.
+     * - Filter & Pagination: Memvalidasi `status`, `akun_status` (`aktif` default | `nonaktif` | `semua`), `prodi_id` (UUID v4), `q`, `page`, dan `per_page`.
+     *
+     * @return void Merender `views/admin/verifikasi-berkas/index.php`.
+     */
     public function index(): void
     {
         $search = trim((string) ($_GET['q'] ?? ''));
         $selectedStatus = trim((string) ($_GET['status'] ?? ''));
+        $rawAkunStatus = isset($_GET['akun_status']) ? strtolower(trim((string) $_GET['akun_status'])) : 'aktif';
+        $selectedAkunStatus = in_array($rawAkunStatus, ['aktif', 'nonaktif', 'semua'], true) ? $rawAkunStatus : 'aktif';
+        $rawProdiId = trim((string) ($_GET['prodi_id'] ?? ''));
+        $selectedProdiId = ($rawProdiId !== '' && Uuid::isValid($rawProdiId)) ? $rawProdiId : null;
         $page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
         $perPage = isset($_GET['per_page']) ? max(1, min(100, (int) $_GET['per_page'])) : 10;
 
-        $totalData = $this->model->countAll($search === '' ? null : $search, $selectedStatus === '' ? null : $selectedStatus);
+        $totalData = $this->model->countAll(
+            $search === '' ? null : $search,
+            $selectedStatus === '' ? null : $selectedStatus,
+            $selectedProdiId,
+            $selectedAkunStatus
+        );
         $totalPages = max(1, (int) ceil($totalData / $perPage));
         if ($page > $totalPages && $totalData > 0) {
             $page = $totalPages;
@@ -51,24 +70,30 @@ class VerifikasiBerkas
             $search === '' ? null : $search,
             $selectedStatus === '' ? null : $selectedStatus,
             $page,
-            $perPage
+            $perPage,
+            $selectedProdiId,
+            $selectedAkunStatus
         );
         $summary = $this->model->getSummary();
+        $prodiList = $this->model->getAllProdi();
 
         $this->load->view('views/admin/verifikasi-berkas/index.php', [
-            'mahasiswaList'  => $mahasiswaList,
-            'summary'        => $summary,
-            'search'         => $search,
-            'selectedStatus' => $selectedStatus,
-            'page'           => $page,
-            'currentPage'    => $page,
-            'perPage'        => $perPage,
-            'totalData'      => $totalData,
-            'totalPages'     => $totalPages,
-            'baseRoute'      => $this->baseRoute,
-            'success'        => Auth::pullFlash('success'),
-            'error'          => Auth::pullFlash('error'),
-            'currentUser'    => Auth::user(),
+            'mahasiswaList'      => $mahasiswaList,
+            'summary'            => $summary,
+            'prodiList'          => $prodiList,
+            'search'             => $search,
+            'selectedStatus'     => $selectedStatus,
+            'selectedAkunStatus' => $selectedAkunStatus,
+            'selectedProdiId'    => $selectedProdiId,
+            'page'               => $page,
+            'currentPage'        => $page,
+            'perPage'            => $perPage,
+            'totalData'          => $totalData,
+            'totalPages'         => $totalPages,
+            'baseRoute'          => $this->baseRoute,
+            'success'            => Auth::pullFlash('success'),
+            'error'              => Auth::pullFlash('error'),
+            'currentUser'        => Auth::user(),
         ]);
     }
 

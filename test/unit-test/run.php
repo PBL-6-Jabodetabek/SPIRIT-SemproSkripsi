@@ -49,6 +49,9 @@ require_once __DIR__ . '/case/AdminVerifikasiBerkasTest.php';
 require_once __DIR__ . '/case/DosenMahasiswaBimbinganTest.php';
 require_once __DIR__ . '/case/HasilPenilaianTest.php';
 require_once __DIR__ . '/case/SuratKeputusanTest.php';
+require_once __DIR__ . '/case/SemproExportTest.php';
+require_once __DIR__ . '/case/BeritaAcaraSemproTest.php';
+require_once __DIR__ . '/case/BeritaAcaraSkripsiTest.php';
 
 $allCases = array_merge(
     getAuthTestCases(),
@@ -96,7 +99,10 @@ $allCases = array_merge(
     getAdminVerifikasiBerkasTestCases(),
     getDosenMahasiswaBimbinganTestCases(),
     getHasilPenilaianTestCases(),
-    getSuratKeputusanTestCases()
+    getSuratKeputusanTestCases(),
+    getSemproExportTestCases(),
+    getBeritaAcaraSemproTestCases(),
+    getBeritaAcaraSkripsiTestCases()
 );
 
 // Guard anti-duplikasi ID test case di seluruh suite
@@ -201,6 +207,13 @@ $groupAliases = [
     'surat-keputusan'               => 'surat-keputusan',
     'sk-skripsi'                    => 'surat-keputusan',
     'sk'                            => 'surat-keputusan',
+    'sempro-export'                 => 'sempro-export',
+    'export'                        => 'sempro-export',
+    'berita-acara-sempro'           => 'berita-acara-sempro',
+    'berita-acara'                  => 'berita-acara-sempro',
+    'ba-sempro'                     => 'berita-acara-sempro',
+    'berita-acara-skripsi'          => 'berita-acara-skripsi',
+    'ba-skripsi'                    => 'berita-acara-skripsi',
 ];
 
 $groupLabels = [
@@ -252,6 +265,9 @@ $groupLabels = [
     'dosen-mahasiswa-bimbingan'     => '46. Dosen Mahasiswa Bimbingan (Advisor Cohort Overview)',
     'hasil-penilaian'               => '47. Hasil Penilaian Sempro & Skripsi (Recap & Validation)',
     'surat-keputusan'               => '48. Surat Keputusan (SK) Sidang Skripsi PDF & Numbering',
+    'sempro-export'                 => '49. Admin Sempro & Skripsi Excel Export (.xlsx)',
+    'berita-acara-sempro'           => '50. Berita Acara Seminar Proposal (Form F3 PDF)',
+    'berita-acara-skripsi'          => '51. Berita Acara Sidang Skripsi (PDF)',
 ];
 
 // Peta fallback file aplikasi per grup untuk diagnostik kegagalan apabila 'target' tidak memuat nama kelas/file eksplisit
@@ -304,6 +320,9 @@ $groupDefaultFiles = [
     'dosen-mahasiswa-bimbingan'     => ['controllers/dosen/MahasiswaBimbingan.php', 'models/DosenMahasiswaBimbinganModel.php'],
     'hasil-penilaian'               => ['controllers/admin/HasilPenilaianSempro.php', 'controllers/admin/HasilPenilaianSkripsi.php', 'models/AdminHasilPenilaianSempro.php', 'models/AdminHasilPenilaianSkripsi.php', 'models/DosenHasilPenilaianSempro.php', 'models/DosenHasilPenilaianSkripsi.php'],
     'surat-keputusan'               => ['models/SuratKeputusanModel.php', 'core/SkPdfGenerator.php', 'controllers/mahasiswa/HasilSkripsi.php', 'controllers/dosen/PenilaianSkripsi.php', 'controllers/admin/HasilPenilaianSkripsi.php'],
+    'sempro-export'                 => ['core/XlsxExporter.php', 'controllers/admin/HasilPenilaianSempro.php', 'controllers/admin/PenilaianSempro.php', 'models/AdminHasilPenilaianSempro.php', 'models/AdminPenilaianSemproModel.php', 'controllers/admin/HasilPenilaianSkripsi.php', 'controllers/admin/PenilaianSkripsi.php', 'models/AdminHasilPenilaianSkripsi.php', 'models/AdminPenilaianSkripsiModel.php'],
+    'berita-acara-sempro'           => ['models/BeritaAcaraSemproModel.php', 'core/BeritaAcaraSemproPdfGenerator.php', 'views/templates/berita-acara-sempro.php', 'controllers/mahasiswa/HasilSempro.php', 'controllers/dosen/HasilPenilaianSempro.php', 'controllers/dosen/PenilaianSempro.php', 'controllers/admin/HasilPenilaianSempro.php'],
+    'berita-acara-skripsi'          => ['models/BeritaAcaraSkripsiModel.php', 'core/BeritaAcaraSkripsiPdfGenerator.php', 'views/templates/berita-acara-skripsi.php', 'controllers/mahasiswa/HasilSkripsi.php', 'controllers/dosen/HasilPenilaianSkripsi.php', 'controllers/dosen/PenilaianSkripsi.php', 'controllers/admin/HasilPenilaianSkripsi.php'],
 ];
 
 $args           = array_slice($_SERVER['argv'] ?? [], 1);

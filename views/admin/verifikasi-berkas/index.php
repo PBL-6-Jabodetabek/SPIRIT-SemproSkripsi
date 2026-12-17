@@ -13,6 +13,9 @@ $summary = is_array($summary ?? null) ? $summary : [
 ];
 $search = (string) ($search ?? '');
 $selectedStatus = (string) ($selectedStatus ?? '');
+$selectedAkunStatus = (string) ($selectedAkunStatus ?? 'aktif');
+$selectedProdiId = (string) ($selectedProdiId ?? '');
+$prodiOptions = is_array($prodiList ?? null) ? $prodiList : [];
 $currentPage = max(1, (int) ($currentPage ?? $page ?? 1));
 $perPageValue = max(1, (int) ($perPage ?? 10));
 $totalDataValue = (int) ($totalData ?? 0);
@@ -21,13 +24,19 @@ $startIndex = ($currentPage - 1) * $perPageValue;
 
 $escape = static fn ($value): string => htmlspecialchars((string) ($value ?? '-'), ENT_QUOTES, 'UTF-8');
 
-$buildPageUrl = static function (int $targetPage) use ($baseRoute, $search, $selectedStatus, $perPageValue): string {
+$buildPageUrl = static function (int $targetPage) use ($baseRoute, $search, $selectedStatus, $selectedAkunStatus, $selectedProdiId, $perPageValue): string {
     $params = ['page' => $targetPage];
     if ($search !== '') {
         $params['q'] = $search;
     }
     if ($selectedStatus !== '') {
         $params['status'] = $selectedStatus;
+    }
+    if ($selectedAkunStatus !== 'aktif') {
+        $params['akun_status'] = $selectedAkunStatus;
+    }
+    if ($selectedProdiId !== '') {
+        $params['prodi_id'] = $selectedProdiId;
     }
     if ($perPageValue !== 10) {
         $params['per_page'] = $perPageValue;
@@ -104,21 +113,47 @@ $statusOptions = [
     </div>
 
     <!-- Filter dan Pencarian -->
-    <div class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-start sm:justify-between">
-        <form method="get" action="<?= BASE_URL . $baseRoute ?>" class="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
-            <label class="relative block min-w-0 flex-1">
-                <span class="sr-only">Cari nama mahasiswa, NIM, email, atau prodi</span>
-                <input id="q" name="q" type="search" value="<?= $escape($search) ?>" placeholder="Cari nama mahasiswa, NIM, email, atau prodi..." class="block w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-3.5 pr-4 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
-            </label>
-            <select id="status" name="status" aria-label="Filter status verifikasi" class="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-800 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-56 sm:shrink-0">
-                <option value="">Semua Status</option>
-                <?php foreach ($statusOptions as $key => $label): ?>
-                    <option value="<?= $escape($key) ?>" <?= $selectedStatus === $key ? 'selected' : '' ?>><?= $escape($label) ?></option>
-                <?php endforeach; ?>
-            </select>
-            <div class="flex justify-end gap-2 sm:shrink-0">
-                <button type="submit" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16l-6.5 7.6v5.2l-3 1.8v-7L4 4z"></path></svg><span>Cari</span></button>
-                <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <form method="get" action="<?= BASE_URL . $baseRoute ?>" class="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+            <?php if ($perPageValue !== 10): ?>
+                <input type="hidden" name="per_page" value="<?= $perPageValue ?>">
+            <?php endif; ?>
+            <div class="relative w-full min-w-0 sm:flex-1">
+                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </div>
+                <input id="q" name="q" type="search" value="<?= $escape($search) ?>" placeholder="Cari nama mahasiswa, NIM, email, atau prodi..." aria-label="Cari nama mahasiswa, NIM, email, atau prodi" class="block h-10 w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3.5 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+            </div>
+            <div class="w-full sm:w-44 sm:shrink-0">
+                <select id="status" name="status" aria-label="Filter status verifikasi" onchange="this.form.submit()" class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <option value="">Semua Status</option>
+                    <?php foreach ($statusOptions as $key => $label): ?>
+                        <option value="<?= $escape($key) ?>" <?= $selectedStatus === $key ? 'selected' : '' ?>><?= $escape($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="w-full sm:w-36 sm:shrink-0">
+                <select id="akun_status" name="akun_status" aria-label="Filter status akun" onchange="this.form.submit()" class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <option value="aktif" <?= $selectedAkunStatus === 'aktif' ? 'selected' : '' ?>>Aktif</option>
+                    <option value="nonaktif" <?= $selectedAkunStatus === 'nonaktif' ? 'selected' : '' ?>>Nonaktif</option>
+                    <option value="semua" <?= $selectedAkunStatus === 'semua' ? 'selected' : '' ?>>Semua Akun</option>
+                </select>
+            </div>
+            <div class="w-full sm:w-48 sm:shrink-0">
+                <select id="prodi_id" name="prodi_id" aria-label="Filter program studi" onchange="this.form.submit()" class="block h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <option value="">Semua Prodi</option>
+                    <?php foreach ($prodiOptions as $prodiOpt): ?>
+                        <?php $pId = (string) ($prodiOpt['id'] ?? ''); ?>
+                        <option value="<?= $escape($pId) ?>" <?= $selectedProdiId === $pId ? 'selected' : '' ?>><?= $escape($prodiOpt['nama_prodi'] ?? '-') ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="flex shrink-0 items-center justify-end gap-2">
+                <button type="submit" class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40"><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span>Cari</span></button>
+                <a href="<?= BASE_URL . $baseRoute ?>" class="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300">Reset</a>
             </div>
         </form>
     </div>

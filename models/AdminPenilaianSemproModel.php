@@ -178,6 +178,86 @@ class AdminPenilaianSemproModel
     }
 
     /**
+     * Ambil seluruh baris export Excel untuk halaman Penilaian Seminar Proposal Admin.
+     *
+     * Technical Sketch:
+     * - Reuses `getSummaryAndList($filters)` so active `q` and `status` (`selesai`, `draft`, `belum`) filters apply identically.
+     * - Hydrates each schedule via `getDetailByJadwalId()` to obtain per-member scores, `status_hasil`, `pembimbing`, `lokasi`, and examiners.
+     * - Emits one row per student member (including group Sempro members) with `penguji_1..3` ordered chair-first.
+     *
+     * @param array{q?: string, status?: string} $filters Active index filter criteria
+     * @return array<int, array{nim: string, tahun_ajaran: string, nama: string, prodi: string, pembimbing: string, judul: string, status_kelulusan: string, nilai_total: ?float, lokasi: string, jadwal: string, penguji_1: string, penguji_2: string, penguji_3: string}> Normalized export rows
+     */
+    public function getExportRows(array $filters = []): array
+    {
+        $data = $this->getSummaryAndList($filters);
+        $items = $data['items'] ?? [];
+        if (empty($items)) {
+            return [];
+        }
+
+        $rows = [];
+        foreach ($items as $item) {
+            $jadwalId = (string) ($item['id'] ?? '');
+            $detail = $this->getDetailByJadwalId($jadwalId);
+            if ($detail === null) {
+                continue;
+            }
+
+            $examinerNames = [];
+            foreach (($detail['examiners'] ?? []) as $ex) {
+                if (stripos((string) ($ex['peran'] ?? ''), 'pembimbing') !== false) {
+                    continue;
+                }
+                $examinerNames[] = (string) ($ex['nama'] ?? '-');
+                if (count($examinerNames) >= 3) {
+                    break;
+                }
+            }
+
+            $tanggalRaw = trim((string) ($detail['tanggal'] ?? ''));
+            $dateLabel = $tanggalRaw !== '' ? date('d M Y', strtotime($tanggalRaw)) : '-';
+            $waktuMulai = trim((string) ($detail['waktu_mulai'] ?? ''));
+            $waktuSelesai = trim((string) ($detail['waktu_selesai'] ?? ''));
+            if ($dateLabel !== '-' && $waktuMulai !== '' && $waktuSelesai !== '') {
+                $jadwalLabel = $dateLabel . ', ' . $waktuMulai . ' - ' . $waktuSelesai . ' WIB';
+            } else {
+                $jadwalLabel = $dateLabel;
+            }
+
+            $isClosed = !empty($detail['is_closed']);
+            $fallbackStatus = (string) ($detail['assessment_label'] ?? 'Belum Dinilai');
+            $tahunAjaran = str_replace(' · ', ' ', (string) ($detail['tahun_akademik'] ?? '-'));
+
+            foreach (($detail['members'] ?? []) as $member) {
+                $statusKelulusan = ($isClosed && !empty($member['status_hasil']))
+                    ? (string) $member['status_hasil']
+                    : $fallbackStatus;
+                $hasScore = $isClosed || ((int) ($member['filled_count'] ?? 0) > 0);
+                $nilaiTotal = $hasScore ? round((float) ($member['total_score'] ?? 0), 2) : null;
+
+                $rows[] = [
+                    'nim'              => (string) ($member['nim'] ?? '-'),
+                    'tahun_ajaran'     => $tahunAjaran,
+                    'nama'             => (string) ($member['nama'] ?? '-'),
+                    'prodi'            => (string) ($member['prodi'] ?? '-'),
+                    'pembimbing'       => (string) ($detail['pembimbing'] ?? '-'),
+                    'judul'            => (string) ($detail['judul'] ?? '-'),
+                    'status_kelulusan' => $statusKelulusan,
+                    'nilai_total'      => $nilaiTotal,
+                    'lokasi'           => (string) ($detail['lokasi'] ?? '-'),
+                    'jadwal'           => $jadwalLabel,
+                    'penguji_1'        => $examinerNames[0] ?? '-',
+                    'penguji_2'        => $examinerNames[1] ?? '-',
+                    'penguji_3'        => $examinerNames[2] ?? '-',
+                ];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
      * Ambil daftar jadwal sempro yang belum selesai dinilai untuk pilihan pada form Tambah Penilaian.
      */
     public function getCreatableScheduleOptions(): array

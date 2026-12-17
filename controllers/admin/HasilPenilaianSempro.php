@@ -2,7 +2,13 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../core/XlsxExporter.php';
+require_once __DIR__ . '/../../core/BeritaAcaraSemproPdfGenerator.php';
 require_once __DIR__ . '/../../models/AdminHasilPenilaianSempro.php';
+require_once __DIR__ . '/../../models/BeritaAcaraSemproModel.php';
+require_once __DIR__ . '/../../vendor/autoload.php';
+
+use Ramsey\Uuid\Uuid;
 
 class HasilPenilaianSempro
 {
@@ -44,6 +50,38 @@ class HasilPenilaianSempro
             'error'       => Auth::pullFlash('error'),
             'currentUser' => Auth::user(),
         ]);
+    }
+
+    /**
+     * Mengekspor daftar hasil penilaian seminar proposal ke file Excel (.xlsx) sesuai filter aktif.
+     *
+     * Technical Sketch:
+     * - Route: `GET /admin/sempro/hasil/export` (dispatched via `index.php` front controller).
+     * - Access Control: Requires authenticated `admin` session (enforced in `__construct()`).
+     * - Data & Format: Calls `AdminHasilPenilaianSempro::getExportRows($filters)` for `q` and `status`,
+     *   maps 12 columns via `XlsxExporter::buildSemproExportRows()`, generates OOXML `.xlsx` bytes
+     *   with `NIM` locked as text (`textColumns: [0]`), and streams attachment download.
+     *
+     * @return void Outputs binary `.xlsx` response headers/body and exits
+     */
+    public function export(): void
+    {
+        $filters = [
+            'q'      => trim((string) ($_GET['q'] ?? '')),
+            'status' => trim((string) ($_GET['status'] ?? '')),
+        ];
+
+        $records = $this->model->getExportRows($filters);
+        $rows = XlsxExporter::buildSemproExportRows($records);
+        $xlsxBytes = XlsxExporter::buildXlsxBytes(
+            'Hasil Sempro',
+            XlsxExporter::SEMPRO_EXPORT_HEADERS,
+            $rows,
+            ['textColumns' => [1]]
+        );
+
+        XlsxExporter::streamDownload($xlsxBytes, XlsxExporter::buildSemproFilename($records));
+        exit;
     }
 
     public function create(): void
@@ -107,13 +145,17 @@ class HasilPenilaianSempro
             return;
         }
 
+        $baModel = new BeritaAcaraSemproModel();
+        $hasBeritaAcara = $baModel->hasClosedBeritaAcara($id);
+
         $this->load->view('views/admin/hasil-sempro/detail.php', [
-            'title'       => 'Detail Hasil Seminar Proposal',
-            'baseRoute'   => $this->baseRoute,
-            'detail'      => $detail,
-            'success'     => Auth::pullFlash('success'),
-            'error'       => Auth::pullFlash('error'),
-            'currentUser' => Auth::user(),
+            'title'          => 'Detail Hasil Seminar Proposal',
+            'baseRoute'      => $this->baseRoute,
+            'detail'         => $detail,
+            'hasBeritaAcara' => $hasBeritaAcara,
+            'success'        => Auth::pullFlash('success'),
+            'error'          => Auth::pullFlash('error'),
+            'currentUser'    => Auth::user(),
         ]);
     }
 
@@ -178,5 +220,38 @@ class HasilPenilaianSempro
         Auth::flash($ok ? 'success' : 'error', $ok ? 'Nilai hasil seminar proposal berhasil dihapus.' : 'Tidak ada nilai hasil seminar proposal yang dihapus.');
         header('Location: ' . BASE_URL . $this->baseRoute);
         exit;
+    }
+
+    /**
+     * Streams or downloads the generated Berita Acara Proposal Skripsi (Form F3) PDF for Admin.
+     *
+     * Technical Sketch:
+     * - Route: `GET /admin/sempro/hasil/{id}/berita-acara` (`?download=1` for attachment, default inline preview).
+     * - Access Control: Requires authenticated `admin` session (enforced in `__construct()`).
+     * - Data & Output: Loads closed Sempro session data via `BeritaAcaraSemproModel::getBeritaAcaraDataForTask()` and
+     *   streams binary PDF via `BeritaAcaraSemproPdfGenerator::streamPdf()`.
+     *
+     * @param string $id Tugas Akhir UUID
+     * @return void Streams PDF bytes or renders HTTP 404 error page
+     */
+    public function downloadBeritaAcara(string $id): void
+    {
+        if (!Uuid::isValid($id)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $jadwalId = trim((string) ($_GET['jadwal_id'] ?? ''));
+        $baModel = new BeritaAcaraSemproModel();
+        $baData = $baModel->getBeritaAcaraDataForTask($id, $jadwalId !== '' ? $jadwalId : null);
+        if ($baData === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
+        BeritaAcaraSemproPdfGenerator::streamPdf($baData, $forceDownload);
     }
 }

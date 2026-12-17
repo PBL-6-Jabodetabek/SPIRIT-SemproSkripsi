@@ -302,6 +302,9 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                     <?php foreach (['Penguji 1 (Ketua)', 'Penguji 2', 'Penguji 3'] as $index => $label): ?>
                         <div>
                             <label for="examiner-<?= $index + 1 ?>" class="mb-1 block text-xs font-semibold text-slate-600"><?= $label ?></label>
+                            <?php if ($index === 0): ?>
+                                <input type="hidden" id="examiner-1-locked-input" name="penguji_ids[]" value="" disabled>
+                            <?php endif; ?>
                             <select id="examiner-<?= $index + 1 ?>" name="penguji_ids[]" data-examiner-select data-searchable="true" required class="<?= $inputClass ?>">
                                 <option value="">-- Pilih Dosen Penguji --</option>
                                 <?php foreach ($examinerOptions as $examiner): ?>
@@ -319,6 +322,9 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
                                     <option value="<?= $escape($examinerId) ?>" data-quota="<?= $escape($quotaText) ?>" <?= $sublabel !== '' ? 'data-sublabel="' . $escape($sublabel) . '"' : '' ?> <?= $isFull ? 'data-quota-full="1"' : '' ?> <?= ($selectedExaminerIds[$index] ?? '') === $examinerId ? 'selected' : '' ?>><?= $escape($examiner['nama'] ?? '') ?></option>
                                 <?php endforeach; ?>
                             </select>
+                            <?php if ($index === 0): ?>
+                                <p id="examiner-1-lock-note" class="mt-1 hidden text-xs text-slate-500">Terkunci mengikuti Ketua Penguji Seminar Proposal.</p>
+                            <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -560,6 +566,8 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
     var titleInput     = document.getElementById('student-title');
     var advisorInput   = document.getElementById('student-advisor');
     var examinerSelects = Array.from(document.querySelectorAll('[data-examiner-select]'));
+    var examiner1LockedInput = document.getElementById('examiner-1-locked-input');
+    var examiner1LockNote = document.getElementById('examiner-1-lock-note');
     var startInput     = document.getElementById('schedule-start');
     var endInput       = document.getElementById('schedule-end');
     var locationSelect = document.getElementById('input-lokasi');
@@ -627,11 +635,39 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
       updateUniqueExaminerChoices();
     }
 
+    function setChairLocked(locked, chairId) {
+      var chairSelect = examinerSelects[0];
+      if (!chairSelect) return;
+      var resolvedChairId = chairId ? String(chairId) : '';
+      if (locked && resolvedChairId !== '') {
+        chairSelect.value = resolvedChairId;
+        chairSelect.disabled = true;
+        if (examiner1LockedInput) {
+          examiner1LockedInput.disabled = false;
+          examiner1LockedInput.value = resolvedChairId;
+        }
+        if (examiner1LockNote) {
+          examiner1LockNote.classList.remove('hidden');
+        }
+      } else {
+        chairSelect.disabled = false;
+        if (examiner1LockedInput) {
+          examiner1LockedInput.disabled = true;
+          examiner1LockedInput.value = '';
+        }
+        if (examiner1LockNote) {
+          examiner1LockNote.classList.add('hidden');
+        }
+      }
+      chairSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
     function syncStudentFields(isManualChange) {
       if (!studentSelect) return;
       var opt = studentSelect.options[studentSelect.selectedIndex];
       if (!opt || !opt.value) {
         nimInput.value = ''; prodiInput.value = ''; titleInput.value = ''; advisorInput.value = '';
+        setChairLocked(false, '');
         excludeAdvisorFromExaminerOptions();
         return;
       }
@@ -641,24 +677,27 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
       advisorInput.value = opt.dataset.pembimbing || '';
       excludeAdvisorFromExaminerOptions();
 
-      // Auto-fill dosen penguji skripsi mengikuti penguji sempro
+      // Auto-fill dosen penguji skripsi mengikuti penguji sempro, dan kunci Penguji 1 (Ketua)
+      var lockedChairId = '';
       if (opt.dataset.pengujiIds) {
         try {
           var pengujiIds = JSON.parse(opt.dataset.pengujiIds);
           if (Array.isArray(pengujiIds) && pengujiIds.length > 0) {
+            lockedChairId = pengujiIds[0] ? String(pengujiIds[0]) : '';
             var allEmpty = examinerSelects.every(function (s) { return !s.value; });
             if (allEmpty || isManualChange) {
               examinerSelects.forEach(function (select, idx) {
-                if (pengujiIds[idx]) {
+                if (idx > 0 && pengujiIds[idx]) {
                   select.value = pengujiIds[idx];
                   select.dispatchEvent(new Event('change', { bubbles: true }));
                 }
               });
-              updateUniqueExaminerChoices();
             }
           }
         } catch (e) {}
       }
+      setChairLocked(lockedChairId !== '', lockedChairId);
+      updateUniqueExaminerChoices();
     }
 
     function updateEndTime() {
@@ -829,6 +868,8 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
         select.value = examinerIds[index] || '';
         select.dispatchEvent(new Event('change', { bubbles: true }));
       });
+      setChairLocked(Boolean(examinerIds[0]), examinerIds[0] || '');
+      updateUniqueExaminerChoices();
       dateInput.value      = row.dataset.tanggal || initialDate;
       startInput.value     = row.dataset.mulai || '';
       locationSelect.value = row.dataset.lokasiId || '';
@@ -845,6 +886,11 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
       if (scheduleForm.dataset.serverEdit === '1' && scheduleForm.dataset.baseRoute) { window.location.href = scheduleForm.dataset.baseRoute; return; }
       scheduleForm.action = scheduleForm.dataset.storeAction || '';
       studentSelect.value = ''; syncStudentFields();
+      examinerSelects.forEach(function (select) {
+        select.value = '';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      setChairLocked(false, '');
       dateInput.value = initialDate; startInput.value = ''; locationSelect.value = '';
       formHeading.textContent = 'Tambah Jadwal Sidang Skripsi';
       submitButton.innerHTML  = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Tambah Jadwal Sidang';
@@ -975,6 +1021,9 @@ $initialTab = ($isEditing || $search !== '') ? 'scheduled' : 'unscheduled';
     if (cancelEditBtn && cancelEditBtn.tagName === 'BUTTON') cancelEditBtn.addEventListener('click', resetForm);
 
     syncStudentFields(); updateEndTime(); updateCalendar();
+    if (scheduleForm && scheduleForm.dataset.serverEdit === '1' && examinerSelects[0] && examinerSelects[0].value) {
+      setChairLocked(true, examinerSelects[0].value);
+    }
   })();
 </script>
 
