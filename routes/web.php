@@ -81,6 +81,7 @@ Route::get('/mahasiswa/sempro/hasil/berita-acara', 'mahasiswa/HasilSempro@downlo
 Route::get('/hasil-skripsi', 'mahasiswa/HasilSkripsi@index');
 Route::get('/mahasiswa/skripsi/hasil', 'mahasiswa/HasilSkripsi@index');
 Route::get('/mahasiswa/skripsi/hasil/sk', 'mahasiswa/HasilSkripsi@downloadSk');
+Route::get('/mahasiswa/skripsi/hasil/berita-acara', 'mahasiswa/HasilSkripsi@downloadBeritaAcara');
 Route::post('/mahasiswa/skripsi/hasil/konfirmasi', 'mahasiswa/HasilSkripsi@konfirmasi');
 
 Route::get('/dosen/hasil-seminar', 'dosen/HasilPenilaianSempro@index');
@@ -89,6 +90,7 @@ Route::get('/dosen/sempro/hasil/{id}/berita-acara', 'dosen/HasilPenilaianSempro@
 Route::get('/dosen/sempro/hasil/{id}', 'dosen/HasilPenilaianSempro@detail');
 Route::get('/dosen/hasil-skripsi', 'dosen/HasilPenilaianSkripsi@index');
 Route::get('/dosen/skripsi/hasil', 'dosen/HasilPenilaianSkripsi@index');
+Route::get('/dosen/skripsi/hasil/{id}/berita-acara', 'dosen/HasilPenilaianSkripsi@downloadBeritaAcara');
 Route::get('/dosen/skripsi/hasil/{id}', 'dosen/HasilPenilaianSkripsi@detail');
 
 Route::get('/admin/hasil-seminar', 'admin/HasilPenilaianSempro@index');
@@ -114,6 +116,7 @@ Route::group('/admin/skripsi/hasil', function () {
     Route::post('/{id}/update', 'admin/HasilPenilaianSkripsi@update');
     Route::post('/{id}/delete', 'admin/HasilPenilaianSkripsi@delete');
     Route::get('/{id}/sk', 'admin/HasilPenilaianSkripsi@downloadSk');
+    Route::get('/{id}/berita-acara', 'admin/HasilPenilaianSkripsi@downloadBeritaAcara');
     Route::get('/{id}', 'admin/HasilPenilaianSkripsi@detail');
 });
 
@@ -196,6 +199,7 @@ Route::get('/dosen/skripsi/penjadwalan/{id}/nilai', 'dosen/PenilaianSkripsi@inde
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/draf', 'dosen/PenilaianSkripsi@draft');
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/status', 'dosen/PenilaianSkripsi@status');
 Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/sk/{taId}', 'dosen/PenilaianSkripsi@downloadSk');
+Route::get('/dosen/skripsi/penjadwalan/{id}/nilai/berita-acara/{taId}', 'dosen/PenilaianSkripsi@downloadBeritaAcara');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/mulai', 'dosen/PenilaianSkripsi@start');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/simpan', 'dosen/PenilaianSkripsi@saveDraft');
 Route::post('/dosen/skripsi/penjadwalan/{id}/nilai/kirim-draf', 'dosen/PenilaianSkripsi@sendDraft');

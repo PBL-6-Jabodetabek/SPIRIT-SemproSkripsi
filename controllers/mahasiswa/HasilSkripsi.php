@@ -3,8 +3,10 @@
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
 require_once __DIR__ . '/../../core/SkPdfGenerator.php';
+require_once __DIR__ . '/../../core/BeritaAcaraSkripsiPdfGenerator.php';
 require_once __DIR__ . '/../../models/DosenPenilaianSkripsiModel.php';
 require_once __DIR__ . '/../../models/SuratKeputusanModel.php';
+require_once __DIR__ . '/../../models/BeritaAcaraSkripsiModel.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -203,5 +205,52 @@ class HasilSkripsi
 
         $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
         SkPdfGenerator::streamSkPdf($skData, $forceDownload);
+    }
+
+    /**
+     * Streams or downloads the generated Berita Acara Sidang Skripsi PDF for the logged-in student.
+     *
+     * Technical Sketch:
+     * - Route: `GET /mahasiswa/skripsi/hasil/berita-acara` (`?download=1` for attachment, default inline preview).
+     * - Access Control: Requires authenticated `mahasiswa` session and verifies task ownership via
+     *   `BeritaAcaraSkripsiModel::canMahasiswaAccessBeritaAcara()` to prevent IDOR.
+     * - Data & Output: Loads closed Skripsi session data and streams PDF via `BeritaAcaraSkripsiPdfGenerator::streamPdf()`.
+     *
+     * @return void Streams PDF bytes or renders HTTP 403/404 error page
+     */
+    public function downloadBeritaAcara(): void
+    {
+        $user = Auth::user();
+        $mahasiswaId = $this->model->mahasiswaIdForUser((string) ($user['id'] ?? ''));
+        if ($mahasiswaId === null) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            return;
+        }
+
+        $baModel = new BeritaAcaraSkripsiModel();
+        $taId = $baModel->findLatestClosedSkripsiTaskForMahasiswa($mahasiswaId);
+        if ($taId === null || !Uuid::isValid($taId)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        if (!$baModel->canMahasiswaAccessBeritaAcara($taId, $mahasiswaId)) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            return;
+        }
+
+        $jadwalId = trim((string) ($_GET['jadwal_id'] ?? ''));
+        $baData = $baModel->getBeritaAcaraDataForTask($taId, $jadwalId !== '' ? $jadwalId : null);
+        if ($baData === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
+        BeritaAcaraSkripsiPdfGenerator::streamPdf($baData, $forceDownload);
     }
 }

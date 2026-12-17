@@ -3,8 +3,10 @@
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
 require_once __DIR__ . '/../../core/SkPdfGenerator.php';
+require_once __DIR__ . '/../../core/BeritaAcaraSkripsiPdfGenerator.php';
 require_once __DIR__ . '/../../models/DosenPenilaianSkripsiModel.php';
 require_once __DIR__ . '/../../models/SuratKeputusanModel.php';
+require_once __DIR__ . '/../../models/BeritaAcaraSkripsiModel.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -477,5 +479,43 @@ class PenilaianSkripsi
 
         $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
         SkPdfGenerator::streamSkPdf($skData, $forceDownload);
+    }
+
+    /**
+     * Streams or downloads the generated Berita Acara Sidang Skripsi PDF from a closed Skripsi grading session.
+     *
+     * Technical Sketch:
+     * - Route: `GET /dosen/skripsi/penjadwalan/{id}/nilai/berita-acara/{taId}` (`?download=1` for attachment, default inline).
+     * - Access Control: Requires authenticated `dosen` session and verifies panel/advisor relation via
+     *   `BeritaAcaraSkripsiModel::canDosenAccessBeritaAcara($taId, $this->dosenId, $id)`.
+     *
+     * @param string $id Skripsi `jadwal.id` UUID
+     * @param string $taId Tugas Akhir UUID
+     * @return void Streams PDF bytes or renders HTTP 403/404 error page
+     */
+    public function downloadBeritaAcara(string $id, string $taId): void
+    {
+        if (!Uuid::isValid($id) || !Uuid::isValid($taId)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $baModel = new BeritaAcaraSkripsiModel();
+        if (!$baModel->canDosenAccessBeritaAcara($taId, $this->dosenId, $id)) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            return;
+        }
+
+        $baData = $baModel->getBeritaAcaraDataForTask($taId, $id);
+        if ($baData === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
+        BeritaAcaraSkripsiPdfGenerator::streamPdf($baData, $forceDownload);
     }
 }
