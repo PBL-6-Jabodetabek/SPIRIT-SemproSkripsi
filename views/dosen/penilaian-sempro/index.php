@@ -390,6 +390,28 @@ $validSessionLink = filter_var($sessionLink, FILTER_VALIDATE_URL) && in_array($s
                                     <p class="mt-2 text-xs text-slate-500">Status kelulusan ditentukan otomatis saat sesi ditutup.</p>
                                 <?php endif; ?>
                             </div>
+
+                            <?php if ($isClosed): ?>
+                                <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200/80 pt-3">
+                                    <a href="<?= $escape($baseActionUrl . '/berita-acara/' . rawurlencode($summaryTaId)) ?>" target="_blank" rel="noopener"
+                                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                                            <circle cx="12" cy="12" r="3"></circle>
+                                        </svg>
+                                        <span>Lihat Berita Acara</span>
+                                    </a>
+                                    <a href="<?= $escape($baseActionUrl . '/berita-acara/' . rawurlencode($summaryTaId) . '?download=1') ?>"
+                                        class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/30">
+                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                            <polyline points="7 10 12 15 17 10"></polyline>
+                                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                                        </svg>
+                                        <span>Unduh Berita Acara</span>
+                                    </a>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
                 </div>

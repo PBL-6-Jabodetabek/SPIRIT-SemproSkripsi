@@ -2,7 +2,9 @@
 
 require_once __DIR__ . '/../../core/Auth.php';
 require_once __DIR__ . '/../../core/Loader.php';
+require_once __DIR__ . '/../../core/BeritaAcaraSemproPdfGenerator.php';
 require_once __DIR__ . '/../../models/DosenPenilaianSemproModel.php';
+require_once __DIR__ . '/../../models/BeritaAcaraSemproModel.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 use Ramsey\Uuid\Uuid;
@@ -342,5 +344,44 @@ class PenilaianSempro
 
         header('Location: ' . $redirectTo);
         exit;
+    }
+
+    /**
+     * Streams or downloads the generated Berita Acara Proposal Skripsi (Form F3) PDF from a closed Sempro grading session.
+     *
+     * Technical Sketch:
+     * - Route: `GET /dosen/sempro/penjadwalan/{id}/nilai/berita-acara/{taId}` (`?download=1` for attachment, default inline).
+     * - Access Control: Requires authenticated `dosen` session and verifies panel/advisor relation via
+     *   `BeritaAcaraSemproModel::canDosenAccessBeritaAcara($taId, $this->dosenId, $id)`.
+     * - Data & Output: Loads closed Sempro session data for `($taId, $id)` and streams PDF via `BeritaAcaraSemproPdfGenerator::streamPdf()`.
+     *
+     * @param string $id Sempro `jadwal.id` UUID
+     * @param string $taId Tugas Akhir UUID
+     * @return void Streams PDF bytes or renders HTTP 403/404 error page
+     */
+    public function downloadBeritaAcara(string $id, string $taId): void
+    {
+        if (!Uuid::isValid($id) || !Uuid::isValid($taId)) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $baModel = new BeritaAcaraSemproModel();
+        if (!$baModel->canDosenAccessBeritaAcara($taId, $this->dosenId, $id)) {
+            http_response_code(403);
+            require __DIR__ . '/../../views/errors/403.php';
+            return;
+        }
+
+        $baData = $baModel->getBeritaAcaraDataForTask($taId, $id);
+        if ($baData === null) {
+            http_response_code(404);
+            require __DIR__ . '/../../views/errors/404.php';
+            return;
+        }
+
+        $forceDownload = !empty($_GET['download']) && (string) $_GET['download'] !== '0';
+        BeritaAcaraSemproPdfGenerator::streamPdf($baData, $forceDownload);
     }
 }
