@@ -3100,7 +3100,7 @@ class TestMockPDO extends PDO
         }
 
         // DosenPenjadwalanModel::getSchedulesForExaminer / getSchedulesForExaminerByType
-        if (stripos($norm, 'FROM jadwal j') !== false && stripos($norm, 'pg.dosen_id = ?') !== false) {
+        if (stripos($norm, 'FROM jadwal j') !== false && stripos($norm, 'pg.dosen_id = ?') !== false && stripos($norm, 'SELECT 1 FROM tugas_akhir ta') === false) {
             $dosenId = (string)($params[0] ?? '');
             $typeFilter = (stripos($norm, 'AND j.type = ?') !== false && isset($params[1])) ? (string)$params[1] : null;
             $allowClosedWithResult = stripos($norm, 'OR EXISTS (') !== false && stripos($norm, 'FROM log_tugas_akhir lt') !== false;
@@ -3436,6 +3436,199 @@ class TestMockPDO extends PDO
                 'tahun_akademik_tahun'    => $tak['tahun'] ?? date('Y'),
                 'tahun_akademik_semester' => $tak['semester'] ?? 'ganjil',
             ]];
+        }
+
+        // BeritaAcaraSemproModel::getBeritaAcaraDataForTask()
+        if (stripos($norm, 'SELECT j.id AS jadwal_id, j.tugas_akhir_id AS jadwal_tugas_akhir_id, j.tanggal AS jadwal_tanggal, j.waktu_mulai, j.waktu_selesai, j.session_closed, ta.id AS tugas_akhir_id') !== false) {
+            $taId = (string) ($params[0] ?? '');
+            $jFilterId = isset($params[2]) ? (string) $params[2] : null;
+            $ta = $this->tables['tugas_akhir'][$taId] ?? null;
+            if (!$ta || ($ta['deleted_at'] ?? null) !== null) {
+                return [];
+            }
+            $m = $this->tables['mahasiswa'][$ta['mahasiswa_id'] ?? ''] ?? null;
+            if (!$m || ($m['deleted_at'] ?? null) !== null) {
+                return [];
+            }
+            $p = $this->tables['prodi'][$m['prodi_id'] ?? ''] ?? null;
+            $dp = !empty($ta['dosen_pembimbing_id']) ? ($this->tables['dosen'][$ta['dosen_pembimbing_id']] ?? null) : null;
+            $matches = [];
+            foreach ($this->tables['jadwal'] as $j) {
+                if (($j['deleted_at'] ?? null) !== null || ($j['type'] ?? '') !== 'sempro' || empty($j['session_closed'])) {
+                    continue;
+                }
+                if ($jFilterId !== null && $jFilterId !== '' && ($j['id'] ?? '') !== $jFilterId) {
+                    continue;
+                }
+                $ownerTa = $this->tables['tugas_akhir'][$j['tugas_akhir_id'] ?? ''] ?? null;
+                $ownerMhs = $ownerTa ? ($this->tables['mahasiswa'][$ownerTa['mahasiswa_id'] ?? ''] ?? null) : null;
+                $sameTa = ($j['tugas_akhir_id'] ?? '') === $taId;
+                $sameGroup = !empty($m['kelompok_id']) && $ownerMhs && ($ownerMhs['kelompok_id'] ?? null) === $m['kelompok_id'];
+                if ($sameTa || $sameGroup) {
+                    $matches[] = $j;
+                }
+            }
+            if (empty($matches)) {
+                return [];
+            }
+            usort($matches, static function (array $a, array $b): int {
+                return strcmp((string) ($b['session_closed'] ?? ''), (string) ($a['session_closed'] ?? ''))
+                    ?: strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? ''));
+            });
+            $j = $matches[0];
+            $tak = $this->tables['tahun_akademik'][$j['tahun_akademik_id'] ?? ($ta['tahun_akademik_id'] ?? '')] ?? null;
+            return [[
+                'jadwal_id'                 => $j['id'],
+                'jadwal_tugas_akhir_id'     => $j['tugas_akhir_id'],
+                'jadwal_tanggal'            => $j['tanggal'] ?? '',
+                'waktu_mulai'               => $j['waktu_mulai'] ?? '',
+                'waktu_selesai'             => $j['waktu_selesai'] ?? '',
+                'session_closed'            => $j['session_closed'],
+                'tugas_akhir_id'            => $ta['id'],
+                'judul'                     => $ta['judul'] ?? '-',
+                'dosen_pembimbing_id'       => $ta['dosen_pembimbing_id'] ?? null,
+                'mahasiswa_id'              => $m['id'],
+                'mahasiswa_nama'            => $m['nama_lengkap'] ?? '-',
+                'mahasiswa_nim'             => $m['nim'] ?? '-',
+                'prodi_id'                  => $m['prodi_id'] ?? '',
+                'kode_prodi'                => $p['kode_prodi'] ?? 'TI',
+                'nama_prodi'                => $p['nama_prodi'] ?? '-',
+                'tahun_akademik_tahun'      => $tak['tahun'] ?? date('Y'),
+                'tahun_akademik_semester'   => $tak['semester'] ?? 'ganjil',
+                'pembimbing_nama'           => $dp['nama_lengkap'] ?? null,
+                'pembimbing_gelar_depan'    => $dp['gelar_depan'] ?? null,
+                'pembimbing_gelar_belakang' => $dp['gelar_belakang'] ?? null,
+            ]];
+        }
+
+        // BeritaAcaraSemproModel::findLatestClosedSemproTaskForMahasiswa()
+        if (stripos($norm, "SELECT ta.id FROM tugas_akhir ta JOIN mahasiswa m ON m.id = ta.mahasiswa_id") !== false
+            && stripos($norm, "j.type = 'sempro'") !== false
+            && stripos($norm, "j.session_closed IS NOT NULL") !== false) {
+            $mhsId = (string) ($params[0] ?? '');
+            $m = $this->tables['mahasiswa'][$mhsId] ?? null;
+            if (!$m || ($m['deleted_at'] ?? null) !== null) {
+                return [];
+            }
+            $candidates = [];
+            foreach ($this->tables['tugas_akhir'] as $ta) {
+                if (($ta['deleted_at'] ?? null) !== null || ($ta['mahasiswa_id'] ?? '') !== $mhsId) {
+                    continue;
+                }
+                foreach ($this->tables['jadwal'] as $j) {
+                    if (($j['deleted_at'] ?? null) !== null || ($j['type'] ?? '') !== 'sempro' || empty($j['session_closed'])) {
+                        continue;
+                    }
+                    $ownerTa = $this->tables['tugas_akhir'][$j['tugas_akhir_id'] ?? ''] ?? null;
+                    $ownerMhs = $ownerTa ? ($this->tables['mahasiswa'][$ownerTa['mahasiswa_id'] ?? ''] ?? null) : null;
+                    $sameTa = ($j['tugas_akhir_id'] ?? '') === $ta['id'];
+                    $sameGroup = !empty($m['kelompok_id']) && $ownerMhs && ($ownerMhs['kelompok_id'] ?? null) === $m['kelompok_id'];
+                    if ($sameTa || $sameGroup) {
+                        $candidates[] = [
+                            'id'             => $ta['id'],
+                            'session_closed' => (string) $j['session_closed'],
+                            'created_at'     => (string) ($ta['created_at'] ?? ''),
+                        ];
+                    }
+                }
+            }
+            if (empty($candidates)) {
+                return [];
+            }
+            usort($candidates, static fn(array $a, array $b): int => strcmp($b['session_closed'], $a['session_closed']) ?: strcmp($b['created_at'], $a['created_at']));
+            return [['id' => $candidates[0]['id']]];
+        }
+
+        // BeritaAcaraSemproModel::canDosenAccessBeritaAcara()
+        if (stripos($norm, "SELECT 1 FROM tugas_akhir ta WHERE ta.id = ? AND ta.deleted_at IS NULL AND ( ta.dosen_pembimbing_id = ?") !== false
+            && stripos($norm, "pg.kategori = 'sempro'") !== false) {
+            $taId = (string) ($params[0] ?? '');
+            $dosenId = (string) ($params[1] ?? '');
+            $jadwalId = isset($params[5]) ? (string) $params[5] : null;
+            $ta = $this->tables['tugas_akhir'][$taId] ?? null;
+            if (!$ta || ($ta['deleted_at'] ?? null) !== null) {
+                return [];
+            }
+            if (($ta['dosen_pembimbing_id'] ?? '') === $dosenId) {
+                return [[1]];
+            }
+            foreach ($this->tables['pembimbing'] as $pb) {
+                if (($pb['deleted_at'] ?? null) === null && ($pb['mahasiswa_id'] ?? '') === ($ta['mahasiswa_id'] ?? '') && ($pb['dosen_id'] ?? '') === $dosenId) {
+                    return [[1]];
+                }
+            }
+            foreach ($this->tables['penguji'] as $pg) {
+                if (($pg['deleted_at'] ?? null) === null && ($pg['tugas_akhir_id'] ?? '') === $taId && ($pg['kategori'] ?? '') === 'sempro' && ($pg['dosen_id'] ?? '') === $dosenId) {
+                    return [[1]];
+                }
+            }
+            if ($jadwalId !== null && $jadwalId !== '') {
+                $j = $this->tables['jadwal'][$jadwalId] ?? null;
+                if ($j && ($j['deleted_at'] ?? null) === null && ($j['type'] ?? '') === 'sempro') {
+                    foreach ($this->tables['penguji'] as $pg) {
+                        if (($pg['deleted_at'] ?? null) === null && ($pg['tugas_akhir_id'] ?? '') === ($j['tugas_akhir_id'] ?? '') && ($pg['kategori'] ?? '') === 'sempro' && ($pg['dosen_id'] ?? '') === $dosenId) {
+                            return [[1]];
+                        }
+                    }
+                }
+            }
+            return [];
+        }
+
+        // BeritaAcaraSemproModel::fetchSemproExaminers()
+        if (stripos($norm, "SELECT pg.id, pg.dosen_id, pg.peran, d.nip, d.nama_lengkap, d.gelar_depan, d.gelar_belakang FROM penguji pg JOIN dosen d") !== false
+            && stripos($norm, "pg.kategori = 'sempro'") !== false) {
+            $taId = (string) ($params[0] ?? '');
+            $rows = [];
+            foreach ($this->tables['penguji'] as $pg) {
+                if (($pg['deleted_at'] ?? null) !== null || ($pg['tugas_akhir_id'] ?? '') !== $taId || ($pg['kategori'] ?? '') !== 'sempro') {
+                    continue;
+                }
+                $d = $this->tables['dosen'][$pg['dosen_id'] ?? ''] ?? null;
+                if (!$d || ($d['deleted_at'] ?? null) !== null) {
+                    continue;
+                }
+                $rows[] = [
+                    'id'             => $pg['id'],
+                    'dosen_id'       => $pg['dosen_id'],
+                    'peran'          => $pg['peran'] ?? '',
+                    'nip'            => $d['nip'] ?? '',
+                    'nama_lengkap'   => $d['nama_lengkap'] ?? '',
+                    'gelar_depan'    => $d['gelar_depan'] ?? '',
+                    'gelar_belakang' => $d['gelar_belakang'] ?? '',
+                    '_created_at'    => (string) ($pg['created_at'] ?? ''),
+                ];
+            }
+            $rank = static function (string $peran): int {
+                $p = strtolower(trim($peran));
+                if (str_contains($p, 'ketua')) return 0;
+                if (str_contains($p, '1')) return 1;
+                if (str_contains($p, '2')) return 2;
+                if (str_contains($p, '3')) return 3;
+                return 4;
+            };
+            usort($rows, static fn(array $a, array $b): int => ($rank($a['peran']) <=> $rank($b['peran'])) ?: strcmp($a['_created_at'], $b['_created_at']));
+            return $rows;
+        }
+
+        // BeritaAcaraSemproModel::fetchFallbackPembimbing()
+        if (stripos($norm, "SELECT d.nama_lengkap, d.gelar_depan, d.gelar_belakang FROM pembimbing pb JOIN dosen d") !== false) {
+            $mhsId = (string) ($params[0] ?? '');
+            foreach ($this->tables['pembimbing'] as $pb) {
+                if (($pb['deleted_at'] ?? null) !== null || ($pb['mahasiswa_id'] ?? '') !== $mhsId) {
+                    continue;
+                }
+                $d = $this->tables['dosen'][$pb['dosen_id'] ?? ''] ?? null;
+                if (!$d || ($d['deleted_at'] ?? null) !== null) {
+                    continue;
+                }
+                return [[
+                    'nama_lengkap'   => $d['nama_lengkap'] ?? '',
+                    'gelar_depan'    => $d['gelar_depan'] ?? '',
+                    'gelar_belakang' => $d['gelar_belakang'] ?? '',
+                ]];
+            }
+            return [];
         }
 
         // DosenPenilaianSempro::getStudentSemproResult -> jadwal lookup by tugas_akhir_id or kelompok_id
