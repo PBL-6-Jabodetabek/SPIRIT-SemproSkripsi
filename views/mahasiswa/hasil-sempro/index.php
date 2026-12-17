@@ -92,6 +92,47 @@ $initials = static function (string $name): string {
         </div>
     </header>
 
+    <?php if (!$isWaiting && !empty($hasBeritaAcara)): ?>
+        <section class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-sm sm:p-6" aria-labelledby="berita-acara-heading">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-start gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700" aria-hidden="true">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 id="berita-acara-heading" class="text-base font-bold text-slate-800">Berita Acara Seminar Proposal</h2>
+                        <p class="mt-0.5 text-xs leading-relaxed text-slate-600">Berita Acara resmi penilaian Seminar Proposal telah diterbitkan dan tersedia dalam format PDF.</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <a href="<?= BASE_URL ?>/mahasiswa/sempro/hasil/berita-acara" target="_blank" rel="noopener"
+                        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2">
+                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        <span>Lihat Berita Acara</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>/mahasiswa/sempro/hasil/berita-acara?download=1"
+                        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primaryhover focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2">
+                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <span>Unduh Berita Acara</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+    <?php endif; ?>
+
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="score-heading">
         <div class="border-b border-slate-100 px-5 py-4 sm:px-6"><h2 id="score-heading" class="text-base font-bold text-slate-800">Rincian Nilai</h2><p class="mt-1 text-sm text-slate-500">Nilai setiap komponen penilaian seminar proposal.</p></div>
         <?php if (empty($scores)): ?>
